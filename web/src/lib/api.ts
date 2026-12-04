@@ -1,0 +1,503 @@
+export interface IndexQuote {
+  value: number;
+  high: number;
+  low: number;
+  change: number;
+  pct: number;
+  timestamp: number;
+}
+
+export interface MarketBreadth {
+  advancers: number;
+  decliners: number;
+  unchanged: number;
+  total: number;
+}
+
+export interface FXRate {
+  pair: string;
+  rate: number;
+  date: string;
+  source: string;
+}
+
+export interface ChartPoint {
+  t: number;
+  date: string;
+  p: number;
+  h?: number;
+  l?: number;
+  q?: number;
+}
+
+export interface MarketOverview {
+  capturedAt: string;
+  marketStatus: string;
+  isOpen: boolean;
+  turnover: number;
+  shareVolume: number;
+  trades: number;
+  tradeDateMs: number;
+  aspi: IndexQuote;
+  snp: IndexQuote;
+  aspiChart: ChartPoint[];
+  breadth: MarketBreadth;
+  fxUsd?: FXRate;
+}
+
+export interface StockQuote {
+  id: number;
+  symbol: string;
+  shortSymbol: string;
+  name: string;
+  price: number;
+  prevClose: number;
+  open: number;
+  high: number;
+  low: number;
+  change: number;
+  pct: number;
+  volume: number;
+  trades: number;
+  turnover: number;
+  marketCap: number;
+  crossingVolume: number;
+  crossingTrades: number;
+  lastTradedTime: number;
+  logoUrl?: string;
+  rsi14?: number;
+  sma50DiffPct?: number;
+  return1M?: number;
+  return1Y?: number;
+  sparkline90d?: number[];
+}
+
+export interface CalendarEvent {
+  id: number;
+  announcementId?: number;
+  date: string;
+  dateIso: string;
+  eventType: "dividend" | "agm" | "rights" | "filing" | "disclosure";
+  category: string;
+  company: string;
+  symbol?: string;
+  title?: string;
+  pdfUrl?: string;
+}
+
+export interface SectorQuote {
+  sectorId: number;
+  symbol: string;
+  name: string;
+  indexName: string;
+  value: number;
+  change: number;
+  pct: number;
+  prevClose: number;
+  turnover: number;
+  volume: number;
+  trades: number;
+}
+
+export interface Announcement {
+  id: number;
+  announcementId: number;
+  date: string;
+  dateIso: string;
+  timestamp: number;
+  category: string;
+  company: string;
+  symbol?: string;
+  remarks?: string;
+}
+
+export interface AnnouncementDetail {
+  id: number;
+  type: string;
+  date: string;
+  remarks: string;
+  recordDate?: string;
+  xdDate?: string;
+  paymentDate?: string;
+  agmDate?: string;
+}
+
+export interface FinancialReport {
+  id: number;
+  type: "annual" | "quarterly" | "filing";
+  title: string;
+  company?: string;
+  symbol?: string;
+  uploadedDate: string;
+  dateIso?: string;
+  pdfUrl: string;
+}
+
+export interface NewsItem {
+  title: string;
+  link: string;
+  source: string;
+  category?: string;
+  date: string;
+  dateIso: string;
+  summary?: string;
+}
+
+export interface Director {
+  name: string;
+  role?: string;
+}
+
+export interface CompanyDetail {
+  id: number;
+  securityId: number;
+  symbol: string;
+  name: string;
+  isin?: string;
+  issueDate?: string;
+  quantityIssued: number;
+  price: number;
+  prevClose: number;
+  change: number;
+  pct: number;
+  high: number;
+  low: number;
+  wtdHigh: number;
+  wtdLow: number;
+  mtdHigh: number;
+  mtdLow: number;
+  ytdHigh: number;
+  ytdLow: number;
+  p12High: number;
+  p12Low: number;
+  allHigh: number;
+  allLow: number;
+  todayVolume: number;
+  todayTurnover: number;
+  todayTrades: number;
+  marketCap: number;
+  marketCapPct: number;
+  betaAspi: number;
+  betaSl20: number;
+  businessSummary?: string;
+  directors?: Director[];
+}
+
+export interface TechnicalSummary {
+  rsi14: number;
+  rsiLabel: string;
+  sma20: number;
+  sma50: number;
+  sma50DiffPct: number;
+  macd: number;
+  macdSignal: number;
+  macdHist: number;
+  macdBias: string;
+  atr14Pct: number;
+  return1W: number;
+  return1M: number;
+  return3M: number;
+  return1Y: number;
+  volumeRatio: number;
+  turnoverMedian: number;
+  sparkline90d?: number[];
+}
+
+export interface CorrelatedEvent {
+  id: string;
+  dateIso: string;
+  t: number;
+  price: number;
+  movePct: number;
+  kind: "spike" | "drop" | "dividend" | "filing" | "news";
+  headline: string;
+  explanation: string;
+  announcements?: Announcement[];
+  news?: NewsItem[];
+}
+
+export interface StockExplorerPayload {
+  symbol: string;
+  period: string;
+  quote?: StockQuote;
+  detail?: CompanyDetail;
+  chart: ChartPoint[];
+  technicals?: TechnicalSummary;
+  events: CorrelatedEvent[];
+  announcements: Announcement[];
+  financials: FinancialReport[];
+  news: NewsItem[];
+  capturedAt: string;
+}
+
+export interface MacroPoint {
+  year: string;
+  value: number;
+}
+
+export interface MacroIndicator {
+  id: string;
+  name: string;
+  unit: string;
+  source: string;
+  latestValue: number;
+  latestYear: string;
+  prevValue: number;
+  delta: number;
+  plainNote: string;
+  series: MacroPoint[];
+}
+
+export interface EconomicsPayload {
+  country: string;
+  capturedAt: string;
+  usdToLkr: number;
+  fxDate: string;
+  indicators: MacroIndicator[];
+}
+
+export interface GeoEvent {
+  title: string;
+  link: string;
+  source: string;
+  dateIso: string;
+  theme: string;
+  tone: "Risk-Off" | "Neutral" | "Constructive";
+  toneScore: number;
+  sectors: string[];
+}
+
+export interface ImpactStock {
+  symbol: string;
+  short: string;
+  name: string;
+  direction: "positive" | "negative" | "mixed";
+  reason: string;
+  price: number;
+  pct: number;
+}
+
+export interface ImpactSector {
+  name: string;
+  direction: "positive" | "negative" | "mixed";
+  mechanism: string;
+  livePct: number;
+}
+
+export interface ShockScenario {
+  id: string;
+  title: string;
+  category: string;
+  severity: "high" | "medium";
+  summary: string;
+  macroChannels: string[];
+  sectors: ImpactSector[];
+  stocks: ImpactStock[];
+}
+
+export interface GeopoliticsPayload {
+  capturedAt: string;
+  riskIndex: number;
+  riskLabel: string;
+  activeTheme: string;
+  headlineSummary: string;
+  events: GeoEvent[];
+  scenarios: ShockScenario[];
+}
+
+export interface BacktestRequest {
+  symbol: string;
+  strategy: "sma_crossover" | "rsi_mean_reversion" | "buy_and_hold";
+  initialCapital: number;
+  feePct: number;
+  fastPeriod?: number;
+  slowPeriod?: number;
+}
+
+export interface BacktestPoint {
+  date: string;
+  price: number;
+  equity: number;
+  benchmark: number;
+}
+
+export interface BacktestTrade {
+  date: string;
+  side: "BUY" | "SELL";
+  price: number;
+  shares: number;
+  value: number;
+  reason: string;
+  pnlPct?: number;
+}
+
+export interface BacktestResult {
+  symbol: string;
+  strategy: string;
+  barsTested: number;
+  initialCapital: number;
+  finalEquity: number;
+  totalReturnPct: number;
+  benchmarkReturnPct: number;
+  maxDrawdownPct: number;
+  winRatePct: number;
+  tradeCount: number;
+  feePct: number;
+  equityCurve: BacktestPoint[];
+  trades: BacktestTrade[];
+}
+
+export interface HealthInfo {
+  status: string;
+  marketStatus: string;
+  isOpen: boolean;
+  stockCount: number;
+  sectorCount: number;
+  database: string;
+  storedCandles?: number;
+  storedSnapshots?: number;
+  alertCount?: number;
+}
+
+export interface HoldingRecord {
+  id: number;
+  symbol: string;
+  shares: number;
+  avgCost: number;
+  note?: string;
+  createdAt: string;
+}
+
+export interface PriceAlertRecord {
+  id: number;
+  symbol: string;
+  condition: "above" | "below";
+  targetPrice: number;
+  note?: string;
+  triggered: boolean;
+  triggeredAt?: string;
+  createdAt: string;
+}
+
+export interface FundamentalRecord {
+  symbol: string;
+  periodLabel: string;
+  revenueLkr?: number;
+  netProfitLkr?: number;
+  epsTtm?: number;
+  navPerShare?: number;
+  roePct?: number;
+  dividendPerShare?: number;
+  summary: string;
+  sourcePdfUrl: string;
+  updatedAt: string;
+}
+
+export interface PDFAnalysisResult {
+  record: FundamentalRecord;
+  pagesRead: number;
+  usedLlm: boolean;
+  textExcerpt: string;
+}
+
+async function fetchJSON<T>(url: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(url, init);
+  if (!res.ok) {
+    throw new Error(`API ${res.status}: ${await res.text()}`);
+  }
+  return res.json() as Promise<T>;
+}
+
+export const api = {
+  health: () => fetchJSON<HealthInfo>("/api/v1/health"),
+  overview: () => fetchJSON<MarketOverview>("/api/v1/market/overview"),
+  stocks: () => fetchJSON<{ count: number; stocks: StockQuote[] }>("/api/v1/market/stocks"),
+  sectors: () => fetchJSON<{ count: number; sectors: SectorQuote[] }>("/api/v1/market/sectors"),
+  wireAnnouncements: () =>
+    fetchJSON<{ announcements: Announcement[]; financials: FinancialReport[] }>("/api/v1/wire/announcements"),
+  wireNews: () => fetchJSON<{ news: NewsItem[] }>("/api/v1/wire/news"),
+  calendar: () => fetchJSON<{ count: number; events: CalendarEvent[] }>("/api/v1/wire/calendar"),
+  geopolitics: () => fetchJSON<GeopoliticsPayload>("/api/v1/intel/geopolitics"),
+  economics: () => fetchJSON<EconomicsPayload>("/api/v1/intel/economics"),
+  watchlist: () => fetchJSON<{ symbols: string[] }>("/api/v1/watchlist"),
+  addWatchlist: (symbol: string) =>
+    fetchJSON<{ symbol: string }>("/api/v1/watchlist", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ symbol }),
+    }),
+  removeWatchlist: async (symbol: string) => {
+    const res = await fetch(`/api/v1/watchlist/${encodeURIComponent(symbol)}`, { method: "DELETE" });
+    if (!res.ok) throw new Error(`DELETE watchlist ${res.status}`);
+  },
+  portfolio: () => fetchJSON<{ holdings: HoldingRecord[] }>("/api/v1/portfolio"),
+  addHolding: (body: { symbol: string; shares: number; avgCost: number; note?: string }) =>
+    fetchJSON<HoldingRecord>("/api/v1/portfolio", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    }),
+  deleteHolding: async (id: number) => {
+    const res = await fetch(`/api/v1/portfolio/${id}`, { method: "DELETE" });
+    if (!res.ok) throw new Error(`DELETE portfolio ${res.status}`);
+  },
+  alerts: () => fetchJSON<{ alerts: PriceAlertRecord[] }>("/api/v1/alerts"),
+  addAlert: (body: { symbol: string; condition: "above" | "below"; targetPrice: number; note?: string }) =>
+    fetchJSON<PriceAlertRecord>("/api/v1/alerts", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    }),
+  deleteAlert: async (id: number) => {
+    const res = await fetch(`/api/v1/alerts/${id}`, { method: "DELETE" });
+    if (!res.ok) throw new Error(`DELETE alert ${res.status}`);
+  },
+  backtest: async (req: BacktestRequest): Promise<BacktestResult> => {
+    const res = await fetch("/api/v1/backtest", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(req),
+    });
+    if (!res.ok) throw new Error(`Backtest ${res.status}: ${await res.text()}`);
+    return res.json() as Promise<BacktestResult>;
+  },
+  explorer: (symbol: string, period: string) =>
+    fetchJSON<StockExplorerPayload>(
+      `/api/v1/stocks/${encodeURIComponent(symbol)}/explorer?period=${encodeURIComponent(period)}`
+    ),
+  fundamentals: (symbol: string) =>
+    fetchJSON<{ symbol: string; fundamentals: FundamentalRecord[] }>(
+      `/api/v1/stocks/${encodeURIComponent(symbol)}/fundamentals`
+    ),
+  analyzePdf: (
+    symbol: string,
+    body: { title: string; pdfUrl: string; llm?: { baseUrl: string; model: string; apiKey: string } }
+  ) =>
+    fetchJSON<PDFAnalysisResult>(`/api/v1/stocks/${encodeURIComponent(symbol)}/analyze-pdf`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    }),
+  aiChat: (body: {
+    persona: string;
+    symbol: string;
+    prompt: string;
+    llm?: { baseUrl: string; model: string; apiKey: string };
+  }) =>
+    fetchJSON<{ usedLlm: boolean; model?: string; reply: string; reason?: string }>("/api/v1/ai/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    }),
+  announcementDetail: (id: number) => fetchJSON<AnnouncementDetail>(`/api/v1/announcements/${id}`),
+  contextText: async (format: "md" | "json", symbol?: string): Promise<string> => {
+    const params = new URLSearchParams({ format });
+    if (symbol) params.set("symbol", symbol);
+    const res = await fetch(`/api/v1/context?${params.toString()}`);
+    if (!res.ok) throw new Error(`Context ${res.status}`);
+    if (format === "json") {
+      return JSON.stringify(await res.json(), null, 2);
+    }
+    return res.text();
+  },
+};

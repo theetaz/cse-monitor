@@ -1,0 +1,110 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --radius-sm: 2px;
+  --radius-md: 3px;
+  --radius-lg: 4px;
+}
+
+/* Daylight Desktop Terminal Theme */
+:root {
+  --radius: 3px;
+  --background: #eceef2;
+  --foreground: #0c0e12;
+  --card: #ffffff;
+  --card-foreground: #0c0e12;
+  --popover: #ffffff;
+  --popover-foreground: #0c0e12;
+  --primary: #ea6a00;
+  --primary-foreground: #ffffff;
+  --secondary: #f3f4f7;
+  --secondary-foreground: #181b22;
+  --muted: #e6e8ee;
+  --muted-foreground: #525866;
+  --accent: #e9edf5;
+  --accent-foreground: #0c0e12;
+  --destructive: #d92d20;
+  --border: #d0d5dd;
+  --input: #c3c9d4;
+  --ring: #ea6a00;
+}
+
+/* Fincept / Bloomberg Obsidian Desktop Terminal Theme */
+.dark {
+  --background: #000000;
+  --foreground: #e6e8ec;
+  --card: #0a0b0e;
+  --card-foreground: #e6e8ec;
+  --popover: #0e1015;
+  --popover-foreground: #e6e8ec;
+  --primary: #ff8800;
+  --primary-foreground: #000000;
+  --secondary: #12141a;
+  --secondary-foreground: #d8dce4;
+  --muted: #161922;
+  --muted-foreground: #8b92a1;
+  --accent: #191d27;
+  --accent-foreground: #ffffff;
+  --destructive: #ff3b30;
+  --border: #222631;
+  --input: #2c3140;
+  --ring: #ff8800;
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  html,
+  body,
+  #root {
+    height: 100%;
+    overflow: hidden;
+  }
+  body {
+    @apply bg-background text-foreground font-sans text-[12px] leading-tight;
+  }
+}
+
+.tabular {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Sharp desktop terminal scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: var(--background);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--input);
+  border-radius: 1px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--primary);
+}

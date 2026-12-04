@@ -1,0 +1,197 @@
+                                 Highlights of the Week
+               Real Sector
+Colombo Consumer Price Index (CCPI, 2021=100) based headline inflation increased to 9.4 per cent in November 2026 from
+8.3 per cent in October 2026. Food and Non-Food inflation recorded 11.4 per cent and 8.5 per cent, respectively. Meanwhile, the
+CCPI based core inflation increased to 6.1 per cent in November 2026 from 5.6 per cent in October 2026.
+
+In October 2026, Purchasing Managers’ Index for Construction Industry, as reflected by the Total Activity Index, expanded on a
+month-on-month basis.
+
+During 30 November to 04 December 2026, crude oil prices initially declined amid expectations of ample global supplies, supported
+by increased crude oil production in the US. Prices subsequently increased on signs of improving crude oil demand and heightened
+concerns over potential supply disruptions following attacks on shipments in the Strait of Hormuz before declining again due to rising
+US crude and fuel inventories. Overall, Brent and WTI crude oil prices decreased by US dollars 3.37 and US dollars 1.32 per barrel,
+respectively, compared to a week earlier.
+
+
+               Monetary Sector
+Weekly Average Weighted Prime Lending Rate (AWPR) for the week ending 04 December 2026 decreased by 15 bps to
+11.04 per cent compared to the previous week.
+
+Broad money (M2b) expanded by 11.4 per cent, on a year-on-year basis, in October 2026.
+Net Credit to the Government from the banking system increased by Rs. 29.1 bn in October 2026.
+Outstanding credit to public corporations decreased by Rs. 8.0 bn in October 2026.
+Outstanding credit extended to the private sector increased by Rs. 128.1 bn in October 2026 recording a year-on-year growth of
+21.8 per cent.
+
+The Average Weighted Call Money Rate (AWCMR) decreased to 9.24 per cent on 04 December 2026 compared to 9.31 per cent at
+the end of last week.
+
+The reserve money increased compared to the previous week mainly due to the increase in currency in circulation.
+
+The total outstanding market liquidity was a surplus of Rs. 487.62 bn by 04 December 2026, compared to a surplus of Rs. 472.44 bn by
+the end of last week.
+
+By 04 December 2026, the All Share Price Index (ASPI) decreased by 0.43 per cent to 21,106.40 points and the S&P SL20 Index
+decreased by 0.08 per cent to 6,033.93 points, compared to the index values of last week.
+
+
+               Fiscal Sector
+During the week, both Treasury Bill and Treasury Bond yields remained broadly stable in the secondary market.
+
+The rupee value of Treasury Bills and Treasury Bonds held by foreign investors remained broadly stable in the reporting week compared
+to the previous week.
+
+In the reporting week, the auction for Treasury Bills experienced an oversubscription rate of approximately 2.1 times.
+
+The total volume of secondary market transactions in Treasury Bills and Treasury Bonds increased by approximately 10.5 per cent in
+the reporting week compared to the week before.
+
+
+               External Sector
+Year to date depreciation of Sri Lanka rupee against the US dollar was 6.9 per cent as of 04 December 2026.
+
+Tourist arrivals recorded 220,539 in November 2026, compared to 168,625 in October 2026 and 212,906 in November 2025.
+
+The net absorption based on value date by the Central Bank of Sri Lanka from the domestic foreign exchange market amounted to
+US dollars 336 mn in November 2026.
+
+The gross official reserves were provisionally estimated at US dollars 7,104 mn as at end October 2026. This includes proceeds from the
+People’s Bank of China (PBOC) swap arrangement.
+
+The merchandise trade deficit widened to US dollars 8,868 mn during the ten months ending in October 2026, compared to US dollars
+6,181 mn recorded in the corresponding period of 2025.
+
+Export earnings increased by 6.1 per cent (year-on-year) to US dollars 12,054 mn, while import expenditure increased by 19.2 per cent
+(year-on-year) to US dollars 20,922 mn during the ten months ending in October 2026, compared to the corresponding period of 2025.
+
+The terms of trade deteriorated by 4.6 per cent (year-on-year) to 81.8 index points in October 2026, as the increase in import prices
+exceeded the increase in the export prices.
+
+
+
+
+                                                                   1
+3.5 Two Way Quotes (Treasury Bills) - 04 December 2026
+                                                                                                                                                                                               Buying & Selling
+                                   Remaining Maturity                                          Average Buying Price          Yield %           Average Selling Price        Yield %
+                                                                                                                                                                                                   Spread
+                                          1-7 Days                                                         99.8237                      9.18                99.8272                    9.00               0.0035
+                                          1 Month                                                          99.2442                      9.24                99.2583                    9.07               0.0141
+                                          2 Month                                                          98.4824                      9.35                98.5100                    9.18               0.0276
+                                          3 Month                                                          97.6849                      9.48                97.7314                    9.29               0.0465
+                                          4 Month                                                          96.9435                      9.56                96.9977                    9.39               0.0542
+                                          5 Month                                                          96.1931                      9.60                96.2598                    9.43               0.0668
+                                          6 Month                                                          95.3834                      9.68                95.4745                    9.48               0.0911
+                                          7 Month                                                          94.6584                      9.78                94.7541                    9.60               0.0957
+                                          8 Month                                                          93.8943                      9.86                93.9998                    9.68               0.1055
+                                          9 Month                                                          93.1308                      9.94                93.2339                    9.78               0.1031
+                                         10 Month                                                          92.3779                     10.01                92.4923                    9.85               0.1144
+                                         11 Month                                                          91.6220                     10.09                91.7525                    9.92               0.1305
+                                         12 Month                                                          90.7853                     10.15                90.9298                    9.98               0.1445
+3.6 Two Way Quotes (Treasury Bonds) - 04 December 2026
+                                                      Maturity Date                                                                                                                            Buying & Selling
+Treasury Bond By Series   Maturity Period (Years)                          Days to Maturity    Average Buying Price          Yield %           Average Selling Price        Yield %
+                                                     (DD/MMM/YY)                                                                                                                                   Spread
+11.25%2026A                                     3            15-Dec-26                    11              100.0412                      9.38               100.0469                    9.20               0.0056
+11.40%2027A                                     8             15-Jan-27                   42              100.1516                      9.63               100.1841                    9.36               0.0325
+18.00%2027A                                     5           01-May-27                    148              103.1560                      9.81               103.2632                    9.55               0.1072
+11.75%2027A                                    10             15-Jun-27                  193              100.9433                      9.86               101.0985                    9.56               0.1552
+07.80%2027A                                     7            15-Aug-27                   254               98.5175                     10.02                98.7175                    9.71               0.2001
+20.00%2027A                                     5            15-Sep-27                   285              107.2150                     10.06               107.3884                    9.84               0.1733
+10.30%2027A                                     8            15-Oct-27                   315              100.1184                     10.12               100.3066                    9.89               0.1882
+11.25%2027A                                    10            15-Dec-27                   376              100.9674                     10.23               101.2358                    9.95               0.2684
+18.00%2028A                                     6             15-Jan-28                  407              107.8323                     10.34               108.0564                   10.13               0.2240
+10.75%2028B                                     3            15-Feb-28                   438              100.3474                     10.40               100.6110                   10.17               0.2635
+10.75%2028A                                    10           15-Mar-28                    467              100.3659                     10.41               100.6113                   10.20               0.2454
+09.00%2028B                                    15           01-May-28                    514               98.0214                     10.53                98.3320                   10.29               0.3107
+09.00%2028A                                    15              01-Jul-28                 575               97.7313                     10.59                98.0849                   10.34               0.3536
+11.50%2028A                                    13            01-Sep-28                   637              101.2057                     10.70               101.6069                   10.44               0.4013
+11.00%2028A                                     4            15-Oct-28                   681              100.3732                     10.76               100.7361                   10.54               0.3629
+11.50%2028B                                     5            15-Dec-28                   742              101.2815                     10.78               101.5996                   10.60               0.3181
+13.00%2029A                                    15             01-Jan-29                  759              103.8621                     10.86               104.1982                   10.68               0.3361
+13.00%2029B                                    15           01-May-29                    879              104.3030                     10.91               104.6872                   10.73               0.3842
+11.75%2029A                                     5             15-Jun-29                  924              101.8494                     10.89               102.2158                   10.72               0.3664
+20.00%2029A                                     7              15-Jul-29                 954              120.0255                     10.96               120.4322                   10.80               0.4067
+11.00%2029A                                     7            15-Sep-29                 1,016              100.0158                     10.98               100.4599                   10.79               0.4441
+10.35%2029A                                     4            15-Oct-29                 1,046               98.4125                     11.00                98.8099                   10.83               0.3975
+11.00%2029B                                     5            15-Dec-29                 1,107               99.8657                     11.05               100.3002                   10.88               0.4344
+09.50%2030A                                     4           01-Mar-30                  1,183               95.6136                     11.14                95.9833                   11.00               0.3698
+11.00%2030A                                    15           15-May-30                  1,258               99.4268                     11.20                99.7980                   11.07               0.3712
+09.75%2030A                                     5              01-Jul-30               1,305               95.6992                     11.24                96.0574                   11.11               0.3582
+10.00%2030A                                     4            01-Aug-30                 1,336               96.2737                     11.26                96.6733                   11.12               0.3996
+11.00%2030B                                     6            15-Oct-30                 1,411               98.9162                     11.34                99.3058                   11.22               0.3896
+11.60%2031A                                     5            01-Feb-31                 1,520              100.6050                     11.40               100.9886                   11.29               0.3837
+11.25%2031A                                    12           15-Mar-31                  1,562               99.4173                     11.41                99.8101                   11.30               0.3928
+18.00%2031A                                     9           15-May-31                  1,623              122.2596                     11.47               122.7543                   11.34               0.4947
+12.00%2031A                                    10            01-Dec-31                 1,823              101.8839                     11.49               102.2884                   11.39               0.4044
+08.00%2032A                                    20             01-Jan-32                1,854               86.3844                     11.62                86.7695                   11.51               0.3851
+18.00%2032A                                    10              01-Jul-32               2,036              125.1880                     11.71               125.7579                   11.59               0.5698
+09.00%2032A                                    20            01-Oct-32                 2,128               88.6302                     11.74                89.1798                   11.60               0.5496
+11.50%2032A                                     8            15-Dec-32                 2,203               98.7343                     11.80                99.3240                   11.66               0.5897
+11.20%2033A                                    15             15-Jan-33                2,234               97.0479                     11.89                97.5723                   11.76               0.5245
+09.00%2033A                                    20             01-Jun-33                2,371               86.9843                     11.94                87.8579                   11.72               0.8736
+13.25%2033A                                    20              01-Jul-33               2,401              105.4770                     12.02               106.1735                   11.87               0.6965
+09.00%2033B                                    20            01-Nov-33                 2,524               85.9009                     12.06                86.5995                   11.89               0.6987
+13.25%2034A                                    20             01-Jan-34                2,585              105.3690                     12.09               105.9418                   11.98               0.5728
+10.75%2034A                                     8             15-Jun-34                2,750               93.2748                     12.14                93.8257                   12.02               0.5509
+10.25%2034A                                    15            15-Sep-34                 2,842               90.2620                     12.22                90.9303                   12.07               0.6684
+11.70%2034A                                     8            15-Oct-34                 2,872               97.4825                     12.20                98.1094                   12.07               0.6269
+11.50%2035A                                    20           15-Mar-35                  3,023               95.9575                     12.28                96.6902                   12.14               0.7327
+10.70%2035A                                    10             15-Jun-35                3,115               91.7169                     12.29                92.4557                   12.14               0.7388
+10.85%2036A                                    12            15-Aug-36                 3,542               91.1908                     12.43                91.9821                   12.28               0.7913
+10.75%2037A                                    12              01-Jul-37               3,862               89.5948                     12.55                90.6714                   12.35               1.0765
+10.50%2039A                                    20            15-Aug-39                 4,637               86.3215                     12.69                87.7356                   12.44               1.4141
+12.00%2041A                                    25             01-Jan-41                5,142               95.5165                     12.69                96.7821                   12.49               1.2656
+09.00%2043A                                    30             01-Jun-43                6,023               74.4165                     12.75                75.5803                   12.54               1.1638
+13.50%2044A                                    30             01-Jan-44                6,237              104.6950                     12.81               106.5041                   12.56               1.8092
+13.50%2044B                                    30             01-Jun-44                6,389              104.2145                     12.89               106.4812                   12.58               2.2667
+12.50%2045A                                    30           01-Mar-45                  6,662               96.4913                     13.00                98.3122                   12.73               1.8209
+3.7 Treasury Bonds issued pursuant to the Domestic Debt Optimisation & External Debt Restructuring Programme
+                                                      Maturity Date                                                                                                                            Buying & Selling
+        Series            Maturity Period (Years)                          Days to Maturity    Average Buying Price          Yield %           Average Selling Price        Yield %
+                                                     (DD/MMM/YY)                                                                                                                                   Spread
+12%9%2027A                                      4           15-Mar-27                    101               98.3499                     13.01                99.9665                   12.00               1.6166
+12%9%2028A                                      5            15-Apr-28                   498               97.5946                     13.01                99.9854                   12.00               2.3908
+12.4%7.5%5%2029A                                5           15-Mar-29                    832               98.1821                     13.00               101.1753                   12.00               2.9932
+12%9%2029A                                      6           15-May-29                    893               96.9219                     13.00                99.9883                   12.00               3.0664
+12.4%7.5%5%2030A                                5            15-Apr-30                 1,228               97.8415                     13.00               101.4468                   12.00               3.6053
+12%9%2030A                                      8            15-Jun-30                 1,289               96.3089                     13.00                99.9678                   12.00               3.6589
+12%9%2031A                                      8            15-Jan-31                 1,503               96.0119                     13.00                99.9577                   12.00               3.9458
+12.4%7.5%5%2031A                                6           15-May-31                  1,623               97.5295                     13.00               101.6715                   12.00               4.1420
+12%9%2032A                                      8            15-Feb-32                 1,899               95.5325                     13.00                99.9575                   12.00               4.4250
+12.4%7.5%5%2032A                                8            15-Jun-32                 2,020               97.2310                     13.00               101.8464                   12.00               4.6154
+12.4%7.5%5%2033A                                9            15-Jan-33                 2,234               97.0863                     13.00               101.9314                   12.00               4.8451
+12%9%2033A                                     10           15-Mar-33                  2,293               95.1264                     10.84                99.9665                   14.00               4.8401
+12.4%7.5%5%2034A                               10            15-Feb-34                 2,630               96.8626                     13.00               102.0927                   12.00               5.2301
+12%9%2034A                                     10            15-Apr-34                 2,689               94.7825                     13.00                99.9854                   12.00               5.2029
+12.4%7.5%5%2035A                               10           15-Mar-35                  3,023               96.6787                     13.00               102.2434                   12.00               5.5647
+12%9%2035A                                     10           15-May-35                  3,084               94.4682                     13.00                99.9883                   12.00               5.5201
+12.4%7.5%5%2036A                               12            15-Apr-36                 3,420               96.5299                     13.00               102.3882                   12.00               5.8583
+12%9%2036A                                     12            15-Jun-36                 3,481               94.1685                     13.00                99.9678                   12.00               5.7993
+12%9%2037A                                     13            15-Jan-37                 3,695               94.0232                     13.00                99.9577                   12.00               5.9345
+12.4%7.5%5%2037A                               13           15-May-37                  3,815               96.3850                     13.00               102.5014                   12.00               6.1164
+12%9%2038A                                     15            15-Feb-38                 4,091               93.7980                     13.00                99.9575                   12.00               6.1595
+12.4%7.5%5%2038A                               15            15-Jun-38                 4,211               96.2327                     13.00               102.5776                   12.00               6.3449
+1.00%2027A                                      4             15-Jul-27                  223               93.4367                     13.00                95.2466                   12.00               1.8099
+1.00%2029A                                      6             15-Jul-29                  954               88.8950                     13.00                91.8965                   12.00               3.0015
+1.00%2031A                                      8             15-Jul-31                1,684               85.3646                     13.00                89.2430                   12.00               3.8784
+1.00%2033A                                     10             15-Jul-33                2,415               82.6204                     13.00                87.1411                   12.00               4.5207
+0.50%2036A                                     11           15-Mar-36                  3,389               77.0300                     13.00                82.0187                   12.00               4.9887
+0.50%2037A                                     13            15-Sep-37                 3,938               75.6827                     13.00                80.8890                   12.00               5.2063
+0.50%2038A                                     14            15-Sep-38                 4,303               74.9159                     13.00                80.2385                   12.00               5.3226
+0.50%2039A                                     15            15-Sep-39                 4,668               74.2399                     13.00                79.6594                   12.00               5.4195
+0.50%2040A                                     16            15-Sep-40                 5,034               73.6439                     13.00                79.1441                   12.00               5.5002
+0.50%2041A                                     17            15-Sep-41                 5,399               73.1184                     13.00                78.6855                   12.00               5.5671
+0.50%2042A                                     18            15-Sep-42                 5,764               72.6552                     13.00                78.2773                   12.00               5.6221
+0.50%2043A                                     19            15-Sep-43                 6,129               72.2467                     13.00                77.9140                   12.00               5.6673
+01.00%2026A                                     2             15-Jul-26                 -142
+01.00%2028A                                     4             15-Jul-28                  589               91.0230                     13.00                93.4741                   12.00                 2.4511
+01.00%2030A                                     6             15-Jul-30                1,319               87.0188                     13.00                90.4925                   12.00                 3.4737
+01.00%2032A                                     8             15-Jul-32                2,050               83.9062                     13.00                88.1309                   12.00                 4.2247
+01.00%2034A                                    10             15-Jul-34                2,780               81.4867                     13.00                86.2602                   12.00                 4.7735
+                                                                                                                      Source: Public Debt Management Office, Ministry of Finance, Planning and Economic Development
+
+
+                                                                                                 12
+

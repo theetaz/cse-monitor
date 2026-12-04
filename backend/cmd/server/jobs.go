@@ -1,6 +1,9 @@
 package main
 
 import (
+	"context"
+	"time"
+
 	"github.com/theetaz/cse-monitor/backend/internal/cse"
 	"github.com/theetaz/cse-monitor/backend/internal/jobs"
 	"github.com/theetaz/cse-monitor/backend/internal/marketcal"
@@ -29,5 +32,18 @@ func newScheduler(st *store.MarketStore) *jobs.Scheduler {
 	}
 	sched := jobs.New(marketcal.Default(), repo, repo)
 	prices.Register(sched, prices.NewService(cse.NewClient(), repo), st.ReloadTechnicals)
+
+	// Reference data: security master and dividends run after the close on
+	// weekdays; a full dividend sweep catches anything the daily run missed.
+	if ref := st.RefData(); ref != nil {
+		sched.MustAdd("refdata-secmaster", jobs.MustCron("0 18 * * 1-5"), ref.SyncSecurityMaster,
+			jobs.Timeout(time.Hour))
+		sched.MustAdd("dividends-recent", jobs.MustCron("15 18 * * 1-5"), func(ctx context.Context) error {
+			annc, _ := st.Announcements()
+			return ref.SyncDividends(ctx, ref.DividendSymbolsFromAnnouncements(annc))
+		}, jobs.Timeout(time.Hour))
+		sched.MustAdd("dividends-full", jobs.MustCron("0 8 * * 0"), ref.SyncAllDividends,
+			jobs.Timeout(4*time.Hour))
+	}
 	return sched
 }

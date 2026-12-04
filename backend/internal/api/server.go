@@ -229,6 +229,9 @@ func (s *Server) handleWireCalendar(w http.ResponseWriter, _ *http.Request) {
 }
 
 func (s *Server) handleImportCandles(w http.ResponseWriter, r *http.Request) {
+	if !requireAdmin(w, r) {
+		return
+	}
 	if s.requireRepo(w) == nil {
 		return
 	}

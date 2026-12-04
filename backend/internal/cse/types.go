@@ -133,6 +133,20 @@ type ChartPoint struct {
 	High      float64 `json:"h,omitempty"`
 	Low       float64 `json:"l,omitempty"`
 	Volume    int64   `json:"q,omitempty"`
+	// Open is the session open when known (0 = not published; CSE's historical
+	// chart endpoint has no open, only the live trade summary does).
+	Open float64 `json:"o,omitempty"`
+}
+
+// ChartMeta describes where a chart series came from and how complete it is.
+type ChartMeta struct {
+	Source        string `json:"source"` // "stored_candles" | "cse_live" | "cse_intraday"
+	Bars          int    `json:"bars"`
+	From          string `json:"from,omitempty"`
+	To            string `json:"to,omitempty"`
+	OpenAvailable bool   `json:"openAvailable"` // every bar carries a real open
+	Downsampled   bool   `json:"downsampled"`   // display-only thinning (intraday only)
+	Note          string `json:"note,omitempty"`
 }
 
 // CompanyDetail combines CSE companyInfoSummery and companyProfile.
@@ -244,6 +258,12 @@ type TechnicalSummary struct {
 	VolumeRatio    float64 `json:"volumeRatio"`
 	TurnoverMedian float64 `json:"turnoverMedian"`
 	Sparkline90D   []float64 `json:"sparkline90d,omitempty"`
+	// AsOfDate and Bars describe the daily bars the indicators were computed on.
+	AsOfDate string `json:"asOfDate,omitempty"`
+	Bars     int    `json:"bars,omitempty"`
+	// Unavailable lists fields (JSON names) that lack enough history and must be
+	// shown as n/a rather than their zero value.
+	Unavailable []string `json:"unavailable,omitempty"`
 }
 
 // CorrelatedEvent represents a detected price inflection point or event overlaid on a stock chart.
@@ -267,6 +287,11 @@ type StockExplorerPayload struct {
 	Quote         *StockQuote       `json:"quote,omitempty"`
 	Detail        *CompanyDetail    `json:"detail,omitempty"`
 	Chart         []ChartPoint      `json:"chart"`
+	ChartMeta     *ChartMeta        `json:"chartMeta,omitempty"`
+	// Benchmark is the stored daily ASPI close series over the same dates as a
+	// daily Chart (empty for intraday charts or when no index history is stored).
+	Benchmark      []ChartPoint `json:"benchmark,omitempty"`
+	BenchmarkLabel string       `json:"benchmarkLabel,omitempty"`
 	Technicals    *TechnicalSummary `json:"technicals,omitempty"`
 	Events        []CorrelatedEvent `json:"events"`
 	Announcements []Announcement    `json:"announcements"`

@@ -12,8 +12,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/prabhavalabs/cse-monitor/backend/internal/db"
-	"github.com/prabhavalabs/cse-monitor/backend/internal/llm"
+	"github.com/theetaz/cse-monitor/backend/internal/db"
+	"github.com/theetaz/cse-monitor/backend/internal/llm"
 )
 
 const maxPDFBytes = 25 << 20 // 25 MiB cap

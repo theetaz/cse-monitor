@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/prabhavalabs/cse-monitor/backend/internal/cse"
+	"github.com/theetaz/cse-monitor/backend/internal/cse"
 )
 
 func TestPostgresLifecycle(t *testing.T) {

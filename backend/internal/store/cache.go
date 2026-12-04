@@ -9,11 +9,11 @@ import (
 	"sync"
 	"time"
 
-	"github.com/prabhavalabs/cse-monitor/backend/internal/analytics"
-	"github.com/prabhavalabs/cse-monitor/backend/internal/cse"
-	"github.com/prabhavalabs/cse-monitor/backend/internal/db"
-	"github.com/prabhavalabs/cse-monitor/backend/internal/intel"
-	"github.com/prabhavalabs/cse-monitor/backend/internal/macro"
+	"github.com/theetaz/cse-monitor/backend/internal/analytics"
+	"github.com/theetaz/cse-monitor/backend/internal/cse"
+	"github.com/theetaz/cse-monitor/backend/internal/db"
+	"github.com/theetaz/cse-monitor/backend/internal/intel"
+	"github.com/theetaz/cse-monitor/backend/internal/macro"
 )
 
 type ttlEntry[T any] struct {

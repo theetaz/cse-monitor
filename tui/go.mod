@@ -1,4 +1,4 @@
-module github.com/prabhavalabs/cse-monitor/tui
+module github.com/theetaz/cse-monitor/tui
 
 go 1.27.3
 

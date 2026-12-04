@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"math"
 
-	"github.com/prabhavalabs/cse-monitor/backend/internal/cse"
+	"github.com/theetaz/cse-monitor/backend/internal/cse"
 )
 
 // BacktestRequest configures a strategy run on historical CSE bars.

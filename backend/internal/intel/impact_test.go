@@ -3,7 +3,7 @@ package intel
 import (
 	"testing"
 
-	"github.com/prabhavalabs/cse-monitor/backend/internal/cse"
+	"github.com/theetaz/cse-monitor/backend/internal/cse"
 )
 
 func TestBuildGeopoliticsPayloadEnrichesLivePrices(t *testing.T) {

@@ -9,7 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
-	"github.com/prabhavalabs/cse-monitor/backend/internal/cse"
+	"github.com/theetaz/cse-monitor/backend/internal/cse"
 )
 
 //go:embed migrations/001_init.sql

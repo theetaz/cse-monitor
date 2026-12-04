@@ -10,8 +10,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/prabhavalabs/cse-monitor/backend/internal/analytics"
-	"github.com/prabhavalabs/cse-monitor/backend/internal/cse"
+	"github.com/theetaz/cse-monitor/backend/internal/analytics"
+	"github.com/theetaz/cse-monitor/backend/internal/cse"
 )
 
 // startBackgroundBackfill gently fetches 1Y daily candles for the most active CSE equities,

@@ -9,11 +9,11 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/prabhavalabs/cse-monitor/backend/internal/api"
-	"github.com/prabhavalabs/cse-monitor/backend/internal/cse"
-	"github.com/prabhavalabs/cse-monitor/backend/internal/db"
-	"github.com/prabhavalabs/cse-monitor/backend/internal/macro"
-	"github.com/prabhavalabs/cse-monitor/backend/internal/store"
+	"github.com/theetaz/cse-monitor/backend/internal/api"
+	"github.com/theetaz/cse-monitor/backend/internal/cse"
+	"github.com/theetaz/cse-monitor/backend/internal/db"
+	"github.com/theetaz/cse-monitor/backend/internal/macro"
+	"github.com/theetaz/cse-monitor/backend/internal/store"
 )
 
 func main() {

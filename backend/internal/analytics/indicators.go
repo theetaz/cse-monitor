@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/prabhavalabs/cse-monitor/backend/internal/cse"
+	"github.com/theetaz/cse-monitor/backend/internal/cse"
 )
 
 // ComputeTechnicals derives RSI-14, SMA-20/50, MACD, ATR-14%, multi-period returns,

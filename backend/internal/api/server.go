@@ -9,12 +9,12 @@ import (
 	"strings"
 	"time"
 
-	"github.com/prabhavalabs/cse-monitor/backend/internal/analytics"
-	"github.com/prabhavalabs/cse-monitor/backend/internal/cse"
-	"github.com/prabhavalabs/cse-monitor/backend/internal/db"
-	"github.com/prabhavalabs/cse-monitor/backend/internal/llm"
-	"github.com/prabhavalabs/cse-monitor/backend/internal/pdf"
-	"github.com/prabhavalabs/cse-monitor/backend/internal/store"
+	"github.com/theetaz/cse-monitor/backend/internal/analytics"
+	"github.com/theetaz/cse-monitor/backend/internal/cse"
+	"github.com/theetaz/cse-monitor/backend/internal/db"
+	"github.com/theetaz/cse-monitor/backend/internal/llm"
+	"github.com/theetaz/cse-monitor/backend/internal/pdf"
+	"github.com/theetaz/cse-monitor/backend/internal/store"
 )
 
 // Server serves the CSE Monitor REST & SSE API.

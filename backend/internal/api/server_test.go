@@ -6,9 +6,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/prabhavalabs/cse-monitor/backend/internal/cse"
-	"github.com/prabhavalabs/cse-monitor/backend/internal/macro"
-	"github.com/prabhavalabs/cse-monitor/backend/internal/store"
+	"github.com/theetaz/cse-monitor/backend/internal/cse"
+	"github.com/theetaz/cse-monitor/backend/internal/macro"
+	"github.com/theetaz/cse-monitor/backend/internal/store"
 )
 
 func TestHealthAndContextEndpoints(t *testing.T) {

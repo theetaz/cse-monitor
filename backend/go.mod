@@ -1,4 +1,4 @@
-module github.com/prabhavalabs/cse-monitor/backend
+module github.com/theetaz/cse-monitor/backend
 
 go 1.24
 

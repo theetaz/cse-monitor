@@ -1,0 +1,272 @@
+2        HNB Life PLC      Condensed Consolidated Interim Financial Statements For the period ended 30th September 2026
+
+
+
+
+STATEMENT OF FINANCIAL POSITION
+
+                                                                                GROUP                        COMPANY
+
+                                                                        Unaudited         Audited      Unaudited       Audited
+As at,                                                                30th Sep 2026 31st Dec 2025 30th Sep 2026 31st Dec 2025
+                                                               Note       Rs. '000        Rs. '000       Rs. '000      Rs. '000
+Assets
+Property, Plant and Equipment                                              956,717         787,860        640,393       498,995
+Right of Use Assets                                                        918,145         506,140        575,445       373,134
+Intangible Assets                                                          611,706         522,369        382,425       279,995
+Deferred Tax Assets                                                         43,841           9,124              -             -
+Financial Investments                                             3     76,595,646      68,717,058     70,216,060    62,493,446
+Investment in Subsidiary                                                         -               -      1,150,000     1,150,000
+Loans to Life Policyholders                                                470,980         504,018        470,980       504,018
+Reinsurance Receivables                                                  4,702,079       3,478,110        714,625       446,736
+Premium Receivables                                                      2,207,444       3,135,922        701,157       767,241
+Other Assets                                                             1,774,179       1,386,352      1,458,186       966,006
+Insurance Contract - Deferred Expenses                                       1,441          11,128              -             -
+Cash in Hand and at Bank                                                 1,209,722       1,592,686        791,177       961,692
+Total Assets                                                            89,491,900      80,650,767     77,100,448    68,441,263
+
+Equity and Liabilities
+Equity Attributable to the Equity Holders
+Stated Capital                                                           1,171,875       1,171,875      1,171,875     1,171,875
+Retained Earnings                                                       12,172,031      12,151,456     10,080,009    10,227,698
+Available for Sale Reserve                                                  73,564         249,706         59,762       186,065
+Other Reserves                                                            (160,701)       (160,701)      (113,126)     (113,126)
+Life Policyholders' Available for Sale Reserve Fund               5       (407,527)        339,844       (407,527)      339,844
+Restricted Regulatory Reserve                                     6        381,156         381,156        381,156       381,156
+Equity Attributable to the Equity Holders                               13,230,398      14,133,336     11,172,149    12,193,512
+Non-Controlling Interest                                                         -               -              -             -
+Total Equity                                                            13,230,398      14,133,336     11,172,149    12,193,512
+
+Liabilities
+Insurance Contract Liabilities - Life Insurance                   7     60,056,493      49,248,002     60,056,493    49,248,002
+Insurance Contract Liabilities - General Insurance                8      6,428,543       6,788,998              -             -
+Employee Benefit Liabilities                                               691,714         605,262        429,114       355,947
+Current Tax Liabilities                                                    280,398         596,470        239,079       561,275
+Reinsurance Payable                                                      2,447,485       1,847,886        923,110       572,591
+Lease Creditors                                                            996,477         593,622        645,483       456,184
+Other Liabilities                                                        5,091,165       6,495,355      3,436,546     4,828,542
+Bank Overdrafts                                                            269,227         341,836        198,474       225,210
+Total Liabilities                                                       76,261,502      66,517,431     65,928,299    56,247,751
+Total Equity and Liabilities                                            89,491,900      80,650,767     77,100,448    68,441,263
+
+The Notes form an integral part of these Condensed Consolidated Interim Financial Statements.
+These Condensed Consolidated Interim Financial Statements are in compliance with the requirements of the Companies Act, No.
+07 of 2007.						
+
+
+
+Ruwan Rodrigo
+Chief Financial Officer
+The Board of Directors is responsible for these Condensed Consolidated Interim Financial Statements.
+Signed and on behalf of the Board;
+
+
+
+Stuart Chapman 							Ashoka Goonesekere
+Chairman 							Senior Independent Director
+Colombo, Sri Lanka
+30th October 2026
+     Condensed Consolidated Interim Financial Statements For the period ended 30th September 2026                                   HNB Life PLC               3
+
+
+
+
+STATEMENT OF PROFIT OR LOSS AND OTHER
+COMPREHENSIVE INCOME
+    GROUP                                                                                   GROUP                      COMPANY                  CHANGE
+
+     (Audited)
+  Year Ended                                                                        Unaudited Unaudited Unaudited Unaudited                  Group Company
+31st Dec 2025      For the Period Ended 30th September,                                  2026          2025           2026         2025
+      Rs. '000                                                               Note     Rs.’000       Rs.’000        Rs.’000      Rs.’000          %        %
+     30,450,397    Gross Written Premium                                        9 28,475,750       21,895,072    19,373,029    13,749,432        30      41
+     (5,786,807)   Premium Ceded to Reinsurers                                    (5,081,625)      (4,394,202)     (921,854)     (785,898)       16      17
+     24,663,590    Net Written Premium                                            23,394,125       17,500,870    18,451,175    12,963,534        34      42
+       (523,541)   Net Change in Reserves for Unearned Premium                      (187,499)        (385,206)            -             -       (51)      -
+     24,140,049    Net Earned Premium                                             23,206,626       17,115,664    18,451,175    12,963,534        36      42
+
+                   Other Revenue
+      8,213,038    Interest and Dividend Income                                10    6,774,348      6,040,261     6,242,545     5,499,461        12      14
+        722,452    Net Realised Gains                                                   71,035        440,562        39,436       419,553       (84)    (91)
+         74,482    Net Fair Value (Losses)/Gains                                        21,272         45,973        11,251        34,594       (54)    (67)
+        480,086    Fee and Commission Income                                           508,268        390,527       202,786        88,721        30     129
+         27,979    Other Income                                                           (404)        22,199        (8,685)        8,396      (102)   (203)
+      9,518,037    Total Other Revenue                                               7,374,519      6,939,522     6,487,333     6,050,725         6       7
+     33,658,086    Net Income                                                       30,581,145     24,055,186    24,938,508    19,014,259        27      31
+
+                   Net Benefits, Claims and Expenses
+     (8,445,814)   Net Insurance Benefits and Claims                                 (8,765,849) (6,184,276) (5,541,711) (3,254,533)            42       70
+    (10,547,068)   Change in Contract Liabilities - Life Fund                       (10,902,951) (9,072,789) (10,902,951) (9,072,789)           20       20
+     (7,475,941)   Other Operating and Administration Expenses                       (6,544,756) (5,176,953) (4,461,495) (3,378,428)            26       32
+     (3,575,346)   Underwriting and Net Acquisition Costs                            (3,022,602) (2,359,489) (2,949,485) (2,279,861)            28       29
+       (228,638)   Finance and Other Insurance Related Costs                           (262,696)    (133,511)    (220,274)    (152,888)         97       44
+    (30,272,807)   Total Benefits, Claims and Other Expenses                        (29,498,854) (22,927,018) (24,075,916) (18,138,499)         29       33
+
+      3,385,279    Profit Before Tax                                                 1,082,291      1,128,168       862,592       875,760        (4)      (2)
+     (1,000,548)   Income Tax Expense                                          11     (311,716)      (331,554)     (260,281)     (258,562)       (6)       1
+      2,384,731    Profit for the Period                                       12      770,575        796,614       602,311       617,198        (3)      (2)
+
+                   Other Comprehensive Income, Net of Related Tax,
+                   Items that are or may be reclassified to profit or loss
+                   - Net Change in fair value of Available For Sale
+       447,996                                                                       (1,000,561)     499,704       (929,363)     488,068       (300)   (290)
+                     Financial Assets
+       (643,381)   - Realised Gains transferred to Income Statement                           -      (387,775)            -      (378,889)     (100)   (100)
+         65,787    - Amortisation of AFS reserve on reclassification                    55,689         48,339        55,689        48,339       15        15
+                   - Net Change in fair value of Available For Sale
+         97,851      Financial Assets transferred to Life Policyholders'               747,371       (171,163)     747,371       (171,163)     537       537
+                     Available For Sale Reserve Fund
+                   - Tax related on items that are or may be reclassified
+          2,021                                                                11       21,359           (825)            -             -    (2,689)       -
+                     to profit or loss
+                   Items that will never be reclassified to profit or loss
+        (52,402)   - Actuarial Losses on Employee Benefit Liabilities                         -             -             -             -         -        -
+                   - Tax related on items that will never be reclassified
+         (3,591)                                                                              -             -             -             -         -        -
+                     to profit or loss
+                   Total Other Comprehensive Income for the Period, Net
+        (85,719)                                                                      (176,142)       (11,720)     (126,303)      (13,645)    1,403      826
+                   of Related Tax
+      2,299,012    Total Comprehensive Income for the Period                           594,433       784,894       476,008       603,553        (24)     (21)
+
+                   Profit Attributable to:
+      2,384,731    Equity Holders of the Company                                       770,575       796,614       602,311       617,198         (3)      (2)
+              -    Non-Controlling Interest                                                  -             -             -             -          -        -
+
+                   Total Comprehensive Income Attributable to:
+      2,299,012    Equity Holders of the Company                                       594,433       784,894       476,008       603,553        (24)     (21)
+              -    Non-Controlling Interest                                                  -             -             -             -          -        -
+
+
+          15.90    Basic and Diluted Earnings Per Share (Rs.)                  13          5.14          5.31          4.02          4.11        (3)      (2)
+
+The Notes form an integral part of these Condensed Consolidated Interim Financial Statements.
+      Condensed Consolidated Interim Financial Statements For the period ended 30th September 2026                              HNB Life PLC              7
+
+
+
+
+STATEMENT OF PROFIT OR LOSS AND
+OTHER COMPREHENSIVE INCOME
+                                                                             GROUP                        COMPANY                       CHANGE
+
+                                                                     Unaudited      Unaudited      Unaudited      Unaudited        Group       Company
+ For the Three Months Ended 30th September,                               2026           2025           2026           2025
+                                                             Note      Rs.’000        Rs.’000        Rs.’000        Rs.’000             %            %
+Gross Written Premium                                           9    10,105,412      7,625,756      7,030,174      5,118,359            33          37
+Premium Ceded to Reinsurers                                           (1,570,082)    (1,327,468)     (295,020)      (301,404)           18           (2)
+Net Written Premium                                                   8,535,330      6,298,288      6,735,154      4,816,955            36          40
+Net Change in Reserves for Unearned Premium                            (179,371)        (29,634)             -              -          505            -
+Net Earned Premium                                                    8,355,959      6,268,654      6,735,154      4,816,955            33          40
+
+
+Other Revenue
+Interest and Dividend Income                                    10    2,337,497      2,065,649      2,138,780      1,882,777            13          14
+Net Realised Gains                                                       16,533        356,561         11,888        351,889            (95)        (97)
+Net Fair Value Gains                                                   (100,064)         5,267         (82,865)        1,313         (2,000)     (6,411)
+Fee and Commission Income                                               306,427        105,600        178,210         13,113           190        1,259
+Other Income                                                              (3,689)        7,084          (5,424)          262           152       (2,170)
+Total Other Revenue                                                   2,556,704      2,540,161      2,240,589      2,249,354               1         (0)
+
+
+Net Income                                                           10,912,663      8,808,815      8,975,743      7,066,309            24          27
+Net Benefits, Claims and Expenses
+Net Insurance Benefits and Claims                                     (2,707,876)    (2,337,300)    (1,549,954)    (1,351,192)          16          15
+Change in Contract Liabilities - Life Fund                            (4,467,424)    (3,290,262)    (4,467,424)    (3,290,262)          36          36
+Other Operating and Administration Expenses                           (2,298,026)    (1,887,173)    (1,562,482)    (1,267,084)          22          23
+Underwriting and Net Acquisition Costs                                (1,085,878)     (869,160)     (1,069,454)     (837,726)           25          28
+Finance and Other Insurance Related Costs                                (97,477)       (27,166)       (82,413)       (51,258)         259          61
+Total Benefits, Claims and Other Expenses                            (10,656,681)    (8,411,061)    (8,731,727)    (6,797,522)          27          28
+
+
+Profit Before Tax                                                       255,982        397,754        244,016        268,787            (36)         (9)
+Income Tax Expense                                              11       (78,185)     (120,500)        (75,412)       (79,875)          (35)         (6)
+Profit for the Period                                           12      177,797        277,254        168,604        188,912            (36)        (11)
+Other Comprehensive Income, Net of Related Tax Items
+that are or may be reclassified to profit or loss
+- Net Change in fair value of Available For Sale Financial
+  Assets                                                               (186,131)        36,459       (173,640)        48,966          (611)        (455)
+- Realised Gains transferred to Income Statement                               -      (312,007)              -      (312,007)         (100)        (100)
+- Amortisation of AFS reserve on reclassification                        19,353         16,803         19,353         16,803            15          15
+- Net Change in fair value of Available For Sale Financial
+  Assets transferred to Life Policyholder's Available For
+  Sale Reserve Fund                                                     131,360        233,104        131,360        233,104            44          44
+- Tax related on items that are or may be reclassified to
+  profit or loss                                                11         3,747         3,752               -              -              0          -
+Items that will never be reclassified to profit or loss
+- Gains on Land and Building Revaluation                                       -              -              -              -         (100)           -
+Tax related on items that will never be reclassified to
+profit or loss
+- Related Tax on Gains on Land and Building Revaluation         11             -              -              -              -         (100)
+Total Other Comprehensive Income for the Period, Net
+of Related tax                                                           (31,671)       (21,889)       (22,927)       (13,134)          45          75
+Total Comprehensive Income for the Period                               146,126        255,365        145,677        175,778            (43)        (17)
+Profit Attributable to:
+Equity Holders of the Company                                           177,797        277,254        168,604        188,912            (36)        (11)
+Non-Controlling Interest                                                       -              -              -              -              -          -
+
+
+Total Comprehensive Income Attributable to:
+Equity Holders of the Company                                           146,126        255,365        145,677        175,778            (43)        (17)
+Non-Controlling Interest                                                       -              -              -              -              -          -
+
+
+Basic and Diluted Earnings Per Share (Rs.)                      13          1.19           1.85           1.12           1.26           (36)        (11)
+
+The Notes form an integral part of these Condensed Consolidated Interim Financial Statements.
+      Condensed Consolidated Interim Financial Statements For the period ended 30th September 2026             HNB Life PLC         21
+
+
+
+
+During period, the Tax Appeals Commission ruled in favour of the Company and the Subsidiary in respect of the 2014 and 2018 VAT
+on FS assessments of HNB Life PLC and the 2019 VAT on FS assessment of HNBGI.
+
+17.3 VAT on Reinsurance Claims
+The Court of Appeal ruled in favor of HNBGI relating to 2010/2011 VAT on Reinsurance Claims assessment.
+
+17.4 Other Taxes
+The Company received a Notice of Assessment for VAT for the taxable period 01.01.2024 to 31.12.2025, amounting to Rs. 0.01
+million, including penalties of Rs. 0.002 million. The Company has lodged a valid appeal with the Commissioner General of Inland
+Revenue against the said assessment.
+
+18 SHARE INFORMATION
+18.1 Top 20 Shareholders
+
+                                                                   30th September 2026                     30th June 2026
+      Name of the Shareholder                                  Shareholding       % on Issued       Shareholding        % on Issued
+                                                                                      Shares                                Shares
+
+1.    Hatton National Bank PLC A/C No.01                           89,979,000            59.99         89,979,000                59.99
+2.    Ceylon Guardian Investment Trust PLC A/C No.02                4,753,313                3.17        5,353,342                3.57
+3.    Mr. V. Sharda                                                 2,415,000                1.61        2,415,000                1.61
+4.    Mrs. A. Selliah                                               2,300,000                1.53        2,300,000                1.53
+5.    J.B. Cocoshell (Pvt) Ltd                                      1,780,975                1.19        2,319,220                1.55
+6.    Employees Trust Fund Board                                    1,586,987                1.06        1,839,373                1.23
+7.    Thread Capital (Pvt) Ltd                                      1,502,126                1.00        1,502,126                1.00
+8.    Mr. S.N.P. Palihena & Mrs. A.S.Palihena                       1,500,000                1.00                  -                 -
+9.    Mr. M.F. Hashim                                               1,408,111                0.94        1,583,690                1.06
+10.   Arunodhaya Investments (Pvt) Ltd                              1,400,000                0.93        1,400,000                0.93
+11.   Arunodhaya Industries (Pvt) Ltd                               1,400,000                0.93        1,400,000                0.93
+12.   Arunodhaya (Pvt) Ltd                                          1,400,000                0.93        1,400,000                0.93
+13.   Amana Bank PLC/Hi-Line Trading (Pvt) Ltd                      1,176,530                0.78         930,656                 0.62
+14.   Ceylon Investment PLC A/C No.02                               1,087,719                0.73        1,387,719                0.93
+15.   Andysel (Pvt) Ltd                                              775,000                 0.52         775,000                 0.52
+16.   Mr. K. Aravinthan                                              750,000                 0.50         750,000                 0.50
+17.   Corporate Holdings (Pvt) Ltd A/C No.01                         735,309                 0.49         735,309                 0.49
+18.   Dr. S. Selliah                                                 672,813                 0.45         672,813                 0.45
+19.   Senkadagala Finance PLC/R.S.H.Nanayakkara                      656,191                 0.44                  -                 -
+20.   Mr. J.P. Paul                                                  624,623                 0.42         860,443                 0.57
+
+18.2 Public Shareholding
+
+Name                                                                                 30th September 2026         31st December 2025
+
+* Float Adjusted Market Capitalisation (Rs.)                                                   8,447,815,282           6,887,295,230
+Percentage of Shares held by the Public                                                             40.013%                   40.013%
+Number of Public Shareholders                                                                         4,704                     4,561
+
+The Company complies the minimum public Shareholding requirement under option 2 of section 7.13.1(a) of the Listing Rules as at
+30th September 2026. (As at 31/12/2025 - Complied under option 3)				
+
+* Float Adjusted Market Capitalisation = Market Capitalisation X Public Holding Percentage

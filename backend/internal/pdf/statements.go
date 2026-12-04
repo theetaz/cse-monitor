@@ -293,6 +293,11 @@ func (p phrase) dist(x float64) float64 {
 
 var gapRe = regexp.MustCompile(`\s{3,}`)
 
+var (
+	segmentTitleRe = regexp.MustCompile(`(?i)\b(?:operating|business|reportable|geographical)\s+segments?\b|\bsegment(?:al)?\s+(?:information|reporting|analysis|results|report)\b`)
+	segmentRowRe   = regexp.MustCompile(`(?i)^segment(?:al)?\s+(?:result|results|assets|liabilities|revenue|profit)\b`)
+)
+
 // cellBounds returns the rune span of the header "cell" (text between runs of 3+ spaces)
 // containing the byte range [b0, b1).
 func cellBounds(line string, b0, b1 int) (int, int) {
@@ -457,6 +462,7 @@ func ParseStatements(title string, text string) *StatementParse {
 
 	var segs []parsedSegment
 	var fyeVotes = map[time.Month]int{}
+	yearEndVotes := map[time.Month]int{}
 	docScaleVotes := map[float64]int{}
 
 	for pi, pageText := range pages {
@@ -471,6 +477,18 @@ func ParseStatements(title string, text string) *StatementParse {
 			}
 			// Fiscal-year-end votes: balance-sheet comparison dates and "year ended" columns.
 			for _, c := range ps.cols {
+				// "For the year ended 31 March" over a 12-month column names the fiscal year end even
+				// in a fourth-quarter filing, where it equals the document period end.
+				if ps.kind == "income" && c.phrase != nil && c.phrase.Months == 12 {
+					switch {
+					case c.phrase.DayMonth && c.phrase.Day >= 28:
+						yearEndVotes[c.phrase.Month]++
+					case !c.phrase.DayMonth && !c.HasDay && hasDocEnd && docEnd.Day() >= 28:
+						// "Twelve months ended" with the date wrapped onto another line: the column
+						// ends on the document period end.
+						yearEndVotes[docEnd.Month()]++
+					}
+				}
 				if !c.HasDay {
 					continue
 				}
@@ -517,6 +535,13 @@ func ParseStatements(title string, text string) *StatementParse {
 	for m, n := range fyeVotes {
 		if n > best {
 			fye, best = m, n
+		}
+	}
+	if fye == 0 {
+		for m, n := range yearEndVotes {
+			if n > best {
+				fye, best = m, n
+			}
 		}
 	}
 	if fye == 0 && hasDocEnd && strings.Contains(strings.ToLower(title), "annual") {
@@ -662,6 +687,16 @@ func analyseSegment(s segment, docHasGroup bool) (parsedSegment, bool) {
 	if strings.Contains(hl, "cash flow") || strings.Contains(hl, "changes in equity") || strings.Contains(region, "segment") ||
 		strings.Contains(region, "cash flow") || strings.Contains(region, "changes in equity") {
 		return ps, false
+	}
+	// Segment notes repeat "Total assets" / "Profit before tax" per segment and for the group;
+	// they are recognised by a segment title above the table or segment rows inside it.
+	if segmentTitleRe.MatchString(strings.Join(lines[:s.firstData], "\n")) {
+		return ps, false
+	}
+	for i := s.firstData; i < s.end && i < len(lines); i++ {
+		if segmentRowRe.MatchString(strings.TrimSpace(lines[i])) {
+			return ps, false
+		}
 	}
 	switch {
 	case strings.Contains(hl, "financial position") || strings.Contains(hl, "balance sheet"):

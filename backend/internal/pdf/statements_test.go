@@ -223,3 +223,53 @@ func TestNormLabel(t *testing.T) {
 		}
 	}
 }
+
+// A fourth-quarter filing: the fiscal year ends on the document period end, so the year end
+// comes from the "For the year ended 31 March" column header rather than a comparison date.
+func TestParseStatementsFourthQuarterJKH(t *testing.T) {
+	res := ParseStatements("Interim Financial Statements for the Quarter ended 31st March 2026", loadFixture(t, "jkh_q4.txt"))
+	if res.FYEMonth != time.March || len(res.Warnings) != 0 {
+		t.Fatalf("fye=%v warnings=%v", res.FYEMonth, res.Warnings)
+	}
+	checkFacts(t, res, []wantFact{
+		{FieldRevenue, EntityGroup, 3, d(2026, 3, 31), 144_889_127_000},
+		{FieldRevenue, EntityGroup, 12, d(2026, 3, 31), 528_850_693_000},
+		{FieldProfitParent, EntityGroup, 12, d(2026, 3, 31), 13_639_565_000},
+		{FieldEPSBasic, EntityGroup, 12, d(2026, 3, 31), 0.77},
+		{FieldEPSBasic, EntityGroup, 12, d(2025, 3, 31), 0.32},
+		{FieldNAVPS, EntityGroup, 0, d(2026, 3, 31), 23.43},
+	})
+}
+
+// "Twelve Months Ended 31st" with "March" wrapped onto the next header line.
+func TestParseStatementsWrappedYearHeaderRFL(t *testing.T) {
+	res := ParseStatements("Interim Financial Statements for the Quarter ended 31st March 2026", loadFixture(t, "rfl_q4.txt"))
+	if res.FYEMonth != time.March {
+		t.Fatalf("fye=%v warnings=%v", res.FYEMonth, res.Warnings)
+	}
+	checkFacts(t, res, []wantFact{
+		{FieldRevenue, EntityCompany, 12, d(2026, 3, 31), 212_748_621},
+		{FieldEPSBasic, EntityCompany, 12, d(2026, 3, 31), 0.31},
+		{FieldEPSBasic, EntityCompany, 3, d(2026, 3, 31), 0.08},
+		{FieldNAVPS, EntityCompany, 0, d(2026, 3, 31), 25.51},
+		{FieldTotalEquity, EntityCompany, 0, d(2026, 3, 31), 510_289_230},
+	})
+}
+
+// Segment notes print "Total assets" per business line with a negative eliminations column;
+// only the statement of financial position may supply total assets.
+func TestParseStatementsSkipsSegmentNotes(t *testing.T) {
+	res := ParseStatements(q2026Sep, loadFixture(t, "comb_q3_segments.txt"))
+	for _, f := range res.Facts {
+		if f.Page == 2 {
+			t.Errorf("fact from the segment page: %s %s %v %v (%q)", f.Field, f.Entity, f.PeriodEnd.Format("2006-01-02"), f.Value, f.Label)
+		}
+		if f.Field == FieldTotalAssets && f.Value <= 0 {
+			t.Errorf("non-positive total assets %v", f.Value)
+		}
+	}
+	checkFacts(t, res, []wantFact{
+		{FieldTotalAssets, EntityGroup, 0, d(2026, 9, 30), 3_874_945_173_000},
+		{FieldTotalAssets, EntityCompany, 0, d(2025, 12, 31), 3_257_948_212_000},
+	})
+}

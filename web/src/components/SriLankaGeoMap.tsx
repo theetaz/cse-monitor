@@ -1,328 +1,592 @@
-import { useMemo, useState } from "react";
-import type { ShockScenario } from "@/lib/api";
+import { useEffect, useMemo, useRef, useState } from "react";
+import L from "leaflet";
+import "leaflet/dist/leaflet.css";
+import { Anchor, Compass, Layers, Radio, RotateCcw } from "lucide-react";
+import type { ShockScenario, StockQuote } from "@/lib/api";
+import { TickerLink } from "@/components/TickerLink";
+import { formatPct, formatPrice } from "@/lib/format";
 
 interface SriLankaGeoMapProps {
   activeScenario?: ShockScenario;
+  stocks?: StockQuote[];
   onInspectStock: (symbol: string) => void;
 }
 
-interface CorridorNode {
+interface CorridorHub {
   id: string;
+  code: string;
   name: string;
-  region: string;
-  x: number;
-  y: number;
+  province: string;
+  lat: number;
+  lng: number;
+  category: string;
   role: string;
-  scenarios: string[];
+  transmissionChannel: string;
+  fxSensitivity: string;
   tickers: string[];
-  directionByScenario?: Record<string, "positive" | "negative" | "mixed">;
+  directionByScenario: Record<string, "positive" | "negative" | "mixed">;
 }
 
-const CORRIDORS: CorridorNode[] = [
+const SRI_LANKA_CENTER: [number, number] = [7.8731, 80.7718];
+const SRI_LANKA_ZOOM = 7;
+
+const CORRIDORS: CorridorHub[] = [
   {
     id: "colombo",
-    name: "Colombo Port & Financial CBD",
-    region: "Western Province",
-    x: 112,
-    y: 238,
-    role: "CSE Banking Core, Port City & Transshipment Hub",
-    scenarios: ["political-imf", "fx-shock", "rate-cut", "oil-shipping"],
+    code: "CMB",
+    name: "Colombo Port, Port City & Financial CBD",
+    province: "Western Province",
+    lat: 6.9344,
+    lng: 79.8428,
+    category: "Sovereign & Financial Core",
+    role: "South Asia's primary deep-water transshipment port (7M+ TEU), CSE banking core, and Port City SEZ.",
+    transmissionChannel: "IMF EFF reviews, CBSL OPR/T-Bill yields, foreign portfolio flows, and container throughput.",
+    fxSensitivity: "High (USD port tariffs + sovereign Eurobond spreads)",
     tickers: ["JKH.N0000", "COMB.N0000", "HNB.N0000", "SAMP.N0000", "DIAL.N0000"],
     directionByScenario: {
       "political-imf": "negative",
       "fx-shock": "mixed",
       "rate-cut": "positive",
       "oil-shipping": "negative",
+      "tourism-boom": "positive",
     },
   },
   {
-    id: "ftz",
+    id: "katunayake",
+    code: "FTZ",
     name: "Katunayake & Biyagama Export Belt",
-    region: "Gampaha / Western",
-    x: 122,
-    y: 212,
-    role: "Apparel, Gloves, Tyres & USD Export Manufacturing",
-    scenarios: ["fx-shock", "oil-shipping", "tariff-trade"],
-    tickers: ["TJL.N0000", "MGT.N0000", "HAYL.N0000", "DIPD.N0000"],
+    province: "Western / Gampaha",
+    lat: 7.1699,
+    lng: 79.8883,
+    category: "USD Export Manufacturing",
+    role: "Apparel, industrial rubber gloves, tyres, and electronics export processing zones.",
+    transmissionChannel: "US/EU retail demand, GSP+ tariff policy, USD/LKR conversion gains, and freight costs.",
+    fxSensitivity: "Net USD Earner (LKR depreciation tailwind)",
+    tickers: ["TJL.N0000", "MGT.N0000", "HAYL.N0000", "DIPD.N0000", "HEXP.N0000"],
     directionByScenario: {
+      "political-imf": "mixed",
       "fx-shock": "positive",
+      "rate-cut": "positive",
       "oil-shipping": "negative",
-      "tariff-trade": "negative",
+      "tourism-boom": "positive",
     },
   },
   {
-    id: "highlands",
-    name: "Central Highlands Plantations & Hydro",
-    region: "Nuwara Eliya / Kandy",
-    x: 168,
-    y: 232,
-    role: "Ceylon Tea, Rubber Exports & Hydro Power Generation",
-    scenarios: ["fx-shock", "weather-agro", "tourism-boom"],
-    tickers: ["ELPL.N0000", "KVAL.N0000", "WATA.N0000", "WIND.N0000"],
+    id: "hambantota",
+    code: "HRI",
+    name: "Hambantota Deep-Sea Port & Maritime Lane",
+    province: "Southern Province",
+    lat: 6.1246,
+    lng: 81.1185,
+    category: "Indian Ocean Chokepoint",
+    role: "10 nautical miles from the main Suez–Malacca shipping lane; RoRo transshipment & marine bunkering.",
+    transmissionChannel: "Red Sea / Middle East rerouting, RoRo vessel volumes, and bunkering fuel margins.",
+    fxSensitivity: "USD Maritime Services & Logistics",
+    tickers: ["JKH.N0000", "LLUB.N0000", "CINS.N0000", "EXPO.N0000"],
     directionByScenario: {
+      "political-imf": "negative",
       "fx-shock": "positive",
-      "weather-agro": "negative",
+      "rate-cut": "positive",
+      "oil-shipping": "mixed",
       "tourism-boom": "positive",
     },
   },
   {
     id: "trincomalee",
-    name: "Trincomalee Energy & Tank Farm",
-    region: "Eastern Province",
-    x: 215,
-    y: 128,
-    role: "Fuel Storage, Oil Imports & India-Sri Lanka Energy Grid",
-    scenarios: ["oil-shipping", "political-imf"],
-    tickers: ["LIOC.N0000", "LGL.N0000", "VPEL.N0000"],
+    code: "TRR",
+    name: "Trincomalee Energy & Oil Tank Farm",
+    province: "Eastern Province",
+    lat: 8.5874,
+    lng: 81.2152,
+    category: "Energy & Fuel Security",
+    role: "Strategic natural deep-water harbour, 99-tank oil storage complex, and India–Sri Lanka energy link.",
+    transmissionChannel: "Brent crude oil spikes, CEB/CPC import bills, retail fuel pricing formula, and power tariffs.",
+    fxSensitivity: "USD Energy Import Exposure",
+    tickers: ["LIOC.N0000", "LGL.N0000", "VPEL.N0000", "PAP.N0000"],
     directionByScenario: {
-      "oil-shipping": "negative",
       "political-imf": "mixed",
-    },
-  },
-  {
-    id: "hambantota",
-    name: "Hambantota Deep-Sea Maritime Lane",
-    region: "Southern Province",
-    x: 205,
-    y: 318,
-    role: "East-West Indian Ocean Shipping & Bunkering Corridor",
-    scenarios: ["oil-shipping", "political-imf", "tourism-boom"],
-    tickers: ["JKH.N0000", "LLUB.N0000", "CINS.N0000"],
-    directionByScenario: {
-      "oil-shipping": "mixed",
-      "political-imf": "negative",
-      "tourism-boom": "positive",
-    },
-  },
-  {
-    id: "south-coast",
-    name: "Galle & South Coast Tourism Belt",
-    region: "Southern Province",
-    x: 146,
-    y: 324,
-    role: "Resorts, Inbound FX Tourism & Leisure Real Estate",
-    scenarios: ["tourism-boom", "fx-shock", "political-imf"],
-    tickers: ["AHUN.N0000", "KHL.N0000", "AHPL.N0000", "SERV.N0000"],
-    directionByScenario: {
-      "tourism-boom": "positive",
-      "fx-shock": "positive",
-      "political-imf": "negative",
-    },
-  },
-  {
-    id: "mannar-north",
-    name: "Mannar Wind & Northern Grid",
-    region: "Northern Province",
-    x: 132,
-    y: 88,
-    role: "Renewable Wind Power & Regional Grid Interconnect",
-    scenarios: ["oil-shipping", "rate-cut"],
-    tickers: ["WIND.N0000", "PAP.N0000", "AEL.N0000"],
-    directionByScenario: {
-      "oil-shipping": "positive",
+      "fx-shock": "negative",
       "rate-cut": "positive",
+      "oil-shipping": "negative",
+      "tourism-boom": "positive",
+    },
+  },
+  {
+    id: "highlands",
+    code: "TEA",
+    name: "Central Highlands Plantations & Hydro Grid",
+    province: "Central / Uva",
+    lat: 6.9708,
+    lng: 80.7829,
+    category: "Agro-Exports & Hydro Power",
+    role: "Ceylon high-grown tea estates, rubber plantations, and Mahaweli/Laxapana hydro reservoirs.",
+    transmissionChannel: "Colombo tea auction USD prices, monsoon rainfall levels, fertilizer costs, and estate wages.",
+    fxSensitivity: "Net USD Exporter (Auction prices in USD)",
+    tickers: ["ELPL.N0000", "KVAL.N0000", "WATA.N0000", "NAMU.N0000", "WIND.N0000"],
+    directionByScenario: {
+      "political-imf": "mixed",
+      "fx-shock": "positive",
+      "rate-cut": "positive",
+      "oil-shipping": "mixed",
+      "tourism-boom": "positive",
+    },
+  },
+  {
+    id: "galle",
+    code: "GLS",
+    name: "Galle & South Coast Tourism Belt",
+    province: "Southern Province",
+    lat: 6.0329,
+    lng: 80.2168,
+    category: "Inbound Tourism & FX",
+    role: "Flagship beach resorts, heritage hospitality, and peak European/Indian winter tourist inflows.",
+    transmissionChannel: "Monthly SLTDA arrivals, ADR room rates in USD, aviation seat capacity, and travel advisories.",
+    fxSensitivity: "High USD Revenue Inflow",
+    tickers: ["AHUN.N0000", "KHL.N0000", "AHPL.N0000", "SERV.N0000", "JETW.N0000"],
+    directionByScenario: {
+      "political-imf": "negative",
+      "fx-shock": "positive",
+      "rate-cut": "positive",
+      "oil-shipping": "negative",
+      "tourism-boom": "positive",
+    },
+  },
+  {
+    id: "mannar",
+    code: "MNR",
+    name: "Mannar Wind Power & Palk Strait",
+    province: "Northern Province",
+    lat: 8.981,
+    lng: 79.9044,
+    category: "Renewables & Grid",
+    role: "Sri Lanka's highest wind-density corridor (~100MW+ utility wind farms) and India-LKA HVDC link.",
+    transmissionChannel: "CEB renewable PPA settlement speed, domestic interest rates, and thermal fuel substitution.",
+    fxSensitivity: "Domestic LKR PPA / Lower Oil Import Need",
+    tickers: ["WIND.N0000", "VPEL.N0000", "PAP.N0000", "AEL.N0000"],
+    directionByScenario: {
+      "political-imf": "mixed",
+      "fx-shock": "mixed",
+      "rate-cut": "positive",
+      "oil-shipping": "positive",
+      "tourism-boom": "positive",
+    },
+  },
+  {
+    id: "jaffna",
+    code: "JAF",
+    name: "Jaffna & Northern Infrastructure Corridor",
+    province: "Northern Province",
+    lat: 9.6615,
+    lng: 80.0255,
+    category: "Regional Credit & Construction",
+    role: "Diaspora remittance hub, northern highway/port connectivity, and regional SME banking growth.",
+    transmissionChannel: "Remittance inflows, public capex budgets, cement/steel demand, and regional retail credit.",
+    fxSensitivity: "Diaspora FX Remittances",
+    tickers: ["AEL.N0000", "TKYO.N0000", "COMB.N0000", "HNB.N0000"],
+    directionByScenario: {
+      "political-imf": "negative",
+      "fx-shock": "positive",
+      "rate-cut": "positive",
+      "oil-shipping": "negative",
+      "tourism-boom": "positive",
     },
   },
 ];
 
-export function SriLankaGeoMap({ activeScenario, onInspectStock }: SriLankaGeoMapProps) {
-  const [selectedId, setSelectedId] = useState<string>("colombo");
+// Real Indian Ocean East-West Maritime Trade Corridor passing south of Sri Lanka
+const SHIPPING_LANE_COORDS: [number, number][] = [
+  [6.95, 76.2],
+  [6.7, 78.2],
+  [6.9344, 79.8428], // Colombo Port approach
+  [5.72, 80.35], // Dondra Head shipping lane
+  [5.85, 81.35], // Off Hambantota
+  [6.1246, 81.1185], // Hambantota spur
+  [5.85, 81.35],
+  [6.1, 84.5], // Toward Malacca Strait
+];
 
-  const activeNode = useMemo(
-    () => CORRIDORS.find((c) => c.id === selectedId) || CORRIDORS[0],
-    [selectedId]
+export function SriLankaGeoMap({
+  activeScenario,
+  stocks = [],
+  onInspectStock,
+}: SriLankaGeoMapProps) {
+  const mapElRef = useRef<HTMLDivElement | null>(null);
+  const mapRef = useRef<L.Map | null>(null);
+  const tileLayerRef = useRef<L.TileLayer | null>(null);
+  const overlayLayerRef = useRef<L.LayerGroup | null>(null);
+
+  const [selectedId, setSelectedId] = useState<string>("colombo");
+  const [showLanes, setShowLanes] = useState(true);
+  const [showLinks, setShowLinks] = useState(true);
+  const [isDark, setIsDark] = useState(() =>
+    typeof document !== "undefined" ? document.documentElement.classList.contains("dark") : true
   );
 
   const scenarioId = activeScenario?.id || "political-imf";
 
-  const nodeTone = (node: CorridorNode) => {
-    const dir = node.directionByScenario?.[scenarioId];
-    if (dir === "positive") return { fill: "#10b981", ring: "rgba(16,185,129,0.28)", label: "TAILWIND" };
-    if (dir === "negative") return { fill: "#f43f5e", ring: "rgba(244,63,94,0.28)", label: "STRESS" };
-    if (dir === "mixed") return { fill: "#f59e0b", ring: "rgba(245,158,11,0.28)", label: "EXPOSED" };
-    return { fill: "#64748b", ring: "rgba(100,116,139,0.18)", label: "MONITOR" };
+  const activeHub = useMemo(
+    () => CORRIDORS.find((c) => c.id === selectedId) || CORRIDORS[0],
+    [selectedId]
+  );
+
+  const stockMap = useMemo(() => {
+    const m = new Map<string, StockQuote>();
+    for (const s of stocks) {
+      m.set(s.symbol.toUpperCase(), s);
+    }
+    return m;
+  }, [stocks]);
+
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    const obs = new MutationObserver(() => {
+      setIsDark(document.documentElement.classList.contains("dark"));
+    });
+    obs.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+    return () => obs.disconnect();
+  }, []);
+
+  const toneFor = (hub: CorridorHub) => {
+    const dir = hub.directionByScenario[scenarioId] || "mixed";
+    if (dir === "positive") return { hex: "#10b981", bg: "rgba(16,185,129,0.16)", label: "TAILWIND" };
+    if (dir === "negative") return { hex: "#f43f5e", bg: "rgba(244,63,94,0.16)", label: "STRESS" };
+    return { hex: "#f59e0b", bg: "rgba(245,158,11,0.16)", label: "EXPOSED" };
   };
 
+  // Initialize real Leaflet map once
+  useEffect(() => {
+    const el = mapElRef.current;
+    if (!el || mapRef.current) return;
+
+    const map = L.map(el, {
+      center: SRI_LANKA_CENTER,
+      zoom: SRI_LANKA_ZOOM,
+      minZoom: 6,
+      maxZoom: 12,
+      zoomControl: true,
+      attributionControl: false,
+      scrollWheelZoom: false,
+    });
+
+    mapRef.current = map;
+    overlayLayerRef.current = L.layerGroup().addTo(map);
+
+    const ro = new ResizeObserver(() => {
+      map.invalidateSize();
+    });
+    ro.observe(el);
+
+    return () => {
+      ro.disconnect();
+      map.remove();
+      mapRef.current = null;
+      tileLayerRef.current = null;
+      overlayLayerRef.current = null;
+    };
+  }, []);
+
+  // Swap Dark Matter / Voyager basemap tiles cleanly when theme toggles
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+
+    if (tileLayerRef.current) {
+      map.removeLayer(tileLayerRef.current);
+    }
+    const tileUrl = isDark
+      ? "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
+      : "https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png";
+
+    tileLayerRef.current = L.tileLayer(tileUrl, {
+      subdomains: "abcd",
+      maxZoom: 18,
+    }).addTo(map);
+  }, [isDark]);
+
+  // Render corridors, maritime shipping lane, and interactive markers whenever scenario/selection changes
+  useEffect(() => {
+    const map = mapRef.current;
+    const group = overlayLayerRef.current;
+    if (!map || !group) return;
+
+    group.clearLayers();
+
+    // 1. Indian Ocean Maritime Shipping Lane
+    if (showLanes) {
+      L.polyline(SHIPPING_LANE_COORDS, {
+        color: "#38bdf8",
+        weight: 2,
+        opacity: 0.65,
+        dashArray: "6 6",
+      })
+        .bindTooltip("Indian Ocean East–West Maritime Lane (Suez ↔ Colombo/Hambantota ↔ Malacca)", {
+          sticky: true,
+        })
+        .addTo(group);
+    }
+
+    // 2. Domestic economic transmission network from Colombo CBD
+    if (showLinks) {
+      const cmb = CORRIDORS[0];
+      CORRIDORS.slice(1).forEach((hub) => {
+        const t = toneFor(hub);
+        L.polyline(
+          [
+            [cmb.lat, cmb.lng],
+            [hub.lat, hub.lng],
+          ],
+          {
+            color: t.hex,
+            weight: hub.id === selectedId ? 2 : 1.1,
+            opacity: hub.id === selectedId ? 0.75 : 0.35,
+            dashArray: "3 5",
+          }
+        ).addTo(group);
+      });
+    }
+
+    // 3. Interactive Corridor Hub Markers
+    CORRIDORS.forEach((hub) => {
+      const t = toneFor(hub);
+      const isActive = hub.id === selectedId;
+
+      // Outer stress/tailwind pulse halo
+      L.circleMarker([hub.lat, hub.lng], {
+        radius: isActive ? 17 : 11,
+        color: t.hex,
+        weight: isActive ? 2 : 1,
+        fillColor: t.hex,
+        fillOpacity: isActive ? 0.25 : 0.14,
+      })
+        .on("click", () => setSelectedId(hub.id))
+        .addTo(group);
+
+      // Solid inner beacon
+      const marker = L.circleMarker([hub.lat, hub.lng], {
+        radius: isActive ? 7 : 5.5,
+        color: isActive ? "#ffffff" : t.hex,
+        weight: isActive ? 2 : 1,
+        fillColor: t.hex,
+        fillOpacity: 0.95,
+      })
+        .bindTooltip(
+          `<div style="font-family:monospace;font-size:11px"><strong>${hub.code} · ${hub.name}</strong><br/><span style="color:${t.hex}">${t.label}</span> · ${hub.tickers.map((x) => x.split(".")[0]).join(", ")}</div>`,
+          { direction: "top", offset: [0, -8] }
+        )
+        .on("click", () => setSelectedId(hub.id))
+        .addTo(group);
+
+      if (isActive) {
+        marker.bringToFront();
+      }
+    });
+  }, [scenarioId, selectedId, showLanes, showLinks, isDark]);
+
+  const handleFocusHub = (hub: CorridorHub) => {
+    setSelectedId(hub.id);
+    mapRef.current?.flyTo([hub.lat, hub.lng], 8, { duration: 0.45 });
+  };
+
+  const handleResetView = () => {
+    mapRef.current?.flyTo(SRI_LANKA_CENTER, SRI_LANKA_ZOOM, { duration: 0.45 });
+  };
+
+  const activeTone = toneFor(activeHub);
+
   return (
-    <div className="grid grid-cols-1 gap-2 border border-border bg-card p-3 lg:grid-cols-[260px_minmax(0,1fr)]">
-      {/* Stylized Geographic SVG of Sri Lanka + Shipping Corridor */}
-      <div className="relative flex flex-col items-center justify-center border border-border bg-background/80 p-2">
-        <div className="mb-1 flex w-full items-center justify-between font-mono text-[9.5px] uppercase text-muted-foreground">
-          <span>LKA Geo-Corridor Map</span>
-          <span className="text-amber-500">7 Economic Hubs</span>
+    <div className="grid grid-cols-1 gap-2 border border-border bg-card p-2.5 xl:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
+      {/* LEFT: Real Interactive Leaflet Sri Lanka Map */}
+      <div className="relative flex flex-col overflow-hidden border border-border bg-background">
+        {/* Map toolbar */}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-muted/40 px-2.5 py-1.5 font-mono text-[10px]">
+          <div className="flex items-center gap-1.5">
+            <Compass className="h-3.5 w-3.5 text-amber-500" />
+            <span className="font-semibold uppercase tracking-wider text-foreground">
+              Sri Lanka Live Geo-Economic Map (Leaflet)
+            </span>
+            <span className="hidden text-muted-foreground sm:inline">
+              · {CORRIDORS.length} Strategic Hubs
+            </span>
+          </div>
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={() => setShowLanes((v) => !v)}
+              className={`inline-flex items-center gap-1 border px-1.5 py-0.5 text-[9.5px] cursor-pointer ${
+                showLanes
+                  ? "border-sky-500/50 bg-sky-500/15 text-sky-500"
+                  : "border-border text-muted-foreground"
+              }`}
+            >
+              <Anchor className="h-2.5 w-2.5" /> Shipping Lane
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowLinks((v) => !v)}
+              className={`inline-flex items-center gap-1 border px-1.5 py-0.5 text-[9.5px] cursor-pointer ${
+                showLinks
+                  ? "border-amber-500/50 bg-amber-500/15 text-amber-500"
+                  : "border-border text-muted-foreground"
+              }`}
+            >
+              <Layers className="h-2.5 w-2.5" /> Transmission
+            </button>
+            <button
+              type="button"
+              onClick={handleResetView}
+              title="Reset zoom to full Sri Lanka view"
+              className="inline-flex items-center gap-1 border border-border px-1.5 py-0.5 text-[9.5px] text-muted-foreground hover:text-foreground cursor-pointer"
+            >
+              <RotateCcw className="h-2.5 w-2.5" /> Reset
+            </button>
+          </div>
         </div>
 
-        <svg
-          viewBox="40 12 245 365"
-          className="h-[255px] w-full max-w-[235px] select-none"
-          role="img"
-          aria-label="Sri Lanka Economic and Geopolitical Corridor Map"
-        >
-          {/* Indian Ocean maritime shipping lane arc */}
-          <path
-            d="M 48 308 Q 160 368 278 332"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.2"
-            strokeDasharray="4 4"
-            className="text-sky-500/50"
-          />
-          <text x="54" y="362" className="fill-sky-500/70 font-mono text-[7.5px]">
-            INDIAN OCEAN EAST-WEST SHIPPING LANE
-          </text>
+        {/* Fixed-height Leaflet container prevents layout shift */}
+        <div className="relative h-[375px] w-full">
+          <div ref={mapElRef} className="z-0 h-full w-full" />
 
-          {/* Sri Lanka Island Coastline Silhouette */}
-          <path
-            d="M 142 26
-               L 158 32 L 166 48 L 178 68 L 195 92 L 216 118
-               L 228 148 L 240 182 L 247 216 L 244 252 L 234 282
-               L 216 308 L 196 326 L 166 336 L 140 332 L 122 314
-               L 112 284 L 106 250 L 105 212 L 109 175 L 114 140
-               L 122 104 L 130 74 L 126 52 L 135 34 Z"
-            className="fill-muted/70 stroke-border dark:fill-zinc-900/90 dark:stroke-zinc-700"
-            strokeWidth="1.8"
-          />
-
-          {/* Internal economic transmission lines from Colombo */}
-          {CORRIDORS.filter((c) => c.id !== "colombo").map((c) => (
-            <line
-              key={c.id}
-              x1={112}
-              y1={238}
-              x2={c.x}
-              y2={c.y}
-              stroke="currentColor"
-              strokeWidth="0.9"
-              strokeDasharray="2 3"
-              className="text-amber-500/35"
-            />
-          ))}
-
-          {/* Interactive Corridor Nodes */}
-          {CORRIDORS.map((node) => {
-            const tone = nodeTone(node);
-            const active = node.id === activeNode.id;
-            return (
-              <g
-                key={node.id}
-                onClick={() => setSelectedId(node.id)}
-                className="cursor-pointer"
-              >
-                <circle
-                  cx={node.x}
-                  cy={node.y}
-                  r={active ? 14 : 10}
-                  fill={tone.ring}
-                />
-                <circle
-                  cx={node.x}
-                  cy={node.y}
-                  r={active ? 6 : 4.5}
-                  fill={tone.fill}
-                  stroke={active ? "#ffffff" : "none"}
-                  strokeWidth={1.5}
-                />
-                <text
-                  x={node.x + (node.x > 175 ? -6 : 9)}
-                  y={node.y + 3}
-                  textAnchor={node.x > 175 ? "end" : "start"}
-                  className="fill-foreground font-mono text-[8px] font-semibold"
-                >
-                  {node.id === "colombo"
-                    ? "CMB"
-                    : node.id === "hambantota"
-                      ? "HRI"
-                      : node.id === "trincomalee"
-                        ? "TRR"
-                        : node.id === "highlands"
-                          ? "TEA"
-                          : node.id === "south-coast"
-                            ? "TOUR"
-                            : node.id === "ftz"
-                              ? "FTZ"
-                              : "WIND"}
-                </text>
-              </g>
-            );
-          })}
-        </svg>
-
-        <div className="mt-1 flex w-full items-center justify-center gap-3 font-mono text-[9px] text-muted-foreground">
-          <span className="inline-flex items-center gap-1">
-            <span className="h-2 w-2 rounded-full bg-emerald-500" /> Tailwind
-          </span>
-          <span className="inline-flex items-center gap-1">
-            <span className="h-2 w-2 rounded-full bg-amber-500" /> Exposed
-          </span>
-          <span className="inline-flex items-center gap-1">
-            <span className="h-2 w-2 rounded-full bg-rose-500" /> Stress
-          </span>
+          {/* Crisp overlay legend */}
+          <div className="pointer-events-none absolute bottom-2 left-2 z-[400] flex items-center gap-3 border border-border/80 bg-card/90 px-2.5 py-1 font-mono text-[9.5px] backdrop-blur-xs">
+            <span className="inline-flex items-center gap-1 text-emerald-500">
+              <span className="h-2 w-2 rounded-full bg-emerald-500" /> Tailwind
+            </span>
+            <span className="inline-flex items-center gap-1 text-amber-500">
+              <span className="h-2 w-2 rounded-full bg-amber-500" /> Exposed
+            </span>
+            <span className="inline-flex items-center gap-1 text-rose-500">
+              <span className="h-2 w-2 rounded-full bg-rose-500" /> Stress
+            </span>
+            <span className="inline-flex items-center gap-1 text-sky-400">
+              <span className="h-[2px] w-3 bg-sky-400" /> Maritime Lane
+            </span>
+          </div>
         </div>
       </div>
 
-      {/* Selected Corridor Intelligence Panel */}
-      <div className="flex flex-col justify-between gap-2.5 border border-border bg-background/60 p-3">
-        <div>
-          <div className="flex flex-wrap items-center justify-between gap-2">
+      {/* RIGHT: Dense Corridor Telemetry & Live Exposed CSE Equities (Zero Dead Space) */}
+      <div className="flex flex-col justify-between gap-2.5 border border-border bg-background/70 p-3">
+        <div className="space-y-2.5">
+          {/* Selected Hub Header */}
+          <div className="flex items-start justify-between gap-2 border-b border-border pb-2">
             <div>
-              <span className="font-mono text-[9.5px] uppercase tracking-wider text-muted-foreground">
-                {activeNode.region} · Corridor Transmission
-              </span>
-              <h3 className="text-sm font-bold text-foreground">{activeNode.name}</h3>
+              <div className="flex items-center gap-1.5 font-mono text-[9.5px] uppercase tracking-wider text-muted-foreground">
+                <Radio className="h-3 w-3 text-amber-500" />
+                <span>
+                  {activeHub.code} · {activeHub.province} · {activeHub.category}
+                </span>
+              </div>
+              <h3 className="mt-0.5 text-sm font-bold text-foreground">{activeHub.name}</h3>
             </div>
             <span
-              className="border px-2 py-0.5 font-mono text-[10px] font-semibold"
+              className="shrink-0 border px-2 py-0.5 font-mono text-[10px] font-bold"
               style={{
-                borderColor: nodeTone(activeNode).fill,
-                color: nodeTone(activeNode).fill,
-                backgroundColor: nodeTone(activeNode).ring,
+                borderColor: activeTone.hex,
+                color: activeTone.hex,
+                backgroundColor: activeTone.bg,
               }}
             >
-              {nodeTone(activeNode).label}
+              {activeTone.label}
             </span>
           </div>
 
-          <p className="mt-1 text-xs text-muted-foreground">{activeNode.role}</p>
+          {/* Strategic Role & Transmission Matrix */}
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <div className="border border-border bg-card p-2">
+              <div className="font-mono text-[9px] uppercase tracking-wider text-muted-foreground">
+                Strategic Physical Asset
+              </div>
+              <p className="mt-1 text-[11.5px] leading-snug text-foreground/90">{activeHub.role}</p>
+            </div>
+            <div className="border border-border bg-card p-2">
+              <div className="font-mono text-[9px] uppercase tracking-wider text-amber-500">
+                Market Transmission Channel
+              </div>
+              <p className="mt-1 text-[11.5px] leading-snug text-foreground/90">
+                {activeHub.transmissionChannel}
+              </p>
+            </div>
+          </div>
 
-          {/* Corridor selector chips */}
-          <div className="mt-2.5 flex flex-wrap gap-1">
-            {CORRIDORS.map((c) => {
-              const t = nodeTone(c);
-              return (
-                <button
-                  key={c.id}
-                  type="button"
-                  onClick={() => setSelectedId(c.id)}
-                  className={`inline-flex items-center gap-1.5 border px-2 py-0.5 font-mono text-[10px] transition-colors ${
-                    c.id === activeNode.id
-                      ? "border-amber-500/60 bg-amber-500/15 font-semibold text-foreground"
-                      : "border-border text-muted-foreground hover:text-foreground"
-                  }`}
-                >
-                  <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: t.fill }} />
-                  {c.name.split(" ")[0]}
-                </button>
-              );
-            })}
+          <div className="flex items-center justify-between border border-border bg-muted/30 px-2.5 py-1.5 font-mono text-[10px]">
+            <span className="text-muted-foreground">FX / MACRO SENSITIVITY</span>
+            <span className="font-semibold text-foreground">{activeHub.fxSensitivity}</span>
+          </div>
+
+          {/* Interactive 8-Hub Selector Grid */}
+          <div>
+            <div className="mb-1 font-mono text-[9.5px] uppercase tracking-wider text-muted-foreground">
+              Jump to Sri Lanka Corridor Hub
+            </div>
+            <div className="grid grid-cols-2 gap-1 sm:grid-cols-4">
+              {CORRIDORS.map((hub) => {
+                const t = toneFor(hub);
+                const selected = hub.id === activeHub.id;
+                return (
+                  <button
+                    key={hub.id}
+                    type="button"
+                    onClick={() => handleFocusHub(hub)}
+                    className={`flex items-center justify-between border px-2 py-1 font-mono text-[10px] transition-colors cursor-pointer ${
+                      selected
+                        ? "border-amber-500/70 bg-amber-500/15 font-bold text-foreground"
+                        : "border-border bg-card text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    <span className="flex items-center gap-1.5 truncate">
+                      <span
+                        className="h-1.5 w-1.5 shrink-0 rounded-full"
+                        style={{ backgroundColor: t.hex }}
+                      />
+                      <span className="truncate">{hub.code}</span>
+                    </span>
+                    <span className="text-[8.5px] opacity-75">{hub.tickers.length}</span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
         </div>
 
-        {/* Linked CSE Tickers */}
-        <div className="border-t border-border pt-2.5">
-          <div className="mb-1.5 font-mono text-[9.5px] uppercase tracking-wider text-muted-foreground">
-            Direct CSE Equities Exposed to {activeNode.name} (Click to Inspect Profile)
+        {/* Live Exposed CSE Equities Table */}
+        <div className="border-t border-border pt-2">
+          <div className="mb-1.5 flex items-center justify-between font-mono text-[9.5px] uppercase tracking-wider text-muted-foreground">
+            <span>Directly Exposed CSE Equities ({activeHub.tickers.length})</span>
+            <span>Click ticker → 3-Pane Profile</span>
           </div>
-          <div className="flex flex-wrap gap-1.5">
-            {activeNode.tickers.map((sym) => (
-              <button
-                key={sym}
-                type="button"
-                onClick={() => onInspectStock(sym)}
-                className="border border-border bg-card px-2.5 py-1 font-mono text-[11px] font-semibold text-amber-600 transition-colors hover:border-amber-500 hover:bg-amber-500/10 dark:text-amber-400"
-              >
-                {sym.split(".")[0]} →
-              </button>
-            ))}
+          <div className="grid grid-cols-1 gap-1 sm:grid-cols-2">
+            {activeHub.tickers.map((sym) => {
+              const q = stockMap.get(sym.toUpperCase());
+              return (
+                <TickerLink
+                  key={sym}
+                  symbol={sym}
+                  onNavigate={onInspectStock}
+                  className="flex items-center justify-between border border-border bg-card px-2 py-1.5 hover:border-amber-500/60 hover:no-underline"
+                >
+                  <div className="min-w-0 pr-2">
+                    <div className="font-mono text-[11px] font-bold text-amber-600 dark:text-amber-400">
+                      {sym.split(".")[0]}
+                    </div>
+                    <div className="truncate text-[10px] text-muted-foreground">
+                      {q?.name || sym}
+                    </div>
+                  </div>
+                  <div className="shrink-0 text-right font-mono tabular">
+                    <div className="text-[11px] font-semibold text-foreground">
+                      {q ? formatPrice(q.price) : "—"}
+                    </div>
+                    <div
+                      className={`text-[10px] font-semibold ${
+                        (q?.pct ?? 0) >= 0 ? "text-emerald-500" : "text-rose-500"
+                      }`}
+                    >
+                      {q ? formatPct(q.pct) : "→"}
+                    </div>
+                  </div>
+                </TickerLink>
+              );
+            })}
           </div>
         </div>
       </div>

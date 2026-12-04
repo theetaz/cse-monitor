@@ -296,7 +296,10 @@ export function App() {
           {desk !== "markets" && desk !== "explorer" && (
             <div className="lg:h-full lg:overflow-y-auto">
               {desk === "geopolitics" && (
-                <GeopoliticsDesk onInspectStock={(sym) => handleSelectStock(sym, true)} />
+                <GeopoliticsDesk
+                  stocks={stocks}
+                  onInspectStock={(sym) => handleSelectStock(sym, true)}
+                />
               )}
 
               {desk === "economics" && (

@@ -13,15 +13,16 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SriLankaGeoMap } from "@/components/SriLankaGeoMap";
-import { api, type ImpactStock } from "@/lib/api";
+import { api, type ImpactStock, type StockQuote } from "@/lib/api";
 import { deltaBg, deltaTone, fmtNum, fmtSign } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 interface GeopoliticsDeskProps {
+  stocks?: StockQuote[];
   onInspectStock: (symbol: string) => void;
 }
 
-export function GeopoliticsDesk({ onInspectStock }: GeopoliticsDeskProps) {
+export function GeopoliticsDesk({ stocks = [], onInspectStock }: GeopoliticsDeskProps) {
   const geoQuery = useQuery({
     queryKey: ["intel-geopolitics"],
     queryFn: api.geopolitics,
@@ -126,7 +127,11 @@ export function GeopoliticsDesk({ onInspectStock }: GeopoliticsDeskProps) {
       </Card>
 
       {/* Interactive Sri Lanka Economic & Geopolitical Corridor Map */}
-      <SriLankaGeoMap activeScenario={activeScenario} onInspectStock={onInspectStock} />
+      <SriLankaGeoMap
+        activeScenario={activeScenario}
+        stocks={stocks}
+        onInspectStock={onInspectStock}
+      />
 
       {/* Main 3-Column Geopolitics & Impact Map Grid */}
       <div className="grid grid-cols-1 gap-2.5 xl:grid-cols-[260px_minmax(0,1fr)_350px]">

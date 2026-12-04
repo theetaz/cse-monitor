@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { CommandPalette } from "@/components/CommandPalette";
 import { ContextModal } from "@/components/ContextModal";
+import { DeskRail, type DeskId } from "@/components/DeskRail";
 import { FilterSidebar, type ScreenerPreset } from "@/components/FilterSidebar";
 import { MarketTable } from "@/components/MarketTable";
 import { StockExplorer } from "@/components/StockExplorer";
@@ -11,15 +12,13 @@ import { useMarketStream } from "@/hooks/useMarketStream";
 import { useTheme } from "@/hooks/useTheme";
 import { useWatchlist } from "@/hooks/useWatchlist";
 import { api } from "@/lib/api";
-import { cn } from "@/lib/utils";
-
-type MobileTab = "explorer" | "screener" | "sectors" | "wire";
 
 export function App() {
   const { theme, toggle: toggleTheme } = useTheme();
   const { has: isStarred, toggle: toggleStar, symbols: watchlistSymbols } = useWatchlist();
   const { connected: sseConnected } = useMarketStream();
 
+  const [desk, setDesk] = useState<DeskId>("markets");
   const [heroMode, setHeroMode] = useState<"STOCK" | "ASPI">("STOCK");
   const [selectedSymbol, setSelectedSymbol] = useState("JKH.N0000");
   const [preset, setPreset] = useState<ScreenerPreset>("all");
@@ -27,7 +26,6 @@ export function App() {
   const [compact, setCompact] = useState(false);
   const [cmdOpen, setCmdOpen] = useState(false);
   const [ctxOpen, setCtxOpen] = useState(false);
-  const [mobileTab, setMobileTab] = useState<MobileTab>("explorer");
 
   const overviewQuery = useQuery({
     queryKey: ["overview"],
@@ -72,14 +70,16 @@ export function App() {
     };
   }, [stocks, watchlistSymbols]);
 
-  const handleSelectStock = (sym: string) => {
+  const handleSelectStock = (sym: string, openResearch = false) => {
     setSelectedSymbol(sym);
     setHeroMode("STOCK");
-    setMobileTab("explorer");
+    if (openResearch) {
+      setDesk("explorer");
+    }
   };
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <div className="min-h-screen flex flex-col bg-background text-foreground">
       <TopBar
         overview={overviewQuery.data}
         sseConnected={sseConnected}
@@ -91,103 +91,94 @@ export function App() {
         onOpenContext={() => setCtxOpen(true)}
         onSelectASPI={() => {
           setHeroMode("ASPI");
-          setMobileTab("explorer");
+          setDesk("markets");
         }}
       />
 
-      {/* Mobile View Switcher */}
-      <nav className="flex gap-1 border-b border-border bg-card px-2.5 py-1.5 lg:hidden">
-        {(
-          [
-            { id: "explorer", label: "Explorer" },
-            { id: "screener", label: "Screener" },
-            { id: "sectors", label: "Sectors" },
-            { id: "wire", label: "Wire" },
-          ] as { id: MobileTab; label: string }[]
-        ).map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            onClick={() => setMobileTab(t.id)}
-            className={cn(
-              "flex-1 rounded-md py-1.5 text-xs font-medium cursor-pointer",
-              mobileTab === t.id
-                ? "bg-secondary text-foreground border border-border"
-                : "text-muted-foreground"
-            )}
-          >
-            {t.label}
-          </button>
-        ))}
-      </nav>
+      <div className="flex flex-1 flex-col lg:flex-row min-w-0">
+        <DeskRail active={desk} onSelect={setDesk} />
 
-      {/* Main Responsive Multi-Pane Terminal Grid */}
-      <main className="mx-auto grid max-w-[1920px] grid-cols-1 gap-2.5 px-3 py-2.5 lg:grid-cols-[220px_minmax(0,1fr)] xl:grid-cols-[230px_minmax(0,1fr)_340px]">
-        {/* Left Filter & GICS Sector Sidebar (pal.lk inspired) */}
-        <div className={cn(mobileTab === "sectors" ? "block" : "hidden lg:block")}>
-          <FilterSidebar
-            preset={preset}
-            onSelectPreset={(p) => {
-              setPreset(p);
-              setMobileTab("screener");
-            }}
-            counts={counts}
-            sectors={sectors}
-            activeSector={activeSector}
-            onSelectSector={setActiveSector}
-          />
-        </div>
+        <main className="flex-1 min-w-0 p-2.5 max-w-[1920px]">
+          {desk === "markets" && (
+            <div className="grid grid-cols-1 gap-2.5 lg:grid-cols-[220px_minmax(0,1fr)] xl:grid-cols-[230px_minmax(0,1fr)_340px]">
+              <FilterSidebar
+                preset={preset}
+                onSelectPreset={setPreset}
+                counts={counts}
+                sectors={sectors}
+                activeSector={activeSector}
+                onSelectSector={setActiveSector}
+              />
 
-        {/* Center Stage: Stock Explorer (with News/Event Overlay) + Screener Tape */}
-        <section className="flex min-w-0 flex-col gap-2.5">
-          <div className={cn(mobileTab === "explorer" ? "block" : "hidden lg:block")}>
-            <StockExplorer
-              mode={heroMode}
-              symbol={selectedSymbol}
-              overview={overviewQuery.data}
-              onModeChange={setHeroMode}
-            />
-          </div>
+              <section className="flex min-w-0 flex-col gap-2.5">
+                <StockExplorer
+                  mode={heroMode}
+                  symbol={selectedSymbol}
+                  overview={overviewQuery.data}
+                  onModeChange={setHeroMode}
+                />
+                <MarketTable
+                  stocks={stocks}
+                  loading={stocksQuery.isLoading}
+                  preset={preset}
+                  selectedSymbol={selectedSymbol}
+                  compact={compact}
+                  isStarred={isStarred}
+                  onToggleStar={toggleStar}
+                  onSelectStock={(sym) => handleSelectStock(sym, false)}
+                />
+              </section>
 
-          <div className={cn(mobileTab === "screener" ? "block" : "hidden lg:block")}>
-            <MarketTable
-              stocks={stocks}
-              loading={stocksQuery.isLoading}
-              preset={preset}
-              selectedSymbol={selectedSymbol}
-              compact={compact}
-              isStarred={isStarred}
-              onToggleStar={toggleStar}
-              onSelectStock={handleSelectStock}
-            />
-          </div>
-        </section>
-
-        {/* Right Intelligence Rail: Market Wire (Filings, Financial PDFs, EconomyNext) */}
-        <aside
-          className={cn(
-            "flex min-w-0 flex-col gap-2.5",
-            mobileTab === "wire" ? "block" : "hidden xl:flex"
+              <aside className="flex min-w-0 flex-col gap-2.5">
+                <WirePanel
+                  announcements={wireAnncQuery.data?.announcements || []}
+                  financials={wireAnncQuery.data?.financials || []}
+                  news={wireNewsQuery.data?.news || []}
+                />
+              </aside>
+            </div>
           )}
-        >
-          <WirePanel
-            announcements={wireAnncQuery.data?.announcements || []}
-            financials={wireAnncQuery.data?.financials || []}
-            news={wireNewsQuery.data?.news || []}
-          />
-        </aside>
-      </main>
+
+          {desk === "explorer" && (
+            <div className="grid grid-cols-1 gap-2.5 xl:grid-cols-[minmax(0,1fr)_360px]">
+              <StockExplorer
+                mode={heroMode}
+                symbol={selectedSymbol}
+                overview={overviewQuery.data}
+                onModeChange={setHeroMode}
+              />
+              <MarketTable
+                stocks={stocks}
+                loading={stocksQuery.isLoading}
+                preset={preset}
+                selectedSymbol={selectedSymbol}
+                compact
+                isStarred={isStarred}
+                onToggleStar={toggleStar}
+                onSelectStock={(sym) => handleSelectStock(sym, true)}
+              />
+            </div>
+          )}
+
+          {desk !== "markets" && desk !== "explorer" && (
+            <div className="rounded-lg border border-border bg-card p-8 text-center text-xs text-muted-foreground">
+              Desk <span className="font-mono font-semibold text-foreground">{desk.toUpperCase()}</span> initializing in the next step.
+            </div>
+          )}
+        </main>
+      </div>
 
       <CommandPalette
         open={cmdOpen}
         onOpenChange={setCmdOpen}
         stocks={stocks}
-        onSelectStock={handleSelectStock}
-        onSelectASPI={() => setHeroMode("ASPI")}
-        onSelectPreset={(p) => {
-          setPreset(p);
-          setMobileTab("screener");
+        onSelectStock={(sym) => handleSelectStock(sym, true)}
+        onSelectASPI={() => {
+          setHeroMode("ASPI");
+          setDesk("markets");
         }}
+        onSelectPreset={setPreset}
+        onSelectDesk={setDesk}
         onToggleTheme={toggleTheme}
         onOpenContext={() => setCtxOpen(true)}
       />

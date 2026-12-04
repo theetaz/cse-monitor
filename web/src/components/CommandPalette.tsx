@@ -6,6 +6,7 @@ import type { StockQuote } from "@/lib/api";
 import { deltaTone, fmtNum, fmtSign } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { ScreenerPreset } from "./FilterSidebar";
+import type { DeskId } from "./DeskRail";
 
 interface CommandPaletteProps {
   open: boolean;
@@ -14,6 +15,7 @@ interface CommandPaletteProps {
   onSelectStock: (sym: string) => void;
   onSelectASPI: () => void;
   onSelectPreset: (p: ScreenerPreset) => void;
+  onSelectDesk: (desk: DeskId) => void;
   onToggleTheme: () => void;
   onOpenContext: () => void;
 }
@@ -25,6 +27,7 @@ export function CommandPalette({
   onSelectStock,
   onSelectASPI,
   onSelectPreset,
+  onSelectDesk,
   onToggleTheme,
   onOpenContext,
 }: CommandPaletteProps) {
@@ -80,11 +83,17 @@ export function CommandPalette({
               className="[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-1 [&_[cmdk-group-heading]]:font-mono [&_[cmdk-group-heading]]:text-[10px] [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:text-muted-foreground"
             >
               {[
+                { code: "MKT", label: "Switch to Markets & Screener desk", run: () => onSelectDesk("markets") },
+                { code: "GEO", label: "Open Sri Lanka Geopolitics & Shock Impact Map", run: () => onSelectDesk("geopolitics") },
+                { code: "ECST", label: "Open Sri Lanka Economics (World Bank & CBSL)", run: () => onSelectDesk("economics") },
+                { code: "PORT", label: "Open Portfolio & Paper Trading desk", run: () => onSelectDesk("portfolio") },
+                { code: "ASK", label: "Open Multi-Agent AI Research desk", run: () => onSelectDesk("ai") },
+                { code: "BTST", label: "Open CSE Strategy Backtesting Lab", run: () => onSelectDesk("backtest") },
                 { code: "ASPI", label: "Open All Share Price Index intraday chart", run: onSelectASPI },
-                { code: "MOST", label: "Filter equities by top session turnover", run: () => onSelectPreset("active") },
-                { code: "GAIN", label: "Filter equities by top gainers", run: () => onSelectPreset("gainers") },
-                { code: "LOSE", label: "Filter equities by top losers", run: () => onSelectPreset("losers") },
-                { code: "CROSS", label: "Show institutional block crossings", run: () => onSelectPreset("crossings") },
+                { code: "MOST", label: "Filter equities by top session turnover", run: () => { onSelectDesk("markets"); onSelectPreset("active"); } },
+                { code: "GAIN", label: "Filter equities by top gainers", run: () => { onSelectDesk("markets"); onSelectPreset("gainers"); } },
+                { code: "LOSE", label: "Filter equities by top losers", run: () => { onSelectDesk("markets"); onSelectPreset("losers"); } },
+                { code: "CROSS", label: "Show institutional block crossings", run: () => { onSelectDesk("markets"); onSelectPreset("crossings"); } },
                 { code: "THEME", label: "Toggle Dark / Light theme", run: onToggleTheme },
                 { code: "CTX", label: "Export structured LLM Markdown / JSON context", run: onOpenContext },
               ].map((c) => (

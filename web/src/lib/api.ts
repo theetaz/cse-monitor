@@ -212,6 +212,81 @@ export interface StockExplorerPayload {
   capturedAt: string;
 }
 
+export interface MacroPoint {
+  year: string;
+  value: number;
+}
+
+export interface MacroIndicator {
+  id: string;
+  name: string;
+  unit: string;
+  source: string;
+  latestValue: number;
+  latestYear: string;
+  prevValue: number;
+  delta: number;
+  plainNote: string;
+  series: MacroPoint[];
+}
+
+export interface EconomicsPayload {
+  country: string;
+  capturedAt: string;
+  usdToLkr: number;
+  fxDate: string;
+  indicators: MacroIndicator[];
+}
+
+export interface GeoEvent {
+  title: string;
+  link: string;
+  source: string;
+  dateIso: string;
+  theme: string;
+  tone: "Risk-Off" | "Neutral" | "Constructive";
+  toneScore: number;
+  sectors: string[];
+}
+
+export interface ImpactStock {
+  symbol: string;
+  short: string;
+  name: string;
+  direction: "positive" | "negative" | "mixed";
+  reason: string;
+  price: number;
+  pct: number;
+}
+
+export interface ImpactSector {
+  name: string;
+  direction: "positive" | "negative" | "mixed";
+  mechanism: string;
+  livePct: number;
+}
+
+export interface ShockScenario {
+  id: string;
+  title: string;
+  category: string;
+  severity: "high" | "medium";
+  summary: string;
+  macroChannels: string[];
+  sectors: ImpactSector[];
+  stocks: ImpactStock[];
+}
+
+export interface GeopoliticsPayload {
+  capturedAt: string;
+  riskIndex: number;
+  riskLabel: string;
+  activeTheme: string;
+  headlineSummary: string;
+  events: GeoEvent[];
+  scenarios: ShockScenario[];
+}
+
 async function fetchJSON<T>(url: string): Promise<T> {
   const res = await fetch(url);
   if (!res.ok) {
@@ -227,6 +302,8 @@ export const api = {
   wireAnnouncements: () =>
     fetchJSON<{ announcements: Announcement[]; financials: FinancialReport[] }>("/api/v1/wire/announcements"),
   wireNews: () => fetchJSON<{ news: NewsItem[] }>("/api/v1/wire/news"),
+  geopolitics: () => fetchJSON<GeopoliticsPayload>("/api/v1/intel/geopolitics"),
+  economics: () => fetchJSON<EconomicsPayload>("/api/v1/intel/economics"),
   explorer: (symbol: string, period: string) =>
     fetchJSON<StockExplorerPayload>(
       `/api/v1/stocks/${encodeURIComponent(symbol)}/explorer?period=${encodeURIComponent(period)}`

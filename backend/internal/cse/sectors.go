@@ -2,7 +2,9 @@ package cse
 
 import "strings"
 
-// explicitSectors maps major Colombo Stock Exchange symbols to their official GICS Industry Group names.
+// explicitSectors is a hand-made map of CSE symbols to GICS industry group
+// names. It is NOT official data: it is the labelled fallback used only when
+// the security master (refdata, from CSE companyProfile) has no sector.
 var explicitSectors = map[string]string{
 	// Banks
 	"COMB": "Banks", "HNB": "Banks", "SAMP": "Banks", "NTB": "Banks",
@@ -78,7 +80,10 @@ var explicitSectors = map[string]string{
 	"TYRE": "Automobiles & Components",
 }
 
-// ClassifySector resolves a CSE equity's GICS industry group from its symbol and company name.
+// ClassifySector guesses a CSE equity's GICS industry group from the
+// hand-made symbol map and company-name keywords. It is a heuristic
+// fallback (SectorSourceHeuristic); the official industry group comes from
+// the security master (SectorSourceCSE).
 func ClassifySector(symbol, companyName string) string {
 	sym := strings.ToUpper(strings.TrimSpace(symbol))
 	short := strings.Split(sym, ".")[0]

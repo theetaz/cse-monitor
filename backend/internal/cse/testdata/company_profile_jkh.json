@@ -1,0 +1,26 @@
+{
+ "reqComSumInfo": [
+  {
+   "securityId": 508,
+   "registerOffice": "117, Sir Chittampalam A Gardiner Mawatha, Colombo 02.",
+   "tel1": "011- 2306000",
+   "name": "JOHN KEELLS HOLDINGS PLC",
+   "symbol": "JKH",
+   "fax": "011-2447087",
+   "email1": "jkh@keells.com",
+   "web": "www.keells.com",
+   "established": "1979",
+   "quarterDate": "1986-10-23",
+   "finYearEnd": "1",
+   "capital": null,
+   "authorized": null,
+   "issued": null,
+   "secretaries": "Keells Consultants (Private) Ltd.",
+   "registeredOffice": "117, Sir Chittampalam A Gardiner Mawatha, Colombo 02.",
+   "auditors": "Messrs. Ernst & Young,",
+   "natureOfbussinesId": null,
+   "sector": "Capital Goods",
+   "boardType": "Main Board"
+  }
+ ]
+}

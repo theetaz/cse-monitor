@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Bot, Plus, Save, Send, SlidersHorizontal, Trash2, X } from "lucide-react";
-import { api, type ScreenerFilterSpec, type StockQuote } from "@/lib/api";
+import { api, dividendYieldTitle, type ScreenerFilterSpec, type StockQuote } from "@/lib/api";
 import { aiErrorText, aiReplyText } from "@/lib/aiReply";
 import { formatLKR, formatPct, formatPrice } from "@/lib/format";
 
@@ -522,7 +522,7 @@ export function CustomScreenerView({
                 </td>
                 <td className="px-2 py-1.5 text-right">{st.pe ? st.pe.toFixed(1) : "—"}</td>
                 <td className="px-2 py-1.5 text-right">{st.pb ? st.pb.toFixed(2) : "—"}</td>
-                <td className="px-2 py-1.5 text-right text-emerald-500">
+                <td className="px-2 py-1.5 text-right text-emerald-500" title={dividendYieldTitle(st)}>
                   {st.dividendYield ? `${st.dividendYield.toFixed(2)}%` : "—"}
                 </td>
                 <td className="px-2 py-1.5 text-right">

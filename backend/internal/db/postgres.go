@@ -120,6 +120,9 @@ func (r *Repo) migrate(ctx context.Context) error {
 	if _, err := r.pool.Exec(ctx, userOwnershipMigrationSQL); err != nil {
 		return fmt.Errorf("apply 007_user_ownership.sql: %w", err)
 	}
+	if err := r.migrateRefData(ctx); err != nil {
+		return err
+	}
 	// The default blue-chip watchlist is seeded per user when a user is
 	// created (see SeedDefaultWatchlist), not globally.
 	return nil

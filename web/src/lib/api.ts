@@ -78,6 +78,20 @@ export interface StockQuote {
   pe?: number;
   pb?: number;
   dividendYield?: number;
+  /** Reference data: "cse_company_profile" (official) or "heuristic_fallback". */
+  sectorSource?: string;
+  shareClass?: string;
+  board?: string;
+  /** Trailing-twelve-month dividend per share (LKR) behind dividendYield. */
+  dpsTtm?: number;
+  dividendYieldAsOf?: string;
+  dividendYieldBasis?: string;
+}
+
+/** Hover text explaining a dividend yield figure, or undefined when there is none. */
+export function dividendYieldTitle(s: Pick<StockQuote, "dpsTtm" | "dividendYieldAsOf" | "dividendYieldBasis">): string | undefined {
+  if (s.dpsTtm === undefined) return undefined;
+  return `TTM DPS LKR ${s.dpsTtm.toFixed(2)} as of ${s.dividendYieldAsOf ?? "n/a"}. ${s.dividendYieldBasis ?? ""}`.trim();
 }
 
 export interface CalendarEvent {
@@ -116,6 +130,8 @@ export interface Announcement {
   category: string;
   company: string;
   symbol?: string;
+  /** Set when the symbol was resolved from the company name. */
+  symbolSource?: string;
   remarks?: string;
 }
 

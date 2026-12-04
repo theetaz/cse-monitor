@@ -15,6 +15,7 @@ import (
 	"github.com/theetaz/cse-monitor/backend/internal/db"
 	"github.com/theetaz/cse-monitor/backend/internal/intel"
 	"github.com/theetaz/cse-monitor/backend/internal/macro"
+	"github.com/theetaz/cse-monitor/backend/internal/refdata"
 	"github.com/theetaz/cse-monitor/backend/internal/tz"
 )
 
@@ -38,6 +39,7 @@ type MarketStore struct {
 	intelClient *intel.Client
 	repo        *db.Repo
 	redis       *cache.Redis
+	ref         *refdata.Service
 
 	mu            sync.RWMutex
 	overview      cse.MarketOverview
@@ -249,6 +251,8 @@ func (s *MarketStore) RefreshAll(ctx context.Context) error {
 	}()
 
 	wg.Wait()
+	s.applySecurityMaster(stocks)
+	s.tagAnnouncementSymbols(annc)
 
 	now := time.Now().UTC()
 	s.mu.Lock()
@@ -442,13 +446,10 @@ func (s *MarketStore) Stocks() []cse.StockQuote {
 				pb := float64(int((out[i].Price/(*f.NAVPerShare))*100+0.5)) / 100
 				out[i].PB = &pb
 			}
-			if f.DividendPerShare != nil && *f.DividendPerShare > 0 && out[i].Price > 0 {
-				dy := float64(int(((*f.DividendPerShare)/out[i].Price)*10000+0.5)) / 100
-				out[i].DividendYield = &dy
-			}
 		}
 	}
 	s.fundMu.RUnlock()
+	s.applyDividendMetrics(out)
 	return out
 }
 

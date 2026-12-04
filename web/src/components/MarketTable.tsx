@@ -13,7 +13,7 @@ import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { TickerLink } from "@/components/TickerLink";
 import { Skeleton } from "@/components/ui/skeleton";
-import type { StockQuote } from "@/lib/api";
+import { dividendYieldTitle, type StockQuote } from "@/lib/api";
 import { deltaBg, deltaTone, fmtCompact, fmtNum, fmtSign, rangePct } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { ScreenerPreset } from "./FilterSidebar";
@@ -257,7 +257,10 @@ export function MarketTable({
             return <div className="hidden 2xl:block text-right tabular text-muted-foreground/50">—</div>;
           }
           return (
-            <div className="hidden 2xl:block text-right tabular font-medium text-emerald-600 dark:text-emerald-400">
+            <div
+              className="hidden 2xl:block text-right tabular font-medium text-emerald-600 dark:text-emerald-400"
+              title={dividendYieldTitle(row.original)}
+            >
               {fmtNum(dy, 1)}%
             </div>
           );

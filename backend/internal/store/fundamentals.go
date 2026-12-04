@@ -3,10 +3,7 @@ package store
 import (
 	"context"
 	"log"
-	"math"
-	"regexp"
 	"sort"
-	"strconv"
 	"strings"
 	"time"
 
@@ -14,21 +11,6 @@ import (
 	"github.com/theetaz/cse-monitor/backend/internal/llm"
 	"github.com/theetaz/cse-monitor/backend/internal/pdf"
 )
-
-var dividendAmtRe = regexp.MustCompile(`(?i)(?:rs\.?|lkr)\s*([0-9]+(?:\.[0-9]+)?)`)
-
-// ParseDividendPerShare extracts a per-share cash dividend in LKR from CSE announcement remarks.
-func ParseDividendPerShare(remarks string) (float64, bool) {
-	m := dividendAmtRe.FindStringSubmatch(remarks)
-	if len(m) < 2 {
-		return 0, false
-	}
-	v, err := strconv.ParseFloat(m[1], 64)
-	if err != nil || v <= 0 || v > 5000 {
-		return 0, false
-	}
-	return v, true
-}
 
 // loadFundamentalsFromDB warms the in-memory fundamentals map from PostgreSQL on startup.
 func (s *MarketStore) loadFundamentalsFromDB(ctx context.Context) {
@@ -50,8 +32,9 @@ func (s *MarketStore) loadFundamentalsFromDB(ctx context.Context) {
 	}
 }
 
-// SyncFundamentals scans recent trailing-12-month cash dividends and latest quarterly PDFs
-// for top liquid CSE stocks, persisting extracted EPS, NAV, and TTM Dividend/Share to PostgreSQL.
+// SyncFundamentals parses the latest quarterly PDFs for top liquid CSE stocks,
+// persisting extracted EPS and NAV to PostgreSQL. Dividends are handled by
+// refdata.Service.SyncDividends from CSE announcement details.
 func (s *MarketStore) SyncFundamentals(ctx context.Context, limit int) int {
 	if limit <= 0 || limit > 40 {
 		limit = 20
@@ -67,7 +50,6 @@ func (s *MarketStore) SyncFundamentals(ctx context.Context, limit int) int {
 		stocks = stocks[:limit]
 	}
 
-	cutoff := time.Now().AddDate(-1, 0, 0).Format("2006-01-02")
 	updated := 0
 
 	for _, st := range stocks {
@@ -75,37 +57,6 @@ func (s *MarketStore) SyncFundamentals(ctx context.Context, limit int) int {
 		case <-ctx.Done():
 			return updated
 		default:
-		}
-
-		reqCtx, cancel := context.WithTimeout(ctx, 15*time.Second)
-		annc, err := s.cseClient.CompanyAnnouncements(reqCtx, st.Symbol)
-		cancel()
-		if err != nil {
-			continue
-		}
-
-		// Sum cash dividends declared within the past 12 months.
-		ttmDiv := 0.0
-		divChecked := 0
-		for _, a := range annc {
-			if a.DateISO != "" && a.DateISO < cutoff {
-				break
-			}
-			if !strings.Contains(strings.ToUpper(a.Category), "DIVIDEND") || a.AnnouncementID <= 0 {
-				continue
-			}
-			if divChecked >= 4 {
-				break
-			}
-			dCtx, dCancel := context.WithTimeout(ctx, 8*time.Second)
-			det, err := s.cseClient.AnnouncementByID(dCtx, a.AnnouncementID)
-			dCancel()
-			divChecked++
-			if err == nil && det != nil {
-				if amt, ok := ParseDividendPerShare(det.Remarks); ok {
-					ttmDiv += amt
-				}
-			}
 		}
 
 		// Try extracting EPS / NAV from the most recent quarterly filing if not already extracted.
@@ -168,17 +119,11 @@ func (s *MarketStore) SyncFundamentals(ctx context.Context, limit int) int {
 			}
 		}
 
-		if ttmDiv == 0 && epsPtr == nil && navPtr == nil {
+		if epsPtr == nil && navPtr == nil {
 			continue
 		}
-
-		var divPtr *float64
-		if ttmDiv > 0 {
-			rounded := math.Round(ttmDiv*100) / 100
-			divPtr = &rounded
-		}
 		if periodLabel == "" {
-			periodLabel = "TTM Dividends & Filings (" + time.Now().Format("2006-01") + ")"
+			periodLabel = "Filings (" + time.Now().Format("2006-01") + ")"
 		}
 
 		rec := db.FundamentalRecord{
@@ -186,7 +131,7 @@ func (s *MarketStore) SyncFundamentals(ctx context.Context, limit int) int {
 			PeriodLabel:      periodLabel,
 			EPSTTM:           epsPtr,
 			NAVPerShare:      navPtr,
-			DividendPerShare: divPtr,
+			DividendPerShare: nil, // dividends come from refdata.SyncDividends
 			Summary:          summary,
 			SourcePDFURL:     pdfURL,
 			UpdatedAt:        time.Now().UTC(),
@@ -210,7 +155,7 @@ func (s *MarketStore) SyncFundamentals(ctx context.Context, limit int) int {
 		}
 	}
 
-	log.Printf("fundamentals sync complete: enriched %d CSE stocks with TTM dividends / ratios", updated)
+	log.Printf("fundamentals sync complete: enriched %d CSE stocks with filing ratios", updated)
 	return updated
 }
 

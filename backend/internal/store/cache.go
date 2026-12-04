@@ -561,6 +561,16 @@ func (s *MarketStore) Geopolitics(ctx context.Context) *intel.GeopoliticsPayload
 	return intel.BuildGeopoliticsPayload(events, s.Stocks(), s.Sectors())
 }
 
+// Backtest runs a trading strategy simulation against real 1Y CSE daily bars.
+func (s *MarketStore) Backtest(ctx context.Context, req analytics.BacktestRequest) (*analytics.BacktestResult, error) {
+	ex, err := s.StockExplorer(ctx, req.Symbol, "1Y")
+	if err != nil {
+		return nil, err
+	}
+	req.Symbol = ex.Symbol
+	return analytics.RunBacktest(ex.Chart, req)
+}
+
 // Subscribe registers an SSE subscriber channel.
 func (s *MarketStore) Subscribe() chan []byte {
 	ch := make(chan []byte, 8)

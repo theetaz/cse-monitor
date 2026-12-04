@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/prabhavalabs/cse-monitor/backend/internal/analytics"
 	"github.com/prabhavalabs/cse-monitor/backend/internal/cse"
 	"github.com/prabhavalabs/cse-monitor/backend/internal/store"
 )
@@ -53,6 +54,7 @@ func (s *Server) registerRoutes() {
 	s.mux.HandleFunc("GET /api/v1/wire/news", s.handleWireNews)
 	s.mux.HandleFunc("GET /api/v1/intel/geopolitics", s.handleGeopolitics)
 	s.mux.HandleFunc("GET /api/v1/intel/economics", s.handleEconomics)
+	s.mux.HandleFunc("POST /api/v1/backtest", s.handleBacktest)
 	s.mux.HandleFunc("GET /api/v1/context", s.handleContext)
 	s.mux.HandleFunc("GET /api/v1/stream", s.handleStream)
 }
@@ -155,6 +157,24 @@ func (s *Server) handleGeopolitics(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) handleEconomics(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, s.store.Economics(r.Context()))
+}
+
+func (s *Server) handleBacktest(w http.ResponseWriter, r *http.Request) {
+	var req analytics.BacktestRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid backtest payload")
+		return
+	}
+	if strings.TrimSpace(req.Symbol) == "" {
+		writeError(w, http.StatusBadRequest, "symbol is required")
+		return
+	}
+	res, err := s.store.Backtest(r.Context(), req)
+	if err != nil {
+		writeError(w, http.StatusBadGateway, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, res)
 }
 
 func (s *Server) handleContext(w http.ResponseWriter, r *http.Request) {

@@ -18,6 +18,10 @@ func (s *Server) handleListScreenerSections(w http.ResponseWriter, r *http.Reque
 		return
 	}
 	userID := s.currentUserID(r)
+	if userID == "" {
+		writeJSON(w, http.StatusOK, map[string]any{"sections": []db.ScreenerSection{}, "personal": false})
+		return
+	}
 	ctx, cancel := context.WithTimeout(r.Context(), 8*time.Second)
 	defer cancel()
 
@@ -77,23 +81,4 @@ func (s *Server) handleDeleteScreenerSection(w http.ResponseWriter, r *http.Requ
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"deleted": id})
-}
-
-// currentUserID resolves the authenticated user ID from session cookie, falling back to "default".
-func (s *Server) currentUserID(r *http.Request) string {
-	cookie, err := r.Cookie("cse_session")
-	if err != nil || strings.TrimSpace(cookie.Value) == "" {
-		return "default"
-	}
-	repo := s.store.Repo()
-	if repo == nil {
-		return "default"
-	}
-	ctx, cancel := context.WithTimeout(r.Context(), 3*time.Second)
-	defer cancel()
-	u, err := repo.GetUserBySession(ctx, hashSessionToken(cookie.Value))
-	if err != nil || u == nil {
-		return "default"
-	}
-	return u.ID
 }

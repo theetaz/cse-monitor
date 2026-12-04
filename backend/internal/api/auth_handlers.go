@@ -36,37 +36,26 @@ func randomHex(nBytes int) string {
 	return hex.EncodeToString(b)
 }
 
+// handleAuthMe reports the caller's session. "authenticated" and "user" refer
+// to a Google sign-in only; guest sessions are described under "session".
 func (s *Server) handleAuthMe(w http.ResponseWriter, r *http.Request) {
 	clientID, clientSecret, _, _ := googleOAuthConfig()
 	googleEnabled := clientID != "" && clientSecret != ""
 
-	cookie, err := r.Cookie("cse_session")
-	if err != nil || strings.TrimSpace(cookie.Value) == "" || s.store.Repo() == nil {
-		writeJSON(w, http.StatusOK, map[string]any{
-			"authenticated": false,
-			"googleEnabled": googleEnabled,
-			"user":          nil,
-		})
-		return
+	u := s.sessionUser(r)
+	out := map[string]any{
+		"authenticated":      false,
+		"googleEnabled":      googleEnabled,
+		"user":               nil,
+		"session":            sessionInfo(u),
+		"perUserData":        s.store.Repo() != nil,
+		"legacyClaimEnabled": len(strings.TrimSpace(os.Getenv("LEGACY_CLAIM_TOKEN"))) >= 16,
 	}
-
-	ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
-	defer cancel()
-	u, err := s.store.Repo().GetUserBySession(ctx, hashSessionToken(cookie.Value))
-	if err != nil || u == nil {
-		writeJSON(w, http.StatusOK, map[string]any{
-			"authenticated": false,
-			"googleEnabled": googleEnabled,
-			"user":          nil,
-		})
-		return
+	if u != nil && u.Kind == "google" {
+		out["authenticated"] = true
+		out["user"] = u
 	}
-
-	writeJSON(w, http.StatusOK, map[string]any{
-		"authenticated": true,
-		"googleEnabled": googleEnabled,
-		"user":          u,
-	})
+	writeJSON(w, http.StatusOK, out)
 }
 
 func (s *Server) handleGoogleLogin(w http.ResponseWriter, r *http.Request) {
@@ -82,6 +71,7 @@ func (s *Server) handleGoogleLogin(w http.ResponseWriter, r *http.Request) {
 		Value:    state,
 		Path:     "/",
 		HttpOnly: true,
+		Secure:   requestIsHTTPS(r),
 		SameSite: http.SameSiteLaxMode,
 		MaxAge:   600,
 	})
@@ -155,9 +145,16 @@ func (s *Server) handleGoogleCallback(w http.ResponseWriter, r *http.Request) {
 		Email   string `json:"email"`
 		Name    string `json:"name"`
 		Picture string `json:"picture"`
+		// Verified is required because the e-mail address keys the account
+		// and may claim legacy data (LEGACY_OWNER_EMAIL).
+		Verified bool `json:"verified_email"`
 	}
 	if err := json.Unmarshal(bodyBytes, &gUser); err != nil || gUser.Email == "" {
 		writeError(w, http.StatusBadGateway, "invalid userinfo payload")
+		return
+	}
+	if !gUser.Verified {
+		http.Redirect(w, r, frontendURL+"?auth=unverified", http.StatusTemporaryRedirect)
 		return
 	}
 
@@ -176,43 +173,39 @@ func (s *Server) handleGoogleCallback(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// Carry the guest's data (and legacy rows for LEGACY_OWNER_EMAIL) over
+	// to the Google account, then replace the guest session.
+	s.adoptOnGoogleLogin(ctx, r, user)
+	if rs, ok := r.Context().Value(ctxSession).(*requestSession); ok && rs.tokenHash != "" {
+		_ = s.store.Repo().DeleteSession(ctx, rs.tokenHash)
+	}
+
 	rawToken := randomHex(32)
-	expires := time.Now().UTC().Add(30 * 24 * time.Hour)
+	expires := time.Now().UTC().Add(googleSessionTTL)
 	if err := s.store.Repo().CreateSession(ctx, hashSessionToken(rawToken), user.ID, expires); err != nil {
 		writeError(w, http.StatusInternalServerError, err.Error())
 		return
 	}
 
+	s.setSessionCookie(w, r, rawToken, expires)
 	http.SetCookie(w, &http.Cookie{
-		Name:     "cse_session",
-		Value:    rawToken,
+		Name:     "cse_oauth_state",
+		Value:    "",
 		Path:     "/",
 		HttpOnly: true,
-		SameSite: http.SameSiteLaxMode,
-		Expires:  expires,
-	})
-	http.SetCookie(w, &http.Cookie{
-		Name:   "cse_oauth_state",
-		Value:  "",
-		Path:   "/",
-		MaxAge: -1,
+		Secure:   requestIsHTTPS(r),
+		MaxAge:   -1,
 	})
 
 	http.Redirect(w, r, frontendURL, http.StatusTemporaryRedirect)
 }
 
 func (s *Server) handleLogout(w http.ResponseWriter, r *http.Request) {
-	if cookie, err := r.Cookie("cse_session"); err == nil && cookie.Value != "" && s.store.Repo() != nil {
+	if cookie, err := r.Cookie(sessionCookieName); err == nil && cookie.Value != "" && s.store.Repo() != nil {
 		ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
 		_ = s.store.Repo().DeleteSession(ctx, hashSessionToken(cookie.Value))
 		cancel()
 	}
-	http.SetCookie(w, &http.Cookie{
-		Name:     "cse_session",
-		Value:    "",
-		Path:     "/",
-		HttpOnly: true,
-		MaxAge:   -1,
-	})
+	s.clearSessionCookie(w, r)
 	writeJSON(w, http.StatusOK, map[string]any{"loggedOut": true})
 }

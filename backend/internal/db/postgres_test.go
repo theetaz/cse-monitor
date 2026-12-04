@@ -25,34 +25,35 @@ func TestPostgresLifecycle(t *testing.T) {
 	defer repo.Close()
 
 	// Test Watchlist add/list/remove
-	if err := repo.AddWatchlist(ctx, "TEST.N0000"); err != nil {
+	const uid = "test_lifecycle_user"
+	if err := repo.AddWatchlist(ctx, uid, "TEST.N0000"); err != nil {
 		t.Fatalf("AddWatchlist: %v", err)
 	}
-	wl, err := repo.ListWatchlist(ctx)
+	wl, err := repo.ListWatchlist(ctx, uid)
 	if err != nil || len(wl) == 0 {
 		t.Fatalf("ListWatchlist failed: %v, len=%d", err, len(wl))
 	}
-	if err := repo.RemoveWatchlist(ctx, "TEST.N0000"); err != nil {
+	if err := repo.RemoveWatchlist(ctx, uid, "TEST.N0000"); err != nil {
 		t.Fatalf("RemoveWatchlist: %v", err)
 	}
 
 	// Test Portfolio Holding CRUD
-	h, err := repo.AddHolding(ctx, Holding{Symbol: "JKH.N0000", Shares: 100, AvgCost: 18.0, Note: "test"})
+	h, err := repo.AddHolding(ctx, uid, Holding{Symbol: "JKH.N0000", Shares: 100, AvgCost: 18.0, Note: "test"})
 	if err != nil || h.ID == 0 {
 		t.Fatalf("AddHolding: %v", err)
 	}
-	if err := repo.DeleteHolding(ctx, h.ID); err != nil {
+	if err := repo.DeleteHolding(ctx, uid, h.ID); err != nil {
 		t.Fatalf("DeleteHolding: %v", err)
 	}
 
 	// Test Price Alert CRUD + evaluation
-	a, err := repo.AddAlert(ctx, PriceAlert{Symbol: "JKH.N0000", Condition: "below", TargetPrice: 20.0, Note: "test"})
+	a, err := repo.AddAlert(ctx, uid, PriceAlert{Symbol: "JKH.N0000", Condition: "below", TargetPrice: 20.0, Note: "test"})
 	if err != nil || a.ID == 0 {
 		t.Fatalf("AddAlert: %v", err)
 	}
 	triggered, err := repo.EvaluateAlerts(ctx, map[string]cse.StockQuote{
 		"JKH.N0000": {Symbol: "JKH.N0000", Price: 18.6},
-	})
+	}, func(a PriceAlert, q cse.StockQuote) string { return "hit" })
 	if err != nil {
 		t.Fatalf("EvaluateAlerts: %v", err)
 	}
@@ -65,7 +66,7 @@ func TestPostgresLifecycle(t *testing.T) {
 	if !found {
 		t.Fatalf("expected alert %d to trigger", a.ID)
 	}
-	if err := repo.DeleteAlert(ctx, a.ID); err != nil {
+	if err := repo.DeleteAlert(ctx, uid, a.ID); err != nil {
 		t.Fatalf("DeleteAlert: %v", err)
 	}
 

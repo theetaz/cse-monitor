@@ -8,6 +8,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/theetaz/cse-monitor/backend/internal/cse"
+	"github.com/theetaz/cse-monitor/backend/internal/tz"
 )
 
 // QuarterlyFinancial represents a parsed CSE interim/annual PDF filing with YoY deltas.
@@ -116,6 +117,7 @@ type User struct {
 	Email       string    `json:"email"`
 	Name        string    `json:"name"`
 	AvatarURL   string    `json:"avatarUrl,omitempty"`
+	Kind        string    `json:"kind"` // "google" | "guest" | "legacy"
 	CreatedAt   time.Time `json:"createdAt"`
 	LastLoginAt time.Time `json:"lastLoginAt"`
 }
@@ -465,7 +467,7 @@ func (r *Repo) AddTransaction(ctx context.Context, t PortfolioTransaction) (Port
 		t.Source = "manual"
 	}
 	if t.TradeDate == "" {
-		t.TradeDate = time.Now().Format("2006-01-02")
+		t.TradeDate = tz.Today()
 	}
 	t.Symbol = strings.ToUpper(strings.TrimSpace(t.Symbol))
 	t.Side = strings.ToUpper(strings.TrimSpace(t.Side))
@@ -613,16 +615,16 @@ func (r *Repo) DeleteWorkflow(ctx context.Context, userID string, id int64) erro
 // UpsertGoogleUser creates or updates a user authenticated via Google OAuth 2.0.
 func (r *Repo) UpsertGoogleUser(ctx context.Context, u User) (User, error) {
 	err := r.pool.QueryRow(ctx, `
-		INSERT INTO users (id, google_sub, email, name, avatar_url, last_login_at)
-		VALUES ($1, $2, $3, $4, $5, NOW())
+		INSERT INTO users (id, google_sub, email, name, avatar_url, kind, last_login_at)
+		VALUES ($1, $2, $3, $4, $5, 'google', NOW())
 		ON CONFLICT (email) DO UPDATE SET
 			google_sub    = COALESCE(NULLIF(EXCLUDED.google_sub, ''), users.google_sub),
 			name          = COALESCE(NULLIF(EXCLUDED.name, ''), users.name),
 			avatar_url    = COALESCE(NULLIF(EXCLUDED.avatar_url, ''), users.avatar_url),
 			last_login_at = NOW()
-		RETURNING id, email, name, avatar_url, created_at, last_login_at
+		RETURNING id, COALESCE(email, ''), name, avatar_url, kind, created_at, last_login_at
 	`, u.ID, u.GoogleSub, strings.ToLower(strings.TrimSpace(u.Email)), u.Name, u.AvatarURL).
-		Scan(&u.ID, &u.Email, &u.Name, &u.AvatarURL, &u.CreatedAt, &u.LastLoginAt)
+		Scan(&u.ID, &u.Email, &u.Name, &u.AvatarURL, &u.Kind, &u.CreatedAt, &u.LastLoginAt)
 	return u, err
 }
 
@@ -640,11 +642,11 @@ func (r *Repo) CreateSession(ctx context.Context, tokenHash, userID string, expi
 func (r *Repo) GetUserBySession(ctx context.Context, tokenHash string) (*User, error) {
 	var u User
 	err := r.pool.QueryRow(ctx, `
-		SELECT u.id, u.email, u.name, u.avatar_url, u.created_at, u.last_login_at
+		SELECT u.id, COALESCE(u.email, ''), u.name, u.avatar_url, u.kind, u.created_at, u.last_login_at
 		FROM user_sessions s
 		JOIN users u ON u.id = s.user_id
 		WHERE s.token_hash = $1 AND s.expires_at > NOW()
-	`, tokenHash).Scan(&u.ID, &u.Email, &u.Name, &u.AvatarURL, &u.CreatedAt, &u.LastLoginAt)
+	`, tokenHash).Scan(&u.ID, &u.Email, &u.Name, &u.AvatarURL, &u.Kind, &u.CreatedAt, &u.LastLoginAt)
 	if err != nil {
 		return nil, err
 	}

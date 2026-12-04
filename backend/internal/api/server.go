@@ -3,11 +3,13 @@ package api
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/theetaz/cse-monitor/backend/internal/analytics"
@@ -22,13 +24,18 @@ import (
 type Server struct {
 	store *store.MarketStore
 	mux   *http.ServeMux
+
+	limits    limiters // per-IP rate limits, see access.go
+	pruneMu   sync.Mutex
+	lastPrune time.Time
 }
 
 // NewServer registers all /api/v1 routes and middleware.
 func NewServer(st *store.MarketStore) *Server {
 	s := &Server{
-		store: st,
-		mux:   http.NewServeMux(),
+		store:  st,
+		mux:    http.NewServeMux(),
+		limits: newLimitersFromEnv(),
 	}
 	s.registerRoutes()
 	return s
@@ -41,6 +48,9 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Accept")
 	if r.Method == http.MethodOptions {
 		w.WriteHeader(http.StatusNoContent)
+		return
+	}
+	if r = s.guard(w, r); r == nil {
 		return
 	}
 	s.mux.ServeHTTP(w, r)
@@ -106,6 +116,8 @@ func (s *Server) registerRoutes() {
 	s.mux.HandleFunc("GET /api/v1/auth/google/login", s.handleGoogleLogin)
 	s.mux.HandleFunc("GET /api/v1/auth/google/callback", s.handleGoogleCallback)
 	s.mux.HandleFunc("POST /api/v1/auth/logout", s.handleLogout)
+	s.mux.HandleFunc("POST /api/v1/auth/guest", s.handleGuestSession)
+	s.mux.HandleFunc("POST /api/v1/auth/claim-legacy", s.handleClaimLegacy)
 }
 
 func (s *Server) handleHealth(w http.ResponseWriter, _ *http.Request) {
@@ -296,12 +308,18 @@ func (s *Server) handleListWatchlist(w http.ResponseWriter, r *http.Request) {
 	if repo == nil {
 		return
 	}
-	syms, err := repo.ListWatchlist(r.Context())
+	uid := s.currentUserID(r)
+	if uid == "" {
+		// No session (TUI, scripts): the default list, clearly marked as not personal.
+		writeJSON(w, http.StatusOK, map[string]any{"symbols": db.DefaultWatchlist, "personal": false})
+		return
+	}
+	syms, err := repo.ListWatchlist(r.Context(), uid)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, err.Error())
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"symbols": syms})
+	writeJSON(w, http.StatusOK, map[string]any{"symbols": syms, "personal": true})
 }
 
 func (s *Server) handleAddWatchlist(w http.ResponseWriter, r *http.Request) {
@@ -317,7 +335,7 @@ func (s *Server) handleAddWatchlist(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	sym := s.resolveSymbol(body.Symbol)
-	if err := repo.AddWatchlist(r.Context(), sym); err != nil {
+	if err := repo.AddWatchlist(r.Context(), s.currentUserID(r), sym); err != nil {
 		writeError(w, http.StatusInternalServerError, err.Error())
 		return
 	}
@@ -330,7 +348,7 @@ func (s *Server) handleDeleteWatchlist(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	sym := s.resolveSymbol(r.PathValue("symbol"))
-	if err := repo.RemoveWatchlist(r.Context(), sym); err != nil {
+	if err := repo.RemoveWatchlist(r.Context(), s.currentUserID(r), sym); err != nil {
 		writeError(w, http.StatusInternalServerError, err.Error())
 		return
 	}
@@ -342,12 +360,17 @@ func (s *Server) handleListPortfolio(w http.ResponseWriter, r *http.Request) {
 	if repo == nil {
 		return
 	}
-	items, err := repo.ListHoldings(r.Context())
+	uid := s.currentUserID(r)
+	if uid == "" {
+		writeJSON(w, http.StatusOK, map[string]any{"holdings": []db.Holding{}, "personal": false})
+		return
+	}
+	items, err := repo.ListHoldings(r.Context(), uid)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, err.Error())
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"holdings": items})
+	writeJSON(w, http.StatusOK, map[string]any{"holdings": items, "personal": true})
 }
 
 func (s *Server) handleAddPortfolio(w http.ResponseWriter, r *http.Request) {
@@ -361,7 +384,8 @@ func (s *Server) handleAddPortfolio(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	body.Symbol = s.resolveSymbol(body.Symbol)
-	created, err := repo.AddHolding(r.Context(), body)
+	body.Source = "manual"
+	created, err := repo.AddHolding(r.Context(), s.currentUserID(r), body)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, err.Error())
 		return
@@ -379,7 +403,11 @@ func (s *Server) handleDeletePortfolio(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "invalid holding id")
 		return
 	}
-	if err := repo.DeleteHolding(r.Context(), id); err != nil {
+	if err := repo.DeleteHolding(r.Context(), s.currentUserID(r), id); err != nil {
+		if isNotFound(err) {
+			writeError(w, http.StatusNotFound, "holding not found")
+			return
+		}
 		writeError(w, http.StatusInternalServerError, err.Error())
 		return
 	}
@@ -391,12 +419,17 @@ func (s *Server) handleListAlerts(w http.ResponseWriter, r *http.Request) {
 	if repo == nil {
 		return
 	}
-	items, err := repo.ListAlerts(r.Context())
+	uid := s.currentUserID(r)
+	if uid == "" {
+		writeJSON(w, http.StatusOK, map[string]any{"alerts": []db.PriceAlert{}, "personal": false})
+		return
+	}
+	items, err := repo.ListAlerts(r.Context(), uid)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, err.Error())
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"alerts": items})
+	writeJSON(w, http.StatusOK, map[string]any{"alerts": items, "personal": true})
 }
 
 func (s *Server) handleAddAlert(w http.ResponseWriter, r *http.Request) {
@@ -410,7 +443,17 @@ func (s *Server) handleAddAlert(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	body.Symbol = s.resolveSymbol(body.Symbol)
-	created, err := repo.AddAlert(r.Context(), body)
+	webhook, err := store.ValidateWebhookURL(r.Context(), body.WebhookURL)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "webhookUrl rejected: "+err.Error())
+		return
+	}
+	body.WebhookURL = webhook
+	created, err := repo.AddAlert(r.Context(), s.currentUserID(r), body)
+	if errors.Is(err, db.ErrAlertLimit) {
+		writeError(w, http.StatusBadRequest, fmt.Sprintf("alert limit reached (%d per user); delete old alerts first", db.MaxAlertsPerUser))
+		return
+	}
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, err.Error())
 		return
@@ -428,7 +471,11 @@ func (s *Server) handleDeleteAlert(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "invalid alert id")
 		return
 	}
-	if err := repo.DeleteAlert(r.Context(), id); err != nil {
+	if err := repo.DeleteAlert(r.Context(), s.currentUserID(r), id); err != nil {
+		if isNotFound(err) {
+			writeError(w, http.StatusNotFound, "alert not found")
+			return
+		}
 		writeError(w, http.StatusInternalServerError, err.Error())
 		return
 	}
@@ -459,6 +506,10 @@ func (s *Server) handleAnalyzePDF(w http.ResponseWriter, r *http.Request) {
 	}
 	if err := json.NewDecoder(r.Body).Decode(&body); err != nil || body.PDFURL == "" {
 		writeError(w, http.StatusBadRequest, "pdfUrl is required")
+		return
+	}
+	if err := llm.ResolveConfig(body.LLM).Validate(); err != nil {
+		writeError(w, http.StatusBadRequest, err.Error())
 		return
 	}
 	res, err := pdf.AnalyzeCSEPDF(r.Context(), sym, body.Title, body.PDFURL, body.LLM)
@@ -494,11 +545,16 @@ func (s *Server) handleAIChat(w http.ResponseWriter, r *http.Request) {
 	}
 
 	cfg := llm.ResolveConfig(body.LLM)
+	if err := cfg.Validate(); err != nil {
+		writeError(w, http.StatusBadRequest, err.Error())
+		return
+	}
 	if !cfg.Enabled() {
 		writeJSON(w, http.StatusOK, map[string]any{
-			"usedLlm": false,
-			"reply":   "",
-			"reason":  "no LLM key configured",
+			"usedLlm":       false,
+			"llmConfigured": false,
+			"reply":         "",
+			"reason":        llm.NotConfiguredReason,
 		})
 		return
 	}
@@ -530,10 +586,21 @@ func (s *Server) handleAIChat(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadGateway, err.Error())
 		return
 	}
+	if strings.TrimSpace(reply) == "" {
+		writeJSON(w, http.StatusOK, map[string]any{
+			"usedLlm":       false,
+			"llmConfigured": true,
+			"model":         cfg.Model,
+			"reply":         "",
+			"reason":        "The LLM returned an empty reply. Try again or check the model name in BYOK LLM settings.",
+		})
+		return
+	}
 	writeJSON(w, http.StatusOK, map[string]any{
-		"usedLlm": true,
-		"model":   cfg.Model,
-		"reply":   reply,
+		"usedLlm":       true,
+		"llmConfigured": true,
+		"model":         cfg.Model,
+		"reply":         reply,
 	})
 }
 
@@ -593,6 +660,11 @@ func (s *Server) handleStream(w http.ResponseWriter, r *http.Request) {
 	ch := s.store.Subscribe()
 	defer s.store.Unsubscribe(ch)
 
+	// Alert events go only to the owner's own connections.
+	uid := s.currentUserID(r)
+	alertCh := s.store.SubscribeAlerts(uid)
+	defer s.store.UnsubscribeAlerts(uid, alertCh)
+
 	// Immediately send current overview on connect.
 	if b, err := json.Marshal(store.SSEEvent{
 		Type:      "market_update",
@@ -614,13 +686,36 @@ func (s *Server) handleStream(w http.ResponseWriter, r *http.Request) {
 			if !open {
 				return
 			}
-			fmt.Fprintf(w, "event: market_update\ndata: %s\n\n", msg)
+			fmt.Fprintf(w, "event: %s\ndata: %s\n\n", sseEventName(msg), msg)
+			flusher.Flush()
+		case msg, open := <-alertCh:
+			if !open {
+				return
+			}
+			fmt.Fprintf(w, "event: %s\ndata: %s\n\n", store.AlertEventType, msg)
 			flusher.Flush()
 		case <-keepalive.C:
 			fmt.Fprintf(w, ": ping %d\n\n", time.Now().Unix())
 			flusher.Flush()
 		}
 	}
+}
+
+// sseEventName returns the SSE event name for a broadcast frame, taken from
+// its "type" field, so each frame is labelled with what it actually carries.
+func sseEventName(msg []byte) string {
+	var head struct {
+		Type string `json:"type"`
+	}
+	if err := json.Unmarshal(msg, &head); err != nil || head.Type == "" {
+		return "market_update"
+	}
+	for _, c := range head.Type {
+		if !(c == '_' || c >= 'a' && c <= 'z' || c >= '0' && c <= '9') {
+			return "market_update"
+		}
+	}
+	return head.Type
 }
 
 func renderMarkdownContext(ov cse.MarketOverview, sectors []cse.SectorQuote, movers cse.MarketMovers, annc []cse.Announcement, ex *cse.StockExplorerPayload) string {

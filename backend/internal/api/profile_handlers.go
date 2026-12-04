@@ -70,6 +70,10 @@ func (s *Server) handleStockSummary(w http.ResponseWriter, r *http.Request) {
 		LLM llm.Config `json:"llm"`
 	}
 	_ = json.NewDecoder(r.Body).Decode(&body)
+	if err := llm.ResolveConfig(body.LLM).Validate(); err != nil {
+		writeError(w, http.StatusBadRequest, err.Error())
+		return
+	}
 
 	ctx, cancel := context.WithTimeout(r.Context(), 45*time.Second)
 	defer cancel()

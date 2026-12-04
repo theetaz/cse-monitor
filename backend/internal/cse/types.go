@@ -76,6 +76,13 @@ type StockQuote struct {
 	PE              *float64  `json:"pe,omitempty"`
 	PB              *float64  `json:"pb,omitempty"`
 	DividendYield   *float64  `json:"dividendYield,omitempty"`
+	// Reference data (security master, dividend history); see internal/refdata.
+	SectorSource       string   `json:"sectorSource,omitempty"`
+	ShareClass         string   `json:"shareClass,omitempty"`
+	Board              string   `json:"board,omitempty"`
+	DPSTTM             *float64 `json:"dpsTtm,omitempty"`
+	DividendYieldAsOf  string   `json:"dividendYieldAsOf,omitempty"`
+	DividendYieldBasis string   `json:"dividendYieldBasis,omitempty"`
 }
 
 // CalendarEvent is a structured corporate event for the Corporate Calendar desk.
@@ -187,6 +194,7 @@ type Announcement struct {
 	Category       string `json:"category"`
 	Company        string `json:"company"`
 	Symbol         string `json:"symbol,omitempty"`
+	SymbolSource   string `json:"symbolSource,omitempty"` // set when Symbol was resolved from the company name
 	Remarks        string `json:"remarks,omitempty"`
 }
 

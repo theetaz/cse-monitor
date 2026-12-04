@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { CommandPalette } from "@/components/CommandPalette";
 import { ContextModal } from "@/components/ContextModal";
 import { DeskRail, type DeskId } from "@/components/DeskRail";
+import { EconomicsDesk } from "@/components/desks/EconomicsDesk";
 import { GeopoliticsDesk } from "@/components/desks/GeopoliticsDesk";
 import { FilterSidebar, type ScreenerPreset } from "@/components/FilterSidebar";
 import { MarketTable } from "@/components/MarketTable";
@@ -165,7 +166,12 @@ export function App() {
             <GeopoliticsDesk onInspectStock={(sym) => handleSelectStock(sym, true)} />
           )}
 
-          {desk !== "markets" && desk !== "explorer" && desk !== "geopolitics" && (
+          {desk === "economics" && <EconomicsDesk />}
+
+          {desk !== "markets" &&
+            desk !== "explorer" &&
+            desk !== "geopolitics" &&
+            desk !== "economics" && (
             <div className="rounded-lg border border-border bg-card p-8 text-center text-xs text-muted-foreground">
               Desk <span className="font-mono font-semibold text-foreground">{desk.toUpperCase()}</span> initializing in the next step.
             </div>

@@ -79,6 +79,9 @@ func (s *Server) registerRoutes() {
 	s.mux.HandleFunc("GET /api/v1/intel/geopolitics", s.handleGeopolitics)
 	s.mux.HandleFunc("GET /api/v1/intel/economics", s.handleEconomics)
 	s.mux.HandleFunc("GET /api/v1/intel/yields", s.handleCBSLYields)
+	s.mux.HandleFunc("GET /api/v1/macro/cbsl", s.handleCBSLData)
+	s.mux.HandleFunc("GET /api/v1/market/coverage", s.handleMarketCoverage)
+	s.mux.HandleFunc("GET /api/v1/wire/news/sources", s.handleNewsSources)
 	s.mux.HandleFunc("GET /api/v1/workflows", s.handleListWorkflows)
 	s.mux.HandleFunc("POST /api/v1/workflows", s.handleSaveWorkflow)
 	s.mux.HandleFunc("DELETE /api/v1/workflows/{id}", s.handleDeleteWorkflow)
@@ -195,8 +198,13 @@ func (s *Server) handleWireAnnouncements(w http.ResponseWriter, _ *http.Request)
 }
 
 func (s *Server) handleWireNews(w http.ResponseWriter, _ *http.Request) {
+	news := s.store.News()
+	if news == nil {
+		news = []cse.NewsItem{}
+	}
 	writeJSON(w, http.StatusOK, map[string]any{
-		"news": s.store.News(),
+		"news":    news,
+		"sources": s.store.NewsSources(),
 	})
 }
 

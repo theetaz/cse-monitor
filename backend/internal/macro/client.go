@@ -17,7 +17,9 @@ import (
 
 var htmlTagRe = regexp.MustCompile(`<[^>]*>`)
 
-// Client fetches CBSL exchange rates and Sri Lankan financial news.
+// Client fetches company news searches and the third-party FX fallback.
+// Official CBSL data comes from the cbsl package; market-wide news from
+// NewsAggregator.
 type Client struct {
 	httpClient *http.Client
 }
@@ -31,8 +33,10 @@ func NewClient() *Client {
 	}
 }
 
-// FetchCBSLUSD fetches the latest published CBSL indicative USD/LKR rate.
-func (c *Client) FetchCBSLUSD(ctx context.Context) (*cse.FXRate, error) {
+// FetchThirdPartyUSDLKR fetches a USD/LKR rate from allratestoday.com, a
+// third-party aggregator that relays the CBSL rate. It is only a fallback for
+// when cbsl.gov.lk cannot be reached, and is labelled with its real source.
+func (c *Client) FetchThirdPartyUSDLKR(ctx context.Context) (*cse.FXRate, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, "https://allratestoday.com/api/open/central-bank/cbsl?source=USD&target=LKR", nil)
 	if err != nil {
 		return nil, err
@@ -56,21 +60,17 @@ func (c *Client) FetchCBSLUSD(ctx context.Context) (*cse.FXRate, error) {
 	if err := json.NewDecoder(resp.Body).Decode(&raw); err != nil {
 		return nil, err
 	}
-	return &cse.FXRate{
-		Pair:   "USD/LKR",
-		Rate:   raw.Rate,
-		Date:   raw.RateDate,
-		Source: "CBSL Indicative",
-	}, nil
-}
-
-// FetchEconomyNextHeadlines fetches the latest Sri Lanka business news from EconomyNext RSS.
-func (c *Client) FetchEconomyNextHeadlines(ctx context.Context, limit int) ([]cse.NewsItem, error) {
-	items, err := c.fetchRSS(ctx, "https://economynext.com/feed/", "EconomyNext", limit)
-	if err != nil {
-		return nil, err
+	if raw.Rate <= 0 {
+		return nil, fmt.Errorf("allratestoday usd/lkr: empty rate")
 	}
-	return items, nil
+	return &cse.FXRate{
+		Pair:      "USD/LKR",
+		Rate:      raw.Rate,
+		Date:      raw.RateDate,
+		Source:    "allratestoday.com (third-party relay of the CBSL rate)",
+		SourceURL: "https://allratestoday.com",
+		Official:  false,
+	}, nil
 }
 
 // SearchCompanyNews fetches dated company-specific articles from EconomyNext WP API and Google News RSS.

@@ -28,6 +28,10 @@ type EconomicsPayload struct {
 	CapturedAt time.Time        `json:"capturedAt"`
 	USDToLKR   float64          `json:"usdToLkr"`
 	FXDate     string           `json:"fxDate"`
+	// FXSource names where the USD/LKR rate came from; FXOfficial is true
+	// only for the rate read from cbsl.gov.lk.
+	FXSource   string           `json:"fxSource,omitempty"`
+	FXOfficial bool             `json:"fxOfficial"`
 	Indicators []MacroIndicator `json:"indicators"`
 }
 

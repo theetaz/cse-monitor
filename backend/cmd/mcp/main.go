@@ -79,7 +79,7 @@ func handleRequest(st *store.MarketStore, req rpcRequest) rpcResponse {
 				"tools": []map[string]any{
 					{
 						"name":        "cse_market_overview",
-						"description": "Fetch live Colombo Stock Exchange (CSE) status, ASPI, S&P SL20, turnover, market breadth, and CBSL USD/LKR rate.",
+						"description": "Fetch live Colombo Stock Exchange (CSE) status, ASPI, S&P SL20, turnover, market breadth, and the USD/LKR rate (CBSL indicative spot rate; the payload names its source).",
 						"inputSchema": map[string]any{"type": "object", "properties": map[string]any{}},
 					},
 					{
@@ -123,6 +123,9 @@ func handleRequest(st *store.MarketStore, req rpcRequest) rpcResponse {
 		switch p.Name {
 		case "cse_market_overview":
 			_ = st.RefreshAll(ctx)
+			if st.Overview().FXUSD == nil {
+				_ = st.SyncCBSL(ctx)
+			}
 			out = st.Overview()
 		case "cse_stock_explorer":
 			sym, _ := p.Arguments["symbol"].(string)
@@ -138,7 +141,7 @@ func handleRequest(st *store.MarketStore, req rpcRequest) rpcResponse {
 			out = st.Geopolitics(ctx)
 		case "cse_economics":
 			if st.Overview().FXUSD == nil {
-				_ = st.RefreshAll(ctx)
+				_ = st.SyncCBSL(ctx)
 			}
 			out = st.Economics(ctx)
 		default:

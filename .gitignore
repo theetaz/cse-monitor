@@ -1,0 +1,95 @@
+# ---------------------------------------------------------------------------
+# Go (backend & TUI)
+# ---------------------------------------------------------------------------
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+bin/
+dist/
+coverage.out
+vendor/
+
+# ---------------------------------------------------------------------------
+# Node / React / Vite (frontend)
+# ---------------------------------------------------------------------------
+node_modules/
+.vite/
+web/dist/
+web/build/
+*.tsbuildinfo
+.eslintcache
+npm-debug.log*
+pnpm-debug.log*
+yarn-debug.log*
+
+# ---------------------------------------------------------------------------
+# Project data, caches, and local research (never committed)
+# ---------------------------------------------------------------------------
+data/
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+*.parquet
+cache/
+documents/
+scripts/research/
+
+# ---------------------------------------------------------------------------
+# AI agent and editor-assistant files (local only, never committed)
+# ---------------------------------------------------------------------------
+AGENTS.md
+CLAUDE.md
+CLAUDE.local.md
+GEMINI.md
+.claude/
+.agents/
+.codex/
+.cursor/
+.cursorrules
+.cursorignore
+.windsurf/
+.windsurfrules
+.aider*
+.continue/
+.clinerules
+.cline/
+.roo/
+.roomodes
+.kiro/
+.junie/
+.gemini/
+.amazonq/
+.zed/
+.mcp.json
+mcp.json
+.github/copilot-instructions.md
+.github/instructions/
+.github/prompts/
+.github/chatmodes/
+
+# ---------------------------------------------------------------------------
+# Secrets and local configuration
+# ---------------------------------------------------------------------------
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+credentials*.json
+
+# ---------------------------------------------------------------------------
+# Operating system and editors
+# ---------------------------------------------------------------------------
+.DS_Store
+._*
+Thumbs.db
+.idea/
+.vscode/
+*.swp

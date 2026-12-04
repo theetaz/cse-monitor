@@ -1,4 +1,4 @@
-import { lazy, Suspense, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { CommandPalette } from "@/components/CommandPalette";
 import { ContextModal } from "@/components/ContextModal";
@@ -17,6 +17,9 @@ import { useWatchlist } from "@/hooks/useWatchlist";
 import { api } from "@/lib/api";
 
 // Code-split secondary desks so initial bundle loads fast.
+const StockProfileDesk = lazy(() =>
+  import("@/components/desks/StockProfileDesk").then((m) => ({ default: m.StockProfileDesk }))
+);
 const GeopoliticsDesk = lazy(() =>
   import("@/components/desks/GeopoliticsDesk").then((m) => ({ default: m.GeopoliticsDesk }))
 );
@@ -53,9 +56,25 @@ export function App() {
   const { has: isStarred, toggle: toggleStar, symbols: watchlistSymbols } = useWatchlist();
   const { connected: sseConnected } = useMarketStream();
 
-  const [desk, setDesk] = useState<DeskId>("markets");
+  const initialStockParam =
+    typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("stock") : null;
+
+  const [desk, setDesk] = useState<DeskId>(initialStockParam ? "explorer" : "markets");
   const [heroMode, setHeroMode] = useState<"STOCK" | "ASPI">("STOCK");
-  const [selectedSymbol, setSelectedSymbol] = useState("JKH.N0000");
+  const [selectedSymbol, setSelectedSymbol] = useState(
+    initialStockParam ? initialStockParam.toUpperCase() : "JKH.N0000"
+  );
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const url = new URL(window.location.href);
+    if (desk === "explorer") {
+      url.searchParams.set("stock", selectedSymbol);
+    } else {
+      url.searchParams.delete("stock");
+    }
+    window.history.replaceState({}, "", url.toString());
+  }, [desk, selectedSymbol]);
   const [preset, setPreset] = useState<ScreenerPreset>("all");
   const [activeSector, setActiveSector] = useState<string | null>(null);
   const [compact, setCompact] = useState(true);
@@ -171,6 +190,7 @@ export function App() {
                 overview={overviewQuery.data}
                 onModeChange={setHeroMode}
                 compactPane
+                onOpenFullProfile={() => setDesk("explorer")}
               />
               <MarketTable
                 stocks={stocks}
@@ -202,30 +222,18 @@ export function App() {
           </div>
         )}
 
-        {desk === "explorer" && (
-          <div className="grid grid-cols-1 gap-1.5 lg:h-full lg:min-h-0 xl:grid-cols-[minmax(0,1fr)_380px]">
-            <div className="min-w-0 lg:h-full lg:min-h-0 lg:overflow-y-auto">
-              <StockExplorer
-                mode={heroMode}
-                symbol={selectedSymbol}
-                overview={overviewQuery.data}
-                onModeChange={setHeroMode}
-              />
-            </div>
-            <MarketTable
+        <Suspense fallback={<DeskFallback />}>
+          {desk === "explorer" && (
+            <StockProfileDesk
+              symbol={selectedSymbol}
               stocks={stocks}
-              loading={stocksQuery.isLoading}
-              preset={preset}
-              selectedSymbol={selectedSymbol}
-              compact
+              overview={overviewQuery.data}
               isStarred={isStarred}
               onToggleStar={toggleStar}
-              onSelectStock={(sym) => handleSelectStock(sym, true)}
+              onSelectSymbol={(sym) => handleSelectStock(sym, true)}
             />
-          </div>
-        )}
+          )}
 
-        <Suspense fallback={<DeskFallback />}>
           {desk !== "markets" && desk !== "explorer" && (
             <div className="lg:h-full lg:overflow-y-auto">
               {desk === "geopolitics" && (

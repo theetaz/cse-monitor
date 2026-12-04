@@ -510,6 +510,26 @@ export const api = {
       body: JSON.stringify(body),
     }),
   announcementDetail: (id: number) => fetchJSON<AnnouncementDetail>(`/api/v1/announcements/${id}`),
+  stockProfile: (symbol: string, period = "1Y") =>
+    fetchJSON<StockProfilePayload>(
+      `/api/v1/stocks/${encodeURIComponent(symbol)}/profile?period=${encodeURIComponent(period)}`
+    ),
+  parseCompanyFilings: (symbol: string, limit = 4) =>
+    fetchJSON<{ symbol: string; parsedDocs: number; shareholders: number }>(
+      `/api/v1/stocks/${encodeURIComponent(symbol)}/parse-filings?limit=${limit}`,
+      { method: "POST" }
+    ),
+  stockSummary: (symbol: string, llm?: { baseUrl: string; model: string; apiKey: string }) =>
+    fetchJSON<ExecutiveBrief>(`/api/v1/stocks/${encodeURIComponent(symbol)}/summary`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ llm }),
+    }),
+  marketInsights: () => fetchJSON<MarketInsightsPayload>("/api/v1/insights/market"),
+  searchShareholders: (q: string, limit = 60) =>
+    fetchJSON<{ query: string; count: number; results: ShareholderRecord[] }>(
+      `/api/v1/insights/shareholders?q=${encodeURIComponent(q)}&limit=${limit}`
+    ),
   contextText: async (format: "md" | "json", symbol?: string): Promise<string> => {
     const params = new URLSearchParams({ format });
     if (symbol) params.set("symbol", symbol);
@@ -521,3 +541,177 @@ export const api = {
     return res.text();
   },
 };
+
+export interface ProfileKPIs {
+  eps?: number;
+  pe?: number;
+  nav?: number;
+  pb?: number;
+  roe?: number;
+  dy?: number;
+  note: string;
+}
+
+export interface ProfileDocument {
+  id: number;
+  docType: "quarterly" | "annual" | "other";
+  title: string;
+  filingDate: string;
+  uploadedDate: string;
+  pdfUrl: string;
+  parsed: boolean;
+  revenueLkr?: number;
+  grossProfitLkr?: number;
+  pbtLkr?: number;
+  netProfitLkr?: number;
+  gpMarginPct?: number;
+  npMarginPct?: number;
+  eps?: number;
+  nav?: number;
+  roePct?: number;
+  revYoyPct?: number;
+  pbtYoyPct?: number;
+  npYoyPct?: number;
+  epsYoyPct?: number;
+}
+
+export interface QuarterlyFinancial {
+  symbol: string;
+  pdfUrl: string;
+  docType: string;
+  title: string;
+  filingDate: string;
+  uploadedDate: string;
+  revenueLkr?: number;
+  grossProfitLkr?: number;
+  pbtLkr?: number;
+  netProfitLkr?: number;
+  gpMarginPct?: number;
+  npMarginPct?: number;
+  eps?: number;
+  nav?: number;
+  roePct?: number;
+  revYoyPct?: number;
+  pbtYoyPct?: number;
+  npYoyPct?: number;
+  epsYoyPct?: number;
+  summaryText?: string;
+  parsedAt: string;
+}
+
+export interface ShareholderRecord {
+  symbol: string;
+  asOfLabel?: string;
+  rank: number;
+  shareholderName: string;
+  shares: number;
+  pctHolding: number;
+  sourcePdfUrl?: string;
+  updatedAt: string;
+}
+
+export interface StockSignal {
+  category: "TECHNICAL" | "VALUATION" | "LIQUIDITY" | "CATALYST" | string;
+  name: string;
+  value: string;
+  status: "BULLISH" | "NEUTRAL" | "BEARISH" | string;
+  detail: string;
+}
+
+export interface EnrichedAnnouncement extends Announcement {
+  tag: string;
+  tone: "emerald" | "amber" | "sky" | "rose" | "slate" | string;
+  importance: number;
+}
+
+export interface PeerComparison {
+  sector: string;
+  peerCount: number;
+  sectorMedianPe?: number;
+  sectorMedianPb?: number;
+  sectorMedianDy?: number;
+  sectorMedian1Y?: number;
+  peers: StockQuote[];
+}
+
+export interface ExecutiveBrief {
+  headline: string;
+  overview: string;
+  financials: string;
+  valuation: string;
+  catalysts: string[];
+  risks: string[];
+  usedLlm: boolean;
+  generatedAt: string;
+}
+
+export interface ScoredNewsItem extends NewsItem {
+  sentiment: "POSITIVE" | "NEUTRAL" | "NEGATIVE" | string;
+  sentimentScore: number;
+  matchedSymbols?: string[];
+}
+
+export interface StockProfilePayload {
+  symbol: string;
+  quote: StockQuote;
+  company?: CompanyDetail;
+  technicals?: TechnicalSummary;
+  kpis: ProfileKPIs;
+  smartScore: number;
+  smartLabel: string;
+  turnoverSurge?: number;
+  brief: ExecutiveBrief;
+  documents: ProfileDocument[];
+  financials: QuarterlyFinancial[];
+  signals: StockSignal[];
+  shareholders: ShareholderRecord[];
+  peers: PeerComparison;
+  announcements: EnrichedAnnouncement[];
+  news: ScoredNewsItem[];
+  events: CorrelatedEvent[];
+  chart: ChartPoint[];
+}
+
+export interface CrossingRecord {
+  tradeDate: string;
+  symbol: string;
+  name: string;
+  sector?: string;
+  price: number;
+  crossingVolume: number;
+  crossingTrades: number;
+  crossingValue: number;
+  capturedAt: string;
+}
+
+export interface TurnoverSurgeItem {
+  symbol: string;
+  shortSymbol: string;
+  name: string;
+  sector?: string;
+  price: number;
+  pct: number;
+  turnover: number;
+  avgTurnover20: number;
+  surgeRatio: number;
+}
+
+export interface SmartRankedStock extends StockQuote {
+  smartScore: number;
+  smartLabel: string;
+  turnoverSurge?: number;
+  factors?: string[];
+}
+
+export interface MarketInsightsPayload {
+  updatedAt: string;
+  crossings: CrossingRecord[];
+  turnoverSurge: TurnoverSurgeItem[];
+  smartLeaders: SmartRankedStock[];
+  mediaFeed: ScoredNewsItem[];
+  sentimentDist: {
+    positive: number;
+    neutral: number;
+    negative: number;
+  };
+}

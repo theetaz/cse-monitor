@@ -53,6 +53,7 @@ interface StockExplorerProps {
   overview?: MarketOverview;
   onModeChange: (m: "STOCK" | "ASPI") => void;
   compactPane?: boolean;
+  onOpenFullProfile?: () => void;
 }
 
 export function StockExplorer({
@@ -61,6 +62,7 @@ export function StockExplorer({
   overview,
   onModeChange,
   compactPane = false,
+  onOpenFullProfile,
 }: StockExplorerProps) {
   const queryClient = useQueryClient();
   const [period, setPeriod] = useState<(typeof PERIODS)[number]>("1Y");
@@ -337,6 +339,15 @@ export function StockExplorer({
                   <Badge variant={tech.macdBias === "Bullish" ? "positive" : "negative"}>
                     {tech.macdBias} Momentum
                   </Badge>
+                )}
+                {compactPane && onOpenFullProfile && (
+                  <button
+                    type="button"
+                    onClick={onOpenFullProfile}
+                    className="inline-flex items-center gap-1 border border-amber-500/50 bg-amber-500/12 px-2 py-0.5 font-mono text-[10px] font-semibold text-amber-600 transition-colors hover:bg-amber-500/20 dark:text-amber-400 cursor-pointer"
+                  >
+                    FULL PROFILE →
+                  </button>
                 )}
               </div>
               <p className="mt-0.5 text-xs text-muted-foreground truncate">

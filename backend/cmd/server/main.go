@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/theetaz/cse-monitor/backend/internal/api"
+	"github.com/theetaz/cse-monitor/backend/internal/cache"
 	"github.com/theetaz/cse-monitor/backend/internal/cse"
 	"github.com/theetaz/cse-monitor/backend/internal/db"
 	"github.com/theetaz/cse-monitor/backend/internal/macro"
@@ -37,6 +38,19 @@ func main() {
 			defer repo.Close()
 			st.SetRepo(repo)
 			log.Println("PostgreSQL / TimescaleDB connected and migrations applied")
+		}
+	}
+
+	if redisURL := os.Getenv("REDIS_URL"); redisURL != "" {
+		rCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
+		rc, err := cache.Connect(rCtx, redisURL)
+		cancel()
+		if err != nil {
+			log.Printf("WARNING: Redis unavailable (%v); continuing with in-memory cache", err)
+		} else {
+			defer rc.Close()
+			st.SetRedis(rc)
+			log.Println("Redis cache connected")
 		}
 	}
 

@@ -50,6 +50,7 @@ export interface StockQuote {
   symbol: string;
   shortSymbol: string;
   name: string;
+  sector?: string;
   price: number;
   prevClose: number;
   open: number;
@@ -70,6 +71,11 @@ export interface StockQuote {
   return1M?: number;
   return1Y?: number;
   sparkline90d?: number[];
+  epsTtm?: number;
+  navPerShare?: number;
+  pe?: number;
+  pb?: number;
+  dividendYield?: number;
 }
 
 export interface CalendarEvent {
@@ -354,6 +360,7 @@ export interface HealthInfo {
   stockCount: number;
   sectorCount: number;
   database: string;
+  redis?: string;
   storedCandles?: number;
   storedSnapshots?: number;
   alertCount?: number;
@@ -469,6 +476,19 @@ export const api = {
     fetchJSON<{ symbol: string; fundamentals: FundamentalRecord[] }>(
       `/api/v1/stocks/${encodeURIComponent(symbol)}/fundamentals`
     ),
+  syncFundamentals: (limit = 25) =>
+    fetchJSON<{ status: string; limit: number }>(`/api/v1/fundamentals/sync?limit=${limit}`, {
+      method: "POST",
+    }),
+  importCandlesCsv: async (symbol: string, csvText: string) =>
+    fetchJSON<{ symbol: string; imported: number }>(
+      `/api/v1/candles/import?symbol=${encodeURIComponent(symbol)}`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "text/csv" },
+        body: csvText,
+      }
+    ),
   analyzePdf: (
     symbol: string,
     body: { title: string; pdfUrl: string; llm?: { baseUrl: string; model: string; apiKey: string } }
@@ -490,6 +510,116 @@ export const api = {
       body: JSON.stringify(body),
     }),
   announcementDetail: (id: number) => fetchJSON<AnnouncementDetail>(`/api/v1/announcements/${id}`),
+  stockProfile: (symbol: string, period = "1Y") =>
+    fetchJSON<StockProfilePayload>(
+      `/api/v1/stocks/${encodeURIComponent(symbol)}/profile?period=${encodeURIComponent(period)}`
+    ),
+  parseCompanyFilings: (symbol: string, limit = 4) =>
+    fetchJSON<{ symbol: string; parsedDocs: number; shareholders: number }>(
+      `/api/v1/stocks/${encodeURIComponent(symbol)}/parse-filings?limit=${limit}`,
+      { method: "POST" }
+    ),
+  stockSummary: (symbol: string, llm?: { baseUrl: string; model: string; apiKey: string }) =>
+    fetchJSON<ExecutiveBrief>(`/api/v1/stocks/${encodeURIComponent(symbol)}/summary`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ llm }),
+    }),
+  marketInsights: () => fetchJSON<MarketInsightsPayload>("/api/v1/insights/market"),
+  searchShareholders: (q: string, limit = 60) =>
+    fetchJSON<{ query: string; count: number; results: ShareholderRecord[] }>(
+      `/api/v1/insights/shareholders?q=${encodeURIComponent(q)}&limit=${limit}`
+    ),
+  screenerSections: () =>
+    fetchJSON<{ sections: ScreenerSection[] }>("/api/v1/screener/sections"),
+  createScreenerSection: (body: {
+    name: string;
+    description?: string;
+    filters: ScreenerFilterSpec;
+    sortBy?: string;
+    sortDir?: "asc" | "desc";
+  }) =>
+    fetchJSON<ScreenerSection>("/api/v1/screener/sections", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    }),
+  deleteScreenerSection: (id: number) =>
+    fetchJSON<{ deleted: number }>(`/api/v1/screener/sections/${id}`, { method: "DELETE" }),
+  portfolioHistory: (account: "real" | "paper" = "real", days = 400) =>
+    fetchJSON<{
+      account: string;
+      days: number;
+      syntheticStatic: boolean;
+      series: PortfolioHistoryPoint[];
+    }>(`/api/v1/portfolio/history?account=${account}&days=${days}`),
+  portfolioTransactions: (account: "real" | "paper" = "real") =>
+    fetchJSON<{ transactions: PortfolioTransaction[] }>(
+      `/api/v1/portfolio/transactions?account=${account}`
+    ),
+  importATrad: (csvText: string) =>
+    fetchJSON<{ importedTransactions: number; syncedHoldings: number }>(
+      "/api/v1/portfolio/import-atrad",
+      {
+        method: "POST",
+        headers: { "Content-Type": "text/plain" },
+        body: csvText,
+      }
+    ),
+  paperSummary: () => fetchJSON<PaperSummaryPayload>("/api/v1/paper/summary"),
+  placePaperOrder: (body: {
+    symbol: string;
+    side: "BUY" | "SELL";
+    shares: number;
+    limitPrice?: number;
+    note?: string;
+  }) =>
+    fetchJSON<PortfolioTransaction>("/api/v1/paper/orders", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    }),
+  resetPaperAccount: (initialCash = 1_000_000) =>
+    fetchJSON<PaperAccount>("/api/v1/paper/reset", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ initialCash }),
+    }),
+  eventPredictions: () =>
+    fetchJSON<{ generatedAt: string; count: number; predictions: PredictedEvent[] }>(
+      "/api/v1/wire/predictions"
+    ),
+  cbslYields: () => fetchJSON<CBSLYieldsPayload>("/api/v1/intel/yields"),
+  workflows: () => fetchJSON<{ workflows: SavedWorkflow[] }>("/api/v1/workflows"),
+  saveWorkflow: (body: {
+    id?: number;
+    name: string;
+    description?: string;
+    graph: Record<string, unknown>;
+  }) =>
+    fetchJSON<SavedWorkflow>("/api/v1/workflows", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    }),
+  deleteWorkflow: (id: number) =>
+    fetchJSON<{ deleted: number }>(`/api/v1/workflows/${id}`, { method: "DELETE" }),
+  authMe: () => fetchJSON<AuthMePayload>("/api/v1/auth/me"),
+  logout: () => fetchJSON<{ loggedOut: boolean }>("/api/v1/auth/logout", { method: "POST" }),
+  universalSearch: (q: string) =>
+    fetchJSON<UniversalSearchPayload>(`/api/v1/search?q=${encodeURIComponent(q)}`),
+  investorLeaderboard: (limit = 80) =>
+    fetchJSON<{ companiesIndexed: number; count: number; investors: InvestorSummary[] }>(
+      `/api/v1/investors/leaderboard?limit=${limit}`
+    ),
+  investorProfile: (name: string) =>
+    fetchJSON<InvestorProfilePayload>(
+      `/api/v1/investors/profile?name=${encodeURIComponent(name)}`
+    ),
+  crawlInvestors: (limit = 25) =>
+    fetchJSON<{ status: string; limit: number }>(`/api/v1/investors/crawl?limit=${limit}`, {
+      method: "POST",
+    }),
   contextText: async (format: "md" | "json", symbol?: string): Promise<string> => {
     const params = new URLSearchParams({ format });
     if (symbol) params.set("symbol", symbol);
@@ -501,3 +631,493 @@ export const api = {
     return res.text();
   },
 };
+
+export interface ProfileKPIs {
+  eps?: number;
+  pe?: number;
+  nav?: number;
+  pb?: number;
+  roe?: number;
+  dy?: number;
+  note: string;
+}
+
+export interface ProfileDocument {
+  id: number;
+  docType: "quarterly" | "annual" | "other";
+  title: string;
+  filingDate: string;
+  uploadedDate: string;
+  pdfUrl: string;
+  parsed: boolean;
+  revenueLkr?: number;
+  grossProfitLkr?: number;
+  pbtLkr?: number;
+  netProfitLkr?: number;
+  gpMarginPct?: number;
+  npMarginPct?: number;
+  eps?: number;
+  nav?: number;
+  roePct?: number;
+  revYoyPct?: number;
+  pbtYoyPct?: number;
+  npYoyPct?: number;
+  epsYoyPct?: number;
+}
+
+export interface QuarterlyFinancial {
+  symbol: string;
+  pdfUrl: string;
+  docType: string;
+  title: string;
+  filingDate: string;
+  uploadedDate: string;
+  revenueLkr?: number;
+  grossProfitLkr?: number;
+  pbtLkr?: number;
+  netProfitLkr?: number;
+  gpMarginPct?: number;
+  npMarginPct?: number;
+  eps?: number;
+  nav?: number;
+  roePct?: number;
+  revYoyPct?: number;
+  pbtYoyPct?: number;
+  npYoyPct?: number;
+  epsYoyPct?: number;
+  summaryText?: string;
+  parsedAt: string;
+}
+
+export interface ShareholderRecord {
+  symbol: string;
+  asOfLabel?: string;
+  rank: number;
+  shareholderName: string;
+  shares: number;
+  pctHolding: number;
+  sourcePdfUrl?: string;
+  updatedAt: string;
+}
+
+export interface StockSignal {
+  category: "TECHNICAL" | "VALUATION" | "LIQUIDITY" | "CATALYST" | string;
+  name: string;
+  value: string;
+  status: "BULLISH" | "NEUTRAL" | "BEARISH" | string;
+  detail: string;
+}
+
+export interface EnrichedAnnouncement extends Announcement {
+  tag: string;
+  tone: "emerald" | "amber" | "sky" | "rose" | "slate" | string;
+  importance: number;
+}
+
+export interface PeerComparison {
+  sector: string;
+  peerCount: number;
+  sectorMedianPe?: number;
+  sectorMedianPb?: number;
+  sectorMedianDy?: number;
+  sectorMedian1Y?: number;
+  peers: StockQuote[];
+}
+
+export interface ExecutiveBrief {
+  headline: string;
+  overview: string;
+  financials: string;
+  valuation: string;
+  catalysts: string[];
+  risks: string[];
+  usedLlm: boolean;
+  generatedAt: string;
+}
+
+export interface ScoredNewsItem extends NewsItem {
+  sentiment: "POSITIVE" | "NEUTRAL" | "NEGATIVE" | string;
+  sentimentScore: number;
+  matchedSymbols?: string[];
+}
+
+export interface StockProfilePayload {
+  symbol: string;
+  quote: StockQuote;
+  company?: CompanyDetail;
+  technicals?: TechnicalSummary;
+  kpis: ProfileKPIs;
+  smartScore: number;
+  smartLabel: string;
+  turnoverSurge?: number;
+  brief: ExecutiveBrief;
+  documents: ProfileDocument[];
+  financials: QuarterlyFinancial[];
+  signals: StockSignal[];
+  shareholders: ShareholderRecord[];
+  peers: PeerComparison;
+  announcements: EnrichedAnnouncement[];
+  news: ScoredNewsItem[];
+  events: CorrelatedEvent[];
+  chart: ChartPoint[];
+}
+
+export interface CrossingRecord {
+  tradeDate: string;
+  symbol: string;
+  name: string;
+  sector?: string;
+  price: number;
+  crossingVolume: number;
+  crossingTrades: number;
+  crossingValue: number;
+  capturedAt: string;
+}
+
+export interface TurnoverSurgeItem {
+  symbol: string;
+  shortSymbol: string;
+  name: string;
+  sector?: string;
+  price: number;
+  pct: number;
+  turnover: number;
+  avgTurnover20: number;
+  surgeRatio: number;
+}
+
+export interface SmartRankedStock extends StockQuote {
+  smartScore: number;
+  smartLabel: string;
+  turnoverSurge?: number;
+  factors?: string[];
+}
+
+export interface MarketInsightsPayload {
+  updatedAt: string;
+  crossings: CrossingRecord[];
+  turnoverSurge: TurnoverSurgeItem[];
+  smartLeaders: SmartRankedStock[];
+  mediaFeed: ScoredNewsItem[];
+  sentimentDist: {
+    positive: number;
+    neutral: number;
+    negative: number;
+  };
+}
+
+export interface ScreenerFilterSpec {
+  sector?: string;
+  maxPe?: number;
+  maxPb?: number;
+  minDy?: number;
+  minRsi?: number;
+  maxRsi?: number;
+  minRet1Y?: number;
+  minTurnoverM?: number;
+  crossingsOnly?: boolean;
+  query?: string;
+}
+
+export interface ScreenerSection {
+  id: number;
+  userId: string;
+  name: string;
+  description?: string;
+  filters: ScreenerFilterSpec;
+  sortBy: string;
+  sortDir: "asc" | "desc";
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AuthUser {
+  id: string;
+  email: string;
+  name: string;
+  avatarUrl?: string;
+}
+
+export interface AuthMePayload {
+  authenticated: boolean;
+  googleEnabled: boolean;
+  user: AuthUser | null;
+}
+
+export interface UniversalSearchPayload {
+  query: string;
+  stocks: StockQuote[];
+  sectors: SectorQuote[];
+  shareholders: ShareholderRecord[];
+  announcements: Announcement[];
+  filings: FinancialReport[];
+  news: NewsItem[];
+}
+
+export interface InvestorHolding {
+  symbol: string;
+  shortSymbol: string;
+  companyName: string;
+  sector?: string;
+  rank: number;
+  shares: number;
+  pctHolding: number;
+  price: number;
+  dayChangePct: number;
+  return1Y?: number;
+  dividendYield?: number;
+  positionValueLkr: number;
+  todayPnlLkr: number;
+  estDividendLkr: number;
+  weightPct: number;
+  asOfLabel?: string;
+}
+
+export interface InvestorSectorSlice {
+  sector: string;
+  valueLkr: number;
+  weightPct: number;
+  count: number;
+}
+
+export interface InvestorWealthPoint {
+  date: string;
+  valueLkr: number;
+  returnPct: number;
+}
+
+export interface CoInvestorLink {
+  name: string;
+  investorType: string;
+  sharedSymbols: string[];
+  sharedCount: number;
+  totalWealthLkr: number;
+}
+
+export interface InvestorSummary {
+  name: string;
+  investorType: string;
+  totalWealthLkr: number;
+  todayPnlLkr: number;
+  todayPnlPct: number;
+  estAnnualDividendLkr: number;
+  companyCount: number;
+  topSymbol: string;
+  topSector: string;
+  symbols: string[];
+}
+
+export interface InvestorProfilePayload {
+  name: string;
+  investorType: string;
+  totalWealthLkr: number;
+  todayPnlLkr: number;
+  todayPnlPct: number;
+  growth1YPct?: number;
+  estAnnualDividendLkr: number;
+  companyCount: number;
+  avgStakePct: number;
+  holdings: InvestorHolding[];
+  sectorAllocation: InvestorSectorSlice[];
+  wealthHistory: InvestorWealthPoint[];
+  coInvestors: CoInvestorLink[];
+  updatedAt: string;
+}
+
+export interface PortfolioHistoryPoint {
+  date: string;
+  equityValue: number;
+  cashValue: number;
+  totalValue: number;
+  costBasis: number;
+  returnPct: number;
+}
+
+export interface PortfolioTransaction {
+  id: number;
+  userId: string;
+  accountType: "real" | "paper";
+  tradeDate: string;
+  symbol: string;
+  side: "BUY" | "SELL";
+  shares: number;
+  price: number;
+  feesLkr: number;
+  source: "manual" | "atrad" | "paper";
+  note?: string;
+  createdAt: string;
+}
+
+export interface PaperAccount {
+  userId: string;
+  cashLkr: number;
+  initialCashLkr: number;
+  updatedAt: string;
+}
+
+export interface PaperPosition {
+  symbol: string;
+  name: string;
+  sector?: string;
+  shares: number;
+  avgCost: number;
+  lastPrice: number;
+  marketValue: number;
+  costBasis: number;
+  unrealizedPnl: number;
+  unrealizedPct: number;
+}
+
+export interface PaperSummaryPayload {
+  account: PaperAccount;
+  equityValue: number;
+  totalValue: number;
+  totalRetPct: number;
+  realizedPnl: number;
+  unrealizedPnl: number;
+  totalFees: number;
+  feeRatePct: number;
+  positions: PaperPosition[];
+  orders: PortfolioTransaction[];
+}
+
+export interface PredictedEvent {
+  symbol: string;
+  company: string;
+  eventType: "earnings" | "dividend" | "agm" | string;
+  predictedDate: string;
+  daysAway: number;
+  confidence: "HIGH" | "MEDIUM" | string;
+  basis: string;
+}
+
+export interface YieldCurvePoint {
+  tenor: string;
+  days: number;
+  yieldPct: number;
+  prevPct: number;
+  changeBps: number;
+}
+
+export interface CBSLYieldsPayload {
+  asOf: string;
+  source: string;
+  policyRates: {
+    oprPct: number;
+    sdfrPct: number;
+    slfrPct: number;
+    awprPct: number;
+  };
+  riskFree364DPct: number;
+  curve: YieldCurvePoint[];
+  equitySpreads: {
+    symbol: string;
+    name: string;
+    price: number;
+    dividendYield: number;
+    spreadPct: number;
+  }[];
+}
+
+export interface SavedWorkflow {
+  id: number;
+  userId: string;
+  name: string;
+  description?: string;
+  graph: Record<string, unknown>;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AuthUser {
+  id: string;
+  email: string;
+  name: string;
+  avatarUrl?: string;
+}
+
+export interface AuthMePayload {
+  authenticated: boolean;
+  googleEnabled: boolean;
+  user: AuthUser | null;
+}
+
+export interface UniversalSearchPayload {
+  query: string;
+  stocks: StockQuote[];
+  sectors: SectorQuote[];
+  shareholders: ShareholderRecord[];
+  announcements: Announcement[];
+  filings: FinancialReport[];
+  news: NewsItem[];
+}
+
+export interface InvestorHolding {
+  symbol: string;
+  shortSymbol: string;
+  companyName: string;
+  sector?: string;
+  rank: number;
+  shares: number;
+  pctHolding: number;
+  price: number;
+  dayChangePct: number;
+  return1Y?: number;
+  dividendYield?: number;
+  positionValueLkr: number;
+  todayPnlLkr: number;
+  estDividendLkr: number;
+  weightPct: number;
+  asOfLabel?: string;
+}
+
+export interface InvestorSectorSlice {
+  sector: string;
+  valueLkr: number;
+  weightPct: number;
+  count: number;
+}
+
+export interface InvestorWealthPoint {
+  date: string;
+  valueLkr: number;
+  returnPct: number;
+}
+
+export interface CoInvestorLink {
+  name: string;
+  investorType: string;
+  sharedSymbols: string[];
+  sharedCount: number;
+  totalWealthLkr: number;
+}
+
+export interface InvestorSummary {
+  name: string;
+  investorType: string;
+  totalWealthLkr: number;
+  todayPnlLkr: number;
+  todayPnlPct: number;
+  estAnnualDividendLkr: number;
+  companyCount: number;
+  topSymbol: string;
+  topSector: string;
+  symbols: string[];
+}
+
+export interface InvestorProfilePayload {
+  name: string;
+  investorType: string;
+  totalWealthLkr: number;
+  todayPnlLkr: number;
+  todayPnlPct: number;
+  growth1YPct?: number;
+  estAnnualDividendLkr: number;
+  companyCount: number;
+  avgStakePct: number;
+  holdings: InvestorHolding[];
+  sectorAllocation: InvestorSectorSlice[];
+  wealthHistory: InvestorWealthPoint[];
+  coInvestors: CoInvestorLink[];
+  updatedAt: string;
+}

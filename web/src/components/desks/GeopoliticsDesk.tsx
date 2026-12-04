@@ -12,15 +12,17 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { api, type ImpactStock } from "@/lib/api";
+import { SriLankaGeoMap } from "@/components/SriLankaGeoMap";
+import { api, type ImpactStock, type StockQuote } from "@/lib/api";
 import { deltaBg, deltaTone, fmtNum, fmtSign } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 interface GeopoliticsDeskProps {
+  stocks?: StockQuote[];
   onInspectStock: (symbol: string) => void;
 }
 
-export function GeopoliticsDesk({ onInspectStock }: GeopoliticsDeskProps) {
+export function GeopoliticsDesk({ stocks = [], onInspectStock }: GeopoliticsDeskProps) {
   const geoQuery = useQuery({
     queryKey: ["intel-geopolitics"],
     queryFn: api.geopolitics,
@@ -57,9 +59,21 @@ export function GeopoliticsDesk({ onInspectStock }: GeopoliticsDeskProps) {
 
   if (geoQuery.isLoading) {
     return (
-      <div className="space-y-3">
-        <Skeleton className="h-24 w-full" />
-        <Skeleton className="h-[460px] w-full" />
+      <div className="flex flex-col gap-2">
+        <Skeleton className="h-[68px] w-full" />
+        <div className="grid grid-cols-1 gap-2 xl:grid-cols-[260px_minmax(0,1fr)_350px]">
+          <div className="space-y-1.5">
+            {Array.from({ length: 5 }).map((_, i) => (
+              <Skeleton key={i} className="h-[64px] w-full" />
+            ))}
+          </div>
+          <Skeleton className="h-[520px] w-full" />
+          <div className="space-y-1.5">
+            {Array.from({ length: 6 }).map((_, i) => (
+              <Skeleton key={i} className="h-[80px] w-full" />
+            ))}
+          </div>
+        </div>
       </div>
     );
   }
@@ -111,6 +125,13 @@ export function GeopoliticsDesk({ onInspectStock }: GeopoliticsDeskProps) {
           </div>
         </div>
       </Card>
+
+      {/* Interactive Sri Lanka Economic & Geopolitical Corridor Map */}
+      <SriLankaGeoMap
+        activeScenario={activeScenario}
+        stocks={stocks}
+        onInspectStock={onInspectStock}
+      />
 
       {/* Main 3-Column Geopolitics & Impact Map Grid */}
       <div className="grid grid-cols-1 gap-2.5 xl:grid-cols-[260px_minmax(0,1fr)_350px]">

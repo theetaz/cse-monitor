@@ -15,15 +15,22 @@ import { Info, Landmark } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { TickerLink } from "@/components/TickerLink";
 import { api } from "@/lib/api";
 import { deltaTone, fmtNum, fmtSign } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
-export function EconomicsDesk() {
+export function EconomicsDesk({ onInspectStock }: { onInspectStock?: (sym: string) => void }) {
   const econQuery = useQuery({
     queryKey: ["intel-economics"],
     queryFn: api.economics,
     staleTime: 30 * 60_000,
+  });
+
+  const yieldsQuery = useQuery({
+    queryKey: ["intel-yields"],
+    queryFn: api.cbslYields,
+    staleTime: 15 * 60_000,
   });
 
   const [selectedId, setSelectedId] = useState<string>("NY.GDP.MKTP.KD.ZG");
@@ -51,12 +58,16 @@ export function EconomicsDesk() {
 
   if (econQuery.isLoading) {
     return (
-      <div className="space-y-3">
-        <Skeleton className="h-24 w-full" />
-        <div className="grid grid-cols-1 gap-2.5 md:grid-cols-3">
+      <div className="flex flex-col gap-2">
+        <Skeleton className="h-[68px] w-full" />
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
           {Array.from({ length: 6 }).map((_, i) => (
-            <Skeleton key={i} className="h-28 w-full" />
+            <Skeleton key={i} className="h-[112px] w-full" />
           ))}
+        </div>
+        <div className="grid grid-cols-1 gap-2 xl:grid-cols-2">
+          <Skeleton className="h-[320px] w-full" />
+          <Skeleton className="h-[320px] w-full" />
         </div>
       </div>
     );
@@ -257,6 +268,145 @@ export function EconomicsDesk() {
           </div>
         </Card>
       </div>
+
+      {/* CBSL Sovereign Yield Curve & CSE Dividend Spread */}
+      {yieldsQuery.data && (
+        <div className="grid grid-cols-1 gap-2.5 xl:grid-cols-2">
+          <Card>
+            <CardHeader>
+              <div className="flex items-center gap-2">
+                <Badge variant="positive">CBSL CURVE</Badge>
+                <CardTitle>Sri Lanka Treasury Yield Curve &amp; Policy Rates</CardTitle>
+              </div>
+              <div className="flex flex-wrap gap-2 font-mono text-[10px] tabular">
+                <span>OPR {yieldsQuery.data.policyRates.oprPct}%</span>
+                <span className="text-muted-foreground">
+                  SDFR {yieldsQuery.data.policyRates.sdfrPct}% / SLFR {yieldsQuery.data.policyRates.slfrPct}%
+                </span>
+                <span className="text-amber-500">AWPR {yieldsQuery.data.policyRates.awprPct}%</span>
+              </div>
+            </CardHeader>
+            <div className="h-[220px] w-full px-3 pt-3">
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart
+                  data={yieldsQuery.data.curve}
+                  margin={{ top: 8, right: 12, left: 0, bottom: 0 }}
+                >
+                  <defs>
+                    <linearGradient id="yieldGrad" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#10b981" stopOpacity={0.28} />
+                      <stop offset="100%" stopColor="#10b981" stopOpacity={0.02} />
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid strokeDasharray="2 3" stroke="currentColor" opacity={0.08} />
+                  <XAxis
+                    dataKey="tenor"
+                    tick={{ fontSize: 10, fill: "currentColor", opacity: 0.7 }}
+                    tickLine={false}
+                    axisLine={false}
+                  />
+                  <YAxis
+                    orientation="right"
+                    domain={["auto", "auto"]}
+                    tickFormatter={(v) => `${v}%`}
+                    tick={{ fontSize: 10, fill: "currentColor", opacity: 0.7 }}
+                    tickLine={false}
+                    axisLine={false}
+                    width={44}
+                  />
+                  <Tooltip
+                    contentStyle={{
+                      background: "var(--popover)",
+                      border: "1px solid var(--border)",
+                      borderRadius: "6px",
+                      fontSize: "11px",
+                      fontFamily: "var(--font-mono)",
+                    }}
+                    formatter={(val) => [`${Number(val).toFixed(2)}%`, "Yield"]}
+                  />
+                  <Area
+                    type="monotone"
+                    dataKey="yieldPct"
+                    stroke="#10b981"
+                    strokeWidth={2}
+                    fill="url(#yieldGrad)"
+                  />
+                </AreaChart>
+              </ResponsiveContainer>
+            </div>
+            <div className="grid grid-cols-4 gap-1 border-t border-border p-2 font-mono text-[10px] sm:grid-cols-7">
+              {yieldsQuery.data.curve.map((pt) => (
+                <div key={pt.tenor} className="border border-border/60 bg-background/60 p-1.5 text-center">
+                  <div className="text-[9px] text-muted-foreground">{pt.tenor.replace(" T-", " ")}</div>
+                  <div className="font-bold text-foreground tabular">{pt.yieldPct.toFixed(2)}%</div>
+                  <div className="text-[9px] text-emerald-500 tabular">{pt.changeBps} bps</div>
+                </div>
+              ))}
+            </div>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <div className="flex items-center gap-2">
+                <Badge variant="amber">EQUITY SPREAD</Badge>
+                <CardTitle>
+                  CSE Dividend Yields vs 364D T-Bill ({yieldsQuery.data.riskFree364DPct}%)
+                </CardTitle>
+              </div>
+            </CardHeader>
+            <div className="max-h-[285px] overflow-auto">
+              <table className="w-full text-left font-mono text-[11px] tabular">
+                <thead className="sticky top-0 border-b border-border bg-card text-[9.5px] uppercase text-muted-foreground">
+                  <tr>
+                    <th className="px-3 py-1.5">CSE Equity</th>
+                    <th className="px-2 py-1.5 text-right">Price</th>
+                    <th className="px-2 py-1.5 text-right">TTM DY %</th>
+                    <th className="px-3 py-1.5 text-right">Spread vs 1Y T-Bill</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border/40">
+                  {yieldsQuery.data.equitySpreads.length === 0 ? (
+                    <tr>
+                      <td colSpan={4} className="px-3 py-6 text-center text-xs text-muted-foreground">
+                        Run Fundamentals Sync to populate TTM dividend yield spreads against 364D T-Bills.
+                      </td>
+                    </tr>
+                  ) : (
+                    yieldsQuery.data.equitySpreads.map((sp) => (
+                      <tr key={sp.symbol} className="hover:bg-muted/30">
+                        <td className="px-3 py-1.5">
+                          <TickerLink
+                            symbol={sp.symbol}
+                            onNavigate={onInspectStock}
+                            className="font-semibold text-amber-600 dark:text-amber-400"
+                          >
+                            {sp.symbol}
+                          </TickerLink>
+                          <div className="max-w-[180px] truncate font-sans text-[10px] text-muted-foreground">
+                            {sp.name}
+                          </div>
+                        </td>
+                        <td className="px-2 py-1.5 text-right">{fmtNum(sp.price)}</td>
+                        <td className="px-2 py-1.5 text-right font-semibold text-emerald-500">
+                          {sp.dividendYield.toFixed(2)}%
+                        </td>
+                        <td
+                          className={`px-3 py-1.5 text-right font-semibold ${
+                            sp.spreadPct >= 0 ? "text-emerald-500" : "text-amber-500"
+                          }`}
+                        >
+                          {sp.spreadPct >= 0 ? "+" : ""}
+                          {sp.spreadPct.toFixed(2)}%
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </Card>
+        </div>
+      )}
     </div>
   );
 }

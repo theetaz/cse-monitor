@@ -32,6 +32,44 @@ services:
       timeout: 3s
       retries: 5
 
+  backend:
+    profiles: ["full"]
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: cse-monitor-backend
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      PORT: 8090
+      DATABASE_URL: postgres://${POSTGRES_USER:-cse}:${POSTGRES_PASSWORD:-cse_local_dev}@postgres:5432/${POSTGRES_DB:-cse_monitor}?sslmode=disable
+      REDIS_URL: redis://redis:6379/0
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_BASE_URL: ${LLM_BASE_URL:-https://api.openai.com/v1}
+      LLM_MODEL: ${LLM_MODEL:-gpt-4o-mini}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      GOOGLE_REDIRECT_URL: ${GOOGLE_REDIRECT_URL:-http://localhost:8090/api/v1/auth/google/callback}
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:5180/}
+    ports:
+      - "8090:8090"
+
+  web:
+    profiles: ["full"]
+    build:
+      context: ./web
+      dockerfile: Dockerfile
+    container_name: cse-monitor-web
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "5180:80"
+
 volumes:
   cse_pg_data:
   cse_redis_data:

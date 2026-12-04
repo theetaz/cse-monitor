@@ -37,7 +37,7 @@ export function ContextModal({ open, symbol, onClose }: ContextModalProps) {
       onClick={onClose}
     >
       <div
-        className="w-full max-w-2xl overflow-hidden rounded-xl border border-input bg-popover shadow-2xl"
+        className="terminal-modal w-full max-w-2xl overflow-hidden rounded-[2px] border border-input bg-popover shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-3.5 py-2.5">
@@ -61,7 +61,7 @@ export function ContextModal({ open, symbol, onClose }: ContextModalProps) {
                 </button>
               ))}
             </div>
-            <Button variant="default" size="xs" onClick={handleCopy}>
+            <Button variant="default" size="xs" onClick={handleCopy} className="min-w-[70px]">
               {copied ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
               {copied ? "Copied" : "Copy"}
             </Button>

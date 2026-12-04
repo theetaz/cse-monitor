@@ -55,3 +55,10 @@ export function rangePct(val: number, lo: number, hi: number): number {
   if (!hi || hi <= lo) return 50;
   return Math.max(2, Math.min(98, ((val - lo) / (hi - lo)) * 100));
 }
+
+export const formatPrice = (n: number | null | undefined) => fmtNum(n, 2);
+export const formatCompact = fmtCompact;
+export const formatLKR = (n: number | null | undefined) =>
+  n === null || n === undefined || Number.isNaN(n) ? "—" : `LKR ${fmtCompact(n)}`;
+export const formatPct = (n: number | null | undefined) =>
+  n === null || n === undefined || Number.isNaN(n) ? "—" : `${fmtSign(n, 2)}%`;

@@ -7,7 +7,7 @@ infra-down:
 	docker compose down
 
 backend:
-	cd backend && DATABASE_URL=$${DATABASE_URL:-postgres://cse:cse_local_dev@localhost:5432/cse_monitor?sslmode=disable} go run ./cmd/server
+	cd backend && DATABASE_URL=$${DATABASE_URL:-postgres://cse:cse_local_dev@localhost:5432/cse_monitor?sslmode=disable} REDIS_URL=$${REDIS_URL:-redis://localhost:6379/0} go run ./cmd/server
 
 web:
 	cd web && pnpm dev

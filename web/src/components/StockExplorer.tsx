@@ -1,5 +1,5 @@
-import { useMemo, useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMemo, useRef, useState } from "react";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Area,
   Bar,
@@ -17,14 +17,15 @@ import {
   ExternalLink,
   FileText,
   Info,
-  Newspaper,
   Sparkles,
   TrendingDown,
   TrendingUp,
+  Upload,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Skeleton, TopProgressBar } from "@/components/ui/skeleton";
+import { TickerLink } from "@/components/TickerLink";
 import {
   api,
   type AnnouncementDetail,
@@ -52,20 +53,32 @@ interface StockExplorerProps {
   symbol: string;
   overview?: MarketOverview;
   onModeChange: (m: "STOCK" | "ASPI") => void;
+  compactPane?: boolean;
+  onOpenFullProfile?: () => void;
 }
 
-export function StockExplorer({ mode, symbol, overview, onModeChange }: StockExplorerProps) {
+export function StockExplorer({
+  mode,
+  symbol,
+  overview,
+  onModeChange,
+  compactPane = false,
+  onOpenFullProfile,
+}: StockExplorerProps) {
   const queryClient = useQueryClient();
   const [period, setPeriod] = useState<(typeof PERIODS)[number]>("1Y");
   const [tab, setTab] = useState<ExplorerTab>("events");
   const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
   const [expandedAnncId, setExpandedAnncId] = useState<number | null>(null);
   const [pdfAnalysis, setPdfAnalysis] = useState<PDFAnalysisResult | null>(null);
+  const [csvStatus, setCsvStatus] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const explorerQuery = useQuery({
     queryKey: ["explorer", symbol, period],
     queryFn: () => api.explorer(symbol, period),
     enabled: mode === "STOCK" && Boolean(symbol),
+    placeholderData: keepPreviousData,
     staleTime: 60_000,
   });
 
@@ -84,6 +97,21 @@ export function StockExplorer({ mode, symbol, overview, onModeChange }: StockExp
       void queryClient.invalidateQueries({ queryKey: ["fundamentals", symbol] });
     },
   });
+
+  const handleCsvUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const res = await api.importCandlesCsv(symbol, text);
+      setCsvStatus(`Imported ${res.imported} bars into TimescaleDB`);
+      void queryClient.invalidateQueries({ queryKey: ["health"] });
+    } catch (err) {
+      setCsvStatus(`Import failed: ${(err as Error).message}`);
+    } finally {
+      e.target.value = "";
+    }
+  };
 
   const anncDetailQuery = useQuery<AnnouncementDetail>({
     queryKey: ["annc-detail", expandedAnncId],
@@ -243,29 +271,29 @@ export function StockExplorer({ mode, symbol, overview, onModeChange }: StockExp
   const prevClose = detail?.prevClose ?? quote?.prevClose ?? 0;
 
   return (
-    <Card>
+    <Card className="shrink-0">
       <CardHeader>
         <div className="flex items-center gap-2 flex-wrap">
           <Badge variant="amber">EXPLORER · GP</Badge>
           <CardTitle>Stock Explorer &amp; Event Overlay</CardTitle>
-          <span className="hidden sm:inline font-mono text-[11px] text-muted-foreground">
+          <span className="hidden sm:inline font-mono text-[10.5px] text-muted-foreground">
             Click chart pins to see why price moved
           </span>
         </div>
 
         <div className="flex items-center gap-2">
-          <div className="inline-flex rounded-md border border-border bg-background p-0.5">
+          <div className="inline-flex rounded-[2px] border border-border bg-background p-0.5">
             <button
               type="button"
               onClick={() => onModeChange("ASPI")}
-              className="rounded px-2 py-0.5 font-mono text-[11px] text-muted-foreground hover:text-foreground cursor-pointer"
+              className="rounded-[2px] px-2 py-0.5 font-mono text-[10.5px] text-muted-foreground hover:text-foreground cursor-pointer"
             >
               ASPI
             </button>
             <button
               type="button"
               onClick={() => onModeChange("STOCK")}
-              className="rounded px-2 py-0.5 font-mono text-[11px] bg-secondary text-foreground cursor-pointer"
+              className="rounded-[2px] px-2 py-0.5 font-mono text-[10.5px] bg-secondary text-foreground cursor-pointer"
             >
               EQUITY
             </button>
@@ -273,30 +301,58 @@ export function StockExplorer({ mode, symbol, overview, onModeChange }: StockExp
         </div>
       </CardHeader>
 
-      {explorerQuery.isLoading ? (
-        <div className="space-y-3 p-4">
-          <Skeleton className="h-12 w-full" />
-          <Skeleton className="h-[250px] w-full" />
-          <Skeleton className="h-20 w-full" />
+      <TopProgressBar active={explorerQuery.isFetching} />
+
+      {explorerQuery.isPending && !data ? (
+        <div className="space-y-2.5 p-3">
+          <div className="flex justify-between gap-4">
+            <Skeleton className="h-[42px] w-56" />
+            <Skeleton className="h-[42px] w-36" />
+          </div>
+          <Skeleton className={cn("w-full", compactPane ? "h-[205px]" : "h-[260px]")} />
+          <Skeleton className="h-[52px] w-full" />
+          <div className="grid grid-cols-6 gap-1.5">
+            {Array.from({ length: 6 }).map((_, i) => (
+              <Skeleton key={i} className="h-[50px] w-full" />
+            ))}
+          </div>
         </div>
-      ) : explorerQuery.isError ? (
+      ) : explorerQuery.isError && !data ? (
         <div className="p-6 text-center text-xs text-rose-500">
           Failed to load explorer data for {symbol}. Make sure the Go backend is running on port 8090.
         </div>
       ) : (
-        <>
+        <div
+          className={cn(
+            "transition-opacity duration-150",
+            explorerQuery.isPlaceholderData && "opacity-70"
+          )}
+        >
           {/* Hero Price Header */}
           <div className="flex flex-wrap items-start justify-between gap-3 px-3.5 pt-3 pb-2">
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="font-mono text-lg font-bold tracking-tight">
+                <TickerLink
+                  symbol={detail?.symbol || symbol}
+                  onNavigate={onOpenFullProfile ? () => onOpenFullProfile() : undefined}
+                  className="font-mono text-lg font-bold tracking-tight text-foreground"
+                >
                   {detail?.symbol || symbol}
-                </span>
+                </TickerLink>
                 {detail?.isin && <Badge variant="outline" className="font-mono">ISIN {detail.isin}</Badge>}
                 {tech && (
                   <Badge variant={tech.macdBias === "Bullish" ? "positive" : "negative"}>
                     {tech.macdBias} Momentum
                   </Badge>
+                )}
+                {compactPane && onOpenFullProfile && (
+                  <button
+                    type="button"
+                    onClick={onOpenFullProfile}
+                    className="inline-flex items-center gap-1 border border-amber-500/50 bg-amber-500/12 px-2 py-0.5 font-mono text-[10px] font-semibold text-amber-600 transition-colors hover:bg-amber-500/20 dark:text-amber-400 cursor-pointer"
+                  >
+                    FULL PROFILE →
+                  </button>
                 )}
               </div>
               <p className="mt-0.5 text-xs text-muted-foreground truncate">
@@ -347,11 +403,27 @@ export function StockExplorer({ mode, symbol, overview, onModeChange }: StockExp
               <span className="inline-flex items-center gap-1">
                 <span className="h-2 w-2 rounded-full bg-amber-500" /> Dividend/Filing
               </span>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept=".csv,text/csv"
+                onChange={(e) => void handleCsvUpload(e)}
+                className="hidden"
+              />
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                title="Upload 5Y/All-Time OHLCV CSV (date,open,high,low,close,volume) into TimescaleDB"
+                className="inline-flex items-center gap-1 rounded-[2px] border border-border bg-secondary px-1.5 py-0.5 text-[10px] text-foreground hover:border-primary/50 cursor-pointer"
+              >
+                <Upload className="h-2.5 w-2.5" /> 5Y CSV
+              </button>
+              {csvStatus && <span className="text-emerald-500">{csvStatus}</span>}
             </div>
           </div>
 
           {/* Interactive Event-Overlaid Price & Volume Chart */}
-          <div className="h-[260px] w-full px-2">
+          <div className={cn("w-full px-2", compactPane ? "h-[205px]" : "h-[260px]")}>
             <ResponsiveContainer width="100%" height="100%">
               <ComposedChart data={chartData} margin={{ top: 14, right: 8, left: 0, bottom: 0 }}>
                 <defs>
@@ -449,50 +521,45 @@ export function StockExplorer({ mode, symbol, overview, onModeChange }: StockExp
             </ResponsiveContainer>
           </div>
 
-          {/* Active Chart Event Callout Banner ("Why Did It Move?") */}
-          {activeEvent && period !== "1D" && (
-            <div className="mx-3 mb-2.5 rounded-md border border-sky-500/25 bg-sky-500/8 px-3 py-2">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2 min-w-0">
-                  <Sparkles className="h-3.5 w-3.5 text-sky-500 shrink-0" />
-                  <span className="font-mono text-[10.5px] font-semibold uppercase text-sky-600 dark:text-sky-400">
-                    {activeEvent.dateIso}
-                  </span>
-                  {activeEvent.movePct !== 0 && (
-                    <span
-                      className={cn(
-                        "rounded border px-1.5 py-0.5 tabular text-[10.5px] font-semibold",
-                        deltaBg(activeEvent.movePct)
-                      )}
-                    >
-                      {fmtSign(activeEvent.movePct)}% · LKR {fmtNum(activeEvent.price)}
+          {/* Reserved Event Callout Slot (zero layout shift between 1D and 1Y) */}
+          <div className="mx-2.5 mb-2 min-h-[52px] rounded-[2px] border border-cyan-500/25 bg-cyan-500/8 px-2.5 py-1.5">
+            {activeEvent && period !== "1D" ? (
+              <>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <Sparkles className="h-3 w-3 text-cyan-500 shrink-0" />
+                    <span className="font-mono text-[10px] font-semibold uppercase text-cyan-600 dark:text-cyan-400">
+                      {activeEvent.dateIso}
                     </span>
-                  )}
-                  <span className="truncate text-xs font-semibold">{activeEvent.headline}</span>
+                    {activeEvent.movePct !== 0 && (
+                      <span
+                        className={cn(
+                          "rounded-[2px] border px-1.5 py-0.2 tabular text-[10px] font-semibold",
+                          deltaBg(activeEvent.movePct)
+                        )}
+                      >
+                        {fmtSign(activeEvent.movePct)}% · LKR {fmtNum(activeEvent.price)}
+                      </span>
+                    )}
+                    <span className="truncate text-[11.5px] font-semibold">{activeEvent.headline}</span>
+                  </div>
                 </div>
+                <p className="mt-0.5 line-clamp-1 text-[11px] text-muted-foreground">
+                  {activeEvent.explanation}
+                </p>
+              </>
+            ) : (
+              <div className="flex h-full min-h-[38px] items-center justify-between gap-2 font-mono text-[10.5px] text-muted-foreground">
+                <span className="flex items-center gap-1.5">
+                  <Sparkles className="h-3 w-3 text-cyan-500 shrink-0" />
+                  Intraday {symbol} tick session — switch to 1M, 3M, or 1Y to overlay CSE disclosures &amp; news catalysts.
+                </span>
+                <span className="hidden sm:inline tabular shrink-0">
+                  Day: {fmtNum(detail?.low)}–{fmtNum(detail?.high)}
+                </span>
               </div>
-              <p className="mt-1 text-[11.5px] text-muted-foreground leading-relaxed">
-                {activeEvent.explanation}
-              </p>
-              {activeEvent.news && activeEvent.news.length > 0 && (
-                <div className="mt-1.5 flex flex-wrap gap-2">
-                  {activeEvent.news.map((n, i) => (
-                    <a
-                      key={i}
-                      href={n.link}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 rounded border border-border bg-card px-2 py-0.5 text-[11px] text-foreground hover:border-amber-500/40"
-                    >
-                      <Newspaper className="h-3 w-3 text-sky-500" />
-                      <span className="max-w-[260px] truncate">{n.title}</span>
-                      <ExternalLink className="h-2.5 w-2.5 opacity-60" />
-                    </a>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
+            )}
+          </div>
 
           {/* Beginner-Friendly Key Metrics & Technical Strip */}
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 border-t border-border bg-secondary/40">
@@ -584,7 +651,8 @@ export function StockExplorer({ mode, symbol, overview, onModeChange }: StockExp
             </div>
           </div>
 
-          {/* Deep-Dive Tabs: Events | Quarterly PDFs | Corporate Filings | News | Profile */}
+          {/* Deep-Dive Tabs: Shown cleanly on Equity Research desk (or compactly hidden in split Markets mode so Equities Tape fills viewport!) */}
+          {!compactPane && (
           <div className="border-t border-border">
             <div className="flex items-center gap-1 overflow-x-auto border-b border-border bg-secondary/25 px-3 py-1.5">
               {(
@@ -854,7 +922,8 @@ export function StockExplorer({ mode, symbol, overview, onModeChange }: StockExp
               )}
             </div>
           </div>
-        </>
+          )}
+        </div>
       )}
     </Card>
   );

@@ -1,6 +1,7 @@
 package api
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -51,18 +52,36 @@ func (s *Server) registerRoutes() {
 	s.mux.HandleFunc("GET /api/v1/market/stocks", s.handleStocks)
 	s.mux.HandleFunc("GET /api/v1/market/sectors", s.handleSectors)
 	s.mux.HandleFunc("GET /api/v1/market/movers", s.handleMovers)
+	s.mux.HandleFunc("GET /api/v1/search", s.handleUniversalSearch)
 	s.mux.HandleFunc("GET /api/v1/stocks/{symbol}/explorer", s.handleStockExplorer)
+	s.mux.HandleFunc("GET /api/v1/stocks/{symbol}/profile", s.handleStockProfile)
+	s.mux.HandleFunc("POST /api/v1/stocks/{symbol}/parse-filings", s.handleParseCompanyFilings)
+	s.mux.HandleFunc("POST /api/v1/stocks/{symbol}/summary", s.handleStockSummary)
 	s.mux.HandleFunc("GET /api/v1/stocks/{symbol}/candles", s.handleStockCandles)
+	s.mux.HandleFunc("GET /api/v1/insights/market", s.handleMarketInsights)
+	s.mux.HandleFunc("GET /api/v1/insights/shareholders", s.handleSearchShareholders)
+	s.mux.HandleFunc("GET /api/v1/investors/leaderboard", s.handleInvestorLeaderboard)
+	s.mux.HandleFunc("GET /api/v1/investors/profile", s.handleInvestorProfile)
+	s.mux.HandleFunc("POST /api/v1/investors/crawl", s.handleCrawlInvestors)
+	s.mux.HandleFunc("GET /api/v1/screener/sections", s.handleListScreenerSections)
+	s.mux.HandleFunc("POST /api/v1/screener/sections", s.handleCreateScreenerSection)
+	s.mux.HandleFunc("DELETE /api/v1/screener/sections/{id}", s.handleDeleteScreenerSection)
 	s.mux.HandleFunc("GET /api/v1/stocks/{symbol}/fundamentals", s.handleStockFundamentals)
 	s.mux.HandleFunc("POST /api/v1/stocks/{symbol}/analyze-pdf", s.handleAnalyzePDF)
+	s.mux.HandleFunc("POST /api/v1/fundamentals/sync", s.handleSyncFundamentals)
 	s.mux.HandleFunc("POST /api/v1/ai/chat", s.handleAIChat)
 	s.mux.HandleFunc("GET /api/v1/announcements/{id}", s.handleAnnouncementDetail)
 	s.mux.HandleFunc("GET /api/v1/wire/announcements", s.handleWireAnnouncements)
 	s.mux.HandleFunc("GET /api/v1/wire/news", s.handleWireNews)
 	s.mux.HandleFunc("GET /api/v1/wire/calendar", s.handleWireCalendar)
+	s.mux.HandleFunc("GET /api/v1/wire/predictions", s.handleEventPredictions)
 	s.mux.HandleFunc("POST /api/v1/candles/import", s.handleImportCandles)
 	s.mux.HandleFunc("GET /api/v1/intel/geopolitics", s.handleGeopolitics)
 	s.mux.HandleFunc("GET /api/v1/intel/economics", s.handleEconomics)
+	s.mux.HandleFunc("GET /api/v1/intel/yields", s.handleCBSLYields)
+	s.mux.HandleFunc("GET /api/v1/workflows", s.handleListWorkflows)
+	s.mux.HandleFunc("POST /api/v1/workflows", s.handleSaveWorkflow)
+	s.mux.HandleFunc("DELETE /api/v1/workflows/{id}", s.handleDeleteWorkflow)
 	s.mux.HandleFunc("POST /api/v1/backtest", s.handleBacktest)
 	s.mux.HandleFunc("GET /api/v1/watchlist", s.handleListWatchlist)
 	s.mux.HandleFunc("POST /api/v1/watchlist", s.handleAddWatchlist)
@@ -70,11 +89,23 @@ func (s *Server) registerRoutes() {
 	s.mux.HandleFunc("GET /api/v1/portfolio", s.handleListPortfolio)
 	s.mux.HandleFunc("POST /api/v1/portfolio", s.handleAddPortfolio)
 	s.mux.HandleFunc("DELETE /api/v1/portfolio/{id}", s.handleDeletePortfolio)
+	s.mux.HandleFunc("GET /api/v1/portfolio/transactions", s.handleListTransactions)
+	s.mux.HandleFunc("POST /api/v1/portfolio/transactions", s.handleAddTransaction)
+	s.mux.HandleFunc("DELETE /api/v1/portfolio/transactions/{id}", s.handleDeleteTransaction)
+	s.mux.HandleFunc("POST /api/v1/portfolio/import-atrad", s.handleImportATrad)
+	s.mux.HandleFunc("GET /api/v1/portfolio/history", s.handlePortfolioHistory)
+	s.mux.HandleFunc("GET /api/v1/paper/summary", s.handlePaperSummary)
+	s.mux.HandleFunc("POST /api/v1/paper/orders", s.handlePlacePaperOrder)
+	s.mux.HandleFunc("POST /api/v1/paper/reset", s.handleResetPaperAccount)
 	s.mux.HandleFunc("GET /api/v1/alerts", s.handleListAlerts)
 	s.mux.HandleFunc("POST /api/v1/alerts", s.handleAddAlert)
 	s.mux.HandleFunc("DELETE /api/v1/alerts/{id}", s.handleDeleteAlert)
 	s.mux.HandleFunc("GET /api/v1/context", s.handleContext)
 	s.mux.HandleFunc("GET /api/v1/stream", s.handleStream)
+	s.mux.HandleFunc("GET /api/v1/auth/me", s.handleAuthMe)
+	s.mux.HandleFunc("GET /api/v1/auth/google/login", s.handleGoogleLogin)
+	s.mux.HandleFunc("GET /api/v1/auth/google/callback", s.handleGoogleCallback)
+	s.mux.HandleFunc("POST /api/v1/auth/logout", s.handleLogout)
 }
 
 func (s *Server) handleHealth(w http.ResponseWriter, _ *http.Request) {
@@ -435,10 +466,19 @@ func (s *Server) handleAnalyzePDF(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadGateway, err.Error())
 		return
 	}
-	if repo := s.store.Repo(); repo != nil {
-		_ = repo.UpsertFundamental(r.Context(), res.Record)
-	}
+	s.store.RecordFundamental(r.Context(), res.Record)
 	writeJSON(w, http.StatusOK, res)
+}
+
+func (s *Server) handleSyncFundamentals(w http.ResponseWriter, r *http.Request) {
+	limit := 20
+	if raw := r.URL.Query().Get("limit"); raw != "" {
+		if n, err := strconv.Atoi(raw); err == nil && n > 0 && n <= 40 {
+			limit = n
+		}
+	}
+	go s.store.SyncFundamentals(context.Background(), limit)
+	writeJSON(w, http.StatusAccepted, map[string]any{"status": "syncing", "limit": limit})
 }
 
 func (s *Server) handleAIChat(w http.ResponseWriter, r *http.Request) {

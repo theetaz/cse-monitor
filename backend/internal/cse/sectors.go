@@ -1,0 +1,140 @@
+package cse
+
+import "strings"
+
+// explicitSectors maps major Colombo Stock Exchange symbols to their official GICS Industry Group names.
+var explicitSectors = map[string]string{
+	// Banks
+	"COMB": "Banks", "HNB": "Banks", "SAMP": "Banks", "NTB": "Banks",
+	"NDB": "Banks", "SEYB": "Banks", "DFCC": "Banks", "PABC": "Banks",
+	"UBC": "Banks", "ABL": "Banks", "HDFC": "Banks", "SDB": "Banks",
+	"COMB.X0000": "Banks", "HNB.X0000": "Banks", "SEYB.X0000": "Banks",
+	// Capital Goods
+	"JKH": "Capital Goods", "HAYL": "Capital Goods", "AEL": "Capital Goods",
+	"SHL": "Capital Goods", "RICH": "Capital Goods", "VONE": "Capital Goods",
+	"SPEN": "Capital Goods", "RCL": "Capital Goods", "ACL": "Capital Goods",
+	"TILE": "Capital Goods", "LWL": "Capital Goods", "KAPI": "Capital Goods",
+	"HHL": "Capital Goods", "BRWN": "Capital Goods", "BIL": "Capital Goods",
+	"CFLB": "Capital Goods", "EBRC": "Capital Goods", "KCAB": "Capital Goods",
+	// Diversified Financials
+	"LOLC": "Diversified Financials", "LOFC": "Diversified Financials",
+	"VFIN": "Diversified Financials", "CDB": "Diversified Financials",
+	"LFIN": "Diversified Financials", "CFIN": "Diversified Financials",
+	"PLC": "Diversified Financials", "CALT": "Diversified Financials",
+	"FCT": "Diversified Financials", "WLTH": "Diversified Financials",
+	"SFIN": "Diversified Financials", "AFSL": "Diversified Financials",
+	"COCR": "Diversified Financials", "CSEC": "Diversified Financials",
+	"HNBF": "Diversified Financials", "SFCL": "Diversified Financials",
+	"MERC": "Diversified Financials", "AAF": "Diversified Financials",
+	// Insurance
+	"CINS": "Insurance", "JINS": "Insurance", "HASU": "Insurance",
+	"AAIC": "Insurance", "UAL": "Insurance", "ATLL": "Insurance",
+	"COOP": "Insurance", "PINS": "Insurance", "AMSL": "Insurance",
+	// Food, Beverage & Tobacco
+	"CTC": "Food, Beverage & Tobacco", "DIST": "Food, Beverage & Tobacco",
+	"LION": "Food, Beverage & Tobacco", "MELS": "Food, Beverage & Tobacco",
+	"CCS": "Food, Beverage & Tobacco", "SUN": "Food, Beverage & Tobacco",
+	"CARG": "Food, Beverage & Tobacco", "NEST": "Food, Beverage & Tobacco",
+	"BFL": "Food, Beverage & Tobacco", "GRAN": "Food, Beverage & Tobacco",
+	"TAFL": "Food, Beverage & Tobacco", "KOTA": "Food, Beverage & Tobacco",
+	"WATA": "Food, Beverage & Tobacco", "ELPL": "Food, Beverage & Tobacco",
+	"HAPU": "Food, Beverage & Tobacco", "BOPL": "Food, Beverage & Tobacco",
+	"AGPL": "Food, Beverage & Tobacco", "NAMU": "Food, Beverage & Tobacco",
+	"KGAL": "Food, Beverage & Tobacco", "MASK": "Food, Beverage & Tobacco",
+	// Energy & Utilities
+	"LIOC": "Energy", "LGL": "Energy",
+	"WIND": "Utilities", "VPEL": "Utilities", "LVEF": "Utilities",
+	"HPWR": "Utilities", "PAP": "Utilities", "LVL": "Utilities",
+	// Telecommunication Services
+	"DIAL": "Telecommunication Services", "SLTL": "Telecommunication Services",
+	// Consumer Services (Hotels & Leisure)
+	"AHPL": "Consumer Services", "AHUN": "Consumer Services",
+	"KHL": "Consumer Services", "SERV": "Consumer Services",
+	"GHLL": "Consumer Services", "HUNA": "Consumer Services",
+	"CITH": "Consumer Services", "RHTL": "Consumer Services",
+	"EDEN": "Consumer Services", "CHOT": "Consumer Services",
+	"SIGV": "Consumer Services", "TAJ": "Consumer Services",
+	// Consumer Durables & Apparel
+	"TJL": "Consumer Durables & Apparel", "HELA": "Consumer Durables & Apparel",
+	"GREG": "Consumer Durables & Apparel", "ABAN": "Consumer Durables & Apparel",
+	"SIRA": "Consumer Durables & Apparel", "DPL": "Consumer Durables & Apparel",
+	// Retailing
+	"SINS": "Retailing", "ODEL": "Retailing", "RFL": "Retailing",
+	"DIMO": "Retailing", "UML": "Retailing", "SATH": "Retailing",
+	// Materials
+	"TKYO": "Materials", "CIC": "Materials", "LLUB": "Materials",
+	"ALUM": "Materials", "DIPD": "Materials", "HAYC": "Materials",
+	"REXP": "Materials", "APLA": "Materials", "PARQ": "Materials",
+	"CARE": "Materials", "BPPL": "Materials", "LALU": "Materials",
+	// Health Care Equipment & Services
+	"ASIR": "Health Care Equipment & Services", "LHCL": "Health Care Equipment & Services",
+	"CHL": "Health Care Equipment & Services", "NHL": "Health Care Equipment & Services",
+	"SINH": "Health Care Equipment & Services", "AMS": "Health Care Equipment & Services",
+	// Real Estate
+	"OSEA": "Real Estate", "CTLD": "Real Estate", "EAST": "Real Estate",
+	"MDL": "Real Estate", "PLR": "Real Estate", "RHL": "Real Estate",
+	// Transportation & Automobiles
+	"EXPO": "Transportation", "CSSL": "Transportation",
+	"TYRE": "Automobiles & Components",
+}
+
+// ClassifySector resolves a CSE equity's GICS industry group from its symbol and company name.
+func ClassifySector(symbol, companyName string) string {
+	sym := strings.ToUpper(strings.TrimSpace(symbol))
+	short := strings.Split(sym, ".")[0]
+	if sec, ok := explicitSectors[sym]; ok {
+		return sec
+	}
+	if sec, ok := explicitSectors[short]; ok {
+		return sec
+	}
+
+	u := strings.ToUpper(companyName)
+	switch {
+	case containsAnyStr(u, "BANK"):
+		return "Banks"
+	case containsAnyStr(u, "INSURANCE", "ASSURANCE", "TAKAFUL"):
+		return "Insurance"
+	case containsAnyStr(u, "FINANCE", "LEASING", "CAPITAL", "INVESTMENT", "SECURITIES", "CREDIT", "FUND", "TRUST", "ASSET MANAGEMENT"):
+		return "Diversified Financials"
+	case containsAnyStr(u, "HOTEL", "RESORT", "LEISURE", "TRAVEL", "TOUR", "BEACH", "PALMS", "HOSPITALITY"):
+		return "Consumer Services"
+	case containsAnyStr(u, "PLANTATION", "ESTATE", "TEA", "RUBBER", "FOOD", "BEVERAGE", "BREWERY", "DISTILLER", "TOBACCO", "SUGAR", "DAIRY", "FLOUR", "FARMS", "POULTRY", "AGRO", "MILK", "COFFEE", "COCONUT"):
+		return "Food, Beverage & Tobacco"
+	case containsAnyStr(u, "HOSPITAL", "HEALTH", "MEDICAL", "CLINIC", "PHARMA"):
+		return "Health Care Equipment & Services"
+	case containsAnyStr(u, "POWER", "HYDRO", "ENERGY", "SOLAR", "WIND", "ELECTRIC"):
+		return "Utilities"
+	case containsAnyStr(u, "GAS", "OIL", "PETROLEUM", "LUBRICANT", "IOC"):
+		return "Energy"
+	case containsAnyStr(u, "TELECOM", "AXIATA"):
+		return "Telecommunication Services"
+	case containsAnyStr(u, "LAND", "PROPERTY", "REALTY", "ESTATES & PROPERTY", "DEVELOPMENT", "RESIDENCIES", "TOWER"):
+		return "Real Estate"
+	case containsAnyStr(u, "TEXTILE", "APPAREL", "GARMENT", "FOOTWEAR", "KNIT", "WEAVING", "CLOTHING", "FASHION"):
+		return "Consumer Durables & Apparel"
+	case containsAnyStr(u, "CERAMIC", "CEMENT", "CHEMICAL", "ALUMINIUM", "PLASTIC", "PACKAGING", "PRINT", "POLY", "PAINT", "GLASS", "CARBONS", "FERTILIZER", "TILE"):
+		return "Materials"
+	case containsAnyStr(u, "MOTOR", "TYRE", "AUTO", "VEHICLE"):
+		return "Automobiles & Components"
+	case containsAnyStr(u, "SHIPPING", "LOGISTICS", "FREIGHT", "CARGO", "TRANSPORT", "MARINE"):
+		return "Transportation"
+	case containsAnyStr(u, "SOFTWARE", "TECH", "SYSTEMS", "DIGITAL", "INFO"):
+		return "Software & Services"
+	case containsAnyStr(u, "RETAIL", "SUPERMARKET", "STORES", "TRADING", "MARKETING", "MART"):
+		return "Retailing"
+	case containsAnyStr(u, "ENGINEERING", "HOLDINGS", "CONGLOMERATE", "CABLE", "CONSTRUCTION", "INDUSTRIAL"):
+		return "Capital Goods"
+	default:
+		return "Commercial & Professional Services"
+	}
+}
+
+func containsAnyStr(s string, subs ...string) bool {
+	for _, sub := range subs {
+		if strings.Contains(s, sub) {
+			return true
+		}
+	}
+	return false
+}

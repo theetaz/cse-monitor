@@ -37,6 +37,12 @@ export function StatusBar({
           </strong>
         </span>
         <span>
+          REDIS:{" "}
+          <strong className={health?.redis === "connected" ? "text-emerald-500" : "text-muted-foreground"}>
+            {health?.redis === "connected" ? "CONNECTED" : "OFF"}
+          </strong>
+        </span>
+        <span>
           SSE:{" "}
           <strong className={sseConnected ? "text-emerald-500" : "text-muted-foreground"}>
             {sseConnected ? "CONNECTED" : "POLLING"}

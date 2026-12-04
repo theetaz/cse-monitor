@@ -1,25 +1,46 @@
 # CSE Monitor
 
-An open-source, Bloomberg-inspired market monitor and research terminal for the **Colombo Stock Exchange (CSE)** in Sri Lanka.
+An open-source, institutional-style market monitor and equity research terminal for the **Colombo Stock Exchange (CSE)** in Sri Lanka.
 
-Built with a lightweight **Go** backend, **PostgreSQL / TimescaleDB** time-series storage, a **React + Vite + shadcn/ui + TanStack** desktop-style web workspace, a **Go Bubble Tea TUI**, and a native **MCP server** for AI agent integration.
+Built with a **Go** backend, **PostgreSQL / TimescaleDB** time-series storage, **Redis 7** caching, a **React + Vite + shadcn/ui + TanStack + TradingView `lightweight-charts` + Leaflet + ReactFlow** desktop-style web workspace, a multi-tab **Go Bubble Tea TUI**, and a native **MCP server** for AI agent integration.
 
 ---
 
 ## Highlights
 
-- **Desktop-Terminal Web Workspace (Dark & Light Themes):** Viewport-locked multi-desk interface (`Markets`, `Equity`, `Geopolitics`, `Economics`, `Calendar`, `Portfolio`, `AI Chat`, `Backtest`, `Nodes`) with a live Colombo IST clock, command palette (`Ctrl+K` / `/`), and pinned bottom telemetry bar.
-- **Live CSE Equities Screener:** Tracks all ~288 actively traded CSE equities with live sorting, search, persistent watchlists, block crossings, day-range bars, inline **90D trend sparklines**, **RSI-14**, and **1Y %** returns populated via a background TimescaleDB backfill.
-- **Stock Explorer & Event-Overlaid Charts:** Interactive `1D / 1W / 1M / 3M / 1Y` price and volume charts automatically pinned with major **Rally**, **Pullback**, and **Dividend / Filing** inflection points correlated with official CSE disclosures and Sri Lankan press coverage.
-- **Quarterly & Annual PDF Report Analyzer:** Fetches official CSE financial statements from `cdn.cse.lk`, extracts text and key SLFRS ratios (EPS, NAV per share) via Poppler `pdftotext`, optionally summarizes via BYOK LLM, and persists fundamentals to PostgreSQL.
-- **Sri Lanka Geopolitics & Shock Impact Map:** Tracks live Sri Lankan policy, IMF, FX, energy, and maritime headlines with tone classification and translates macro/political shocks into affected CSE GICS sectors and live-priced equities.
-- **Sri Lanka Macroeconomics Desk:** Multi-year World Bank (`LKA`) indicators (Real GDP Growth, CPI Inflation, Foreign Reserves, Worker Remittances, Exports, Unemployment) paired with live CBSL indicative `USD/LKR`.
-- **Corporate Calendar:** Unified feed of CSE cash dividends, AGMs, rights issues, financial PDF filings, and disclosures with expandable official remarks.
-- **PostgreSQL Portfolio & Server-Side Alerts:** Local paper ledger marked to live CSE quotes plus price alerts evaluated automatically on every market refresh and streamed via SSE.
-- **Pure-Go Strategy Backtesting Lab:** Simulates SMA Crossover, RSI Mean-Reversion, and Buy & Hold strategies over CSE daily bars with configurable Sri Lankan statutory transaction fees (`1.12%`), equity curves, max drawdown, and trade logs.
-- **Visual Node Research Pipeline:** Interactive scanner canvas with Sri Lanka templates (*High-Turnover Breakout*, *Oversold Blue-Chip Scan*, *Sharp Pullback Watch*) evaluated live across all CSE equities.
-- **Agentic-First (BYOK AI Desk + MCP Server):** Exposes `/api/v1/context?format=md|json`, an OpenAI-compatible BYOK LLM proxy (OpenAI, Google Gemini, OpenRouter, Ollama), and a zero-dependency Go MCP stdio server (`backend/cmd/mcp`).
-- **Go Bubble Tea TUI:** Keyboard-first terminal client (`tui/`) connecting directly to the Go backend.
+- **Desktop-Terminal Web Workspace (Dark & Light Themes):** Viewport-locked multi-desk interface (`Markets`, `Equity`, `Investors`, `Multi-View`, `Geopolitics`, `Economics`, `Calendar`, `Portfolio`, `AI Chat`, `Backtest`, `Nodes`) with a live Colombo IST clock, zero-CLS layout, full-height rails, Market Pulse panel, and universal `Cmd+K` / `Ctrl+K` / `/` search across all 288+ CSE equities, GICS sectors, Top 20 shareholders, disclosures, and PDF filings.
+- **3-Pane Individual Stock Profile Workstation (`/?stock=JKH.N0000`):**
+  - **Left Collapsible Rail:** Quarterly, Annual, and Other CSE PDF filings with extracted YoY growth badges (`R`, `PBTx`, `NP`, `EPS`, `NAV`) and on-demand PDF extraction.
+  - **Center Workspace:** Ticker switcher, 6 headline KPI cards (`EPS`, `P/E`, `NAV`, `P/B`, `ROE`, `DY`), Smart Score badge, and 6 visualized tabs:
+    - **AI Summary:** Executive research brief, **Capital Structure & Value-Chain Flow Diagram**, 1Y sparkchart, 52W range & sector valuation gauges, catalysts/risks, and Board of Directors.
+    - **Charts:** Interactive **TradingView `lightweight-charts` v5** canvas (Area/Candles/Line, `SMA20`, `SMA50`, `Bollinger Bands`, Volume histogram, event markers, and `%` comparison vs `^ASPI`) paired with a synchronized **RSI-14 oscillator** sub-chart.
+    - **Signals:** 5-Factor Equity Signal Radar (`Momentum`, `Trend`, `Valuation`, `Liquidity`, `Catalysts`), factor bars, and technical/fundamental signal cards.
+    - **Financials:** Multi-quarter Revenue vs Net Profit & NP Margin % ComposedChart, NAV & EPS progression chart, and full Consolidated Financial Performance Summary table.
+    - **Shareholders:** Ownership Concentration Donut Chart, Top 20 Major Shareholders extracted directly from official CSE interim/annual PDFs, and inline cross-CSE shareholder graph lookup.
+    - **Peers:** Interactive GICS Sector Peer Scatter Plot (Market Cap vs Return %) and peer valuation matrix vs sector medians.
+    - **Docked Ask AI Drawer:** Stock-scoped analyst chat with quick research prompts.
+  - **Right Collapsible Rail:** Categorized Announcements & Media with semantic tags (`Cash Dividend`, `Director Dealing`, `AGM / Governance`, `Circular`) and 3-bar impact meters.
+- **Interconnected CSE Investor / Shareholder Profiles (`/?investor=<NAME>`):**
+  - Click any shareholder name anywhere in the terminal to inspect their **Estimated CSE Equity Wealth (LKR)**, **Session P&L**, **365-Day Portfolio Wealth Trajectory** (replayed over TimescaleDB candles), **Est. Annual Dividends**, **GICS Sector Exposure Donut**, **Disclosed Holdings Table**, and an interactive **Ownership & Co-Investor Relationship Graph** connecting every investor, company, and co-investor.
+- **Multi-View Split Grid & Multi-Monitor Pop-Out Sync:**
+  - Switch between **2×2 Quad**, **2-Col Split**, **1+2 Focus**, and **3-Col Desk** layouts where every pane independently chooses any module and sync group (`GRP A` / `GRP B` / `FREE`).
+  - Tear any desk or pane out into an independent browser window (`/?popout=<module>&group=A`) to drag across physical monitors while staying synced in real time via `BroadcastChannel`.
+- **Power Screener, Custom Saved Sections, Heatmap & Market Insights:**
+  - Unlimited PostgreSQL-backed **Custom Screener Sections** with multi-criteria filters (`Sector`, `P/E`, `P/B`, `DY`, `RSI-14`, `1Y %`, `Turnover`, `Crossings`) and inline **Screener AI Chat**.
+  - **CSE GICS Sector Treemap Heatmap** sized by Market Cap or Turnover.
+  - **Market Insights Hub:** Smart Sort leaders, 20D Turnover Surge rankings, persisted Crossings History, Cross-CSE Shareholder Search, and sentiment-scored Sri Lanka media feed.
+- **Real Interactive Sri Lanka Geopolitics & Corridor Map:**
+  - Live **Leaflet** map (zero-API-key Esri Dark Gray Canvas & Street tiles) plotting 8 Sri Lankan economic/maritime corridors (Colombo Port/CBD, Katunayake FTZ, Hambantota Port, Trincomalee Energy, Central Plantations, Galle Tourism, Mannar Wind, Jaffna), Indian Ocean shipping lanes, and scenario-reactive CSE equity links.
+- **Sri Lanka Economics & CBSL Yield Curve:** Multi-year World Bank (`LKA`) macro indicators, live CBSL indicative `USD/LKR`, **91D–10Y Treasury Yield Curve**, monetary policy rates (`OPR`, `SDFR`, `SLFR`, `AWPR`), and **CSE Dividend Yield vs 364D T-Bill spreads**.
+- **Corporate Calendar & Future Event Predictions:** Real-time CSE disclosures plus projected upcoming dividend, interim earnings, and AGM windows based on historical filing cadences.
+- **Portfolio 2.0, ATrad Import, Paper Trading & Live Alert Evaluator:**
+  - **400-Day Actual Portfolio Value History** computed from TimescaleDB daily candles.
+  - **ATrad CSV/TSV Transaction Importer** (auto-detects columns & syncs holdings).
+  - **CSE Paper Trading Simulator** with LKR 1,000,000 virtual cash, realistic **1.12%** CSE statutory transaction fees, BUY/SELL blotter, and realized/unrealized P&L.
+  - **Live Alert Evaluator** running on every CSE poll cycle with SSE `alert_triggered` push and optional webhook delivery.
+- **Visual Node Editor (`@xyflow/react`) & Strategy Backtester:** Drag-and-drop CSE screening pipeline canvas with live stage throughput counts and PostgreSQL saved workflows, plus pure-Go SMA/RSI/Buy-and-Hold strategy backtesting.
+- **Optional Google OAuth 2.0 + Zero-Login Guest Mode:** Works immediately in guest mode locally, or configure `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in `.env` for Google sign-in with `HttpOnly` hashed PostgreSQL sessions.
+- **Multi-Tab Go Bubble Tea TUI & Native Go MCP Server:** 5-tab keyboard TUI (`tui/`) with live search and ASCII 90D sparklines, plus `backend/cmd/mcp` stdio server for external AI agents.
 
 ---
 
@@ -29,26 +50,27 @@ Built with a lightweight **Go** backend, **PostgreSQL / TimescaleDB** time-serie
 flowchart LR
     subgraph Sources["Public Data Sources (No API Key Required)"]
         CSE["cse.lk/api/* & cdn.cse.lk PDFs"]
-        CBSL["CBSL Indicative FX (USD/LKR)"]
+        CBSL["CBSL FX & Sovereign Curve"]
         WB["World Bank Open Data (LKA)"]
         NEWS["EconomyNext & Google News LK"]
     end
 
     subgraph Backend["Go Backend (backend/)"]
-        POLL["Market-Hours Poller & 1Y Backfill"]
-        ANAL["Technicals, Move Correlator & Backtester"]
-        PDF["Poppler PDF Extractor & BYOK LLM Proxy"]
-        API["REST API (/api/v1/*) + SSE Stream Hub"]
+        POLL["Market-Hours Poller, Backfill & Alert Evaluator"]
+        ANAL["Technicals, Event Correlator, Predictions & Backtester"]
+        PDF["Poppler SLFRS Financial & Top-20 Shareholder Parser"]
+        INV["Investor Wealth & Co-Investor Graph Engine"]
+        API["REST API (/api/v1/*), OAuth & SSE Hub"]
         MCP["MCP Stdio Server (cmd/mcp)"]
     end
 
     subgraph Storage["Docker Infra"]
         PG["PostgreSQL 16 + TimescaleDB"]
-        REDIS["Redis 7"]
+        REDIS["Redis 7 Cache"]
     end
 
     subgraph Clients["Clients"]
-        WEB["React 19 + Vite + shadcn/ui + TanStack"]
+        WEB["React 19 + Vite + TradingView + Leaflet + ReactFlow"]
         TUI["Go Bubble Tea TUI (tui/)"]
         AGENT["External AI Agents (MCP / Context API)"]
     end
@@ -59,9 +81,13 @@ flowchart LR
     NEWS --> POLL
     POLL --> ANAL
     POLL --> PG
+    POLL --> REDIS
+    PDF --> PG
+    PG --> INV
     ANAL --> API
-    PDF --> API
+    INV --> API
     PG --> API
+    REDIS --> API
     API --> WEB
     API --> TUI
     MCP --> AGENT
@@ -73,9 +99,9 @@ flowchart LR
 
 | Layer | Technologies |
 |---|---|
-| **Backend** | Go 1.24+, stdlib `net/http`, `pgx/v5`, Server-Sent Events (SSE), Poppler `pdftotext` |
+| **Backend** | Go 1.24+, stdlib `net/http`, `pgx/v5`, `go-redis/v9`, Server-Sent Events (SSE), Poppler `pdftotext` |
 | **Database & Cache** | PostgreSQL 16 with **TimescaleDB** hypertables (`daily_candles`, `index_snapshots`), Redis 7 |
-| **Web Frontend** | React 19, Vite 6, TypeScript, Tailwind CSS v4, shadcn/ui, TanStack Query v5, TanStack Table v8, Recharts, `cmdk` |
+| **Web Frontend** | React 19, Vite 6, TypeScript, Tailwind CSS v4, shadcn/ui, TanStack Query v5, TanStack Table v8, TradingView `lightweight-charts` v5, `leaflet`, `@xyflow/react`, Recharts |
 | **Terminal UI** | Go Bubble Tea + Lip Gloss (`tui/`) |
 | **AI / Agentic** | `/api/v1/context` (Markdown & JSON), OpenAI-compatible BYOK LLM proxy, native Go MCP stdio server |
 
@@ -86,22 +112,26 @@ flowchart LR
 ```text
 cse-monitor/
 ├── backend/
+│   ├── Dockerfile            # Multi-stage Go + Poppler production image
 │   ├── cmd/server/           # HTTP + SSE API server (:8090)
 │   ├── cmd/mcp/              # Native MCP stdio server for AI agents
 │   └── internal/
 │       ├── analytics/        # RSI-14, SMA, MACD, ATR, move correlator & backtester
-│       ├── api/              # REST, SSE & /api/v1/context handlers
-│       ├── cse/              # Decoupled CSE HTTP client & domain models
-│       ├── db/               # pgx/v5 PostgreSQL/TimescaleDB repository & SQL migrations
+│       ├── api/              # REST, SSE, Auth, Search, Investor, Portfolio & Workflow handlers
+│       ├── cache/            # Optional Redis cache layer
+│       ├── cse/              # Decoupled CSE HTTP client, GICS classifier & domain models
+│       ├── db/               # pgx/v5 PostgreSQL/TimescaleDB repository & SQL migrations (001-003)
 │       ├── intel/            # World Bank LKA macro, policy signals & Shock Impact Map
 │       ├── llm/              # OpenAI-compatible BYOK LLM client
 │       ├── macro/            # CBSL FX & EconomyNext / Google News RSS clients
-│       ├── pdf/              # Official cdn.cse.lk quarterly/annual PDF extractor
-│       └── store/            # Thread-safe cache, market-hours poller & 1Y backfill worker
-├── web/                      # React + Vite + shadcn/ui desktop-style web terminal (:5180)
-├── tui/                      # Go Bubble Tea terminal UI client
-├── docs/                     # Architecture, tech stack, and static HTML mockup
-├── docker-compose.yml        # Local PostgreSQL 16 (TimescaleDB) and Redis 7
+│       ├── pdf/              # Official cdn.cse.lk SLFRS financial & Top-20 shareholder parser
+│       └── store/            # Thread-safe cache, poller, backfill, profile, investor graph & alerts
+├── web/                      # React + Vite + shadcn/ui desktop web terminal (:5180)
+│   ├── Dockerfile            # Multi-stage pnpm + Nginx SPA/SSE reverse proxy image
+│   └── nginx.conf            # Production SPA + /api/ SSE proxy configuration
+├── tui/                      # 5-tab Go Bubble Tea terminal UI client
+├── .github/workflows/ci.yml  # Go backend/TUI tests & Web typecheck/build CI
+├── docker-compose.yml        # Local infra (default) + full-stack (--profile full)
 ├── .env.example              # Environment configuration template
 ├── Makefile                  # Development and test shortcuts
 └── CONTRIBUTING.md           # Branching, commit, and pull request conventions
@@ -113,70 +143,76 @@ cse-monitor/
 
 ### Prerequisites
 
-- **Docker** (for PostgreSQL / TimescaleDB and Redis)
+- **Docker** (for PostgreSQL / TimescaleDB and Redis, or full-stack deployment)
 - **Go 1.24+**
 - **Node.js 22+** and **pnpm**
 - **Poppler** (`pdftotext`) for quarterly PDF extraction (`brew install poppler` on macOS, `apt install poppler-utils` on Debian/Ubuntu)
 
-### 1. Start PostgreSQL (TimescaleDB) & Redis
+### Option A: Local Development
+
+1. **Start PostgreSQL (TimescaleDB) & Redis:**
+
+   ```bash
+   make infra-up
+   ```
+
+2. **Start the Go Backend (`:8090`):**
+
+   ```bash
+   make backend
+   ```
+
+   The backend connects to PostgreSQL + Redis, applies SQL migrations (`001`–`003`), warms live CSE/CBSL/News snapshots, starts the 1Y candle backfill and fundamentals/shareholder workers, and listens on `http://localhost:8090`.
+
+3. **Start the Web Terminal (`:5180`):**
+
+   ```bash
+   cd web && pnpm install && pnpm dev
+   ```
+
+   Open **http://localhost:5180/** in your browser (or jump directly to `http://localhost:5180/?stock=JKH.N0000` or `http://localhost:5180/?investor=HWIC%20Asia%20Fund`).
+
+### Option B: One-Command Full-Stack Docker
 
 ```bash
-make infra-up
+docker compose --profile full up --build
 ```
 
-### 2. Start the Go Backend (`:8090`)
+Starts PostgreSQL/TimescaleDB, Redis, Go Backend (`:8090`), and Nginx-hosted Web Terminal (`:5180`) together.
 
-```bash
-make backend
-```
-
-The backend automatically connects to PostgreSQL, applies embedded SQL migrations, warms the live CSE/CBSL/News snapshot, starts the polite 1Y candle backfill worker, and listens on `http://localhost:8090`.
-
-> If PostgreSQL is not running, the backend still starts in memory-only mode with read-only market endpoints active.
-
-### 3. Start the Web Terminal (`:5180`)
-
-In a second terminal:
-
-```bash
-cd web && pnpm install && pnpm dev
-```
-
-Open **http://localhost:5180/** in your browser.
-
-### 4. Optional: Run the Go TUI
+### Optional: Run the Go TUI
 
 ```bash
 make tui
 ```
 
-Keyboard shortcuts: `a` (most active), `g` (gainers), `l` (losers), `↑/↓` or `j/k` (select), `r` (refresh), `q` (quit).
+Keyboard shortcuts: `1–5` (Active / Gainers / Losers / Crossings / Watchlist), `/` (live filter), `↑/↓` or `j/k` (navigate), `Enter` (toggle inline detail drawer with ASCII 90D sparkline), `r` (refresh), `q` (quit).
 
-### 5. Optional: Run the MCP Server
+### Optional: Run the MCP Server
 
 ```bash
 make mcp
 ```
 
-Or configure your MCP client to run `go run ./cmd/mcp` inside `backend/`. Exposed tools:
-- `cse_market_overview`
-- `cse_stock_explorer`
-- `cse_geopolitics`
-- `cse_economics`
+Exposed stdio MCP tools: `cse_market_overview`, `cse_stock_explorer`, `cse_geopolitics`, `cse_economics`.
 
 ---
 
 ## Configuration
 
-Copy `.env.example` to `.env` (never commit `.env`) if you want to customize ports, database credentials, or default server-side BYOK LLM keys:
+Copy `.env.example` to `.env` (never commit `.env`):
 
 | Variable | Default | Description |
 |---|---|---|
 | `PORT` | `8090` | Go HTTP/SSE API listening port |
 | `DATABASE_URL` | `postgres://cse:cse_local_dev@localhost:5432/cse_monitor?sslmode=disable` | PostgreSQL / TimescaleDB connection string |
 | `REDIS_URL` | `redis://localhost:6379/0` | Optional Redis connection string |
-| `LLM_API_KEY` | *(empty)* | Optional OpenAI-compatible API key (can also be supplied per-session in the AI Chat UI) |
-| `LLM_BASE_URL` | `https://api.openai.com/v1` | OpenAI, Gemini OpenAI-compat, OpenRouter, Groq, or local Ollama URL |
+| `GOOGLE_CLIENT_ID` | *(empty)* | Optional Google OAuth 2.0 Client ID (guest mode works when blank) |
+| `GOOGLE_CLIENT_SECRET` | *(empty)* | Optional Google OAuth 2.0 Client Secret |
+| `GOOGLE_REDIRECT_URL` | `http://localhost:8090/api/v1/auth/google/callback` | Google OAuth callback URL |
+| `FRONTEND_URL` | `http://localhost:5180/` | Frontend redirect URL after Google sign-in |
+| `LLM_API_KEY` | *(empty)* | Optional OpenAI-compatible API key (or set per-session in AI Chat) |
+| `LLM_BASE_URL` | `https://api.openai.com/v1` | OpenAI, Gemini OpenAI-compat, OpenRouter, Groq, or Ollama URL |
 | `LLM_MODEL` | `gpt-4o-mini` | Model identifier |
 
 ---
@@ -185,20 +221,23 @@ Copy `.env.example` to `.env` (never commit `.env`) if you want to customize por
 
 | Method & Endpoint | Description |
 |---|---|
-| `GET /api/v1/health` | Sync status, PostgreSQL connection, and stored candle count |
-| `GET /api/v1/market/overview` | Market status, ASPI, S&P SL20, intraday curve, breadth, CBSL USD/LKR |
-| `GET /api/v1/market/stocks` | All CSE equities enriched with backfilled 90D sparklines, RSI-14, and 1Y % |
-| `GET /api/v1/market/sectors` | All GICS sector indices and session turnover |
-| `GET /api/v1/stocks/{symbol}/explorer?period=1Y` | Tearsheet, chart, technicals, detected price events, filings, PDFs, and news |
-| `POST /api/v1/stocks/{symbol}/analyze-pdf` | Extract EPS/NAV and summary from an official `cdn.cse.lk` PDF |
-| `GET /api/v1/intel/geopolitics` | Sri Lanka policy risk pulse, headlines, and Shock → CSE Stock scenarios |
-| `GET /api/v1/intel/economics` | World Bank Sri Lanka multi-year macro series + CBSL FX |
-| `GET /api/v1/wire/calendar` | CSE dividends, AGMs, rights issues, and financial report filings |
-| `POST /api/v1/backtest` | Run SMA Crossover, RSI Mean-Reversion, or Buy & Hold simulation on CSE bars |
-| `POST /api/v1/candles/import?symbol=JKH.N0000` | Bulk-import historical daily OHLCV CSV rows into TimescaleDB |
-| `GET/POST/DELETE /api/v1/{watchlist,portfolio,alerts}` | PostgreSQL-backed personal watchlists, holdings, and price alerts |
-| `GET /api/v1/context?format=md\|json` | Structured LLM-friendly market snapshot |
-| `GET /api/v1/stream` | Server-Sent Events stream (`market_update`, `alert_triggered`) |
+| `GET /api/v1/health` | Sync status, PostgreSQL & Redis status, stored candle count |
+| `GET /api/v1/search?q=jkh` | Universal search across all CSE equities, GICS sectors, shareholders, filings & disclosures |
+| `GET /api/v1/market/{overview,stocks,sectors,movers}` | Live CSE overview, enriched equities, GICS sectors, and daily movers |
+| `GET /api/v1/stocks/{symbol}/profile?period=1Y` | Full 3-pane ticker profile (KPIs, PDFs, financials, signals, Top 20 shareholders, peers, brief) |
+| `POST /api/v1/stocks/{symbol}/parse-filings?limit=4` | Parse official `cdn.cse.lk` PDFs for quarterly financials & Top 20 shareholders |
+| `GET /api/v1/investors/leaderboard` | Top CSE major shareholders ranked by estimated LKR portfolio wealth |
+| `GET /api/v1/investors/profile?name=...` | Deep investor profile (wealth, daily P&L, 365D curve, sector mix, co-investors) |
+| `GET /api/v1/insights/{market,shareholders}` | Smart Sort, Turnover Surge, Crossings History, Media Sentiment & Shareholder Search |
+| `GET/POST/DELETE /api/v1/screener/sections` | Custom saved stock screener sections |
+| `GET/POST/DELETE /api/v1/portfolio{,/transactions}` | Portfolio holdings, transaction ledger, and `POST /api/v1/portfolio/import-atrad` |
+| `GET /api/v1/portfolio/history?account=real\|paper&days=400` | 400-day historical portfolio valuation curve from TimescaleDB candles |
+| `GET/POST /api/v1/paper/{summary,orders,reset}` | CSE paper trading simulator with 1.12% statutory fee calculation |
+| `GET /api/v1/wire/{announcements,news,calendar,predictions}` | Live disclosures, news, corporate calendar, and future event predictions |
+| `GET /api/v1/intel/{geopolitics,economics,yields}` | Sri Lanka geopolitics, World Bank macro series, and CBSL sovereign yield curve |
+| `GET/POST/DELETE /api/v1/workflows` | PostgreSQL-persisted ReactFlow research graphs |
+| `GET /api/v1/auth/{me,google/login,google/callback}` | Optional Google OAuth 2.0 authentication & session endpoints |
+| `GET /api/v1/context?format=md\|json` & `GET /api/v1/stream` | Structured LLM context export and real-time SSE stream |
 
 ---
 
@@ -210,20 +249,14 @@ Run all backend tests, Go vet, TUI build, TypeScript checks, and production web 
 make test
 ```
 
-Run live PostgreSQL integration tests (requires `make infra-up`):
-
-```bash
-cd backend && DATABASE_URL="postgres://cse:cse_local_dev@localhost:5432/cse_monitor?sslmode=disable" go test -v ./...
-```
-
 ---
 
 ## Disclaimer
 
-This project is an independent open-source market research tool for educational and personal informational use. It is **not affiliated with or endorsed by the Colombo Stock Exchange (CSE)** or the Central Bank of Sri Lanka (CBSL). Public market endpoints and analytical outputs (including technical indicators, backtests, geopolitical mappings, and AI summaries) are provided strictly for research and **do not constitute financial or investment advice**.
+This project is an independent open-source market research tool for educational and personal informational use. It is **not affiliated with or endorsed by the Colombo Stock Exchange (CSE)** or the Central Bank of Sri Lanka (CBSL). Public market endpoints and analytical outputs (including technical indicators, backtests, geopolitical mappings, shareholder estimates, and AI summaries) are provided strictly for research and **do not constitute financial or investment advice**.
 
 ---
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for branching, Conventional Commits, and pull request guidelines. Additional architectural notes live in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/TECH_STACK.md](docs/TECH_STACK.md).
+See [CONTRIBUTING.md](file:///Volumes/externalSSD/nipun/personal/cse-monitor/CONTRIBUTING.md) for branching, Conventional Commits, and pull request guidelines. Additional architectural notes live in [docs/ARCHITECTURE.md](file:///Volumes/externalSSD/nipun/personal/cse-monitor/docs/ARCHITECTURE.md) and [docs/TECH_STACK.md](file:///Volumes/externalSSD/nipun/personal/cse-monitor/docs/TECH_STACK.md).

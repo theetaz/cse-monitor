@@ -7,12 +7,16 @@ import {
   FlaskConical,
   Globe2,
   Landmark,
+  LayoutGrid,
+  Users,
   Workflow,
 } from "lucide-react";
 
 export type DeskId =
   | "markets"
   | "explorer"
+  | "investors"
+  | "multiview"
   | "geopolitics"
   | "economics"
   | "calendar"
@@ -32,6 +36,8 @@ export interface DeskDef {
 export const DESKS: DeskDef[] = [
   { id: "markets", label: "Markets", short: "MKT", code: "MKT", icon: Activity },
   { id: "explorer", label: "Equity", short: "EQ", code: "DES", icon: CandlestickChart },
+  { id: "investors", label: "Investors", short: "INV", code: "OWN", icon: Users },
+  { id: "multiview", label: "Multi-View", short: "GRID", code: "QUAD", icon: LayoutGrid },
   { id: "geopolitics", label: "Geopolitics", short: "GEO", code: "GEO", icon: Globe2 },
   { id: "economics", label: "Economics", short: "ECO", code: "ECST", icon: Landmark },
   { id: "calendar", label: "Calendar", short: "CAL", code: "EVTS", icon: CalendarDays },

@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
-import { Braces, Database, Moon, Radio, Search, Sun } from "lucide-react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Braces, Database, ExternalLink, LogIn, LogOut, Moon, Radio, Search, Sun } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { deltaTone, fmtCompact, fmtNum, fmtSign } from "@/lib/format";
-import type { HealthInfo, MarketOverview } from "@/lib/api";
+import { api, type HealthInfo, type MarketOverview } from "@/lib/api";
 import type { Theme } from "@/hooks/useTheme";
 import { cn } from "@/lib/utils";
 import { DESKS, type DeskId } from "./DeskRail";
@@ -19,6 +20,7 @@ interface TopBarProps {
   onToggleCompact: () => void;
   onOpenCommand: () => void;
   onOpenContext: () => void;
+  onPopOutDesk?: () => void;
   onSelectASPI: () => void;
 }
 
@@ -58,9 +60,24 @@ export function TopBar({
   onToggleCompact,
   onOpenCommand,
   onOpenContext,
+  onPopOutDesk,
   onSelectASPI,
 }: TopBarProps) {
+  const qc = useQueryClient();
   const istClock = useColomboClock();
+  const [authHint, setAuthHint] = useState(false);
+
+  const authQuery = useQuery({
+    queryKey: ["auth-me"],
+    queryFn: api.authMe,
+    staleTime: 5 * 60_000,
+    retry: false,
+  });
+
+  const logoutMut = useMutation({
+    mutationFn: api.logout,
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["auth-me"] }),
+  });
   const breadth = overview?.breadth;
   const advW = breadth && breadth.total > 0 ? (breadth.advancers / breadth.total) * 100 : 50;
   const decW = breadth && breadth.total > 0 ? (breadth.decliners / breadth.total) * 100 : 50;
@@ -110,25 +127,32 @@ export function TopBar({
           </span>
         </button>
 
-        {/* Right Desktop Telemetry & Controls */}
+        {/* Right Desktop Telemetry & Controls (reserved fixed widths prevent horizontal jitter) */}
         <div className="ml-auto flex items-center gap-1.5">
-          <span className="hidden xl:inline font-mono text-[10.5px] text-muted-foreground pr-1">
-            {istClock}
+          <span className="hidden xl:inline-block min-w-[144px] text-right tabular text-[10.5px] text-muted-foreground pr-1">
+            {istClock || "—"}
           </span>
-          {health?.database === "postgres" && (
-            <span
-              title={`PostgreSQL / TimescaleDB · ${health.storedCandles ?? 0} candles`}
-              className="hidden lg:inline-flex h-5 items-center gap-1 rounded-[2px] border border-emerald-500/35 bg-emerald-500/10 px-1.5 font-mono text-[10px] text-emerald-600 dark:text-emerald-400"
-            >
-              <Database className="h-2.5 w-2.5" />
-              PG:{fmtCompact(health.storedCandles ?? 0)}
-            </span>
-          )}
+          <span
+            title={
+              health?.database === "postgres"
+                ? `PostgreSQL / TimescaleDB · ${health.storedCandles ?? 0} candles`
+                : "Database status"
+            }
+            className={cn(
+              "hidden lg:inline-flex h-5 min-w-[74px] items-center justify-center gap-1 rounded-[2px] border px-1.5 tabular text-[10px]",
+              health?.database === "postgres"
+                ? "border-emerald-500/35 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+                : "border-border bg-secondary text-muted-foreground"
+            )}
+          >
+            <Database className="h-2.5 w-2.5 shrink-0" />
+            {health?.database === "postgres" ? `PG:${fmtCompact(health.storedCandles ?? 0)}` : "PG:—"}
+          </span>
           <Button
             variant="outline"
             size="xs"
             onClick={onToggleCompact}
-            className="hidden lg:inline-flex h-5 rounded-[2px] font-mono text-[10px] uppercase"
+            className="hidden lg:inline-flex h-5 min-w-[54px] rounded-[2px] font-mono text-[10px] uppercase"
           >
             {compact ? "DENSE" : "STD"}
           </Button>
@@ -142,6 +166,18 @@ export function TopBar({
             <Braces className="h-2.5 w-2.5" />
             <span className="hidden sm:inline">CONTEXT</span>
           </Button>
+          {onPopOutDesk && (
+            <Button
+              variant="outline"
+              size="xs"
+              onClick={onPopOutDesk}
+              className="hidden md:inline-flex h-5 rounded-[2px] font-mono text-[10px] uppercase text-sky-600 dark:text-sky-400"
+              title="Pop out current view into an independent synced window for another monitor"
+            >
+              <ExternalLink className="h-2.5 w-2.5" />
+              <span className="hidden xl:inline">POP OUT</span>
+            </Button>
+          )}
           <Button
             variant="outline"
             size="xs"
@@ -152,6 +188,61 @@ export function TopBar({
           >
             {theme === "dark" ? <Sun className="h-3 w-3" /> : <Moon className="h-3 w-3" />}
           </Button>
+
+          {/* Optional Google OAuth Account Control (fixed min-w prevents CLS) */}
+          <div className="relative min-w-[72px] text-right">
+            {authQuery.data?.authenticated && authQuery.data.user ? (
+              <div className="inline-flex h-5 items-center gap-1 rounded-[2px] border border-border bg-secondary px-1.5 font-mono text-[10px]">
+                {authQuery.data.user.avatarUrl && (
+                  <img
+                    src={authQuery.data.user.avatarUrl}
+                    alt={authQuery.data.user.name}
+                    className="h-3.5 w-3.5 rounded-full"
+                  />
+                )}
+                <span className="hidden max-w-[68px] truncate sm:inline">
+                  {authQuery.data.user.name.split(" ")[0]}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => logoutMut.mutate()}
+                  title="Sign out"
+                  className="text-muted-foreground hover:text-rose-500 cursor-pointer"
+                >
+                  <LogOut className="h-2.5 w-2.5" />
+                </button>
+              </div>
+            ) : authQuery.data?.googleEnabled ? (
+              <a
+                href="/api/v1/auth/google/login"
+                className="inline-flex h-5 items-center gap-1 rounded-[2px] border border-amber-500/40 bg-amber-500/12 px-1.5 font-mono text-[10px] font-semibold text-amber-600 hover:bg-amber-500/20 dark:text-amber-400"
+              >
+                <LogIn className="h-2.5 w-2.5" />
+                <span>SIGN IN</span>
+              </a>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setAuthHint((v) => !v)}
+                className="inline-flex h-5 items-center gap-1 rounded-[2px] border border-border bg-secondary/70 px-1.5 font-mono text-[10px] text-muted-foreground hover:text-foreground cursor-pointer"
+                title="Configure Google OAuth in .env to sync accounts across devices"
+              >
+                <LogIn className="h-2.5 w-2.5" />
+                <span>GUEST</span>
+              </button>
+            )}
+            {authHint && !authQuery.data?.googleEnabled && (
+              <div className="terminal-modal absolute right-0 top-full z-50 mt-1 w-64 border border-border bg-card p-2.5 text-left font-mono text-[10px] shadow-xl">
+                <div className="font-semibold text-amber-500">GOOGLE OAUTH 2.0 READY</div>
+                <p className="mt-1 text-muted-foreground">
+                  Guest mode works locally with zero sign-in. To enable Google login, set{" "}
+                  <code className="text-foreground">GOOGLE_CLIENT_ID</code> and{" "}
+                  <code className="text-foreground">GOOGLE_CLIENT_SECRET</code> in{" "}
+                  <code className="text-foreground">.env</code>.
+                </p>
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
@@ -218,25 +309,27 @@ export function TopBar({
           </span>
         </div>
 
-        {breadth && (
-          <div className="inline-flex items-center gap-1.5 border-r border-border pr-3 whitespace-nowrap">
-            <span className="text-[10px] text-muted-foreground">BREADTH</span>
-            <span className="text-emerald-600 dark:text-emerald-400">{breadth.advancers}▲</span>
-            <span className="flex h-1.5 w-14 overflow-hidden bg-muted">
-              <span style={{ width: `${advW}%` }} className="bg-emerald-500" />
-              <span style={{ width: `${decW}%` }} className="bg-rose-500" />
-            </span>
-            <span className="text-rose-600 dark:text-rose-400">{breadth.decliners}▼</span>
-          </div>
-        )}
+        <div className="inline-flex items-center gap-1.5 border-r border-border pr-3 whitespace-nowrap">
+          <span className="text-[10px] text-muted-foreground">BREADTH</span>
+          <span className="tabular text-emerald-600 dark:text-emerald-400 min-w-[30px] text-right">
+            {breadth ? `${breadth.advancers}▲` : "—"}
+          </span>
+          <span className="flex h-1.5 w-14 overflow-hidden bg-muted">
+            <span style={{ width: `${advW}%` }} className="bg-emerald-500" />
+            <span style={{ width: `${decW}%` }} className="bg-rose-500" />
+          </span>
+          <span className="tabular text-rose-600 dark:text-rose-400 min-w-[30px]">
+            {breadth ? `${breadth.decliners}▼` : "—"}
+          </span>
+        </div>
 
-        {overview?.fxUsd && (
-          <div className="inline-flex items-baseline gap-1.5 whitespace-nowrap">
-            <span className="text-[10px] text-muted-foreground">USD/LKR</span>
-            <span className="tabular font-bold text-primary">{fmtNum(overview.fxUsd.rate, 2)}</span>
-            <span className="text-[10px] text-cyan-600 dark:text-cyan-400">CBSL</span>
-          </div>
-        )}
+        <div className="inline-flex items-baseline gap-1.5 whitespace-nowrap">
+          <span className="text-[10px] text-muted-foreground">USD/LKR</span>
+          <span className="tabular font-bold text-primary min-w-[46px]">
+            {overview?.fxUsd ? fmtNum(overview.fxUsd.rate, 2) : "—"}
+          </span>
+          <span className="text-[10px] text-cyan-600 dark:text-cyan-400">CBSL</span>
+        </div>
       </div>
     </header>
   );

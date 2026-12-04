@@ -6,6 +6,12 @@ import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { api, type StockQuote } from "@/lib/api";
+import {
+  ATradImportPanel,
+  PaperTradingDeskPanel,
+  PortfolioAIChatPanel,
+  PortfolioHistoryChart,
+} from "@/components/PortfolioAdvancedPanels";
 import { deltaBg, deltaTone, fmtCompact, fmtNum, fmtSign } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -49,6 +55,7 @@ export function PortfolioDesk({ stocks, onInspectStock }: PortfolioDeskProps) {
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: ["alerts"] }),
   });
 
+  const [portfolioTab, setPortfolioTab] = useState<"holdings" | "paper" | "atrad" | "ai">("holdings");
   const [symbol, setSymbol] = useState("JKH.N0000");
   const [shares, setShares] = useState("10000");
   const [avgCost, setAvgCost] = useState("18.20");
@@ -124,10 +131,65 @@ export function PortfolioDesk({ stocks, onInspectStock }: PortfolioDeskProps) {
     });
   };
 
+  const portfolioSummaryText = useMemo(() => {
+    if (rows.length === 0) return "No current real holdings recorded.";
+    return rows
+      .map(
+        (r) =>
+          `${r.symbol}: ${r.shares} shares @ avg LKR ${r.avgCost.toFixed(2)}, LTP LKR ${r.ltp.toFixed(2)}, MktVal LKR ${r.marketValue.toFixed(0)}, PnL ${r.pnlPct.toFixed(1)}%`
+      )
+      .join("\n");
+  }, [rows]);
+
   return (
     <div className="flex flex-col gap-2.5">
-      {/* Portfolio Summary KPIs */}
-      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+      {/* Portfolio Desk Sub-Navigation */}
+      <div className="flex flex-wrap items-center justify-between gap-2 border border-border bg-card px-2.5 py-1.5">
+        <div className="flex flex-wrap items-center gap-1 font-mono text-[10.5px]">
+          {(
+            [
+              { id: "holdings", label: "Holdings, 400D History & Alerts" },
+              { id: "paper", label: "Paper Trading (CSE 1.12% Fees)" },
+              { id: "atrad", label: "Import from ATrad" },
+              { id: "ai", label: "Portfolio AI Chat" },
+            ] as const
+          ).map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => setPortfolioTab(t.id)}
+              className={`border px-2.5 py-1 uppercase tracking-wider transition-colors cursor-pointer ${
+                portfolioTab === t.id
+                  ? "border-amber-500/60 bg-amber-500/15 font-semibold text-amber-600 dark:text-amber-400"
+                  : "border-transparent text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+        <span className="font-mono text-[10px] text-muted-foreground">
+          Unlimited Portfolios · 400D TimescaleDB Valuation · Free
+        </span>
+      </div>
+
+      {portfolioTab === "paper" && (
+        <PaperTradingDeskPanel stocks={stocks} onInspectStock={onInspectStock} />
+      )}
+
+      {portfolioTab === "atrad" && <ATradImportPanel />}
+
+      {portfolioTab === "ai" && (
+        <PortfolioAIChatPanel
+          summaryText={portfolioSummaryText}
+          topSymbol={rows[0]?.symbol || "JKH.N0000"}
+        />
+      )}
+
+      {portfolioTab === "holdings" && (
+        <>
+          {/* Portfolio Summary KPIs */}
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
         <Card className="p-3">
           <div className="font-mono text-[10px] uppercase text-muted-foreground">Portfolio Value</div>
           <div className="mt-1 tabular text-xl font-bold">LKR {fmtNum(totals.totalVal, 0)}</div>
@@ -164,6 +226,9 @@ export function PortfolioDesk({ stocks, onInspectStock }: PortfolioDeskProps) {
           </div>
         </Card>
       </div>
+
+      {/* 400-Day Actual Portfolio Value History Chart */}
+      <PortfolioHistoryChart account="real" />
 
       {/* Main Split: Holdings + Alerts */}
       <div className="grid grid-cols-1 gap-2.5 xl:grid-cols-[minmax(0,1fr)_350px]">
@@ -441,6 +506,8 @@ export function PortfolioDesk({ stocks, onInspectStock }: PortfolioDeskProps) {
           </Card>
         </div>
       </div>
+        </>
+      )}
     </div>
   );
 }

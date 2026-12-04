@@ -31,6 +31,8 @@
 /* Daylight Desktop Terminal Theme */
 :root {
   --radius: 3px;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   --background: #eceef2;
   --foreground: #0c0e12;
   --card: #ffffff;
@@ -108,3 +110,84 @@
 ::-webkit-scrollbar-thumb:hover {
   background: var(--primary);
 }
+
+/* Compositor-only GPU shimmer for matched-size skeletons */
+.terminal-shimmer {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--muted);
+}
+.terminal-shimmer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    color-mix(in oklab, var(--foreground) 7%, transparent) 50%,
+    transparent 100%
+  );
+  animation: cseShimmer 1.25s linear infinite;
+}
+
+@keyframes cseShimmer {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+/* Non-shifting 2px indeterminate top bar for live background fetches */
+.terminal-progress {
+  position: relative;
+  height: 2px;
+  width: 100%;
+  overflow: hidden;
+  background: transparent;
+}
+.terminal-progress[data-active="true"] {
+  background: color-mix(in oklab, var(--primary) 18%, transparent);
+}
+.terminal-progress[data-active="true"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 38%;
+  background: var(--primary);
+  transform: translateX(-100%);
+  animation: cseProgress 950ms var(--ease-in-out) infinite;
+}
+
+@keyframes cseProgress {
+  to {
+    transform: translateX(360%);
+  }
+}
+
+/* Modal dialog crisp entry (never scale(0)) */
+.terminal-modal {
+  opacity: 1;
+  transform: scale(1);
+  transition: opacity 180ms var(--ease-out), transform 180ms var(--ease-out);
+}
+@starting-style {
+  .terminal-modal {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+
+/* Respect reduced motion: drop transform motion, keep gentle opacity cues */
+@media (prefers-reduced-motion: reduce) {
+  .terminal-shimmer::after,
+  .terminal-progress[data-active="true"]::after {
+    animation: none;
+    transform: none;
+    opacity: 0.45;
+  }
+  .terminal-modal {
+    transition: opacity 150ms ease;
+    transform: none;
+  }
+}
+

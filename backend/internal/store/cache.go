@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/theetaz/cse-monitor/backend/internal/analytics"
+	"github.com/theetaz/cse-monitor/backend/internal/cache"
 	"github.com/theetaz/cse-monitor/backend/internal/cse"
 	"github.com/theetaz/cse-monitor/backend/internal/db"
 	"github.com/theetaz/cse-monitor/backend/internal/intel"
@@ -35,6 +36,7 @@ type MarketStore struct {
 	macroClient *macro.Client
 	intelClient *intel.Client
 	repo        *db.Repo
+	redis       *cache.Redis
 
 	mu            sync.RWMutex
 	overview      cse.MarketOverview
@@ -53,6 +55,9 @@ type MarketStore struct {
 	techMu       sync.RWMutex
 	techBySymbol map[string]*cse.TechnicalSummary
 
+	fundMu       sync.RWMutex
+	fundBySymbol map[string]db.FundamentalRecord
+
 	intelMu      sync.RWMutex
 	econCache    ttlEntry[*intel.EconomicsPayload]
 	geoEvents    ttlEntry[[]intel.GeoEvent]
@@ -70,6 +75,7 @@ func NewMarketStore(cseClient *cse.Client, macroClient *macro.Client) *MarketSto
 		stockBySymbol: make(map[string]cse.StockQuote),
 		explorerCache: make(map[string]ttlEntry[*cse.StockExplorerPayload]),
 		techBySymbol:  make(map[string]*cse.TechnicalSummary),
+		fundBySymbol:  make(map[string]db.FundamentalRecord),
 		subscribers:   make(map[chan []byte]struct{}),
 	}
 }
@@ -84,15 +90,29 @@ func (s *MarketStore) Repo() *db.Repo {
 	return s.repo
 }
 
+// SetRedis attaches an optional Redis cache layer.
+func (s *MarketStore) SetRedis(r *cache.Redis) {
+	s.redis = r
+}
+
 // Start runs an immediate initial refresh and starts the background market-hours poller.
 func (s *MarketStore) Start(ctx context.Context) {
 	// Initial synchronous warm-up (bounded to 20s so startup stays snappy).
 	initCtx, cancel := context.WithTimeout(ctx, 20*time.Second)
+	s.loadFundamentalsFromDB(initCtx)
 	s.RefreshAll(initCtx)
 	cancel()
 
 	go s.pollLoop(ctx)
 	s.startBackgroundBackfill(ctx)
+	go func() {
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(12 * time.Second):
+			s.SyncFundamentals(ctx, 20)
+		}
+	}()
 }
 
 func (s *MarketStore) pollLoop(ctx context.Context) {
@@ -314,6 +334,16 @@ func (s *MarketStore) persistRefresh(ov cse.MarketOverview, stocks []cse.StockQu
 	if err := s.repo.UpsertDailyQuotes(pCtx, tradeDate, stocks); err != nil {
 		log.Printf("postgres UpsertDailyQuotes: %v", err)
 	}
+	if err := s.repo.UpsertStockSectors(pCtx, stocks); err != nil {
+		log.Printf("postgres UpsertStockSectors: %v", err)
+	}
+	if err := s.repo.UpsertMarketCrossings(pCtx, tradeDate, stocks); err != nil {
+		log.Printf("postgres UpsertMarketCrossings: %v", err)
+	}
+	s.evaluateLiveAlerts(pCtx, stockMap)
+	if s.redis != nil {
+		_ = s.redis.SetJSON(pCtx, "cse:overview", ov, 2*time.Minute)
+	}
 	if triggered, err := s.repo.EvaluateAlerts(pCtx, stockMap); err == nil && len(triggered) > 0 {
 		for _, a := range triggered {
 			s.broadcast(SSEEvent{
@@ -344,8 +374,13 @@ func (s *MarketStore) Health() map[string]any {
 		"lastSync":     s.lastSync,
 		"lastError":    s.lastErr,
 		"database":     "memory-only",
+		"redis":        "disabled",
 	}
 	s.mu.RUnlock()
+
+	if s.redis != nil {
+		out["redis"] = "connected"
+	}
 
 	if s.repo != nil {
 		ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
@@ -377,7 +412,6 @@ func (s *MarketStore) Stocks() []cse.StockQuote {
 	s.mu.RUnlock()
 
 	s.techMu.RLock()
-	defer s.techMu.RUnlock()
 	if len(s.techBySymbol) > 0 {
 		for i := range out {
 			if t, ok := s.techBySymbol[strings.ToUpper(out[i].Symbol)]; ok && t != nil {
@@ -393,6 +427,32 @@ func (s *MarketStore) Stocks() []cse.StockQuote {
 			}
 		}
 	}
+	s.techMu.RUnlock()
+
+	s.fundMu.RLock()
+	if len(s.fundBySymbol) > 0 {
+		for i := range out {
+			f, ok := s.fundBySymbol[strings.ToUpper(out[i].Symbol)]
+			if !ok {
+				continue
+			}
+			out[i].EPSTTM = f.EPSTTM
+			out[i].NAVPerShare = f.NAVPerShare
+			if f.EPSTTM != nil && *f.EPSTTM > 0 && out[i].Price > 0 {
+				pe := float64(int((out[i].Price/(*f.EPSTTM))*100+0.5)) / 100
+				out[i].PE = &pe
+			}
+			if f.NAVPerShare != nil && *f.NAVPerShare > 0 && out[i].Price > 0 {
+				pb := float64(int((out[i].Price/(*f.NAVPerShare))*100+0.5)) / 100
+				out[i].PB = &pb
+			}
+			if f.DividendPerShare != nil && *f.DividendPerShare > 0 && out[i].Price > 0 {
+				dy := float64(int(((*f.DividendPerShare)/out[i].Price)*10000+0.5)) / 100
+				out[i].DividendYield = &dy
+			}
+		}
+	}
+	s.fundMu.RUnlock()
 	return out
 }
 
@@ -488,6 +548,13 @@ func (s *MarketStore) StockExplorer(ctx context.Context, rawSymbol string, perio
 		return entry.value, nil
 	}
 	s.explorerMu.RUnlock()
+
+	if s.redis != nil {
+		var cached cse.StockExplorerPayload
+		if hit, err := s.redis.GetJSON(ctx, "cse:explorer:"+cacheKey, &cached); err == nil && hit {
+			return &cached, nil
+		}
+	}
 
 	detail, err := s.cseClient.CompanyInfo(ctx, resolved)
 	if err != nil {
@@ -595,6 +662,9 @@ func (s *MarketStore) StockExplorer(ctx context.Context, rawSymbol string, perio
 		expiresAt: time.Now().Add(ttl),
 	}
 	s.explorerMu.Unlock()
+	if s.redis != nil {
+		_ = s.redis.SetJSON(ctx, "cse:explorer:"+cacheKey, payload, ttl)
+	}
 
 	return payload, nil
 }

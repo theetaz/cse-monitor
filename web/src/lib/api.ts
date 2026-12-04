@@ -604,6 +604,8 @@ export const api = {
     }),
   deleteWorkflow: (id: number) =>
     fetchJSON<{ deleted: number }>(`/api/v1/workflows/${id}`, { method: "DELETE" }),
+  authMe: () => fetchJSON<AuthMePayload>("/api/v1/auth/me"),
+  logout: () => fetchJSON<{ loggedOut: boolean }>("/api/v1/auth/logout", { method: "POST" }),
   contextText: async (format: "md" | "json", symbol?: string): Promise<string> => {
     const params = new URLSearchParams({ format });
     if (symbol) params.set("symbol", symbol);
@@ -815,6 +817,19 @@ export interface ScreenerSection {
   updatedAt: string;
 }
 
+export interface AuthUser {
+  id: string;
+  email: string;
+  name: string;
+  avatarUrl?: string;
+}
+
+export interface AuthMePayload {
+  authenticated: boolean;
+  googleEnabled: boolean;
+  user: AuthUser | null;
+}
+
 export interface PortfolioHistoryPoint {
   date: string;
   equityValue: number;
@@ -918,4 +933,17 @@ export interface SavedWorkflow {
   graph: Record<string, unknown>;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface AuthUser {
+  id: string;
+  email: string;
+  name: string;
+  avatarUrl?: string;
+}
+
+export interface AuthMePayload {
+  authenticated: boolean;
+  googleEnabled: boolean;
+  user: AuthUser | null;
 }

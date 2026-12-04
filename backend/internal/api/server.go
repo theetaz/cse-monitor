@@ -98,6 +98,10 @@ func (s *Server) registerRoutes() {
 	s.mux.HandleFunc("DELETE /api/v1/alerts/{id}", s.handleDeleteAlert)
 	s.mux.HandleFunc("GET /api/v1/context", s.handleContext)
 	s.mux.HandleFunc("GET /api/v1/stream", s.handleStream)
+	s.mux.HandleFunc("GET /api/v1/auth/me", s.handleAuthMe)
+	s.mux.HandleFunc("GET /api/v1/auth/google/login", s.handleGoogleLogin)
+	s.mux.HandleFunc("GET /api/v1/auth/google/callback", s.handleGoogleCallback)
+	s.mux.HandleFunc("POST /api/v1/auth/logout", s.handleLogout)
 }
 
 func (s *Server) handleHealth(w http.ResponseWriter, _ *http.Request) {

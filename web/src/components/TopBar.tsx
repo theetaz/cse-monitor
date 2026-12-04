@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
-import { Braces, Database, Moon, Radio, Search, Sun } from "lucide-react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Braces, Database, LogIn, LogOut, Moon, Radio, Search, Sun } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { deltaTone, fmtCompact, fmtNum, fmtSign } from "@/lib/format";
-import type { HealthInfo, MarketOverview } from "@/lib/api";
+import { api, type HealthInfo, type MarketOverview } from "@/lib/api";
 import type { Theme } from "@/hooks/useTheme";
 import { cn } from "@/lib/utils";
 import { DESKS, type DeskId } from "./DeskRail";
@@ -60,7 +61,21 @@ export function TopBar({
   onOpenContext,
   onSelectASPI,
 }: TopBarProps) {
+  const qc = useQueryClient();
   const istClock = useColomboClock();
+  const [authHint, setAuthHint] = useState(false);
+
+  const authQuery = useQuery({
+    queryKey: ["auth-me"],
+    queryFn: api.authMe,
+    staleTime: 5 * 60_000,
+    retry: false,
+  });
+
+  const logoutMut = useMutation({
+    mutationFn: api.logout,
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["auth-me"] }),
+  });
   const breadth = overview?.breadth;
   const advW = breadth && breadth.total > 0 ? (breadth.advancers / breadth.total) * 100 : 50;
   const decW = breadth && breadth.total > 0 ? (breadth.decliners / breadth.total) * 100 : 50;
@@ -159,6 +174,61 @@ export function TopBar({
           >
             {theme === "dark" ? <Sun className="h-3 w-3" /> : <Moon className="h-3 w-3" />}
           </Button>
+
+          {/* Optional Google OAuth Account Control (fixed min-w prevents CLS) */}
+          <div className="relative min-w-[72px] text-right">
+            {authQuery.data?.authenticated && authQuery.data.user ? (
+              <div className="inline-flex h-5 items-center gap-1 rounded-[2px] border border-border bg-secondary px-1.5 font-mono text-[10px]">
+                {authQuery.data.user.avatarUrl && (
+                  <img
+                    src={authQuery.data.user.avatarUrl}
+                    alt={authQuery.data.user.name}
+                    className="h-3.5 w-3.5 rounded-full"
+                  />
+                )}
+                <span className="hidden max-w-[68px] truncate sm:inline">
+                  {authQuery.data.user.name.split(" ")[0]}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => logoutMut.mutate()}
+                  title="Sign out"
+                  className="text-muted-foreground hover:text-rose-500 cursor-pointer"
+                >
+                  <LogOut className="h-2.5 w-2.5" />
+                </button>
+              </div>
+            ) : authQuery.data?.googleEnabled ? (
+              <a
+                href="/api/v1/auth/google/login"
+                className="inline-flex h-5 items-center gap-1 rounded-[2px] border border-amber-500/40 bg-amber-500/12 px-1.5 font-mono text-[10px] font-semibold text-amber-600 hover:bg-amber-500/20 dark:text-amber-400"
+              >
+                <LogIn className="h-2.5 w-2.5" />
+                <span>SIGN IN</span>
+              </a>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setAuthHint((v) => !v)}
+                className="inline-flex h-5 items-center gap-1 rounded-[2px] border border-border bg-secondary/70 px-1.5 font-mono text-[10px] text-muted-foreground hover:text-foreground cursor-pointer"
+                title="Configure Google OAuth in .env to sync accounts across devices"
+              >
+                <LogIn className="h-2.5 w-2.5" />
+                <span>GUEST</span>
+              </button>
+            )}
+            {authHint && !authQuery.data?.googleEnabled && (
+              <div className="terminal-modal absolute right-0 top-full z-50 mt-1 w-64 border border-border bg-card p-2.5 text-left font-mono text-[10px] shadow-xl">
+                <div className="font-semibold text-amber-500">GOOGLE OAUTH 2.0 READY</div>
+                <p className="mt-1 text-muted-foreground">
+                  Guest mode works locally with zero sign-in. To enable Google login, set{" "}
+                  <code className="text-foreground">GOOGLE_CLIENT_ID</code> and{" "}
+                  <code className="text-foreground">GOOGLE_CLIENT_SECRET</code> in{" "}
+                  <code className="text-foreground">.env</code>.
+                </p>
+              </div>
+            )}
+          </div>
         </div>
       </div>
 

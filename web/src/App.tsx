@@ -1,22 +1,45 @@
-import { useMemo, useState } from "react";
+import { lazy, Suspense, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { CommandPalette } from "@/components/CommandPalette";
 import { ContextModal } from "@/components/ContextModal";
-import { DeskRail, type DeskId } from "@/components/DeskRail";
-import { AIDesk } from "@/components/desks/AIDesk";
-import { BacktestDesk } from "@/components/desks/BacktestDesk";
-import { EconomicsDesk } from "@/components/desks/EconomicsDesk";
-import { GeopoliticsDesk } from "@/components/desks/GeopoliticsDesk";
-import { PortfolioDesk } from "@/components/desks/PortfolioDesk";
+import type { DeskId } from "@/components/DeskRail";
 import { FilterSidebar, type ScreenerPreset } from "@/components/FilterSidebar";
 import { MarketTable } from "@/components/MarketTable";
+import { StatusBar } from "@/components/StatusBar";
 import { StockExplorer } from "@/components/StockExplorer";
 import { TopBar } from "@/components/TopBar";
 import { WirePanel } from "@/components/WirePanel";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useMarketStream } from "@/hooks/useMarketStream";
 import { useTheme } from "@/hooks/useTheme";
 import { useWatchlist } from "@/hooks/useWatchlist";
 import { api } from "@/lib/api";
+
+// Code-split secondary desks so initial bundle loads fast.
+const GeopoliticsDesk = lazy(() =>
+  import("@/components/desks/GeopoliticsDesk").then((m) => ({ default: m.GeopoliticsDesk }))
+);
+const EconomicsDesk = lazy(() =>
+  import("@/components/desks/EconomicsDesk").then((m) => ({ default: m.EconomicsDesk }))
+);
+const PortfolioDesk = lazy(() =>
+  import("@/components/desks/PortfolioDesk").then((m) => ({ default: m.PortfolioDesk }))
+);
+const AIDesk = lazy(() =>
+  import("@/components/desks/AIDesk").then((m) => ({ default: m.AIDesk }))
+);
+const BacktestDesk = lazy(() =>
+  import("@/components/desks/BacktestDesk").then((m) => ({ default: m.BacktestDesk }))
+);
+
+function DeskFallback() {
+  return (
+    <div className="space-y-2 p-2">
+      <Skeleton className="h-16 w-full" />
+      <Skeleton className="h-[420px] w-full" />
+    </div>
+  );
+}
 
 export function App() {
   const { theme, toggle: toggleTheme } = useTheme();
@@ -28,7 +51,7 @@ export function App() {
   const [selectedSymbol, setSelectedSymbol] = useState("JKH.N0000");
   const [preset, setPreset] = useState<ScreenerPreset>("all");
   const [activeSector, setActiveSector] = useState<string | null>(null);
-  const [compact, setCompact] = useState(false);
+  const [compact, setCompact] = useState(true);
   const [cmdOpen, setCmdOpen] = useState(false);
   const [ctxOpen, setCtxOpen] = useState(false);
 
@@ -90,8 +113,10 @@ export function App() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-background text-foreground">
+    <div className="h-screen w-screen overflow-hidden flex flex-col bg-background text-foreground">
       <TopBar
+        activeDesk={desk}
+        onSelectDesk={setDesk}
         overview={overviewQuery.data}
         health={healthQuery.data}
         sseConnected={sseConnected}
@@ -107,52 +132,20 @@ export function App() {
         }}
       />
 
-      <div className="flex flex-1 flex-col lg:flex-row min-w-0">
-        <DeskRail active={desk} onSelect={setDesk} />
+      {/* Independently Scrollable Desktop Workspace Area */}
+      <main className="flex-1 min-h-0 overflow-y-auto p-1.5">
+        {desk === "markets" && (
+          <div className="grid grid-cols-1 gap-1.5 lg:grid-cols-[215px_minmax(0,1fr)] xl:grid-cols-[215px_minmax(0,1fr)_325px]">
+            <FilterSidebar
+              preset={preset}
+              onSelectPreset={setPreset}
+              counts={counts}
+              sectors={sectors}
+              activeSector={activeSector}
+              onSelectSector={setActiveSector}
+            />
 
-        <main className="flex-1 min-w-0 p-2.5 max-w-[1920px]">
-          {desk === "markets" && (
-            <div className="grid grid-cols-1 gap-2.5 lg:grid-cols-[220px_minmax(0,1fr)] xl:grid-cols-[230px_minmax(0,1fr)_340px]">
-              <FilterSidebar
-                preset={preset}
-                onSelectPreset={setPreset}
-                counts={counts}
-                sectors={sectors}
-                activeSector={activeSector}
-                onSelectSector={setActiveSector}
-              />
-
-              <section className="flex min-w-0 flex-col gap-2.5">
-                <StockExplorer
-                  mode={heroMode}
-                  symbol={selectedSymbol}
-                  overview={overviewQuery.data}
-                  onModeChange={setHeroMode}
-                />
-                <MarketTable
-                  stocks={stocks}
-                  loading={stocksQuery.isLoading}
-                  preset={preset}
-                  selectedSymbol={selectedSymbol}
-                  compact={compact}
-                  isStarred={isStarred}
-                  onToggleStar={toggleStar}
-                  onSelectStock={(sym) => handleSelectStock(sym, false)}
-                />
-              </section>
-
-              <aside className="flex min-w-0 flex-col gap-2.5">
-                <WirePanel
-                  announcements={wireAnncQuery.data?.announcements || []}
-                  financials={wireAnncQuery.data?.financials || []}
-                  news={wireNewsQuery.data?.news || []}
-                />
-              </aside>
-            </div>
-          )}
-
-          {desk === "explorer" && (
-            <div className="grid grid-cols-1 gap-2.5 xl:grid-cols-[minmax(0,1fr)_360px]">
+            <section className="flex min-w-0 flex-col gap-1.5">
               <StockExplorer
                 mode={heroMode}
                 symbol={selectedSymbol}
@@ -164,14 +157,45 @@ export function App() {
                 loading={stocksQuery.isLoading}
                 preset={preset}
                 selectedSymbol={selectedSymbol}
-                compact
+                compact={compact}
                 isStarred={isStarred}
                 onToggleStar={toggleStar}
-                onSelectStock={(sym) => handleSelectStock(sym, true)}
+                onSelectStock={(sym) => handleSelectStock(sym, false)}
               />
-            </div>
-          )}
+            </section>
 
+            <aside className="flex min-w-0 flex-col gap-1.5">
+              <WirePanel
+                announcements={wireAnncQuery.data?.announcements || []}
+                financials={wireAnncQuery.data?.financials || []}
+                news={wireNewsQuery.data?.news || []}
+              />
+            </aside>
+          </div>
+        )}
+
+        {desk === "explorer" && (
+          <div className="grid grid-cols-1 gap-1.5 xl:grid-cols-[minmax(0,1fr)_350px]">
+            <StockExplorer
+              mode={heroMode}
+              symbol={selectedSymbol}
+              overview={overviewQuery.data}
+              onModeChange={setHeroMode}
+            />
+            <MarketTable
+              stocks={stocks}
+              loading={stocksQuery.isLoading}
+              preset={preset}
+              selectedSymbol={selectedSymbol}
+              compact
+              isStarred={isStarred}
+              onToggleStar={toggleStar}
+              onSelectStock={(sym) => handleSelectStock(sym, true)}
+            />
+          </div>
+        )}
+
+        <Suspense fallback={<DeskFallback />}>
           {desk === "geopolitics" && (
             <GeopoliticsDesk onInspectStock={(sym) => handleSelectStock(sym, true)} />
           )}
@@ -196,8 +220,22 @@ export function App() {
           )}
 
           {desk === "backtest" && <BacktestDesk defaultSymbol={selectedSymbol} />}
-        </main>
-      </div>
+
+          {(desk === "calendar" || desk === "workflows") && (
+            <div className="rounded-[2px] border border-border bg-card p-6 text-center font-mono text-xs text-muted-foreground">
+              DESK [{desk.toUpperCase()}] LOADING IN NEXT COMMIT...
+            </div>
+          )}
+        </Suspense>
+      </main>
+
+      <StatusBar
+        health={healthQuery.data}
+        overview={overviewQuery.data}
+        sseConnected={sseConnected}
+        activeDesk={desk}
+        selectedSymbol={selectedSymbol}
+      />
 
       <CommandPalette
         open={cmdOpen}

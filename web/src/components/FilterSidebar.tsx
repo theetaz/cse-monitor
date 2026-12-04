@@ -38,7 +38,7 @@ export function FilterSidebar({
   ];
 
   return (
-    <aside className="flex flex-col gap-3 rounded-lg border border-border bg-card p-2.5 h-fit">
+    <aside className="flex flex-col gap-2.5 rounded-[2px] border border-border bg-card p-2 h-fit">
       <div>
         <div className="px-2 pb-1.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
           Market Views

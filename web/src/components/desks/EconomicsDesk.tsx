@@ -51,12 +51,16 @@ export function EconomicsDesk() {
 
   if (econQuery.isLoading) {
     return (
-      <div className="space-y-3">
-        <Skeleton className="h-24 w-full" />
-        <div className="grid grid-cols-1 gap-2.5 md:grid-cols-3">
+      <div className="flex flex-col gap-2">
+        <Skeleton className="h-[68px] w-full" />
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
           {Array.from({ length: 6 }).map((_, i) => (
-            <Skeleton key={i} className="h-28 w-full" />
+            <Skeleton key={i} className="h-[112px] w-full" />
           ))}
+        </div>
+        <div className="grid grid-cols-1 gap-2 xl:grid-cols-2">
+          <Skeleton className="h-[320px] w-full" />
+          <Skeleton className="h-[320px] w-full" />
         </div>
       </div>
     );

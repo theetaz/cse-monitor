@@ -57,9 +57,21 @@ export function GeopoliticsDesk({ onInspectStock }: GeopoliticsDeskProps) {
 
   if (geoQuery.isLoading) {
     return (
-      <div className="space-y-3">
-        <Skeleton className="h-24 w-full" />
-        <Skeleton className="h-[460px] w-full" />
+      <div className="flex flex-col gap-2">
+        <Skeleton className="h-[68px] w-full" />
+        <div className="grid grid-cols-1 gap-2 xl:grid-cols-[260px_minmax(0,1fr)_350px]">
+          <div className="space-y-1.5">
+            {Array.from({ length: 5 }).map((_, i) => (
+              <Skeleton key={i} className="h-[64px] w-full" />
+            ))}
+          </div>
+          <Skeleton className="h-[520px] w-full" />
+          <div className="space-y-1.5">
+            {Array.from({ length: 6 }).map((_, i) => (
+              <Skeleton key={i} className="h-[80px] w-full" />
+            ))}
+          </div>
+        </div>
       </div>
     );
   }

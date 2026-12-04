@@ -110,25 +110,32 @@ export function TopBar({
           </span>
         </button>
 
-        {/* Right Desktop Telemetry & Controls */}
+        {/* Right Desktop Telemetry & Controls (reserved fixed widths prevent horizontal jitter) */}
         <div className="ml-auto flex items-center gap-1.5">
-          <span className="hidden xl:inline font-mono text-[10.5px] text-muted-foreground pr-1">
-            {istClock}
+          <span className="hidden xl:inline-block min-w-[144px] text-right tabular text-[10.5px] text-muted-foreground pr-1">
+            {istClock || "—"}
           </span>
-          {health?.database === "postgres" && (
-            <span
-              title={`PostgreSQL / TimescaleDB · ${health.storedCandles ?? 0} candles`}
-              className="hidden lg:inline-flex h-5 items-center gap-1 rounded-[2px] border border-emerald-500/35 bg-emerald-500/10 px-1.5 font-mono text-[10px] text-emerald-600 dark:text-emerald-400"
-            >
-              <Database className="h-2.5 w-2.5" />
-              PG:{fmtCompact(health.storedCandles ?? 0)}
-            </span>
-          )}
+          <span
+            title={
+              health?.database === "postgres"
+                ? `PostgreSQL / TimescaleDB · ${health.storedCandles ?? 0} candles`
+                : "Database status"
+            }
+            className={cn(
+              "hidden lg:inline-flex h-5 min-w-[74px] items-center justify-center gap-1 rounded-[2px] border px-1.5 tabular text-[10px]",
+              health?.database === "postgres"
+                ? "border-emerald-500/35 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+                : "border-border bg-secondary text-muted-foreground"
+            )}
+          >
+            <Database className="h-2.5 w-2.5 shrink-0" />
+            {health?.database === "postgres" ? `PG:${fmtCompact(health.storedCandles ?? 0)}` : "PG:—"}
+          </span>
           <Button
             variant="outline"
             size="xs"
             onClick={onToggleCompact}
-            className="hidden lg:inline-flex h-5 rounded-[2px] font-mono text-[10px] uppercase"
+            className="hidden lg:inline-flex h-5 min-w-[54px] rounded-[2px] font-mono text-[10px] uppercase"
           >
             {compact ? "DENSE" : "STD"}
           </Button>
@@ -218,25 +225,27 @@ export function TopBar({
           </span>
         </div>
 
-        {breadth && (
-          <div className="inline-flex items-center gap-1.5 border-r border-border pr-3 whitespace-nowrap">
-            <span className="text-[10px] text-muted-foreground">BREADTH</span>
-            <span className="text-emerald-600 dark:text-emerald-400">{breadth.advancers}▲</span>
-            <span className="flex h-1.5 w-14 overflow-hidden bg-muted">
-              <span style={{ width: `${advW}%` }} className="bg-emerald-500" />
-              <span style={{ width: `${decW}%` }} className="bg-rose-500" />
-            </span>
-            <span className="text-rose-600 dark:text-rose-400">{breadth.decliners}▼</span>
-          </div>
-        )}
+        <div className="inline-flex items-center gap-1.5 border-r border-border pr-3 whitespace-nowrap">
+          <span className="text-[10px] text-muted-foreground">BREADTH</span>
+          <span className="tabular text-emerald-600 dark:text-emerald-400 min-w-[30px] text-right">
+            {breadth ? `${breadth.advancers}▲` : "—"}
+          </span>
+          <span className="flex h-1.5 w-14 overflow-hidden bg-muted">
+            <span style={{ width: `${advW}%` }} className="bg-emerald-500" />
+            <span style={{ width: `${decW}%` }} className="bg-rose-500" />
+          </span>
+          <span className="tabular text-rose-600 dark:text-rose-400 min-w-[30px]">
+            {breadth ? `${breadth.decliners}▼` : "—"}
+          </span>
+        </div>
 
-        {overview?.fxUsd && (
-          <div className="inline-flex items-baseline gap-1.5 whitespace-nowrap">
-            <span className="text-[10px] text-muted-foreground">USD/LKR</span>
-            <span className="tabular font-bold text-primary">{fmtNum(overview.fxUsd.rate, 2)}</span>
-            <span className="text-[10px] text-cyan-600 dark:text-cyan-400">CBSL</span>
-          </div>
-        )}
+        <div className="inline-flex items-baseline gap-1.5 whitespace-nowrap">
+          <span className="text-[10px] text-muted-foreground">USD/LKR</span>
+          <span className="tabular font-bold text-primary min-w-[46px]">
+            {overview?.fxUsd ? fmtNum(overview.fxUsd.rate, 2) : "—"}
+          </span>
+          <span className="text-[10px] text-cyan-600 dark:text-cyan-400">CBSL</span>
+        </div>
       </div>
     </header>
   );

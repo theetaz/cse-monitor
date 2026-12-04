@@ -15,11 +15,12 @@ import { Info, Landmark } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { TickerLink } from "@/components/TickerLink";
 import { api } from "@/lib/api";
 import { deltaTone, fmtNum, fmtSign } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
-export function EconomicsDesk() {
+export function EconomicsDesk({ onInspectStock }: { onInspectStock?: (sym: string) => void }) {
   const econQuery = useQuery({
     queryKey: ["intel-economics"],
     queryFn: api.economics,
@@ -374,7 +375,13 @@ export function EconomicsDesk() {
                     yieldsQuery.data.equitySpreads.map((sp) => (
                       <tr key={sp.symbol} className="hover:bg-muted/30">
                         <td className="px-3 py-1.5">
-                          <div className="font-semibold text-foreground">{sp.symbol}</div>
+                          <TickerLink
+                            symbol={sp.symbol}
+                            onNavigate={onInspectStock}
+                            className="font-semibold text-amber-600 dark:text-amber-400"
+                          >
+                            {sp.symbol}
+                          </TickerLink>
                           <div className="max-w-[180px] truncate font-sans text-[10px] text-muted-foreground">
                             {sp.name}
                           </div>

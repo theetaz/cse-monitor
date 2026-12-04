@@ -257,6 +257,7 @@ export function App() {
                     isStarred={isStarred}
                     onToggleStar={toggleStar}
                     onSelectStock={(sym) => handleSelectStock(sym, false)}
+                    onOpenProfile={(sym) => handleSelectStock(sym, true)}
                   />
                 </>
               )}
@@ -267,12 +268,14 @@ export function App() {
                 overview={overviewQuery.data}
                 stocks={stocks}
                 loading={stocksQuery.isLoading}
-                onSelectStock={(sym) => handleSelectStock(sym, false)}
+                onSelectStock={(sym) => handleSelectStock(sym, true)}
               />
               <WirePanel
                 announcements={wireAnncQuery.data?.announcements || []}
                 financials={wireAnncQuery.data?.financials || []}
                 news={wireNewsQuery.data?.news || []}
+                stocks={stocks}
+                onOpenProfile={(sym) => handleSelectStock(sym, true)}
               />
             </aside>
           </div>
@@ -296,7 +299,9 @@ export function App() {
                 <GeopoliticsDesk onInspectStock={(sym) => handleSelectStock(sym, true)} />
               )}
 
-              {desk === "economics" && <EconomicsDesk />}
+              {desk === "economics" && (
+                <EconomicsDesk onInspectStock={(sym) => handleSelectStock(sym, true)} />
+              )}
 
               {desk === "portfolio" && (
                 <PortfolioDesk
@@ -311,13 +316,15 @@ export function App() {
                   overview={overviewQuery.data}
                   stocks={stocks}
                   sectors={sectors}
-                  onInspectStock={(sym) => handleSelectStock(sym, false)}
+                  onInspectStock={(sym) => handleSelectStock(sym, true)}
                 />
               )}
 
               {desk === "backtest" && <BacktestDesk defaultSymbol={selectedSymbol} />}
 
-              {desk === "calendar" && <CalendarDesk />}
+              {desk === "calendar" && (
+                <CalendarDesk onInspectStock={(sym) => handleSelectStock(sym, true)} />
+              )}
 
               {desk === "workflows" && (
                 <WorkflowsDesk
@@ -342,7 +349,12 @@ export function App() {
         open={cmdOpen}
         onOpenChange={setCmdOpen}
         stocks={stocks}
+        sectors={sectors}
         onSelectStock={(sym) => handleSelectStock(sym, true)}
+        onSelectSector={(sec) => {
+          setActiveSector(sec);
+          setDesk("markets");
+        }}
         onSelectASPI={() => {
           setHeroMode("ASPI");
           setDesk("markets");

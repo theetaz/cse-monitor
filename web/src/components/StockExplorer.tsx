@@ -25,6 +25,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton, TopProgressBar } from "@/components/ui/skeleton";
+import { TickerLink } from "@/components/TickerLink";
 import {
   api,
   type AnnouncementDetail,
@@ -331,9 +332,13 @@ export function StockExplorer({
           <div className="flex flex-wrap items-start justify-between gap-3 px-3.5 pt-3 pb-2">
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="font-mono text-lg font-bold tracking-tight">
+                <TickerLink
+                  symbol={detail?.symbol || symbol}
+                  onNavigate={onOpenFullProfile ? () => onOpenFullProfile() : undefined}
+                  className="font-mono text-lg font-bold tracking-tight text-foreground"
+                >
                   {detail?.symbol || symbol}
-                </span>
+                </TickerLink>
                 {detail?.isin && <Badge variant="outline" className="font-mono">ISIN {detail.isin}</Badge>}
                 {tech && (
                   <Badge variant={tech.macdBias === "Bullish" ? "positive" : "negative"}>

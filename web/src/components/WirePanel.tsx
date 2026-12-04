@@ -1,18 +1,41 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { ExternalLink } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
-import type { Announcement, FinancialReport, NewsItem } from "@/lib/api";
+import { TickerLink } from "@/components/TickerLink";
+import type { Announcement, FinancialReport, NewsItem, StockQuote } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
 interface WirePanelProps {
   announcements: Announcement[];
   financials: FinancialReport[];
   news: NewsItem[];
+  stocks?: StockQuote[];
+  onOpenProfile?: (symbol: string) => void;
 }
 
-export function WirePanel({ announcements, financials, news }: WirePanelProps) {
+export function WirePanel({
+  announcements,
+  financials,
+  news,
+  stocks = [],
+  onOpenProfile,
+}: WirePanelProps) {
   const [tab, setTab] = useState<"announcements" | "financials" | "news">("announcements");
+
+  const symByCompany = useMemo(() => {
+    const m = new Map<string, string>();
+    for (const s of stocks) {
+      m.set(s.name.toUpperCase().trim(), s.symbol);
+    }
+    return m;
+  }, [stocks]);
+
+  const resolveSymbol = (sym?: string, company?: string) => {
+    if (sym && sym.trim()) return sym.trim().toUpperCase();
+    if (company) return symByCompany.get(company.toUpperCase().trim()) || "";
+    return "";
+  };
 
   return (
     <Card className="flex-1 min-h-[260px] lg:min-h-0">
@@ -48,17 +71,31 @@ export function WirePanel({ announcements, financials, news }: WirePanelProps) {
 
       <div className="flex-1 min-h-0 divide-y divide-border/60 overflow-y-auto">
         {tab === "announcements" &&
-          announcements.slice(0, 18).map((a) => (
-            <div key={a.id} className="px-3 py-2 hover:bg-accent/50">
-              <div className="flex items-center justify-between gap-2 font-mono text-[10px]">
-                <span className="truncate font-semibold text-amber-600 dark:text-amber-400">
-                  {a.category}
-                </span>
-                <span className="shrink-0 text-muted-foreground">{a.date}</span>
+          announcements.slice(0, 18).map((a) => {
+            const sym = resolveSymbol(a.symbol, a.company);
+            return (
+              <div key={a.id} className="px-3 py-2 hover:bg-accent/50">
+                <div className="flex items-center justify-between gap-2 font-mono text-[10px]">
+                  <span className="truncate font-semibold text-amber-600 dark:text-amber-400">
+                    {a.category}
+                  </span>
+                  <span className="shrink-0 text-muted-foreground">{a.date}</span>
+                </div>
+                <div className="mt-0.5 text-xs font-medium">
+                  {sym ? (
+                    <TickerLink symbol={sym} onNavigate={onOpenProfile} className="text-foreground">
+                      {a.company}
+                      <span className="ml-1.5 font-mono text-[10px] text-amber-500">
+                        ({sym.split(".")[0]})
+                      </span>
+                    </TickerLink>
+                  ) : (
+                    a.company
+                  )}
+                </div>
               </div>
-              <div className="mt-0.5 text-xs font-medium">{a.company}</div>
-            </div>
-          ))}
+            );
+          })}
 
         {tab === "financials" &&
           financials.slice(0, 15).map((f) => (

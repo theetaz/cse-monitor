@@ -5,12 +5,13 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
+import { TickerLink } from "@/components/TickerLink";
 import { api, type AnnouncementDetail, type CalendarEvent } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
 type FilterType = "all" | CalendarEvent["eventType"];
 
-export function CalendarDesk() {
+export function CalendarDesk({ onInspectStock }: { onInspectStock?: (sym: string) => void }) {
   const calQuery = useQuery({
     queryKey: ["wire-calendar"],
     queryFn: api.calendar,
@@ -182,11 +183,15 @@ export function CalendarDesk() {
                     </Badge>
                     <div>
                       <div className="text-xs font-semibold text-foreground">
-                        {p.company}{" "}
-                        {p.symbol && (
-                          <span className="ml-1 font-mono text-[10.5px] text-muted-foreground">
-                            ({p.symbol})
-                          </span>
+                        {p.symbol ? (
+                          <TickerLink symbol={p.symbol} onNavigate={onInspectStock}>
+                            {p.company}{" "}
+                            <span className="ml-1 font-mono text-[10.5px] text-amber-500">
+                              ({p.symbol})
+                            </span>
+                          </TickerLink>
+                        ) : (
+                          p.company
                         )}
                       </div>
                       <div className="text-[11px] text-muted-foreground">{p.basis}</div>

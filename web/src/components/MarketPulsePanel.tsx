@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { Activity } from "lucide-react";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { TickerLink } from "@/components/TickerLink";
 import type { MarketOverview, StockQuote } from "@/lib/api";
 import { deltaTone, fmtCompact, fmtNum, fmtSign } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -68,20 +69,22 @@ export function MarketPulsePanel({
             {loading
               ? Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-[20px] w-full" />)
               : gainers.map((s) => (
-                  <button
+                  <TickerLink
                     key={s.symbol}
-                    type="button"
-                    onClick={() => onSelectStock(s.symbol)}
-                    className="flex h-[22px] w-full items-center justify-between gap-2 rounded-[2px] px-1.5 text-left font-mono text-[11px] hover:bg-accent cursor-pointer"
+                    symbol={s.symbol}
+                    onNavigate={onSelectStock}
+                    className="flex h-[22px] w-full items-center justify-between gap-2 rounded-[2px] px-1.5 text-left font-mono text-[11px] hover:bg-accent hover:no-underline cursor-pointer"
                   >
-                    <span className="font-bold text-foreground w-14 shrink-0">{s.shortSymbol}</span>
+                    <span className="font-bold text-amber-600 dark:text-amber-400 w-14 shrink-0">
+                      {s.shortSymbol}
+                    </span>
                     <span className="tabular text-muted-foreground text-[10px] truncate">
                       {fmtNum(s.price)} · {fmtCompact(s.turnover)}
                     </span>
                     <span className={cn("tabular font-semibold shrink-0", deltaTone(s.pct))}>
                       {fmtSign(s.pct)}%
                     </span>
-                  </button>
+                  </TickerLink>
                 ))}
           </div>
         </div>
@@ -95,20 +98,22 @@ export function MarketPulsePanel({
             {loading
               ? Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-[20px] w-full" />)
               : losers.map((s) => (
-                  <button
+                  <TickerLink
                     key={s.symbol}
-                    type="button"
-                    onClick={() => onSelectStock(s.symbol)}
-                    className="flex h-[22px] w-full items-center justify-between gap-2 rounded-[2px] px-1.5 text-left font-mono text-[11px] hover:bg-accent cursor-pointer"
+                    symbol={s.symbol}
+                    onNavigate={onSelectStock}
+                    className="flex h-[22px] w-full items-center justify-between gap-2 rounded-[2px] px-1.5 text-left font-mono text-[11px] hover:bg-accent hover:no-underline cursor-pointer"
                   >
-                    <span className="font-bold text-foreground w-14 shrink-0">{s.shortSymbol}</span>
+                    <span className="font-bold text-amber-600 dark:text-amber-400 w-14 shrink-0">
+                      {s.shortSymbol}
+                    </span>
                     <span className="tabular text-muted-foreground text-[10px] truncate">
                       {fmtNum(s.price)} · {fmtCompact(s.turnover)}
                     </span>
                     <span className={cn("tabular font-semibold shrink-0", deltaTone(s.pct))}>
                       {fmtSign(s.pct)}%
                     </span>
-                  </button>
+                  </TickerLink>
                 ))}
           </div>
         </div>

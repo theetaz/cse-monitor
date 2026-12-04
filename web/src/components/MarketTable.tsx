@@ -11,6 +11,7 @@ import { ArrowUpDown, Search, Star } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { TickerLink } from "@/components/TickerLink";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { StockQuote } from "@/lib/api";
 import { deltaBg, deltaTone, fmtCompact, fmtNum, fmtSign, rangePct } from "@/lib/format";
@@ -57,6 +58,7 @@ interface MarketTableProps {
   isStarred: (sym: string) => boolean;
   onToggleStar: (sym: string) => void;
   onSelectStock: (sym: string) => void;
+  onOpenProfile?: (sym: string) => void;
 }
 
 export function MarketTable({
@@ -70,6 +72,7 @@ export function MarketTable({
   isStarred,
   onToggleStar,
   onSelectStock,
+  onOpenProfile,
 }: MarketTableProps) {
   const [search, setSearch] = useState("");
   const [sorting, setSorting] = useState<SortingState>([{ id: "turnover", desc: true }]);
@@ -146,7 +149,13 @@ export function MarketTable({
         header: "Symbol / Company",
         cell: ({ row }) => (
           <div className="flex flex-col min-w-[140px] max-w-[230px]">
-            <span className="font-mono font-semibold text-foreground">{row.original.shortSymbol}</span>
+            <TickerLink
+              symbol={row.original.symbol}
+              onNavigate={onOpenProfile || onSelectStock}
+              className="w-fit font-mono font-semibold text-amber-600 dark:text-amber-400"
+            >
+              {row.original.shortSymbol}
+            </TickerLink>
             <span className="truncate text-[10.5px] text-muted-foreground">{row.original.name}</span>
           </div>
         ),

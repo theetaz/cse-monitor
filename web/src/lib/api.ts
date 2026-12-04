@@ -65,6 +65,24 @@ export interface StockQuote {
   crossingTrades: number;
   lastTradedTime: number;
   logoUrl?: string;
+  rsi14?: number;
+  sma50DiffPct?: number;
+  return1M?: number;
+  return1Y?: number;
+  sparkline90d?: number[];
+}
+
+export interface CalendarEvent {
+  id: number;
+  announcementId?: number;
+  date: string;
+  dateIso: string;
+  eventType: "dividend" | "agm" | "rights" | "filing" | "disclosure";
+  category: string;
+  company: string;
+  symbol?: string;
+  title?: string;
+  pdfUrl?: string;
 }
 
 export interface SectorQuote {
@@ -398,6 +416,7 @@ export const api = {
   wireAnnouncements: () =>
     fetchJSON<{ announcements: Announcement[]; financials: FinancialReport[] }>("/api/v1/wire/announcements"),
   wireNews: () => fetchJSON<{ news: NewsItem[] }>("/api/v1/wire/news"),
+  calendar: () => fetchJSON<{ count: number; events: CalendarEvent[] }>("/api/v1/wire/calendar"),
   geopolitics: () => fetchJSON<GeopoliticsPayload>("/api/v1/intel/geopolitics"),
   economics: () => fetchJSON<EconomicsPayload>("/api/v1/intel/economics"),
   watchlist: () => fetchJSON<{ symbols: string[] }>("/api/v1/watchlist"),

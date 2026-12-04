@@ -13,9 +13,38 @@ import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { StockQuote } from "@/lib/api";
-import { deltaBg, fmtCompact, fmtNum, fmtSign, rangePct } from "@/lib/format";
+import { deltaBg, deltaTone, fmtCompact, fmtNum, fmtSign, rangePct } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { ScreenerPreset } from "./FilterSidebar";
+
+function MiniSparkline({ data }: { data?: number[] }) {
+  if (!data || data.length < 3) {
+    return <span className="font-mono text-[10px] text-muted-foreground/50">—</span>;
+  }
+  const min = Math.min(...data);
+  const max = Math.max(...data);
+  const span = max - min || 1;
+  const w = 66;
+  const h = 18;
+  const pts = data
+    .map((v, i) => {
+      const x = (i / (data.length - 1)) * w;
+      const y = h - 2 - ((v - min) / span) * (h - 4);
+      return `${x.toFixed(1)},${y.toFixed(1)}`;
+    })
+    .join(" ");
+  const isUp = data[data.length - 1] >= data[0];
+  return (
+    <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} className="inline-block align-middle">
+      <polyline
+        fill="none"
+        stroke={isUp ? "#10b981" : "#f43f5e"}
+        strokeWidth="1.4"
+        points={pts}
+      />
+    </svg>
+  );
+}
 
 interface MarketTableProps {
   stocks: StockQuote[];
@@ -150,6 +179,48 @@ export function MarketTable({
         },
       },
       {
+        id: "sparkline",
+        header: "90D Trend",
+        enableSorting: false,
+        cell: ({ row }) => (
+          <div className="hidden xl:block">
+            <MiniSparkline data={row.original.sparkline90d} />
+          </div>
+        ),
+      },
+      {
+        accessorKey: "rsi14",
+        header: "RSI-14",
+        cell: ({ row }) => {
+          const rsi = row.original.rsi14;
+          if (rsi === undefined) {
+            return <div className="hidden xl:block text-right tabular text-muted-foreground/50">—</div>;
+          }
+          const tone =
+            rsi >= 70
+              ? "text-rose-500"
+              : rsi <= 30
+              ? "text-emerald-500"
+              : "text-foreground";
+          return <div className={cn("hidden xl:block text-right tabular font-medium", tone)}>{fmtNum(rsi, 0)}</div>;
+        },
+      },
+      {
+        accessorKey: "return1Y",
+        header: "1Y %",
+        cell: ({ row }) => {
+          const r = row.original.return1Y;
+          if (r === undefined) {
+            return <div className="hidden xl:block text-right tabular text-muted-foreground/50">—</div>;
+          }
+          return (
+            <div className={cn("hidden xl:block text-right tabular font-medium", deltaTone(r))}>
+              {fmtSign(r, 1)}%
+            </div>
+          );
+        },
+      },
+      {
         accessorKey: "volume",
         header: "Volume",
         cell: ({ row }) => (
@@ -223,21 +294,23 @@ export function MarketTable({
               {table.getHeaderGroups().map((hg) => (
                 <tr key={hg.id} className="border-b border-border">
                   {hg.headers.map((header) => {
-                    const isNum = ["price", "pct", "volume", "turnover", "marketCap"].includes(
+                    const isNum = ["price", "pct", "rsi14", "return1Y", "volume", "turnover", "marketCap"].includes(
                       header.column.id
                     );
                     const hideSm = header.column.id === "marketCap";
                     const hideLg = header.column.id === "dayRange";
+                    const hideXl = ["sparkline", "rsi14", "return1Y"].includes(header.column.id);
                     return (
                       <th
                         key={header.id}
                         onClick={header.column.getToggleSortingHandler()}
                         className={cn(
-                          "px-2.5 py-2 font-mono text-[10px] font-semibold uppercase tracking-wider text-muted-foreground select-none whitespace-nowrap",
+                          "px-2 py-1.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-muted-foreground select-none whitespace-nowrap",
                           header.column.getCanSort() && "cursor-pointer hover:text-foreground",
                           isNum ? "text-right" : "text-left",
                           hideSm && "hidden sm:table-cell",
-                          hideLg && "hidden lg:table-cell"
+                          hideLg && "hidden lg:table-cell",
+                          hideXl && "hidden xl:table-cell"
                         )}
                       >
                         <span className="inline-flex items-center gap-1">
@@ -269,14 +342,16 @@ export function MarketTable({
                     {row.getVisibleCells().map((cell) => {
                       const hideSm = cell.column.id === "marketCap";
                       const hideLg = cell.column.id === "dayRange";
+                      const hideXl = ["sparkline", "rsi14", "return1Y"].includes(cell.column.id);
                       return (
                         <td
                           key={cell.id}
                           className={cn(
-                            "px-2.5 whitespace-nowrap",
-                            compact ? "py-1.5" : "py-2",
+                            "px-2 whitespace-nowrap",
+                            compact ? "py-1" : "py-1.5",
                             hideSm && "hidden sm:table-cell",
-                            hideLg && "hidden lg:table-cell"
+                            hideLg && "hidden lg:table-cell",
+                            hideXl && "hidden xl:table-cell"
                           )}
                         >
                           {flexRender(cell.column.columnDef.cell, cell.getContext())}

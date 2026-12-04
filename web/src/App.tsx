@@ -31,6 +31,9 @@ const AIDesk = lazy(() =>
 const BacktestDesk = lazy(() =>
   import("@/components/desks/BacktestDesk").then((m) => ({ default: m.BacktestDesk }))
 );
+const CalendarDesk = lazy(() =>
+  import("@/components/desks/CalendarDesk").then((m) => ({ default: m.CalendarDesk }))
+);
 
 function DeskFallback() {
   return (
@@ -221,9 +224,11 @@ export function App() {
 
           {desk === "backtest" && <BacktestDesk defaultSymbol={selectedSymbol} />}
 
-          {(desk === "calendar" || desk === "workflows") && (
+          {desk === "calendar" && <CalendarDesk />}
+
+          {desk === "workflows" && (
             <div className="rounded-[2px] border border-border bg-card p-6 text-center font-mono text-xs text-muted-foreground">
-              DESK [{desk.toUpperCase()}] LOADING IN NEXT COMMIT...
+              DESK [WORKFLOWS] LOADING IN NEXT COMMIT...
             </div>
           )}
         </Suspense>

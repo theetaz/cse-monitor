@@ -310,6 +310,20 @@ func (s *MarketStore) StockProfile(ctx context.Context, symbol, period string) (
 	if peers.Peers == nil {
 		peers.Peers = []cse.StockQuote{}
 	}
+	events := exp.Events
+	if events == nil {
+		events = []cse.CorrelatedEvent{}
+	}
+	chart := exp.Chart
+	if chart == nil {
+		chart = []cse.ChartPoint{}
+	}
+	if enrichedAnnc == nil {
+		enrichedAnnc = []EnrichedAnnouncement{}
+	}
+	if scoredNews == nil {
+		scoredNews = []ScoredNewsItem{}
+	}
 
 	return &StockProfilePayload{
 		Symbol:        sym,
@@ -328,8 +342,8 @@ func (s *MarketStore) StockProfile(ctx context.Context, symbol, period string) (
 		Peers:         peers,
 		Announcements: enrichedAnnc,
 		News:          scoredNews,
-		Events:        exp.Events,
-		Chart:         exp.Chart,
+		Events:        events,
+		Chart:         chart,
 	}, nil
 }
 

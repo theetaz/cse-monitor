@@ -639,8 +639,11 @@ export function StockProfileDesk({
                     <button
                       key={p}
                       type="button"
-                      onClick={() => setPeriod(p)}
-                      className={`px-2 py-0.5 font-mono text-[10px] ${
+                      onClick={() => {
+                        setPeriod(p);
+                        setSelectedEvent(null);
+                      }}
+                      className={`px-2 py-0.5 font-mono text-[10px] cursor-pointer ${
                         period === p
                           ? "bg-amber-500 font-semibold text-black"
                           : "text-muted-foreground hover:text-foreground"
@@ -877,7 +880,7 @@ export function StockProfileDesk({
                       symbol={symbol}
                       points={profile.chart || []}
                       events={profile.events || []}
-                      benchmarkPoints={overview?.aspiChart}
+                      benchmarkPoints={period === "1D" ? undefined : overview?.aspiChart}
                       benchmarkLabel="^ASPI"
                       height={360}
                       onSelectEvent={setSelectedEvent}
@@ -887,79 +890,90 @@ export function StockProfileDesk({
                     <TechnicalOscillatorChart points={profile.chart || []} />
 
                     {/* Selected Event Callout */}
-                    <div className="min-h-[56px] border border-sky-500/35 bg-sky-500/8 px-3 py-2">
-                      {selectedEvent || profile.events[0] ? (
-                        (() => {
-                          const ev = selectedEvent || profile.events[0];
-                          return (
-                            <div>
-                              <div className="flex flex-wrap items-center gap-2 font-mono text-[11px]">
-                                <span className="font-semibold text-sky-600 dark:text-sky-400">
-                                  {ev.dateIso}
-                                </span>
-                                <span
-                                  className={`border px-1.5 py-0.5 text-[10px] font-semibold ${
-                                    ev.movePct >= 0
-                                      ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-500"
-                                      : "border-rose-500/40 bg-rose-500/15 text-rose-500"
-                                  }`}
-                                >
-                                  {ev.movePct >= 0 ? "+" : ""}
-                                  {ev.movePct.toFixed(2)}% · LKR {formatPrice(ev.price)}
-                                </span>
-                                <span className="font-sans font-semibold text-foreground">
-                                  {ev.headline}
-                                </span>
+                    {(() => {
+                      const events = profile.events || [];
+                      const activeEv = selectedEvent || events[0] || null;
+                      return (
+                        <>
+                          <div className="min-h-[56px] border border-sky-500/35 bg-sky-500/8 px-3 py-2">
+                            {activeEv ? (
+                              <div>
+                                <div className="flex flex-wrap items-center gap-2 font-mono text-[11px]">
+                                  <span className="font-semibold text-sky-600 dark:text-sky-400">
+                                    {activeEv.dateIso}
+                                  </span>
+                                  <span
+                                    className={`border px-1.5 py-0.5 text-[10px] font-semibold ${
+                                      activeEv.movePct >= 0
+                                        ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-500"
+                                        : "border-rose-500/40 bg-rose-500/15 text-rose-500"
+                                    }`}
+                                  >
+                                    {activeEv.movePct >= 0 ? "+" : ""}
+                                    {activeEv.movePct.toFixed(2)}% · LKR {formatPrice(activeEv.price)}
+                                  </span>
+                                  <span className="font-sans font-semibold text-foreground">
+                                    {activeEv.headline}
+                                  </span>
+                                </div>
+                                <p className="mt-1 text-xs text-muted-foreground">
+                                  {activeEv.explanation}
+                                </p>
                               </div>
-                              <p className="mt-1 text-xs text-muted-foreground">{ev.explanation}</p>
-                            </div>
-                          );
-                        })()
-                      ) : (
-                        <div className="font-mono text-xs text-muted-foreground">
-                          Click any chart marker to inspect the correlated CSE disclosure or price catalyst.
-                        </div>
-                      )}
-                    </div>
+                            ) : (
+                              <div className="font-mono text-xs text-muted-foreground">
+                                No major catalyst pins in the {period} window. Switch to 1M / 3M / 1Y to inspect correlated CSE disclosures and swing events.
+                              </div>
+                            )}
+                          </div>
 
-                    {/* All Detected Chart Events */}
-                    <div className="border border-border bg-background/50">
-                      <div className="border-b border-border bg-muted/30 px-3 py-1.5 font-mono text-[10.5px] font-semibold uppercase tracking-wider">
-                        Unlimited Chart Event Feed ({profile.events.length})
-                      </div>
-                      <div className="divide-y divide-border/50">
-                        {profile.events.map((ev) => (
-                          <button
-                            key={ev.id}
-                            type="button"
-                            onClick={() => setSelectedEvent(ev)}
-                            className={`flex w-full items-start justify-between gap-3 px-3 py-2 text-left transition-colors hover:bg-muted/40 ${
-                              selectedEvent?.id === ev.id ? "bg-amber-500/10" : ""
-                            }`}
-                          >
-                            <div>
-                              <div className="flex items-center gap-2 font-mono text-[10.5px]">
-                                <span className="text-muted-foreground">{ev.dateIso}</span>
-                                <span className="font-sans text-xs font-semibold text-foreground">
-                                  {ev.headline}
-                                </span>
-                              </div>
-                              <p className="mt-0.5 text-[11.5px] text-muted-foreground">
-                                {ev.explanation}
-                              </p>
+                          {/* All Detected Chart Events */}
+                          <div className="border border-border bg-background/50">
+                            <div className="border-b border-border bg-muted/30 px-3 py-1.5 font-mono text-[10.5px] font-semibold uppercase tracking-wider">
+                              Unlimited Chart Event Feed ({events.length})
                             </div>
-                            <span
-                              className={`shrink-0 font-mono text-xs font-semibold tabular ${
-                                ev.movePct >= 0 ? "text-emerald-500" : "text-rose-500"
-                              }`}
-                            >
-                              {ev.movePct >= 0 ? "+" : ""}
-                              {ev.movePct.toFixed(2)}%
-                            </span>
-                          </button>
-                        ))}
-                      </div>
-                    </div>
+                            {events.length === 0 ? (
+                              <div className="px-3 py-4 font-mono text-xs text-muted-foreground">
+                                No swing/disclosure markers detected in this {period} range.
+                              </div>
+                            ) : (
+                              <div className="divide-y divide-border/50">
+                                {events.map((ev) => (
+                                  <button
+                                    key={ev.id}
+                                    type="button"
+                                    onClick={() => setSelectedEvent(ev)}
+                                    className={`flex w-full items-start justify-between gap-3 px-3 py-2 text-left transition-colors hover:bg-muted/40 ${
+                                      selectedEvent?.id === ev.id ? "bg-amber-500/10" : ""
+                                    }`}
+                                  >
+                                    <div>
+                                      <div className="flex items-center gap-2 font-mono text-[10.5px]">
+                                        <span className="text-muted-foreground">{ev.dateIso}</span>
+                                        <span className="font-sans text-xs font-semibold text-foreground">
+                                          {ev.headline}
+                                        </span>
+                                      </div>
+                                      <p className="mt-0.5 text-[11.5px] text-muted-foreground">
+                                        {ev.explanation}
+                                      </p>
+                                    </div>
+                                    <span
+                                      className={`shrink-0 font-mono text-xs font-semibold tabular ${
+                                        ev.movePct >= 0 ? "text-emerald-500" : "text-rose-500"
+                                      }`}
+                                    >
+                                      {ev.movePct >= 0 ? "+" : ""}
+                                      {ev.movePct.toFixed(2)}%
+                                    </span>
+                                  </button>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                        </>
+                      );
+                    })()}
                   </div>
                 )}
 

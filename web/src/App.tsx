@@ -34,6 +34,9 @@ const BacktestDesk = lazy(() =>
 const CalendarDesk = lazy(() =>
   import("@/components/desks/CalendarDesk").then((m) => ({ default: m.CalendarDesk }))
 );
+const WorkflowsDesk = lazy(() =>
+  import("@/components/desks/WorkflowsDesk").then((m) => ({ default: m.WorkflowsDesk }))
+);
 
 function DeskFallback() {
   return (
@@ -227,9 +230,10 @@ export function App() {
           {desk === "calendar" && <CalendarDesk />}
 
           {desk === "workflows" && (
-            <div className="rounded-[2px] border border-border bg-card p-6 text-center font-mono text-xs text-muted-foreground">
-              DESK [WORKFLOWS] LOADING IN NEXT COMMIT...
-            </div>
+            <WorkflowsDesk
+              stocks={stocks}
+              onInspectStock={(sym) => handleSelectStock(sym, true)}
+            />
           )}
         </Suspense>
       </main>

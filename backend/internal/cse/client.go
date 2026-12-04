@@ -462,14 +462,16 @@ func (c *Client) AnnouncementByID(ctx context.Context, announcementID int64) (*A
 	form := url.Values{"announcementId": {strconv.FormatInt(announcementID, 10)}}
 	var raw struct {
 		ReqBaseAnnouncement *struct {
-			ID                 int64  `json:"id"`
-			DType              string `json:"dType"`
-			DateOfAnnouncement string `json:"dateOfAnnouncement"`
-			Remarks            string `json:"remarks"`
-			RecordDate         string `json:"recordDate"`
-			XD                 string `json:"xd"`
-			PaymentDate        string `json:"paymentDate"`
-			AGMDate            string `json:"agmDate"`
+			ID                 int64           `json:"id"`
+			DType              string          `json:"dType"`
+			DateOfAnnouncement string          `json:"dateOfAnnouncement"`
+			Remarks            string          `json:"remarks"`
+			RecordDate         json.RawMessage `json:"recordDate"` // string, or epoch ms on dividend notices
+			XD                 string          `json:"xd"`
+			PaymentDate        string          `json:"paymentDate"`
+			Payment            string          `json:"payment"`
+			AGMDate            string          `json:"agmDate"`
+			AGM                string          `json:"agm"`
 		} `json:"reqBaseAnnouncement"`
 	}
 	if err := c.postForm(ctx, "getAnnouncementById", form, &raw); err != nil {
@@ -479,12 +481,19 @@ func (c *Client) AnnouncementByID(ctx context.Context, announcementID int64) (*A
 		return nil, fmt.Errorf("announcement %d not found", announcementID)
 	}
 	a := raw.ReqBaseAnnouncement
+	// Dividend notices carry "payment" and "agm"; other types use the long names.
+	if a.PaymentDate == "" {
+		a.PaymentDate = a.Payment
+	}
+	if a.AGMDate == "" {
+		a.AGMDate = a.AGM
+	}
 	return &AnnouncementDetail{
 		ID:      a.ID,
 		Type:    a.DType,
 		Date:    a.DateOfAnnouncement,
 		Remarks: a.Remarks,
-		Record:  a.RecordDate,
+		Record:  rawDateToISO(a.RecordDate),
 		XDDate:  a.XD,
 		PayDate: a.PaymentDate,
 		AGMDate: a.AGMDate,
@@ -634,6 +643,26 @@ func parseCSEDateToISO(s string) string {
 		if t, err := time.Parse(layout, s); err == nil {
 			return t.Format("2006-01-02")
 		}
+	}
+	return ""
+}
+
+// rawDateToISO renders a CSE date field that may be a string or epoch
+// milliseconds.
+func rawDateToISO(raw json.RawMessage) string {
+	if len(raw) == 0 || string(raw) == "null" {
+		return ""
+	}
+	var ms int64
+	if err := json.Unmarshal(raw, &ms); err == nil {
+		return msToColomboISO(ms)
+	}
+	var s string
+	if err := json.Unmarshal(raw, &s); err == nil {
+		if iso := parseCSEDateToISO(s); iso != "" {
+			return iso
+		}
+		return strings.TrimSpace(s)
 	}
 	return ""
 }

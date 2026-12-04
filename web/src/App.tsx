@@ -107,8 +107,19 @@ export function App() {
       gainers: stocks.filter((s) => s.pct > 0).length,
       losers: stocks.filter((s) => s.pct < 0).length,
       crossings: stocks.filter((s) => s.crossingTrades > 0 && s.turnover >= 5_000_000).length,
+      dividend: stocks.filter((s) => (s.dividendYield ?? 0) > 0).length,
+      bestPe: stocks.filter((s) => (s.pe ?? 0) > 0).length,
+      bestPb: stocks.filter((s) => (s.pb ?? 0) > 0).length,
     };
   }, [stocks, watchlistSymbols]);
+
+  const sectorCounts = useMemo(() => {
+    const map: Record<string, number> = {};
+    stocks.forEach((s) => {
+      if (s.sector) map[s.sector] = (map[s.sector] || 0) + 1;
+    });
+    return map;
+  }, [stocks]);
 
   const handleSelectStock = (sym: string, openResearch = false) => {
     setSelectedSymbol(sym);
@@ -147,6 +158,7 @@ export function App() {
               onSelectPreset={setPreset}
               counts={counts}
               sectors={sectors}
+              sectorCounts={sectorCounts}
               activeSector={activeSector}
               onSelectSector={setActiveSector}
             />
@@ -162,6 +174,8 @@ export function App() {
                 stocks={stocks}
                 loading={stocksQuery.isLoading}
                 preset={preset}
+                activeSector={activeSector}
+                onClearSector={() => setActiveSector(null)}
                 selectedSymbol={selectedSymbol}
                 compact={compact}
                 isStarred={isStarred}

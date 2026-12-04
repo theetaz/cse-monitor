@@ -50,6 +50,8 @@ interface MarketTableProps {
   stocks: StockQuote[];
   loading: boolean;
   preset: ScreenerPreset;
+  activeSector?: string | null;
+  onClearSector?: () => void;
   selectedSymbol: string;
   compact: boolean;
   isStarred: (sym: string) => boolean;
@@ -61,6 +63,8 @@ export function MarketTable({
   stocks,
   loading,
   preset,
+  activeSector,
+  onClearSector,
   selectedSymbol,
   compact,
   isStarred,
@@ -72,7 +76,9 @@ export function MarketTable({
 
   const filtered = useMemo(() => {
     let list = stocks;
-    if (preset === "watchlist") {
+    if (activeSector) {
+      list = list.filter((s) => (s.sector || "").toLowerCase() === activeSector.toLowerCase());
+    } else if (preset === "watchlist") {
       list = list.filter((s) => isStarred(s.symbol));
     } else if (preset === "gainers") {
       list = list.filter((s) => s.pct > 0);
@@ -80,6 +86,18 @@ export function MarketTable({
       list = list.filter((s) => s.pct < 0);
     } else if (preset === "crossings") {
       list = list.filter((s) => s.crossingTrades > 0 && s.turnover >= 5_000_000);
+    } else if (preset === "dividend") {
+      list = list
+        .filter((s) => (s.dividendYield ?? 0) > 0)
+        .sort((a, b) => (b.dividendYield ?? 0) - (a.dividendYield ?? 0));
+    } else if (preset === "best_pe") {
+      list = list
+        .filter((s) => (s.pe ?? 0) > 0)
+        .sort((a, b) => (a.pe ?? 999) - (b.pe ?? 999));
+    } else if (preset === "best_pb") {
+      list = list
+        .filter((s) => (s.pb ?? 0) > 0)
+        .sort((a, b) => (a.pb ?? 999) - (b.pb ?? 999));
     }
     const q = search.trim().toLowerCase();
     if (q) {
@@ -87,11 +105,12 @@ export function MarketTable({
         (s) =>
           s.symbol.toLowerCase().includes(q) ||
           s.shortSymbol.toLowerCase().includes(q) ||
-          s.name.toLowerCase().includes(q)
+          s.name.toLowerCase().includes(q) ||
+          (s.sector || "").toLowerCase().includes(q)
       );
     }
     return list;
-  }, [stocks, preset, search, isStarred]);
+  }, [stocks, preset, activeSector, search, isStarred]);
 
   const columns = useMemo<ColumnDef<StockQuote>[]>(
     () => [
@@ -221,6 +240,32 @@ export function MarketTable({
         },
       },
       {
+        accessorKey: "dividendYield",
+        header: "DY %",
+        cell: ({ row }) => {
+          const dy = row.original.dividendYield;
+          if (dy === undefined) {
+            return <div className="hidden 2xl:block text-right tabular text-muted-foreground/50">—</div>;
+          }
+          return (
+            <div className="hidden 2xl:block text-right tabular font-medium text-emerald-600 dark:text-emerald-400">
+              {fmtNum(dy, 1)}%
+            </div>
+          );
+        },
+      },
+      {
+        accessorKey: "pe",
+        header: "P/E",
+        cell: ({ row }) => {
+          const pe = row.original.pe;
+          if (pe === undefined) {
+            return <div className="hidden 2xl:block text-right tabular text-muted-foreground/50">—</div>;
+          }
+          return <div className="hidden 2xl:block text-right tabular">{fmtNum(pe, 1)}x</div>;
+        },
+      },
+      {
         accessorKey: "volume",
         header: "Volume",
         cell: ({ row }) => (
@@ -263,12 +308,21 @@ export function MarketTable({
   return (
     <Card>
       <CardHeader>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
           <Badge variant="amber">SCREENER</Badge>
           <CardTitle>CSE Equities Tape</CardTitle>
           <span className="font-mono text-[11px] text-muted-foreground">
             {filtered.length} of {stocks.length}
           </span>
+          {activeSector && (
+            <button
+              type="button"
+              onClick={onClearSector}
+              className="inline-flex items-center gap-1 rounded-[2px] border border-primary/40 bg-primary/15 px-1.5 py-0.5 font-mono text-[10px] text-primary hover:bg-primary/25 cursor-pointer"
+            >
+              {activeSector} ×
+            </button>
+          )}
         </div>
         <div className="relative w-full sm:w-56">
           <Search className="pointer-events-none absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
@@ -294,12 +348,13 @@ export function MarketTable({
               {table.getHeaderGroups().map((hg) => (
                 <tr key={hg.id} className="border-b border-border">
                   {hg.headers.map((header) => {
-                    const isNum = ["price", "pct", "rsi14", "return1Y", "volume", "turnover", "marketCap"].includes(
+                    const isNum = ["price", "pct", "rsi14", "return1Y", "dividendYield", "pe", "volume", "turnover", "marketCap"].includes(
                       header.column.id
                     );
                     const hideSm = header.column.id === "marketCap";
                     const hideLg = header.column.id === "dayRange";
                     const hideXl = ["sparkline", "rsi14", "return1Y"].includes(header.column.id);
+                    const hide2xl = ["dividendYield", "pe"].includes(header.column.id);
                     return (
                       <th
                         key={header.id}
@@ -310,7 +365,8 @@ export function MarketTable({
                           isNum ? "text-right" : "text-left",
                           hideSm && "hidden sm:table-cell",
                           hideLg && "hidden lg:table-cell",
-                          hideXl && "hidden xl:table-cell"
+                          hideXl && "hidden xl:table-cell",
+                          hide2xl && "hidden 2xl:table-cell"
                         )}
                       >
                         <span className="inline-flex items-center gap-1">
@@ -343,6 +399,7 @@ export function MarketTable({
                       const hideSm = cell.column.id === "marketCap";
                       const hideLg = cell.column.id === "dayRange";
                       const hideXl = ["sparkline", "rsi14", "return1Y"].includes(cell.column.id);
+                      const hide2xl = ["dividendYield", "pe"].includes(cell.column.id);
                       return (
                         <td
                           key={cell.id}
@@ -351,7 +408,8 @@ export function MarketTable({
                             compact ? "py-1" : "py-1.5",
                             hideSm && "hidden sm:table-cell",
                             hideLg && "hidden lg:table-cell",
-                            hideXl && "hidden xl:table-cell"
+                            hideXl && "hidden xl:table-cell",
+                            hide2xl && "hidden 2xl:table-cell"
                           )}
                         >
                           {flexRender(cell.column.columnDef.cell, cell.getContext())}

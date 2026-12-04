@@ -50,6 +50,7 @@ export interface StockQuote {
   symbol: string;
   shortSymbol: string;
   name: string;
+  sector?: string;
   price: number;
   prevClose: number;
   open: number;
@@ -70,6 +71,11 @@ export interface StockQuote {
   return1M?: number;
   return1Y?: number;
   sparkline90d?: number[];
+  epsTtm?: number;
+  navPerShare?: number;
+  pe?: number;
+  pb?: number;
+  dividendYield?: number;
 }
 
 export interface CalendarEvent {
@@ -354,6 +360,7 @@ export interface HealthInfo {
   stockCount: number;
   sectorCount: number;
   database: string;
+  redis?: string;
   storedCandles?: number;
   storedSnapshots?: number;
   alertCount?: number;
@@ -468,6 +475,19 @@ export const api = {
   fundamentals: (symbol: string) =>
     fetchJSON<{ symbol: string; fundamentals: FundamentalRecord[] }>(
       `/api/v1/stocks/${encodeURIComponent(symbol)}/fundamentals`
+    ),
+  syncFundamentals: (limit = 25) =>
+    fetchJSON<{ status: string; limit: number }>(`/api/v1/fundamentals/sync?limit=${limit}`, {
+      method: "POST",
+    }),
+  importCandlesCsv: async (symbol: string, csvText: string) =>
+    fetchJSON<{ symbol: string; imported: number }>(
+      `/api/v1/candles/import?symbol=${encodeURIComponent(symbol)}`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "text/csv" },
+        body: csvText,
+      }
     ),
   analyzePdf: (
     symbol: string,

@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Area,
@@ -21,6 +21,7 @@ import {
   Sparkles,
   TrendingDown,
   TrendingUp,
+  Upload,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
@@ -61,6 +62,8 @@ export function StockExplorer({ mode, symbol, overview, onModeChange }: StockExp
   const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
   const [expandedAnncId, setExpandedAnncId] = useState<number | null>(null);
   const [pdfAnalysis, setPdfAnalysis] = useState<PDFAnalysisResult | null>(null);
+  const [csvStatus, setCsvStatus] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const explorerQuery = useQuery({
     queryKey: ["explorer", symbol, period],
@@ -84,6 +87,21 @@ export function StockExplorer({ mode, symbol, overview, onModeChange }: StockExp
       void queryClient.invalidateQueries({ queryKey: ["fundamentals", symbol] });
     },
   });
+
+  const handleCsvUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const res = await api.importCandlesCsv(symbol, text);
+      setCsvStatus(`Imported ${res.imported} bars into TimescaleDB`);
+      void queryClient.invalidateQueries({ queryKey: ["health"] });
+    } catch (err) {
+      setCsvStatus(`Import failed: ${(err as Error).message}`);
+    } finally {
+      e.target.value = "";
+    }
+  };
 
   const anncDetailQuery = useQuery<AnnouncementDetail>({
     queryKey: ["annc-detail", expandedAnncId],
@@ -347,6 +365,22 @@ export function StockExplorer({ mode, symbol, overview, onModeChange }: StockExp
               <span className="inline-flex items-center gap-1">
                 <span className="h-2 w-2 rounded-full bg-amber-500" /> Dividend/Filing
               </span>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept=".csv,text/csv"
+                onChange={(e) => void handleCsvUpload(e)}
+                className="hidden"
+              />
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                title="Upload 5Y/All-Time OHLCV CSV (date,open,high,low,close,volume) into TimescaleDB"
+                className="inline-flex items-center gap-1 rounded-[2px] border border-border bg-secondary px-1.5 py-0.5 text-[10px] text-foreground hover:border-primary/50 cursor-pointer"
+              >
+                <Upload className="h-2.5 w-2.5" /> 5Y CSV
+              </button>
+              {csvStatus && <span className="text-emerald-500">{csvStatus}</span>}
             </div>
           </div>
 

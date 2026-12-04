@@ -28,7 +28,25 @@ interface TradingChartProps {
 
 type ChartStyle = "area" | "candles" | "line";
 
-function toChartTime(p: ChartPoint): Time | null {
+function isIntradaySeries(points: ChartPoint[]): boolean {
+  if (points.length < 2) return false;
+  const dates = new Set<string>();
+  let withDate = 0;
+  for (const p of points) {
+    if (p.date) {
+      dates.add(p.date);
+      withDate++;
+    }
+  }
+  return withDate >= 2 && dates.size <= 2 && points.length > dates.size;
+}
+
+function toChartTime(p: ChartPoint, intraday: boolean): Time | null {
+  if (intraday && p.t && p.t > 0) {
+    // Shift by +5h30m so lightweight-charts' UTC time axis displays Colombo IST clock times cleanly.
+    const sec = p.t > 1e11 ? Math.floor(p.t / 1000) : Math.floor(p.t);
+    return (sec + 19800) as Time;
+  }
   if (p.date && /^\d{4}-\d{2}-\d{2}$/.test(p.date)) {
     return p.date as Time;
   }
@@ -40,10 +58,12 @@ function toChartTime(p: ChartPoint): Time | null {
 }
 
 function dedupeSorted(points: ChartPoint[]): { time: Time; key: string; pt: ChartPoint }[] {
+  if (!Array.isArray(points) || points.length === 0) return [];
+  const intraday = isIntradaySeries(points);
   const byKey = new Map<string, { time: Time; key: string; pt: ChartPoint }>();
   for (const pt of points) {
     if (!Number.isFinite(pt.p) || pt.p <= 0) continue;
-    const t = toChartTime(pt);
+    const t = toChartTime(pt, intraday);
     if (t === null) continue;
     const key = String(t);
     byKey.set(key, { time: t, key, pt });

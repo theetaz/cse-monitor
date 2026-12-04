@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { CommandPalette } from "@/components/CommandPalette";
 import { ContextModal } from "@/components/ContextModal";
 import type { DeskId } from "@/components/DeskRail";
+import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { FilterSidebar, type ScreenerPreset } from "@/components/FilterSidebar";
 import { CustomScreenerView } from "@/components/CustomScreenerView";
 import { MarketHeatmap } from "@/components/MarketHeatmap";
@@ -381,6 +382,7 @@ export function App() {
 
       {/* Desktop viewport-locked multi-pane grid (zero empty voids); mobile scrolls naturally */}
       <main className="flex-1 min-h-0 overflow-y-auto lg:overflow-hidden p-1.5">
+        <ErrorBoundary resetKey={`${desk}-${selectedSymbol}-${selectedInvestor}`}>
         {desk === "markets" && (
           <div className="grid grid-cols-1 gap-1.5 lg:h-full lg:min-h-0 lg:grid-cols-[220px_minmax(0,1fr)] xl:grid-cols-[220px_minmax(0,1fr)_330px]">
             <FilterSidebar
@@ -575,6 +577,7 @@ export function App() {
             </div>
           )}
         </Suspense>
+        </ErrorBoundary>
       </main>
 
       <StatusBar

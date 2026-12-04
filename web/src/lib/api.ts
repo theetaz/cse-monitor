@@ -361,6 +361,27 @@ export interface PriceAlertRecord {
   createdAt: string;
 }
 
+export interface FundamentalRecord {
+  symbol: string;
+  periodLabel: string;
+  revenueLkr?: number;
+  netProfitLkr?: number;
+  epsTtm?: number;
+  navPerShare?: number;
+  roePct?: number;
+  dividendPerShare?: number;
+  summary: string;
+  sourcePdfUrl: string;
+  updatedAt: string;
+}
+
+export interface PDFAnalysisResult {
+  record: FundamentalRecord;
+  pagesRead: number;
+  usedLlm: boolean;
+  textExcerpt: string;
+}
+
 async function fetchJSON<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, init);
   if (!res.ok) {
@@ -425,6 +446,30 @@ export const api = {
     fetchJSON<StockExplorerPayload>(
       `/api/v1/stocks/${encodeURIComponent(symbol)}/explorer?period=${encodeURIComponent(period)}`
     ),
+  fundamentals: (symbol: string) =>
+    fetchJSON<{ symbol: string; fundamentals: FundamentalRecord[] }>(
+      `/api/v1/stocks/${encodeURIComponent(symbol)}/fundamentals`
+    ),
+  analyzePdf: (
+    symbol: string,
+    body: { title: string; pdfUrl: string; llm?: { baseUrl: string; model: string; apiKey: string } }
+  ) =>
+    fetchJSON<PDFAnalysisResult>(`/api/v1/stocks/${encodeURIComponent(symbol)}/analyze-pdf`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    }),
+  aiChat: (body: {
+    persona: string;
+    symbol: string;
+    prompt: string;
+    llm?: { baseUrl: string; model: string; apiKey: string };
+  }) =>
+    fetchJSON<{ usedLlm: boolean; model?: string; reply: string; reason?: string }>("/api/v1/ai/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    }),
   announcementDetail: (id: number) => fetchJSON<AnnouncementDetail>(`/api/v1/announcements/${id}`),
   contextText: async (format: "md" | "json", symbol?: string): Promise<string> => {
     const params = new URLSearchParams({ format });

@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Area,
   Bar,
@@ -30,7 +30,9 @@ import {
   type AnnouncementDetail,
   type CorrelatedEvent,
   type MarketOverview,
+  type PDFAnalysisResult,
 } from "@/lib/api";
+import { loadLLMConfig } from "@/lib/llmConfig";
 import {
   deltaBg,
   deltaTone,
@@ -53,16 +55,34 @@ interface StockExplorerProps {
 }
 
 export function StockExplorer({ mode, symbol, overview, onModeChange }: StockExplorerProps) {
+  const queryClient = useQueryClient();
   const [period, setPeriod] = useState<(typeof PERIODS)[number]>("1Y");
   const [tab, setTab] = useState<ExplorerTab>("events");
   const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
   const [expandedAnncId, setExpandedAnncId] = useState<number | null>(null);
+  const [pdfAnalysis, setPdfAnalysis] = useState<PDFAnalysisResult | null>(null);
 
   const explorerQuery = useQuery({
     queryKey: ["explorer", symbol, period],
     queryFn: () => api.explorer(symbol, period),
     enabled: mode === "STOCK" && Boolean(symbol),
     staleTime: 60_000,
+  });
+
+  const fundamentalsQuery = useQuery({
+    queryKey: ["fundamentals", symbol],
+    queryFn: () => api.fundamentals(symbol),
+    enabled: mode === "STOCK" && Boolean(symbol),
+    staleTime: 60_000,
+  });
+
+  const analyzePdfMut = useMutation({
+    mutationFn: (item: { title: string; pdfUrl: string }) =>
+      api.analyzePdf(symbol, { ...item, llm: loadLLMConfig() }),
+    onSuccess: (res) => {
+      setPdfAnalysis(res);
+      void queryClient.invalidateQueries({ queryKey: ["fundamentals", symbol] });
+    },
   });
 
   const anncDetailQuery = useQuery<AnnouncementDetail>({
@@ -646,17 +666,68 @@ export function StockExplorer({ mode, symbol, overview, onModeChange }: StockExp
               )}
 
               {tab === "reports" && (
-                <div className="space-y-1.5">
+                <div className="space-y-2">
+                  {pdfAnalysis && (
+                    <div className="rounded-md border border-sky-500/30 bg-sky-500/8 p-2.5 text-xs">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="font-mono text-[10.5px] font-semibold uppercase text-sky-600 dark:text-sky-400">
+                          Extracted · {pdfAnalysis.record.periodLabel}
+                        </span>
+                        <Badge variant={pdfAnalysis.usedLlm ? "sky" : "amber"}>
+                          {pdfAnalysis.usedLlm ? "LLM Teardown" : "Poppler Extraction"}
+                        </Badge>
+                      </div>
+                      <div className="mt-1.5 flex flex-wrap gap-3 font-mono text-[11px]">
+                        <span>
+                          EPS:{" "}
+                          <strong>
+                            {pdfAnalysis.record.epsTtm !== undefined
+                              ? `LKR ${fmtNum(pdfAnalysis.record.epsTtm)}`
+                              : "—"}
+                          </strong>
+                        </span>
+                        <span>
+                          NAV / Share:{" "}
+                          <strong>
+                            {pdfAnalysis.record.navPerShare !== undefined
+                              ? `LKR ${fmtNum(pdfAnalysis.record.navPerShare)}`
+                              : "—"}
+                          </strong>
+                        </span>
+                        {pdfAnalysis.record.epsTtm && pdfAnalysis.record.epsTtm > 0 && price > 0 ? (
+                          <span>
+                            Implied P/E: <strong>{fmtNum(price / pdfAnalysis.record.epsTtm, 1)}x</strong>
+                          </span>
+                        ) : null}
+                      </div>
+                      <p className="mt-1.5 whitespace-pre-wrap text-[11.5px] leading-relaxed text-muted-foreground">
+                        {pdfAnalysis.record.summary}
+                      </p>
+                    </div>
+                  )}
+
+                  {fundamentalsQuery.data?.fundamentals &&
+                    fundamentalsQuery.data.fundamentals.length > 0 &&
+                    !pdfAnalysis && (
+                      <div className="rounded-md border border-border bg-secondary/40 p-2 text-[11px]">
+                        <span className="font-mono text-[10px] uppercase text-emerald-500">
+                          Saved in PostgreSQL:
+                        </span>{" "}
+                        {fundamentalsQuery.data.fundamentals[0].periodLabel}
+                        {fundamentalsQuery.data.fundamentals[0].epsTtm !== undefined &&
+                          ` · EPS LKR ${fmtNum(fundamentalsQuery.data.fundamentals[0].epsTtm)}`}
+                        {fundamentalsQuery.data.fundamentals[0].navPerShare !== undefined &&
+                          ` · NAV LKR ${fmtNum(fundamentalsQuery.data.fundamentals[0].navPerShare)}`}
+                      </div>
+                    )}
+
                   {(data?.financials || []).length === 0 ? (
                     <p className="text-xs text-muted-foreground">No quarterly or annual PDF filings returned.</p>
                   ) : (
                     data!.financials.map((f) => (
-                      <a
+                      <div
                         key={f.id}
-                        href={f.pdfUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="flex items-center justify-between gap-2 rounded-md border border-border bg-secondary/30 px-2.5 py-2 hover:border-amber-500/40 hover:bg-accent"
+                        className="flex items-center justify-between gap-2 rounded-md border border-border bg-secondary/30 px-2.5 py-2 hover:border-amber-500/40"
                       >
                         <div className="flex items-center gap-2 min-w-0">
                           <FileText className="h-3.5 w-3.5 text-amber-500 shrink-0" />
@@ -667,8 +738,27 @@ export function StockExplorer({ mode, symbol, overview, onModeChange }: StockExp
                             </div>
                           </div>
                         </div>
-                        <ExternalLink className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
-                      </a>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <button
+                            type="button"
+                            disabled={analyzePdfMut.isPending}
+                            onClick={() => analyzePdfMut.mutate({ title: f.title, pdfUrl: f.pdfUrl })}
+                            className="inline-flex items-center gap-1 rounded border border-sky-500/30 bg-sky-500/12 px-2 py-0.5 font-mono text-[10.5px] font-medium text-sky-700 dark:text-sky-300 hover:bg-sky-500/20 disabled:opacity-50 cursor-pointer"
+                          >
+                            <Sparkles className="h-3 w-3" />
+                            {analyzePdfMut.isPending ? "Reading..." : "Analyze"}
+                          </button>
+                          <a
+                            href={f.pdfUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            title="Open official CSE PDF"
+                            className="rounded p-1 text-muted-foreground hover:bg-accent hover:text-foreground"
+                          >
+                            <ExternalLink className="h-3.5 w-3.5" />
+                          </a>
+                        </div>
+                      </div>
                     ))
                   )}
                 </div>

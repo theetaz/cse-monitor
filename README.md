@@ -47,12 +47,20 @@ The following paths are ignored via `.gitignore` and must stay local:
 
 ### Prerequisites
 
+- Docker (for local PostgreSQL / TimescaleDB and Redis)
 - Go 1.24+
 - Node.js 22+ and `pnpm`
+- `poppler` (`pdftotext`) for quarterly PDF report extraction
 
 ### Run locally
 
-Start the Go backend (serves live CSE, CBSL, and financial news on port `8090`):
+Start PostgreSQL 16 (TimescaleDB) and Redis 7:
+
+```bash
+make infra-up
+```
+
+Start the Go backend (auto-applies SQL migrations, records daily CSE candles, and serves port `8090`):
 
 ```bash
 make backend

@@ -50,12 +50,21 @@ func (s *MarketStore) loadFundamentalsFromDB(ctx context.Context) {
 	}
 }
 
+// MaxFundamentalsSyncLimit is the largest batch one fundamentals sync accepts.
+// Larger requests are capped here; they used to be silently reset to 20.
+const MaxFundamentalsSyncLimit = 60
+
+func clampSyncLimit(limit int) int {
+	if limit <= 0 {
+		return 20
+	}
+	return min(limit, MaxFundamentalsSyncLimit)
+}
+
 // SyncFundamentals scans recent trailing-12-month cash dividends and latest quarterly PDFs
 // for top liquid CSE stocks, persisting extracted EPS, NAV, and TTM Dividend/Share to PostgreSQL.
 func (s *MarketStore) SyncFundamentals(ctx context.Context, limit int) int {
-	if limit <= 0 || limit > 40 {
-		limit = 20
-	}
+	limit = clampSyncLimit(limit)
 	stocks := s.Stocks()
 	if len(stocks) == 0 {
 		return 0

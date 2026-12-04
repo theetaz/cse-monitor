@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/theetaz/cse-monitor/backend/internal/analytics"
+	"github.com/theetaz/cse-monitor/backend/internal/cache"
 	"github.com/theetaz/cse-monitor/backend/internal/cse"
 	"github.com/theetaz/cse-monitor/backend/internal/db"
 	"github.com/theetaz/cse-monitor/backend/internal/intel"
@@ -35,6 +36,7 @@ type MarketStore struct {
 	macroClient *macro.Client
 	intelClient *intel.Client
 	repo        *db.Repo
+	redis       *cache.Redis
 
 	mu            sync.RWMutex
 	overview      cse.MarketOverview
@@ -82,6 +84,11 @@ func (s *MarketStore) SetRepo(repo *db.Repo) {
 // Repo returns the attached PostgreSQL repository, or nil in memory-only mode.
 func (s *MarketStore) Repo() *db.Repo {
 	return s.repo
+}
+
+// SetRedis attaches an optional Redis cache layer.
+func (s *MarketStore) SetRedis(r *cache.Redis) {
+	s.redis = r
 }
 
 // Start runs an immediate initial refresh and starts the background market-hours poller.
@@ -314,6 +321,12 @@ func (s *MarketStore) persistRefresh(ov cse.MarketOverview, stocks []cse.StockQu
 	if err := s.repo.UpsertDailyQuotes(pCtx, tradeDate, stocks); err != nil {
 		log.Printf("postgres UpsertDailyQuotes: %v", err)
 	}
+	if err := s.repo.UpsertStockSectors(pCtx, stocks); err != nil {
+		log.Printf("postgres UpsertStockSectors: %v", err)
+	}
+	if s.redis != nil {
+		_ = s.redis.SetJSON(pCtx, "cse:overview", ov, 2*time.Minute)
+	}
 	if triggered, err := s.repo.EvaluateAlerts(pCtx, stockMap); err == nil && len(triggered) > 0 {
 		for _, a := range triggered {
 			s.broadcast(SSEEvent{
@@ -344,8 +357,13 @@ func (s *MarketStore) Health() map[string]any {
 		"lastSync":     s.lastSync,
 		"lastError":    s.lastErr,
 		"database":     "memory-only",
+		"redis":        "disabled",
 	}
 	s.mu.RUnlock()
+
+	if s.redis != nil {
+		out["redis"] = "connected"
+	}
 
 	if s.repo != nil {
 		ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
@@ -489,6 +507,13 @@ func (s *MarketStore) StockExplorer(ctx context.Context, rawSymbol string, perio
 	}
 	s.explorerMu.RUnlock()
 
+	if s.redis != nil {
+		var cached cse.StockExplorerPayload
+		if hit, err := s.redis.GetJSON(ctx, "cse:explorer:"+cacheKey, &cached); err == nil && hit {
+			return &cached, nil
+		}
+	}
+
 	detail, err := s.cseClient.CompanyInfo(ctx, resolved)
 	if err != nil {
 		return nil, err
@@ -595,6 +620,9 @@ func (s *MarketStore) StockExplorer(ctx context.Context, rawSymbol string, perio
 		expiresAt: time.Now().Add(ttl),
 	}
 	s.explorerMu.Unlock()
+	if s.redis != nil {
+		_ = s.redis.SetJSON(ctx, "cse:explorer:"+cacheKey, payload, ttl)
+	}
 
 	return payload, nil
 }

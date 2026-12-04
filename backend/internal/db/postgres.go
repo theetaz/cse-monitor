@@ -15,6 +15,9 @@ import (
 //go:embed migrations/001_init.sql
 var initMigrationSQL string
 
+//go:embed migrations/002_sectors.sql
+var sectorsMigrationSQL string
+
 // Holding represents a persisted portfolio / paper-trading row.
 type Holding struct {
 	ID        int64     `json:"id"`
@@ -94,6 +97,9 @@ func (r *Repo) Close() {
 func (r *Repo) migrate(ctx context.Context) error {
 	if _, err := r.pool.Exec(ctx, initMigrationSQL); err != nil {
 		return fmt.Errorf("apply 001_init.sql: %w", err)
+	}
+	if _, err := r.pool.Exec(ctx, sectorsMigrationSQL); err != nil {
+		return fmt.Errorf("apply 002_sectors.sql: %w", err)
 	}
 	// Seed default blue-chip watchlist only when table is completely empty.
 	var count int
@@ -430,6 +436,55 @@ func (r *Repo) ListFundamentals(ctx context.Context, symbol string) ([]Fundament
 			return nil, err
 		}
 		out = append(out, rec)
+	}
+	return out, rows.Err()
+}
+
+// UpsertStockSectors persists symbol-to-GICS sector mappings in a batch.
+func (r *Repo) UpsertStockSectors(ctx context.Context, stocks []cse.StockQuote) error {
+	if len(stocks) == 0 {
+		return nil
+	}
+	batch := &pgx.Batch{}
+	for _, s := range stocks {
+		if s.Symbol == "" || s.Sector == "" {
+			continue
+		}
+		batch.Queue(`
+			INSERT INTO stock_sectors (symbol, sector_name, updated_at)
+			VALUES ($1, $2, NOW())
+			ON CONFLICT (symbol) DO UPDATE SET sector_name = EXCLUDED.sector_name, updated_at = NOW()
+		`, strings.ToUpper(s.Symbol), s.Sector)
+	}
+	br := r.pool.SendBatch(ctx, batch)
+	defer br.Close()
+	for i := 0; i < batch.Len(); i++ {
+		if _, err := br.Exec(); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// ListLatestFundamentals returns the most recent fundamental row per symbol across all CSE stocks.
+func (r *Repo) ListLatestFundamentals(ctx context.Context) (map[string]FundamentalRecord, error) {
+	rows, err := r.pool.Query(ctx, `
+		SELECT DISTINCT ON (symbol)
+			symbol, period_label, revenue_lkr, net_profit_lkr, eps_ttm, nav_per_share, roe_pct, dividend_per_share, summary, source_pdf_url, updated_at
+		FROM company_fundamentals
+		ORDER BY symbol, updated_at DESC
+	`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := make(map[string]FundamentalRecord)
+	for rows.Next() {
+		var rec FundamentalRecord
+		if err := rows.Scan(&rec.Symbol, &rec.PeriodLabel, &rec.RevenueLKR, &rec.NetProfitLKR, &rec.EPSTTM, &rec.NAVPerShare, &rec.ROEPct, &rec.DividendPerShare, &rec.Summary, &rec.SourcePDFURL, &rec.UpdatedAt); err != nil {
+			return nil, err
+		}
+		out[strings.ToUpper(rec.Symbol)] = rec
 	}
 	return out, rows.Err()
 }

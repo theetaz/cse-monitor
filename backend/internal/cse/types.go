@@ -47,10 +47,11 @@ type FXRate struct {
 // StockQuote is a normalized equity row from CSE tradeSummary.
 type StockQuote struct {
 	ID              int64   `json:"id"`
-	Symbol          string  `json:"symbol"`
-	ShortSymbol     string  `json:"shortSymbol"`
-	Name            string  `json:"name"`
-	Price           float64 `json:"price"`
+	Symbol          string    `json:"symbol"`
+	ShortSymbol     string    `json:"shortSymbol"`
+	Name            string    `json:"name"`
+	Sector          string    `json:"sector,omitempty"`
+	Price           float64   `json:"price"`
 	PrevClose       float64 `json:"prevClose"`
 	Open            float64 `json:"open"`
 	High            float64 `json:"high"`
@@ -70,6 +71,11 @@ type StockQuote struct {
 	Return1M        *float64  `json:"return1M,omitempty"`
 	Return1Y        *float64  `json:"return1Y,omitempty"`
 	Sparkline90D    []float64 `json:"sparkline90d,omitempty"`
+	EPSTTM          *float64  `json:"epsTtm,omitempty"`
+	NAVPerShare     *float64  `json:"navPerShare,omitempty"`
+	PE              *float64  `json:"pe,omitempty"`
+	PB              *float64  `json:"pb,omitempty"`
+	DividendYield   *float64  `json:"dividendYield,omitempty"`
 }
 
 // CalendarEvent is a structured corporate event for the Corporate Calendar desk.

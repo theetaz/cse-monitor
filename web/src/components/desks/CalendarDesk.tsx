@@ -17,6 +17,13 @@ export function CalendarDesk() {
     staleTime: 3 * 60_000,
   });
 
+  const predQuery = useQuery({
+    queryKey: ["wire-predictions"],
+    queryFn: api.eventPredictions,
+    staleTime: 5 * 60_000,
+  });
+
+  const [mode, setMode] = useState<"live" | "predictions">("live");
   const [filter, setFilter] = useState<FilterType>("all");
   const [search, setSearch] = useState("");
   const [expandedId, setExpandedId] = useState<number | null>(null);
@@ -80,10 +87,33 @@ export function CalendarDesk() {
     <div className="flex flex-col gap-2">
       <Card>
         <CardHeader>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <CalendarDays className="h-3.5 w-3.5 text-primary" />
-            <CardTitle>CSE Corporate Events &amp; Filings Calendar</CardTitle>
-            <Badge variant="outline">{filtered.length} EVENTS</Badge>
+            <CardTitle>CSE Corporate Events &amp; Future Event Predictions</CardTitle>
+            <div className="flex items-center border border-border bg-background font-mono text-[10px]">
+              <button
+                type="button"
+                onClick={() => setMode("live")}
+                className={`px-2 py-0.5 uppercase cursor-pointer ${
+                  mode === "live"
+                    ? "bg-amber-500 font-semibold text-black"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                Real-Time ({filtered.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setMode("predictions")}
+                className={`px-2 py-0.5 uppercase cursor-pointer ${
+                  mode === "predictions"
+                    ? "bg-amber-500 font-semibold text-black"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                Future Predictions ({predQuery.data?.count ?? 0})
+              </button>
+            </div>
           </div>
           <div className="relative w-full sm:w-64">
             <Search className="pointer-events-none absolute left-2 top-1/2 h-3 w-3 -translate-y-1/2 text-muted-foreground" />
@@ -123,6 +153,58 @@ export function CalendarDesk() {
           ))}
         </div>
 
+        {mode === "predictions" ? (
+          <div className="divide-y divide-border/50">
+            {(predQuery.data?.predictions || []).length === 0 ? (
+              <div className="p-8 text-center font-mono text-xs text-muted-foreground">
+                No upcoming cadence predictions available yet.
+              </div>
+            ) : (
+              (predQuery.data?.predictions || []).map((p, idx) => (
+                <div
+                  key={`${p.company}-${p.eventType}-${idx}`}
+                  className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 hover:bg-muted/30"
+                >
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <span className="w-[84px] font-mono text-[11px] font-semibold text-amber-500 tabular">
+                      {p.predictedDate}
+                    </span>
+                    <Badge
+                      variant={
+                        p.eventType === "dividend"
+                          ? "positive"
+                          : p.eventType === "earnings"
+                            ? "sky"
+                            : "outline"
+                      }
+                    >
+                      {p.eventType.toUpperCase()}
+                    </Badge>
+                    <div>
+                      <div className="text-xs font-semibold text-foreground">
+                        {p.company}{" "}
+                        {p.symbol && (
+                          <span className="ml-1 font-mono text-[10.5px] text-muted-foreground">
+                            ({p.symbol})
+                          </span>
+                        )}
+                      </div>
+                      <div className="text-[11px] text-muted-foreground">{p.basis}</div>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2 font-mono text-[10.5px] tabular">
+                    <span className="border border-border bg-background px-1.5 py-0.5 text-foreground">
+                      In {p.daysAway}d
+                    </span>
+                    <Badge variant={p.confidence === "HIGH" ? "positive" : "amber"}>
+                      {p.confidence}
+                    </Badge>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        ) : (
         <div className="divide-y divide-border/60">
           {filtered.length === 0 ? (
             <div className="p-8 text-center font-mono text-xs text-muted-foreground">
@@ -193,6 +275,7 @@ export function CalendarDesk() {
             })
           )}
         </div>
+        )}
       </Card>
     </div>
   );

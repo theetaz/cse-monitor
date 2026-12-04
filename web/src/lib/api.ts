@@ -585,6 +585,25 @@ export const api = {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ initialCash }),
     }),
+  eventPredictions: () =>
+    fetchJSON<{ generatedAt: string; count: number; predictions: PredictedEvent[] }>(
+      "/api/v1/wire/predictions"
+    ),
+  cbslYields: () => fetchJSON<CBSLYieldsPayload>("/api/v1/intel/yields"),
+  workflows: () => fetchJSON<{ workflows: SavedWorkflow[] }>("/api/v1/workflows"),
+  saveWorkflow: (body: {
+    id?: number;
+    name: string;
+    description?: string;
+    graph: Record<string, unknown>;
+  }) =>
+    fetchJSON<SavedWorkflow>("/api/v1/workflows", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    }),
+  deleteWorkflow: (id: number) =>
+    fetchJSON<{ deleted: number }>(`/api/v1/workflows/${id}`, { method: "DELETE" }),
   contextText: async (format: "md" | "json", symbol?: string): Promise<string> => {
     const params = new URLSearchParams({ format });
     if (symbol) params.set("symbol", symbol);
@@ -851,4 +870,52 @@ export interface PaperSummaryPayload {
   feeRatePct: number;
   positions: PaperPosition[];
   orders: PortfolioTransaction[];
+}
+
+export interface PredictedEvent {
+  symbol: string;
+  company: string;
+  eventType: "earnings" | "dividend" | "agm" | string;
+  predictedDate: string;
+  daysAway: number;
+  confidence: "HIGH" | "MEDIUM" | string;
+  basis: string;
+}
+
+export interface YieldCurvePoint {
+  tenor: string;
+  days: number;
+  yieldPct: number;
+  prevPct: number;
+  changeBps: number;
+}
+
+export interface CBSLYieldsPayload {
+  asOf: string;
+  source: string;
+  policyRates: {
+    oprPct: number;
+    sdfrPct: number;
+    slfrPct: number;
+    awprPct: number;
+  };
+  riskFree364DPct: number;
+  curve: YieldCurvePoint[];
+  equitySpreads: {
+    symbol: string;
+    name: string;
+    price: number;
+    dividendYield: number;
+    spreadPct: number;
+  }[];
+}
+
+export interface SavedWorkflow {
+  id: number;
+  userId: string;
+  name: string;
+  description?: string;
+  graph: Record<string, unknown>;
+  createdAt: string;
+  updatedAt: string;
 }

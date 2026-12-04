@@ -22,6 +22,10 @@ type DividendSyncOptions struct {
 	SkipLegacy bool
 	// Refetch re-requests announcement details already in the fetch log.
 	Refetch bool
+	// All syncs every active ordinary-share company in the security master
+	// (about 285 companies; a full first run is roughly 2,000-3,000
+	// requests). Without it an empty symbol list only recomputes metrics.
+	All bool
 }
 
 // DividendSyncReport summarises a dividend sync.
@@ -38,17 +42,33 @@ type DividendSyncReport struct {
 }
 
 // SyncDividends fetches dividend announcements for the given symbols (full
-// symbols or company codes; empty means every active ordinary-share company
-// in the security master), parses CSE's structured announcement details
+// symbols or company codes), parses CSE's structured announcement details
 // (dividend per share by share class, interim/final type, XD, payment and
 // record dates, scrip terms, WHT where stated), stores per-company dividend
 // history, and recomputes trailing-twelve-month DPS for all securities.
+// An empty symbol list makes no upstream requests and only recomputes the
+// metrics, so a daily call with no new dividend notices is cheap; use
+// SyncAllDividends for a full run.
 //
 // Each company costs one list request plus one request per dividend notice
 // not yet in the fetch log. Schedule daily outside market hours with the
 // symbols from DividendSymbolsFromAnnouncements, plus a periodic full run.
 func (s *Service) SyncDividends(ctx context.Context, symbols []string) error {
 	rep, err := s.SyncDividendsWithOptions(ctx, symbols, DividendSyncOptions{})
+	if err != nil {
+		return err
+	}
+	if len(rep.FailedCompanies) > 0 {
+		return fmt.Errorf("dividend sync failed for %d of %d companies: %s", len(rep.FailedCompanies), rep.Companies, strings.Join(rep.FailedCompanies, ", "))
+	}
+	return nil
+}
+
+// SyncAllDividends runs SyncDividends for every active ordinary-share
+// company in the security master. Use it for the initial backfill and an
+// occasional (weekly) full refresh.
+func (s *Service) SyncAllDividends(ctx context.Context) error {
+	rep, err := s.SyncDividendsWithOptions(ctx, nil, DividendSyncOptions{All: true})
 	if err != nil {
 		return err
 	}
@@ -66,9 +86,17 @@ func (s *Service) SyncDividendsWithOptions(ctx context.Context, symbols []string
 			return rep, err
 		}
 	}
+	if len(symbols) == 0 && !opts.All {
+		written, err := s.RecomputeDividendMetrics(ctx)
+		rep.MetricsWritten = written
+		return rep, err
+	}
+	if len(symbols) > 0 && opts.All {
+		return rep, errors.New("pass symbols or All, not both")
+	}
 	targets := s.dividendTargets(symbols)
 	if len(targets) == 0 {
-		return rep, errors.New("no symbols to sync: pass symbols or run the security master sync first")
+		return rep, errors.New("no symbols to sync: run the security master sync first")
 	}
 	since := opts.Since
 	if since.IsZero() {

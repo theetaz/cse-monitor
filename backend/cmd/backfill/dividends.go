@@ -61,7 +61,7 @@ func runDividends(ctx context.Context, args []string) error {
 	if *all && len(list) > 0 {
 		return errors.New("use either -symbols or -all")
 	}
-	opts := refdata.DividendSyncOptions{SkipLegacy: *skipLegacy, Refetch: *refetch}
+	opts := refdata.DividendSyncOptions{SkipLegacy: *skipLegacy, Refetch: *refetch, All: *all}
 	if *since != "" {
 		t, err := time.Parse("2006-01-02", *since)
 		if err != nil {

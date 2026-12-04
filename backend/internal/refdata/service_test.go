@@ -185,6 +185,11 @@ func TestSyncDividendsMemory(t *testing.T) {
 		t.Errorf("JKH history = %+v", h)
 	}
 
+	// An empty list is a metrics-only run, never an accidental full sync.
+	if rep0, err := svc.SyncDividendsWithOptions(ctx, nil, DividendSyncOptions{}); err != nil || rep0.Requests != 0 || rep0.MetricsWritten == 0 {
+		t.Errorf("empty sync = %+v, %v", rep0, err)
+	}
+
 	// Already-fetched notices are not requested again.
 	rep2, err := svc.SyncDividendsWithOptions(ctx, []string{"JKH"}, DividendSyncOptions{Since: time.Date(2018, 1, 1, 0, 0, 0, 0, time.UTC)})
 	if err != nil {

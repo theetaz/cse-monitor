@@ -217,9 +217,14 @@ func (s *Server) handleListWorkflows(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusOK, map[string]any{"workflows": []db.SavedWorkflow{}})
 		return
 	}
+	uid := s.currentUserID(r)
+	if uid == "" {
+		writeJSON(w, http.StatusOK, map[string]any{"workflows": []db.SavedWorkflow{}, "personal": false})
+		return
+	}
 	ctx, cancel := context.WithTimeout(r.Context(), 8*time.Second)
 	defer cancel()
-	items, err := repo.ListSavedWorkflows(ctx, s.currentUserID(r))
+	items, err := repo.ListSavedWorkflows(ctx, uid)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, err.Error())
 		return

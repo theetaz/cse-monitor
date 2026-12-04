@@ -3,8 +3,11 @@ package api
 import (
 	"bufio"
 	"context"
+	"crypto/sha256"
 	"encoding/csv"
+	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"math"
@@ -15,6 +18,7 @@ import (
 	"time"
 
 	"github.com/theetaz/cse-monitor/backend/internal/db"
+	"github.com/theetaz/cse-monitor/backend/internal/tz"
 )
 
 const cseStatutoryFeeRate = 0.0112 // 1.12% standard CSE equity transaction fee (brokerage + SEC + CSE + CDS + STL)
@@ -53,9 +57,14 @@ func (s *Server) handleListTransactions(w http.ResponseWriter, r *http.Request) 
 	if acct != "paper" {
 		acct = "real"
 	}
+	uid := s.currentUserID(r)
+	if uid == "" {
+		writeJSON(w, http.StatusOK, map[string]any{"transactions": []db.PortfolioTransaction{}, "personal": false})
+		return
+	}
 	ctx, cancel := context.WithTimeout(r.Context(), 8*time.Second)
 	defer cancel()
-	items, err := repo.ListTransactions(ctx, s.currentUserID(r), acct)
+	items, err := repo.ListTransactions(ctx, uid, acct)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, err.Error())
 		return
@@ -85,6 +94,16 @@ func (s *Server) handleAddTransaction(w http.ResponseWriter, r *http.Request) {
 	}
 	if body.FeesLKR <= 0 {
 		body.FeesLKR = math.Round(body.Shares*body.Price*cseStatutoryFeeRate*100) / 100
+	}
+	if body.TradeDate != "" {
+		d, ok := parseFlexibleDate(body.TradeDate)
+		if !ok {
+			writeError(w, http.StatusBadRequest, "tradeDate must be a date such as 2026-12-04")
+			return
+		}
+		body.TradeDate = d
+	} else {
+		body.TradeDate = tz.Today()
 	}
 	body.UserID = s.currentUserID(r)
 	if body.AccountType != "paper" {
@@ -132,58 +151,27 @@ func (s *Server) handleImportATrad(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "empty ATrad import payload")
 		return
 	}
-	parsed := parseATradText(string(rawBytes))
+	parsed, skipped := parseATradText(string(rawBytes))
 	if len(parsed) == 0 {
-		writeError(w, http.StatusBadRequest, "no valid ATrad rows found (expected columns: Date, Symbol, Side/Buy/Sell, Quantity, Price)")
+		writeJSON(w, http.StatusBadRequest, map[string]any{
+			"error":       "no valid ATrad rows found (expected columns: Date, Symbol, Side/Buy/Sell, Quantity, Price)",
+			"skippedRows": skipped,
+		})
 		return
 	}
 
-	userID := s.currentUserID(r)
-	ctx, cancel := context.WithTimeout(r.Context(), 15*time.Second)
+	ctx, cancel := context.WithTimeout(r.Context(), 20*time.Second)
 	defer cancel()
-
-	imported := 0
-	netShares := make(map[string]float64)
-	netCost := make(map[string]float64)
-
-	for _, tx := range parsed {
-		tx.UserID = userID
-		tx.AccountType = "real"
-		tx.Source = "atrad"
-		if _, err := repo.AddTransaction(ctx, tx); err == nil {
-			imported++
-			if tx.Side == "BUY" {
-				netShares[tx.Symbol] += tx.Shares
-				netCost[tx.Symbol] += tx.Shares*tx.Price + tx.FeesLKR
-			} else {
-				if netShares[tx.Symbol] > 0 {
-					avg := netCost[tx.Symbol] / netShares[tx.Symbol]
-					netShares[tx.Symbol] -= tx.Shares
-					netCost[tx.Symbol] -= tx.Shares * avg
-				}
-			}
-		}
+	res, err := repo.ImportBrokerTransactions(ctx, s.currentUserID(r), "atrad", parsed)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, err.Error())
+		return
 	}
-
-	// Sync net positive positions into portfolio_holdings for immediate portfolio view.
-	holdingsAdded := 0
-	for sym, sh := range netShares {
-		if sh > 0.001 && netCost[sym] > 0 {
-			avg := math.Round((netCost[sym]/sh)*100) / 100
-			if _, err := repo.AddHolding(ctx, db.Holding{
-				Symbol:  sym,
-				Shares:  math.Round(sh*100) / 100,
-				AvgCost: avg,
-				Note:    "Imported from ATrad",
-			}); err == nil {
-				holdingsAdded++
-			}
-		}
-	}
-
 	writeJSON(w, http.StatusOK, map[string]any{
-		"importedTransactions": imported,
-		"syncedHoldings":       holdingsAdded,
+		"importedTransactions":  res.Inserted,
+		"duplicateTransactions": res.Duplicates,
+		"syncedHoldings":        res.SyncedHoldings,
+		"skippedRows":           skipped,
 	})
 }
 
@@ -206,6 +194,10 @@ func (s *Server) handlePortfolioHistory(w http.ResponseWriter, r *http.Request) 
 	}
 
 	userID := s.currentUserID(r)
+	if userID == "" {
+		writeJSON(w, http.StatusOK, map[string]any{"account": acct, "days": days, "series": []PortfolioHistoryPoint{}, "personal": false})
+		return
+	}
 	ctx, cancel := context.WithTimeout(r.Context(), 15*time.Second)
 	defer cancel()
 
@@ -215,13 +207,13 @@ func (s *Server) handlePortfolioHistory(w http.ResponseWriter, r *http.Request) 
 	// so users immediately see a real 400-day historical valuation curve of their current holdings!
 	syntheticStatic := false
 	if acct == "real" && len(txs) == 0 {
-		holdings, _ := repo.ListHoldings(ctx)
+		holdings, _ := repo.ListHoldings(ctx, userID)
 		if len(holdings) == 0 {
 			writeJSON(w, http.StatusOK, map[string]any{"days": days, "series": []PortfolioHistoryPoint{}})
 			return
 		}
 		syntheticStatic = true
-		startDate := time.Now().AddDate(0, 0, -days).Format("2006-01-02")
+		startDate := tz.AddDays(-days)
 		for _, h := range holdings {
 			txs = append(txs, db.PortfolioTransaction{
 				TradeDate: startDate,
@@ -256,7 +248,7 @@ func (s *Server) handlePortfolioHistory(w http.ResponseWriter, r *http.Request) 
 		}
 		// Ensure today's live spot quote is included.
 		if q, ok := s.store.StockBySymbol(sym); ok && q.Price > 0 {
-			today := time.Now().Format("2006-01-02")
+			today := tz.Today()
 			m[today] = q.Price
 			dateSet[today] = true
 		}
@@ -372,6 +364,10 @@ func (s *Server) handlePaperSummary(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	userID := s.currentUserID(r)
+	if userID == "" {
+		writeJSON(w, http.StatusUnauthorized, map[string]any{"error": "a session is required for paper trading", "code": "session_required"})
+		return
+	}
 	ctx, cancel := context.WithTimeout(r.Context(), 10*time.Second)
 	defer cancel()
 
@@ -488,80 +484,75 @@ func (s *Server) handlePlacePaperOrder(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	execPrice := req.LimitPrice
-	if execPrice <= 0 {
-		q, ok := s.store.StockBySymbol(sym)
-		if !ok || q.Price <= 0 {
-			writeError(w, http.StatusBadRequest, fmt.Sprintf("unable to resolve live market price for %s", sym))
-			return
-		}
-		execPrice = q.Price
-	}
-
-	gross := req.Shares * execPrice
-	fees := math.Round(gross*cseStatutoryFeeRate*100) / 100
-
-	userID := s.currentUserID(r)
-	ctx, cancel := context.WithTimeout(r.Context(), 10*time.Second)
-	defer cancel()
-
-	acct, err := repo.GetOrCreatePaperAccount(ctx, userID)
-	if err != nil {
-		writeError(w, http.StatusInternalServerError, err.Error())
+	if req.Shares != math.Trunc(req.Shares) {
+		writeError(w, http.StatusBadRequest, "shares must be a whole number (CSE trades whole shares)")
 		return
 	}
-
-	if side == "BUY" {
-		totalNeed := gross + fees
-		if totalNeed > acct.CashLKR+0.01 {
-			writeError(w, http.StatusBadRequest, fmt.Sprintf("insufficient paper cash: need LKR %.2f (incl. 1.12%% CSE fees), have LKR %.2f", totalNeed, acct.CashLKR))
-			return
-		}
-		if err := repo.UpdatePaperCash(ctx, userID, math.Round((acct.CashLKR-totalNeed)*100)/100); err != nil {
-			writeError(w, http.StatusInternalServerError, err.Error())
-			return
-		}
-	} else {
-		// Verify sufficient shares held in paper account.
-		txs, _ := repo.ListTransactions(ctx, userID, "paper")
-		held := 0.0
-		for _, t := range txs {
-			if strings.EqualFold(t.Symbol, sym) {
-				if t.Side == "BUY" {
-					held += t.Shares
-				} else {
-					held -= t.Shares
-				}
-			}
-		}
-		if req.Shares > held+0.001 {
-			writeError(w, http.StatusBadRequest, fmt.Sprintf("insufficient %s shares to sell: requested %.2f, held %.2f", sym, req.Shares, held))
-			return
-		}
-		proceeds := gross - fees
-		if err := repo.UpdatePaperCash(ctx, userID, math.Round((acct.CashLKR+proceeds)*100)/100); err != nil {
-			writeError(w, http.StatusInternalServerError, err.Error())
-			return
-		}
+	q, ok := s.store.StockBySymbol(sym)
+	if !ok || q.Price <= 0 {
+		writeError(w, http.StatusBadRequest, fmt.Sprintf("no live market price for %s; paper orders fill only at a known last traded price", sym))
+		return
 	}
+	execPrice, err := paperFillPrice(side, q.Price, req.LimitPrice)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	fees := math.Round(req.Shares*execPrice*cseStatutoryFeeRate*100) / 100
 
-	created, err := repo.AddTransaction(ctx, db.PortfolioTransaction{
-		UserID:      userID,
-		AccountType: "paper",
-		TradeDate:   time.Now().Format("2006-01-02"),
-		Symbol:      sym,
-		Side:        side,
-		Shares:      req.Shares,
-		Price:       execPrice,
-		FeesLKR:     fees,
-		Source:      "paper",
-		Note:        req.Note,
+	ctx, cancel := context.WithTimeout(r.Context(), 10*time.Second)
+	defer cancel()
+	created, _, err := repo.PlacePaperOrder(ctx, db.PaperOrder{
+		UserID:    s.currentUserID(r),
+		TradeDate: tz.Today(),
+		Symbol:    sym,
+		Side:      side,
+		Shares:    req.Shares,
+		Price:     execPrice,
+		FeesLKR:   fees,
+		Note:      req.Note,
 	})
+	var orderErr *db.PaperOrderError
+	if errors.As(err, &orderErr) {
+		writeError(w, http.StatusBadRequest, orderErr.Error())
+		return
+	}
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, err.Error())
 		return
 	}
 	writeJSON(w, http.StatusCreated, created)
+}
+
+// paperFillPrice decides the fill price of a paper order. Paper trading has
+// no order book, so orders fill immediately at the last traded price or not
+// at all: a market order (no limit) fills at last; a buy limit fills at last
+// only when the limit is at or above it, a sell limit only when the limit is
+// at or below it. Limits far from the market are rejected as input errors.
+func paperFillPrice(side string, last, limit float64) (float64, error) {
+	if last <= 0 {
+		return 0, fmt.Errorf("no last traded price")
+	}
+	if limit < 0 {
+		return 0, fmt.Errorf("limitPrice must be positive")
+	}
+	if limit == 0 {
+		return last, nil
+	}
+	if limit > last*1.5 || limit < last*0.5 {
+		return 0, fmt.Errorf("limit price LKR %.2f is more than 50%% away from the last traded price LKR %.2f", limit, last)
+	}
+	switch side {
+	case "BUY":
+		if limit+1e-9 < last {
+			return 0, fmt.Errorf("buy limit LKR %.2f is below the last traded price LKR %.2f; paper orders do not rest, so it cannot fill", limit, last)
+		}
+	case "SELL":
+		if limit-1e-9 > last {
+			return 0, fmt.Errorf("sell limit LKR %.2f is above the last traded price LKR %.2f; paper orders do not rest, so it cannot fill", limit, last)
+		}
+	}
+	return last, nil
 }
 
 func (s *Server) handleResetPaperAccount(w http.ResponseWriter, r *http.Request) {
@@ -598,11 +589,15 @@ func normalizeCSESymbol(raw string) string {
 	return s
 }
 
-// parseATradText parses CSV or tab-separated ATrad transaction history exports.
-func parseATradText(raw string) []db.PortfolioTransaction {
+// parseATradText parses CSV or tab-separated ATrad transaction history
+// exports. Rows whose date, quantity or price cannot be parsed are skipped
+// (never guessed) and counted. Each row gets a fingerprint so that importing
+// the same file again is a no-op; identical rows within one file are kept
+// apart by their occurrence number.
+func parseATradText(raw string) ([]db.ImportedTransaction, int) {
 	raw = strings.TrimSpace(raw)
 	if raw == "" {
-		return nil
+		return nil, 0
 	}
 	// Auto-detect delimiter (tab vs comma).
 	firstLine := strings.SplitN(raw, "\n", 2)[0]
@@ -618,7 +613,7 @@ func parseATradText(raw string) []db.PortfolioTransaction {
 
 	rows, err := reader.ReadAll()
 	if err != nil || len(rows) == 0 {
-		return nil
+		return nil, 0
 	}
 
 	// Default column mapping: Date, Symbol, Side, Qty, Price, Fees
@@ -662,13 +657,19 @@ func parseATradText(raw string) []db.PortfolioTransaction {
 		return strings.TrimSpace(r[i])
 	}
 
-	var out []db.PortfolioTransaction
+	var out []db.ImportedTransaction
+	skipped := 0
+	seen := map[string]int{}
 	for _, r := range rows[startRow:] {
 		if len(r) < 4 {
+			if strings.TrimSpace(strings.Join(r, "")) != "" {
+				skipped++
+			}
 			continue
 		}
 		sym := normalizeCSESymbol(get(r, idxSym))
 		if sym == "" {
+			skipped++
 			continue
 		}
 		sideRaw := strings.ToUpper(get(r, idxSide))
@@ -679,25 +680,36 @@ func parseATradText(raw string) []db.PortfolioTransaction {
 		qty, err1 := parseLooseFloat(get(r, idxQty))
 		price, err2 := parseLooseFloat(get(r, idxPrice))
 		if err1 != nil || err2 != nil || qty <= 0 || price <= 0 {
+			skipped++
+			continue
+		}
+		dateISO, ok := parseFlexibleDate(get(r, idxDate))
+		if !ok {
+			skipped++
 			continue
 		}
 		fees, _ := parseLooseFloat(get(r, idxFees))
 		if fees <= 0 {
 			fees = math.Round(qty*price*cseStatutoryFeeRate*100) / 100
 		}
-		dateISO := parseFlexibleDate(get(r, idxDate))
-		out = append(out, db.PortfolioTransaction{
-			TradeDate: dateISO,
-			Symbol:    sym,
-			Side:      side,
-			Shares:    qty,
-			Price:     price,
-			FeesLKR:   fees,
-			Source:    "atrad",
-			Note:      "ATrad import",
+		key := fmt.Sprintf("%s|%s|%s|%.4f|%.4f|%.2f", dateISO, sym, side, qty, price, fees)
+		seen[key]++
+		sum := sha256.Sum256([]byte(fmt.Sprintf("%s|%d", key, seen[key])))
+		out = append(out, db.ImportedTransaction{
+			PortfolioTransaction: db.PortfolioTransaction{
+				TradeDate: dateISO,
+				Symbol:    sym,
+				Side:      side,
+				Shares:    qty,
+				Price:     price,
+				FeesLKR:   fees,
+				Source:    "atrad",
+				Note:      "ATrad import",
+			},
+			ExternalRef: "atrad:" + hex.EncodeToString(sum[:16]),
 		})
 	}
-	return out
+	return out, skipped
 }
 
 func parseLooseFloat(s string) (float64, error) {
@@ -708,13 +720,23 @@ func parseLooseFloat(s string) (float64, error) {
 	return strconv.ParseFloat(cleaned, 64)
 }
 
-func parseFlexibleDate(s string) string {
+// parseFlexibleDate parses the date formats seen in broker exports
+// (day-first for slash and dash forms, as used in Sri Lanka). It reports
+// false instead of guessing when the value cannot be parsed.
+func parseFlexibleDate(s string) (string, bool) {
 	s = strings.TrimSpace(s)
-	layouts := []string{"2006-01-02", "02/01/2006", "02-01-2006", "2006/01/02", "02 Jan 2006", "Jan 02, 2006", "2/1/2006"}
+	if i := strings.IndexAny(s, " T"); i == 10 {
+		// "2026-12-04 10:31:00" / "2026-12-04T10:31:00": keep the date part.
+		s = s[:10]
+	}
+	layouts := []string{"2006-01-02", "02/01/2006", "2/1/2006", "02-01-2006", "2-1-2006", "2006/01/02", "02 Jan 2006", "2 Jan 2006", "02-Jan-2006", "Jan 02, 2006", "Jan 2, 2006"}
 	for _, l := range layouts {
 		if t, err := time.Parse(l, s); err == nil {
-			return t.Format("2006-01-02")
+			if t.Year() < 1990 || t.After(tz.Now().AddDate(0, 0, 1)) {
+				return "", false
+			}
+			return t.Format(tz.DateLayout), true
 		}
 	}
-	return time.Now().Format("2006-01-02")
+	return "", false
 }

@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { api, type MarketOverview, type SectorQuote, type StockQuote } from "@/lib/api";
+import { aiReplyText, hasLlmReply } from "@/lib/aiReply";
 import { fmtCompact, fmtNum, fmtSign } from "@/lib/format";
 import { LLM_PRESETS, loadLLMConfig, saveLLMConfig, type LLMConfig } from "@/lib/llmConfig";
 import { cn } from "@/lib/utils";
@@ -127,13 +128,24 @@ export function AIDesk({ selectedSymbol, overview, stocks, sectors, onInspectSto
 
     try {
       const res = await chatMut.mutateAsync(trimmed);
-      if (res.usedLlm && res.reply) {
+      if (hasLlmReply(res)) {
         setMessages((prev) => [
           ...prev,
           { id: `a-${Date.now()}`, role: "assistant", persona, model: res.model, content: res.reply },
         ]);
         return;
       }
+      // No model reply (usually no key): say so plainly, then show the
+      // grounded local brief so the desk is still useful.
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `a-${Date.now()}`,
+          role: "assistant",
+          persona,
+          content: `${aiReplyText(res)}\n\nLocal data brief (no LLM):\n${synthesizeLocalFallback(trimmed, persona)}`,
+        },
+      ]);
     } catch (err) {
       setMessages((prev) => [
         ...prev,
@@ -144,18 +156,7 @@ export function AIDesk({ selectedSymbol, overview, stocks, sectors, onInspectSto
           content: `BYOK LLM error (${(err as Error).message}). Falling back to grounded local brief:\n\n${synthesizeLocalFallback(trimmed, persona)}`,
         },
       ]);
-      return;
     }
-
-    setMessages((prev) => [
-      ...prev,
-      {
-        id: `a-${Date.now()}`,
-        role: "assistant",
-        persona,
-        content: synthesizeLocalFallback(trimmed, persona),
-      },
-    ]);
   };
 
   const handleCopyPromptPack = async () => {

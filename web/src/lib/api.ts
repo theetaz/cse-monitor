@@ -1,3 +1,5 @@
+import { apiErrorMessage, apiFetch, resetSession, type SessionInfo } from "@/lib/session";
+
 export interface IndexQuote {
   value: number;
   high: number;
@@ -381,6 +383,10 @@ export interface PriceAlertRecord {
   condition: "above" | "below";
   targetPrice: number;
   note?: string;
+  webhookUrl?: string;
+  /** Outcome of the last webhook delivery attempt, e.g. "delivered (HTTP 204, attempt 1)". */
+  webhookStatus?: string;
+  triggerMsg?: string;
   triggered: boolean;
   triggeredAt?: string;
   createdAt: string;
@@ -407,10 +413,18 @@ export interface PDFAnalysisResult {
   textExcerpt: string;
 }
 
+export interface AIChatResponse {
+  usedLlm: boolean;
+  llmConfigured?: boolean;
+  model?: string;
+  reply: string;
+  reason?: string;
+}
+
 async function fetchJSON<T>(url: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(url, init);
+  const res = await apiFetch(url, init);
   if (!res.ok) {
-    throw new Error(`API ${res.status}: ${await res.text()}`);
+    throw new Error(await apiErrorMessage(res));
   }
   return res.json() as Promise<T>;
 }
@@ -434,7 +448,7 @@ export const api = {
       body: JSON.stringify({ symbol }),
     }),
   removeWatchlist: async (symbol: string) => {
-    const res = await fetch(`/api/v1/watchlist/${encodeURIComponent(symbol)}`, { method: "DELETE" });
+    const res = await apiFetch(`/api/v1/watchlist/${encodeURIComponent(symbol)}`, { method: "DELETE" });
     if (!res.ok) throw new Error(`DELETE watchlist ${res.status}`);
   },
   portfolio: () => fetchJSON<{ holdings: HoldingRecord[] }>("/api/v1/portfolio"),
@@ -445,22 +459,28 @@ export const api = {
       body: JSON.stringify(body),
     }),
   deleteHolding: async (id: number) => {
-    const res = await fetch(`/api/v1/portfolio/${id}`, { method: "DELETE" });
+    const res = await apiFetch(`/api/v1/portfolio/${id}`, { method: "DELETE" });
     if (!res.ok) throw new Error(`DELETE portfolio ${res.status}`);
   },
   alerts: () => fetchJSON<{ alerts: PriceAlertRecord[] }>("/api/v1/alerts"),
-  addAlert: (body: { symbol: string; condition: "above" | "below"; targetPrice: number; note?: string }) =>
+  addAlert: (body: {
+    symbol: string;
+    condition: "above" | "below";
+    targetPrice: number;
+    note?: string;
+    webhookUrl?: string;
+  }) =>
     fetchJSON<PriceAlertRecord>("/api/v1/alerts", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
     }),
   deleteAlert: async (id: number) => {
-    const res = await fetch(`/api/v1/alerts/${id}`, { method: "DELETE" });
+    const res = await apiFetch(`/api/v1/alerts/${id}`, { method: "DELETE" });
     if (!res.ok) throw new Error(`DELETE alert ${res.status}`);
   },
   backtest: async (req: BacktestRequest): Promise<BacktestResult> => {
-    const res = await fetch("/api/v1/backtest", {
+    const res = await apiFetch("/api/v1/backtest", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(req),
@@ -504,7 +524,7 @@ export const api = {
     prompt: string;
     llm?: { baseUrl: string; model: string; apiKey: string };
   }) =>
-    fetchJSON<{ usedLlm: boolean; model?: string; reply: string; reason?: string }>("/api/v1/ai/chat", {
+    fetchJSON<AIChatResponse>("/api/v1/ai/chat", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
@@ -558,7 +578,12 @@ export const api = {
       `/api/v1/portfolio/transactions?account=${account}`
     ),
   importATrad: (csvText: string) =>
-    fetchJSON<{ importedTransactions: number; syncedHoldings: number }>(
+    fetchJSON<{
+      importedTransactions: number;
+      duplicateTransactions?: number;
+      syncedHoldings: number;
+      skippedRows?: number;
+    }>(
       "/api/v1/portfolio/import-atrad",
       {
         method: "POST",
@@ -605,7 +630,11 @@ export const api = {
   deleteWorkflow: (id: number) =>
     fetchJSON<{ deleted: number }>(`/api/v1/workflows/${id}`, { method: "DELETE" }),
   authMe: () => fetchJSON<AuthMePayload>("/api/v1/auth/me"),
-  logout: () => fetchJSON<{ loggedOut: boolean }>("/api/v1/auth/logout", { method: "POST" }),
+  logout: async () => {
+    const out = await fetchJSON<{ loggedOut: boolean }>("/api/v1/auth/logout", { method: "POST" });
+    resetSession();
+    return out;
+  },
   universalSearch: (q: string) =>
     fetchJSON<UniversalSearchPayload>(`/api/v1/search?q=${encodeURIComponent(q)}`),
   investorLeaderboard: (limit = 80) =>
@@ -842,6 +871,9 @@ export interface AuthMePayload {
   authenticated: boolean;
   googleEnabled: boolean;
   user: AuthUser | null;
+  /** Guest or Google session; "authenticated" refers to Google sign-in only. */
+  session?: SessionInfo;
+  perUserData?: boolean;
 }
 
 export interface UniversalSearchPayload {

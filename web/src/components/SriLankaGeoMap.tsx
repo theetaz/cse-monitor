@@ -24,6 +24,8 @@ interface CorridorHub {
   transmissionChannel: string;
   fxSensitivity: string;
   tickers: string[];
+  // Keys are scenario ids from backend/internal/intel/impact.go
+  // (political-imf, cbsl-rate-cut, lkr-depreciation, oil-maritime-shock, tourism-boom).
   directionByScenario: Record<string, "positive" | "negative" | "mixed">;
 }
 
@@ -45,9 +47,9 @@ const CORRIDORS: CorridorHub[] = [
     tickers: ["JKH.N0000", "COMB.N0000", "HNB.N0000", "SAMP.N0000", "DIAL.N0000"],
     directionByScenario: {
       "political-imf": "negative",
-      "fx-shock": "mixed",
-      "rate-cut": "positive",
-      "oil-shipping": "negative",
+      "lkr-depreciation": "mixed",
+      "cbsl-rate-cut": "positive",
+      "oil-maritime-shock": "negative",
       "tourism-boom": "positive",
     },
   },
@@ -65,9 +67,9 @@ const CORRIDORS: CorridorHub[] = [
     tickers: ["TJL.N0000", "MGT.N0000", "HAYL.N0000", "DIPD.N0000", "HEXP.N0000"],
     directionByScenario: {
       "political-imf": "mixed",
-      "fx-shock": "positive",
-      "rate-cut": "positive",
-      "oil-shipping": "negative",
+      "lkr-depreciation": "positive",
+      "cbsl-rate-cut": "positive",
+      "oil-maritime-shock": "negative",
       "tourism-boom": "positive",
     },
   },
@@ -85,9 +87,9 @@ const CORRIDORS: CorridorHub[] = [
     tickers: ["JKH.N0000", "LLUB.N0000", "CINS.N0000", "EXPO.N0000"],
     directionByScenario: {
       "political-imf": "negative",
-      "fx-shock": "positive",
-      "rate-cut": "positive",
-      "oil-shipping": "mixed",
+      "lkr-depreciation": "positive",
+      "cbsl-rate-cut": "positive",
+      "oil-maritime-shock": "mixed",
       "tourism-boom": "positive",
     },
   },
@@ -105,9 +107,9 @@ const CORRIDORS: CorridorHub[] = [
     tickers: ["LIOC.N0000", "LGL.N0000", "VPEL.N0000", "PAP.N0000"],
     directionByScenario: {
       "political-imf": "mixed",
-      "fx-shock": "negative",
-      "rate-cut": "positive",
-      "oil-shipping": "negative",
+      "lkr-depreciation": "negative",
+      "cbsl-rate-cut": "positive",
+      "oil-maritime-shock": "negative",
       "tourism-boom": "positive",
     },
   },
@@ -125,9 +127,9 @@ const CORRIDORS: CorridorHub[] = [
     tickers: ["ELPL.N0000", "KVAL.N0000", "WATA.N0000", "NAMU.N0000", "WIND.N0000"],
     directionByScenario: {
       "political-imf": "mixed",
-      "fx-shock": "positive",
-      "rate-cut": "positive",
-      "oil-shipping": "mixed",
+      "lkr-depreciation": "positive",
+      "cbsl-rate-cut": "positive",
+      "oil-maritime-shock": "mixed",
       "tourism-boom": "positive",
     },
   },
@@ -145,9 +147,9 @@ const CORRIDORS: CorridorHub[] = [
     tickers: ["AHUN.N0000", "KHL.N0000", "AHPL.N0000", "SERV.N0000", "JETW.N0000"],
     directionByScenario: {
       "political-imf": "negative",
-      "fx-shock": "positive",
-      "rate-cut": "positive",
-      "oil-shipping": "negative",
+      "lkr-depreciation": "positive",
+      "cbsl-rate-cut": "positive",
+      "oil-maritime-shock": "negative",
       "tourism-boom": "positive",
     },
   },
@@ -165,9 +167,9 @@ const CORRIDORS: CorridorHub[] = [
     tickers: ["WIND.N0000", "VPEL.N0000", "PAP.N0000", "AEL.N0000"],
     directionByScenario: {
       "political-imf": "mixed",
-      "fx-shock": "mixed",
-      "rate-cut": "positive",
-      "oil-shipping": "positive",
+      "lkr-depreciation": "mixed",
+      "cbsl-rate-cut": "positive",
+      "oil-maritime-shock": "positive",
       "tourism-boom": "positive",
     },
   },
@@ -185,9 +187,9 @@ const CORRIDORS: CorridorHub[] = [
     tickers: ["AEL.N0000", "TKYO.N0000", "COMB.N0000", "HNB.N0000"],
     directionByScenario: {
       "political-imf": "negative",
-      "fx-shock": "positive",
-      "rate-cut": "positive",
-      "oil-shipping": "negative",
+      "lkr-depreciation": "positive",
+      "cbsl-rate-cut": "positive",
+      "oil-maritime-shock": "negative",
       "tourism-boom": "positive",
     },
   },

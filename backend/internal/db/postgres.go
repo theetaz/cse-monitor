@@ -21,6 +21,9 @@ var sectorsMigrationSQL string
 //go:embed migrations/003_deep_equity_and_users.sql
 var deepEquityMigrationSQL string
 
+//go:embed migrations/007_user_ownership.sql
+var userOwnershipMigrationSQL string
+
 // Holding represents a persisted portfolio / paper-trading row.
 type Holding struct {
 	ID        int64     `json:"id"`
@@ -28,22 +31,26 @@ type Holding struct {
 	Shares    float64   `json:"shares"`
 	AvgCost   float64   `json:"avgCost"`
 	Note      string    `json:"note,omitempty"`
+	Source    string    `json:"source,omitempty"` // "manual" | "atrad"
 	CreatedAt time.Time `json:"createdAt"`
 }
 
 // PriceAlert represents a persisted CSE price alert rule.
 type PriceAlert struct {
-	ID          int64      `json:"id"`
-	Symbol      string     `json:"symbol"`
-	Condition   string     `json:"condition"` // "above" | "below"
-	TargetPrice float64    `json:"targetPrice"`
-	Note        string     `json:"note,omitempty"`
-	Keyword     string     `json:"keyword,omitempty"`
-	WebhookURL  string     `json:"webhookUrl,omitempty"`
-	TriggerMsg  string     `json:"triggerMsg,omitempty"`
-	Triggered   bool       `json:"triggered"`
-	TriggeredAt *time.Time `json:"triggeredAt,omitempty"`
-	CreatedAt   time.Time  `json:"createdAt"`
+	ID          int64   `json:"id"`
+	Symbol      string  `json:"symbol"`
+	Condition   string  `json:"condition"` // "above" | "below"
+	TargetPrice float64 `json:"targetPrice"`
+	Note        string  `json:"note,omitempty"`
+	Keyword     string  `json:"keyword,omitempty"`
+	WebhookURL  string  `json:"webhookUrl,omitempty"`
+	// WebhookStatus is the outcome of the last delivery attempt ("" when none).
+	WebhookStatus string     `json:"webhookStatus,omitempty"`
+	UserID        string     `json:"-"`
+	TriggerMsg    string     `json:"triggerMsg,omitempty"`
+	Triggered     bool       `json:"triggered"`
+	TriggeredAt   *time.Time `json:"triggeredAt,omitempty"`
+	CreatedAt     time.Time  `json:"createdAt"`
 }
 
 // FundamentalRecord stores extracted quarterly/annual report metrics.
@@ -110,14 +117,11 @@ func (r *Repo) migrate(ctx context.Context) error {
 	if _, err := r.pool.Exec(ctx, deepEquityMigrationSQL); err != nil {
 		return fmt.Errorf("apply 003_deep_equity_and_users.sql: %w", err)
 	}
-	// Seed default blue-chip watchlist only when table is completely empty.
-	var count int
-	if err := r.pool.QueryRow(ctx, `SELECT COUNT(*) FROM watchlist_items`).Scan(&count); err == nil && count == 0 {
-		defaults := []string{"JKH.N0000", "COMB.N0000", "HNB.N0000", "SAMP.N0000", "LOLC.N0000", "AEL.N0000"}
-		for _, sym := range defaults {
-			_, _ = r.pool.Exec(ctx, `INSERT INTO watchlist_items (symbol) VALUES ($1) ON CONFLICT DO NOTHING`, sym)
-		}
+	if _, err := r.pool.Exec(ctx, userOwnershipMigrationSQL); err != nil {
+		return fmt.Errorf("apply 007_user_ownership.sql: %w", err)
 	}
+	// The default blue-chip watchlist is seeded per user when a user is
+	// created (see SeedDefaultWatchlist), not globally.
 	return nil
 }
 
@@ -271,139 +275,6 @@ func (r *Repo) GetCandles(ctx context.Context, symbol string, limit int) ([]cse.
 		})
 	}
 	return out, rows.Err()
-}
-
-// Watchlist CRUD
-func (r *Repo) ListWatchlist(ctx context.Context) ([]string, error) {
-	rows, err := r.pool.Query(ctx, `SELECT symbol FROM watchlist_items ORDER BY added_at ASC`)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var out []string
-	for rows.Next() {
-		var sym string
-		if err := rows.Scan(&sym); err != nil {
-			return nil, err
-		}
-		out = append(out, sym)
-	}
-	return out, rows.Err()
-}
-
-func (r *Repo) AddWatchlist(ctx context.Context, symbol string) error {
-	_, err := r.pool.Exec(ctx, `INSERT INTO watchlist_items (symbol) VALUES ($1) ON CONFLICT DO NOTHING`, strings.ToUpper(strings.TrimSpace(symbol)))
-	return err
-}
-
-func (r *Repo) RemoveWatchlist(ctx context.Context, symbol string) error {
-	_, err := r.pool.Exec(ctx, `DELETE FROM watchlist_items WHERE symbol = $1`, strings.ToUpper(strings.TrimSpace(symbol)))
-	return err
-}
-
-// Portfolio Holdings CRUD
-func (r *Repo) ListHoldings(ctx context.Context) ([]Holding, error) {
-	rows, err := r.pool.Query(ctx, `SELECT id, symbol, shares, avg_cost, note, created_at FROM portfolio_holdings ORDER BY created_at ASC`)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	out := make([]Holding, 0)
-	for rows.Next() {
-		var h Holding
-		if err := rows.Scan(&h.ID, &h.Symbol, &h.Shares, &h.AvgCost, &h.Note, &h.CreatedAt); err != nil {
-			return nil, err
-		}
-		out = append(out, h)
-	}
-	return out, rows.Err()
-}
-
-func (r *Repo) AddHolding(ctx context.Context, h Holding) (Holding, error) {
-	err := r.pool.QueryRow(ctx, `
-		INSERT INTO portfolio_holdings (symbol, shares, avg_cost, note)
-		VALUES ($1, $2, $3, $4)
-		RETURNING id, symbol, shares, avg_cost, note, created_at
-	`, strings.ToUpper(strings.TrimSpace(h.Symbol)), h.Shares, h.AvgCost, strings.TrimSpace(h.Note)).
-		Scan(&h.ID, &h.Symbol, &h.Shares, &h.AvgCost, &h.Note, &h.CreatedAt)
-	return h, err
-}
-
-func (r *Repo) DeleteHolding(ctx context.Context, id int64) error {
-	_, err := r.pool.Exec(ctx, `DELETE FROM portfolio_holdings WHERE id = $1`, id)
-	return err
-}
-
-// Price Alerts CRUD + Live Evaluation
-func (r *Repo) ListAlerts(ctx context.Context) ([]PriceAlert, error) {
-	rows, err := r.pool.Query(ctx, `
-		SELECT id, symbol, condition, target_price, note, triggered, triggered_at, created_at
-		FROM price_alerts
-		ORDER BY triggered ASC, created_at DESC
-	`)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	out := make([]PriceAlert, 0)
-	for rows.Next() {
-		var a PriceAlert
-		if err := rows.Scan(&a.ID, &a.Symbol, &a.Condition, &a.TargetPrice, &a.Note, &a.Triggered, &a.TriggeredAt, &a.CreatedAt); err != nil {
-			return nil, err
-		}
-		out = append(out, a)
-	}
-	return out, rows.Err()
-}
-
-func (r *Repo) AddAlert(ctx context.Context, a PriceAlert) (PriceAlert, error) {
-	err := r.pool.QueryRow(ctx, `
-		INSERT INTO price_alerts (symbol, condition, target_price, note)
-		VALUES ($1, $2, $3, $4)
-		RETURNING id, symbol, condition, target_price, note, triggered, triggered_at, created_at
-	`, strings.ToUpper(strings.TrimSpace(a.Symbol)), a.Condition, a.TargetPrice, strings.TrimSpace(a.Note)).
-		Scan(&a.ID, &a.Symbol, &a.Condition, &a.TargetPrice, &a.Note, &a.Triggered, &a.TriggeredAt, &a.CreatedAt)
-	return a, err
-}
-
-func (r *Repo) DeleteAlert(ctx context.Context, id int64) error {
-	_, err := r.pool.Exec(ctx, `DELETE FROM price_alerts WHERE id = $1`, id)
-	return err
-}
-
-// EvaluateAlerts checks active alerts against live quotes and marks newly triggered rules.
-func (r *Repo) EvaluateAlerts(ctx context.Context, stockMap map[string]cse.StockQuote) ([]PriceAlert, error) {
-	rows, err := r.pool.Query(ctx, `
-		SELECT id, symbol, condition, target_price, note, triggered, triggered_at, created_at
-		FROM price_alerts WHERE triggered = FALSE
-	`)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-
-	var newlyTriggered []PriceAlert
-	for rows.Next() {
-		var a PriceAlert
-		if err := rows.Scan(&a.ID, &a.Symbol, &a.Condition, &a.TargetPrice, &a.Note, &a.Triggered, &a.TriggeredAt, &a.CreatedAt); err != nil {
-			return nil, err
-		}
-		q, ok := stockMap[strings.ToUpper(a.Symbol)]
-		if !ok || q.Price <= 0 {
-			continue
-		}
-		hit := (a.Condition == "above" && q.Price >= a.TargetPrice) ||
-			(a.Condition == "below" && q.Price <= a.TargetPrice)
-		if hit {
-			now := time.Now().UTC()
-			if _, err := r.pool.Exec(ctx, `UPDATE price_alerts SET triggered = TRUE, triggered_at = $2 WHERE id = $1`, a.ID, now); err == nil {
-				a.Triggered = true
-				a.TriggeredAt = &now
-				newlyTriggered = append(newlyTriggered, a)
-			}
-		}
-	}
-	return newlyTriggered, rows.Err()
 }
 
 // UpsertFundamental saves extracted quarterly/annual PDF metrics for a company.

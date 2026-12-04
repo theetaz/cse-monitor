@@ -15,6 +15,7 @@ import (
 	"github.com/theetaz/cse-monitor/backend/internal/db"
 	"github.com/theetaz/cse-monitor/backend/internal/intel"
 	"github.com/theetaz/cse-monitor/backend/internal/macro"
+	"github.com/theetaz/cse-monitor/backend/internal/tz"
 )
 
 type ttlEntry[T any] struct {
@@ -64,6 +65,8 @@ type MarketStore struct {
 
 	subMu       sync.Mutex
 	subscribers map[chan []byte]struct{}
+
+	alertHub alertHub // per-user alert fan-out; see alerts_eval.go
 }
 
 // NewMarketStore constructs a MarketStore backed by the CSE and macro clients.
@@ -327,9 +330,10 @@ func (s *MarketStore) persistRefresh(ov cse.MarketOverview, stocks []cse.StockQu
 	if err := s.repo.RecordIndexSnapshots(pCtx, ov); err != nil {
 		log.Printf("postgres RecordIndexSnapshots: %v", err)
 	}
-	tradeDate := time.Now().Format("2006-01-02")
+	// CSE trading days are Asia/Colombo calendar days; the host clock is UTC.
+	tradeDate := tz.Today()
 	if ov.TradeDateMs > 0 {
-		tradeDate = time.UnixMilli(ov.TradeDateMs).Format("2006-01-02")
+		tradeDate = tz.DateOfMillis(ov.TradeDateMs)
 	}
 	if err := s.repo.UpsertDailyQuotes(pCtx, tradeDate, stocks); err != nil {
 		log.Printf("postgres UpsertDailyQuotes: %v", err)
@@ -340,18 +344,10 @@ func (s *MarketStore) persistRefresh(ov cse.MarketOverview, stocks []cse.StockQu
 	if err := s.repo.UpsertMarketCrossings(pCtx, tradeDate, stocks); err != nil {
 		log.Printf("postgres UpsertMarketCrossings: %v", err)
 	}
+	// Alerts are evaluated exactly once per poll cycle.
 	s.evaluateLiveAlerts(pCtx, stockMap)
 	if s.redis != nil {
 		_ = s.redis.SetJSON(pCtx, "cse:overview", ov, 2*time.Minute)
-	}
-	if triggered, err := s.repo.EvaluateAlerts(pCtx, stockMap); err == nil && len(triggered) > 0 {
-		for _, a := range triggered {
-			s.broadcast(SSEEvent{
-				Type:      "alert_triggered",
-				Timestamp: time.Now().UTC(),
-				Payload:   a,
-			})
-		}
 	}
 }
 

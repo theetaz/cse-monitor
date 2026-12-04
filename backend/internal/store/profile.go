@@ -491,7 +491,11 @@ func (s *MarketStore) MarketInsights(ctx context.Context) *MarketInsightsPayload
 	if len(out.Crossings) == 0 {
 		today := time.Now().Format("2006-01-02")
 		for _, st := range stocks {
-			if st.CrossingVolume > 0 || st.CrossingTrades > 0 {
+			if st.CrossingVolume > 0 {
+				val, src := st.CrossingValue, st.CrossingValueSource
+				if src == "" {
+					val, src = float64(st.CrossingVolume)*st.Price, "lastPriceEstimate"
+				}
 				out.Crossings = append(out.Crossings, db.CrossingRecord{
 					TradeDate:      today,
 					Symbol:         st.Symbol,
@@ -500,7 +504,8 @@ func (s *MarketStore) MarketInsights(ctx context.Context) *MarketInsightsPayload
 					Price:          st.Price,
 					CrossingVolume: st.CrossingVolume,
 					CrossingTrades: st.CrossingTrades,
-					CrossingValue:  float64(st.CrossingVolume) * st.Price,
+					CrossingValue:  val,
+					ValueSource:    src,
 					CapturedAt:     time.Now().UTC(),
 				})
 			}
@@ -886,9 +891,10 @@ func computeSmartScore(q cse.StockQuote, surge *float64) (int, string, []string)
 		score += 8
 		factors = append(factors, fmt.Sprintf("%.1fx turnover surge", *surge))
 	}
+	// Crossings are reported as a fact, not scored: a negotiated block trade
+	// says nothing about direction.
 	if q.CrossingVolume > 0 {
-		score += 5
-		factors = append(factors, "Institutional crossing")
+		factors = append(factors, "Negotiated crossing today")
 	}
 
 	if score > 98 {
@@ -897,13 +903,15 @@ func computeSmartScore(q cse.StockQuote, surge *float64) (int, string, []string)
 	if score < 5 {
 		score = 5
 	}
-	label := "NEUTRAL"
+	// The score is an additive rule-of-thumb tally, not a model or a
+	// recommendation, so the labels say so.
+	label := "HEURISTIC: MIXED"
 	if score >= 70 {
-		label = "STRONG BUY BIAS"
+		label = "HEURISTIC: MANY POSITIVE FACTORS"
 	} else if score >= 58 {
-		label = "CONSTRUCTIVE"
+		label = "HEURISTIC: SOME POSITIVE FACTORS"
 	} else if score <= 35 {
-		label = "CAUTIOUS"
+		label = "HEURISTIC: MANY NEGATIVE FACTORS"
 	}
 	return score, label, factors
 }
@@ -1049,8 +1057,8 @@ func buildStockSignals(
 			Category: "CATALYST",
 			Name:     "Recent Material Disclosures",
 			Value:    fmt.Sprintf("%d high-impact filings", highImp),
-			Status:   "BULLISH",
-			Detail:   "Recent dividends, financial releases, or capital actions detected in the CSE wire.",
+			Status:   "NEUTRAL",
+			Detail:   "Recent dividends, financial releases, or capital actions detected in the CSE wire. Direction is not assessed; read the filings.",
 		})
 	}
 

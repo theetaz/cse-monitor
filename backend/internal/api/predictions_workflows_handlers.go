@@ -13,16 +13,22 @@ import (
 	"github.com/theetaz/cse-monitor/backend/internal/db"
 )
 
-// PredictedEvent represents a forecasted CSE corporate catalyst (earnings release, dividend, AGM).
+// PredictedEvent is a projected CSE corporate catalyst date (earnings release,
+// dividend, AGM) from a fixed-cadence heuristic.
 type PredictedEvent struct {
 	Symbol        string `json:"symbol"`
 	Company       string `json:"company"`
 	EventType     string `json:"eventType"` // "earnings" | "dividend" | "agm"
 	PredictedDate string `json:"predictedDate"`
 	DaysAway      int    `json:"daysAway"`
-	Confidence    string `json:"confidence"` // "HIGH" | "MEDIUM"
-	Basis         string `json:"basis"`
+	// Confidence is always "HEURISTIC": dates are projected by adding a fixed
+	// cadence to the last disclosure, not predicted by a model.
+	Confidence string `json:"confidence"`
+	Basis      string `json:"basis"`
 }
+
+// heuristicConfidence labels cadence-projected dates.
+const heuristicConfidence = "HEURISTIC"
 
 func (s *Server) handleEventPredictions(w http.ResponseWriter, _ *http.Request) {
 	now := time.Now()
@@ -76,7 +82,7 @@ func (s *Server) handleEventPredictions(w http.ResponseWriter, _ *http.Request) 
 				EventType:     "dividend",
 				PredictedDate: next.Format("2006-01-02"),
 				DaysAway:      daysAway,
-				Confidence:    "HIGH",
+				Confidence:    heuristicConfidence,
 				Basis:         basis,
 			})
 		} else if strings.Contains(up, "AGM") {
@@ -88,7 +94,7 @@ func (s *Server) handleEventPredictions(w http.ResponseWriter, _ *http.Request) 
 				EventType:     "agm",
 				PredictedDate: next.Format("2006-01-02"),
 				DaysAway:      daysAway,
-				Confidence:    "MEDIUM",
+				Confidence:    heuristicConfidence,
 				Basis:         fmt.Sprintf("Annual General Meeting cycle from %s", a.DateISO),
 			})
 		}
@@ -118,7 +124,7 @@ func (s *Server) handleEventPredictions(w http.ResponseWriter, _ *http.Request) 
 			EventType:     "earnings",
 			PredictedDate: next.Format("2006-01-02"),
 			DaysAway:      daysAway,
-			Confidence:    "HIGH",
+			Confidence:    heuristicConfidence,
 			Basis:         fmt.Sprintf("Quarterly SLFRS filing cadence (+90d from %s)", f.DateISO),
 		})
 	}

@@ -57,7 +57,9 @@ type CrossingRecord struct {
 	CrossingVolume int64     `json:"crossingVolume"`
 	CrossingTrades int64     `json:"crossingTrades"`
 	CrossingValue  float64   `json:"crossingValue"`
-	CapturedAt     time.Time `json:"capturedAt"`
+	// ValueSource is "detailedTrades" (exact) or "lastPriceEstimate".
+	ValueSource string    `json:"valueSource,omitempty"`
+	CapturedAt  time.Time `json:"capturedAt"`
 }
 
 // ScreenerSection is a user-saved custom stock screener section.
@@ -306,22 +308,34 @@ func (r *Repo) UpsertMarketCrossings(ctx context.Context, tradeDate string, stoc
 	batch := &pgx.Batch{}
 	count := 0
 	for _, st := range stocks {
-		if st.CrossingVolume <= 0 && st.CrossingTrades <= 0 {
+		// CrossingVolume is the negotiated (crossing) quantity only; see
+		// cse.CrossingQuantity. Stocks without crossings are not stored.
+		if st.CrossingVolume <= 0 {
 			continue
 		}
-		val := float64(st.CrossingVolume) * st.Price
+		val := st.CrossingValue
+		src := st.CrossingValueSource
+		if val <= 0 || src == "" {
+			val = float64(st.CrossingVolume) * st.Price
+			src = "lastPriceEstimate"
+		}
 		batch.Queue(`
-			INSERT INTO market_crossings (trade_date, symbol, name, sector, price, crossing_volume, crossing_trades, crossing_value, captured_at)
-			VALUES ($1::date, $2, $3, $4, $5, $6, $7, $8, NOW())
+			INSERT INTO market_crossings (trade_date, symbol, name, sector, price, crossing_volume, crossing_trades, crossing_value, value_source, captured_at)
+			VALUES ($1::date, $2, $3, $4, $5, $6, $7, $8, $9, NOW())
 			ON CONFLICT (trade_date, symbol) DO UPDATE SET
 				name            = EXCLUDED.name,
 				sector          = COALESCE(NULLIF(EXCLUDED.sector, ''), market_crossings.sector),
 				price           = EXCLUDED.price,
-				crossing_volume = GREATEST(market_crossings.crossing_volume, EXCLUDED.crossing_volume),
-				crossing_trades = GREATEST(market_crossings.crossing_trades, EXCLUDED.crossing_trades),
-				crossing_value  = GREATEST(market_crossings.crossing_value, EXCLUDED.crossing_value),
+				crossing_volume = EXCLUDED.crossing_volume,
+				crossing_trades = EXCLUDED.crossing_trades,
+				crossing_value  = CASE
+					WHEN EXCLUDED.value_source = 'detailedTrades' OR market_crossings.value_source IS DISTINCT FROM 'detailedTrades'
+					THEN EXCLUDED.crossing_value ELSE market_crossings.crossing_value END,
+				value_source    = CASE
+					WHEN EXCLUDED.value_source = 'detailedTrades' OR market_crossings.value_source IS DISTINCT FROM 'detailedTrades'
+					THEN EXCLUDED.value_source ELSE market_crossings.value_source END,
 				captured_at     = NOW()
-		`, tradeDate, strings.ToUpper(st.Symbol), st.Name, st.Sector, st.Price, st.CrossingVolume, st.CrossingTrades, val)
+		`, tradeDate, strings.ToUpper(st.Symbol), st.Name, st.Sector, st.Price, st.CrossingVolume, st.CrossingTrades, val, src)
 		count++
 	}
 	if count == 0 {
@@ -343,7 +357,7 @@ func (r *Repo) ListMarketCrossings(ctx context.Context, limit int) ([]CrossingRe
 		limit = 100
 	}
 	rows, err := r.pool.Query(ctx, `
-		SELECT TO_CHAR(trade_date, 'YYYY-MM-DD'), symbol, name, sector, price, crossing_volume, crossing_trades, crossing_value, captured_at
+		SELECT TO_CHAR(trade_date, 'YYYY-MM-DD'), symbol, name, sector, price, crossing_volume, crossing_trades, crossing_value, COALESCE(value_source, ''), captured_at
 		FROM market_crossings
 		ORDER BY trade_date DESC, crossing_value DESC
 		LIMIT $1
@@ -356,7 +370,7 @@ func (r *Repo) ListMarketCrossings(ctx context.Context, limit int) ([]CrossingRe
 	var out []CrossingRecord
 	for rows.Next() {
 		var c CrossingRecord
-		if err := rows.Scan(&c.TradeDate, &c.Symbol, &c.Name, &c.Sector, &c.Price, &c.CrossingVolume, &c.CrossingTrades, &c.CrossingValue, &c.CapturedAt); err != nil {
+		if err := rows.Scan(&c.TradeDate, &c.Symbol, &c.Name, &c.Sector, &c.Price, &c.CrossingVolume, &c.CrossingTrades, &c.CrossingValue, &c.ValueSource, &c.CapturedAt); err != nil {
 			return nil, err
 		}
 		out = append(out, c)

@@ -21,6 +21,9 @@ var sectorsMigrationSQL string
 //go:embed migrations/003_deep_equity_and_users.sql
 var deepEquityMigrationSQL string
 
+//go:embed migrations/006_macro_news_crossings.sql
+var macroNewsMigrationSQL string
+
 // Holding represents a persisted portfolio / paper-trading row.
 type Holding struct {
 	ID        int64     `json:"id"`
@@ -109,6 +112,9 @@ func (r *Repo) migrate(ctx context.Context) error {
 	}
 	if _, err := r.pool.Exec(ctx, deepEquityMigrationSQL); err != nil {
 		return fmt.Errorf("apply 003_deep_equity_and_users.sql: %w", err)
+	}
+	if _, err := r.pool.Exec(ctx, macroNewsMigrationSQL); err != nil {
+		return fmt.Errorf("apply 006_macro_news_crossings.sql: %w", err)
 	}
 	// Seed default blue-chip watchlist only when table is completely empty.
 	var count int

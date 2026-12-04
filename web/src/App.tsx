@@ -4,7 +4,9 @@ import { CommandPalette } from "@/components/CommandPalette";
 import { ContextModal } from "@/components/ContextModal";
 import type { DeskId } from "@/components/DeskRail";
 import { FilterSidebar, type ScreenerPreset } from "@/components/FilterSidebar";
+import { CustomScreenerView } from "@/components/CustomScreenerView";
 import { MarketHeatmap } from "@/components/MarketHeatmap";
+import { MarketInsightsView } from "@/components/MarketInsightsView";
 import { MarketPulsePanel } from "@/components/MarketPulsePanel";
 import { MarketTable } from "@/components/MarketTable";
 import { StatusBar } from "@/components/StatusBar";
@@ -78,7 +80,7 @@ export function App() {
   }, [desk, selectedSymbol]);
   const [preset, setPreset] = useState<ScreenerPreset>("all");
   const [activeSector, setActiveSector] = useState<string | null>(null);
-  const [marketView, setMarketView] = useState<"tape" | "heatmap">("tape");
+  const [marketView, setMarketView] = useState<"tape" | "heatmap" | "screener" | "insights">("tape");
   const [compact, setCompact] = useState(true);
   const [cmdOpen, setCmdOpen] = useState(false);
   const [ctxOpen, setCtxOpen] = useState(false);
@@ -186,33 +188,32 @@ export function App() {
             />
 
             <section className="flex min-w-0 flex-col gap-1.5 lg:h-full lg:min-h-0 lg:overflow-hidden">
-              <div className="flex items-center justify-between border border-border bg-card px-2.5 py-1">
-                <div className="flex items-center gap-1 font-mono text-[10px]">
-                  <button
-                    type="button"
-                    onClick={() => setMarketView("tape")}
-                    className={`border px-2 py-0.5 uppercase tracking-wider transition-colors cursor-pointer ${
-                      marketView === "tape"
-                        ? "border-amber-500/60 bg-amber-500/15 font-semibold text-amber-600 dark:text-amber-400"
-                        : "border-transparent text-muted-foreground hover:text-foreground"
-                    }`}
-                  >
-                    Explorer + Screener Tape
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setMarketView("heatmap")}
-                    className={`border px-2 py-0.5 uppercase tracking-wider transition-colors cursor-pointer ${
-                      marketView === "heatmap"
-                        ? "border-amber-500/60 bg-amber-500/15 font-semibold text-amber-600 dark:text-amber-400"
-                        : "border-transparent text-muted-foreground hover:text-foreground"
-                    }`}
-                  >
-                    GICS Sector Heatmap
-                  </button>
+              <div className="flex flex-wrap items-center justify-between gap-2 border border-border bg-card px-2.5 py-1">
+                <div className="flex flex-wrap items-center gap-1 font-mono text-[10px]">
+                  {(
+                    [
+                      { id: "tape", label: "Explorer + Tape" },
+                      { id: "screener", label: "Custom Screener" },
+                      { id: "insights", label: "Market Insights" },
+                      { id: "heatmap", label: "GICS Heatmap" },
+                    ] as const
+                  ).map((v) => (
+                    <button
+                      key={v.id}
+                      type="button"
+                      onClick={() => setMarketView(v.id)}
+                      className={`border px-2 py-0.5 uppercase tracking-wider transition-colors cursor-pointer ${
+                        marketView === v.id
+                          ? "border-amber-500/60 bg-amber-500/15 font-semibold text-amber-600 dark:text-amber-400"
+                          : "border-transparent text-muted-foreground hover:text-foreground"
+                      }`}
+                    >
+                      {v.label}
+                    </button>
+                  ))}
                 </div>
-                <span className="hidden font-mono text-[10px] text-muted-foreground sm:inline">
-                  Click any equity to open its 3-pane profile workstation
+                <span className="hidden font-mono text-[10px] text-muted-foreground xl:inline">
+                  All Pal Plus Screener &amp; Insights features unlocked · Free
                 </span>
               </div>
 
@@ -222,6 +223,18 @@ export function App() {
                     stocks={stocks}
                     onSelectStock={(sym) => handleSelectStock(sym, true)}
                   />
+                </div>
+              ) : marketView === "screener" ? (
+                <div className="min-h-0 flex-1">
+                  <CustomScreenerView
+                    stocks={stocks}
+                    sectors={sectors.map((s) => s.name)}
+                    onSelectStock={(sym) => handleSelectStock(sym, true)}
+                  />
+                </div>
+              ) : marketView === "insights" ? (
+                <div className="min-h-0 flex-1">
+                  <MarketInsightsView onSelectStock={(sym) => handleSelectStock(sym, true)} />
                 </div>
               ) : (
                 <>

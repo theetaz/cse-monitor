@@ -530,6 +530,22 @@ export const api = {
     fetchJSON<{ query: string; count: number; results: ShareholderRecord[] }>(
       `/api/v1/insights/shareholders?q=${encodeURIComponent(q)}&limit=${limit}`
     ),
+  screenerSections: () =>
+    fetchJSON<{ sections: ScreenerSection[] }>("/api/v1/screener/sections"),
+  createScreenerSection: (body: {
+    name: string;
+    description?: string;
+    filters: ScreenerFilterSpec;
+    sortBy?: string;
+    sortDir?: "asc" | "desc";
+  }) =>
+    fetchJSON<ScreenerSection>("/api/v1/screener/sections", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    }),
+  deleteScreenerSection: (id: number) =>
+    fetchJSON<{ deleted: number }>(`/api/v1/screener/sections/${id}`, { method: "DELETE" }),
   contextText: async (format: "md" | "json", symbol?: string): Promise<string> => {
     const params = new URLSearchParams({ format });
     if (symbol) params.set("symbol", symbol);
@@ -714,4 +730,29 @@ export interface MarketInsightsPayload {
     neutral: number;
     negative: number;
   };
+}
+
+export interface ScreenerFilterSpec {
+  sector?: string;
+  maxPe?: number;
+  maxPb?: number;
+  minDy?: number;
+  minRsi?: number;
+  maxRsi?: number;
+  minRet1Y?: number;
+  minTurnoverM?: number;
+  crossingsOnly?: boolean;
+  query?: string;
+}
+
+export interface ScreenerSection {
+  id: number;
+  userId: string;
+  name: string;
+  description?: string;
+  filters: ScreenerFilterSpec;
+  sortBy: string;
+  sortDir: "asc" | "desc";
+  createdAt: string;
+  updatedAt: string;
 }

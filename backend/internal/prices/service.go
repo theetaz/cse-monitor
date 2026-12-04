@@ -144,6 +144,7 @@ type CandleBackfillReport struct {
 	Failed    int               `json:"failed"`
 	Rows      int               `json:"rows"`
 	Requests  int               `json:"requests"`
+	Resolved  []string          `json:"resolved,omitempty"`
 	Missing   []string          `json:"missing,omitempty"`
 	Failures  map[string]string `json:"failures,omitempty"`
 	Duration  time.Duration     `json:"duration"`
@@ -176,6 +177,9 @@ func (s *Service) BackfillCandles(ctx context.Context, opts CandleBackfillOption
 	targets, missing := ResolveSymbols(universe, opts.Symbols)
 	rep.Missing = missing
 	rep.Symbols = len(targets)
+	for _, q := range targets {
+		rep.Resolved = append(rep.Resolved, q.Symbol)
+	}
 
 	period := PeriodForDays(opts.Days)
 	lastDone := s.lastCompletedDate()
@@ -296,7 +300,9 @@ type IndexBackfillReport struct {
 // BackfillIndexHistory stores about one year of daily closes for ASPI, S&P SL20
 // and every sector index (one allSectors request plus one chart request per
 // index, 23 in total today), and the latest completed session's EOD values.
-func (s *Service) BackfillIndexHistory(ctx context.Context) (IndexBackfillReport, error) {
+//
+// codes optionally restricts the chart requests to some indices (e.g. "ASPI").
+func (s *Service) BackfillIndexHistory(ctx context.Context, codes ...string) (IndexBackfillReport, error) {
 	rep := IndexBackfillReport{Rows: map[string]int{}, Failures: map[string]string{}}
 	if s.Repo == nil {
 		return rep, errors.New("database not configured")
@@ -313,6 +319,19 @@ func (s *Service) BackfillIndexHistory(ctx context.Context) (IndexBackfillReport
 	}
 	if err := s.Repo.UpsertMarketIndices(ctx, catalogue(snap)); err != nil {
 		return rep, err
+	}
+	if len(codes) > 0 {
+		want := map[string]bool{}
+		for _, c := range codes {
+			want[strings.ToUpper(strings.TrimSpace(c))] = true
+		}
+		filtered := snap[:0:0]
+		for _, ix := range snap {
+			if want[ix.Code] {
+				filtered = append(filtered, ix)
+			}
+		}
+		snap = filtered
 	}
 	rep.Indices = len(snap)
 	lastDone := s.lastCompletedDate()

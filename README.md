@@ -8,39 +8,42 @@ Built with a **Go** backend, **PostgreSQL / TimescaleDB** time-series storage, *
 
 ## Highlights
 
-- **Desktop-Terminal Web Workspace (Dark & Light Themes):** Viewport-locked multi-desk interface (`Markets`, `Equity`, `Investors`, `Multi-View`, `Geopolitics`, `Economics`, `Calendar`, `Portfolio`, `AI Chat`, `Backtest`, `Nodes`) with a live Colombo IST clock, zero-CLS layout, full-height rails, Market Pulse panel, and universal `Cmd+K` / `Ctrl+K` / `/` search across all 288+ CSE equities, GICS sectors, Top 20 shareholders, disclosures, and PDF filings.
+> **Data coverage.** Prices, turnover and crossings cover every listed stock. Fundamentals (P/E, P/B, DY), technicals (RSI-14, 1Y %) and shareholder data cover only the companies whose candles, filings and dividend notices have been loaded, so many cells read `n/a`. Column headers show how many stocks have a value (for example `P/E 22/288`), and screener filters say how many stocks were excluded because the value is missing. Scores, projected event dates and trading signals are rule-of-thumb heuristics and are labelled as such.
+
+- **Desktop-Terminal Web Workspace (Dark & Light Themes):** Viewport-locked multi-desk interface (`Markets`, `Equity`, `Investors`, `Multi-View`, `Geopolitics`, `Economics`, `Calendar`, `Portfolio`, `AI Chat`, `Backtest`, `Nodes`) with a live Colombo IST clock, zero-CLS layout, full-height rails, Market Pulse panel, and universal `Cmd+K` / `Ctrl+K` / `/` search across all listed CSE equities and sectors, plus the shareholders, recent disclosures and PDF filings the backend has indexed so far.
 - **3-Pane Individual Stock Profile Workstation (`/?stock=JKH.N0000`):**
-  - **Left Collapsible Rail:** Quarterly, Annual, and Other CSE PDF filings with extracted YoY growth badges (`R`, `PBTx`, `NP`, `EPS`, `NAV`) and on-demand PDF extraction.
-  - **Center Workspace:** Ticker switcher, 6 headline KPI cards (`EPS`, `P/E`, `NAV`, `P/B`, `ROE`, `DY`), Smart Score badge, and 6 visualized tabs:
-    - **AI Summary:** Executive research brief, **Capital Structure & Value-Chain Flow Diagram**, 1Y sparkchart, 52W range & sector valuation gauges, catalysts/risks, and Board of Directors.
-    - **Charts:** Interactive **TradingView `lightweight-charts` v5** canvas (Area/Candles/Line, `SMA20`, `SMA50`, `Bollinger Bands`, Volume histogram, event markers, and `%` comparison vs `^ASPI`) paired with a synchronized **RSI-14 oscillator** sub-chart.
-    - **Signals:** 5-Factor Equity Signal Radar (`Momentum`, `Trend`, `Valuation`, `Liquidity`, `Catalysts`), factor bars, and technical/fundamental signal cards.
+  - **Left Collapsible Rail:** Quarterly, Annual, and Other CSE PDF filings with YoY growth badges (`R`, `PBTx`, `NP`, `EPS`) from text extraction of parsed filings, and on-demand PDF extraction. Extracted figures can be wrong; check the source PDF.
+  - **Center Workspace:** Ticker switcher, 6 headline KPI cards (`EPS`, `P/E`, `NAV`, `P/B`, `ROE`, `DY`; EPS is from the latest parsed filing, not trailing twelve months, and DY is trailing-twelve-month DPS, shown as `n/a` until the dividends backfill has covered the company), a heuristic Smart Score badge, and 6 visualized tabs:
+    - **AI Summary:** Template research brief (one paragraph is LLM-written when an LLM key is configured), shareholder and P&L flow diagram (placeholders until filings are parsed), 1Y sparkchart, 52W range & sector valuation gauges, catalysts/risks, and Board of Directors.
+    - **Charts:** Interactive **TradingView `lightweight-charts` v5** canvas (Area/Candles/Line, `SMA20`, `SMA50`, `Bollinger Bands`, Volume histogram, event markers, and a `%` comparison against today's intraday ASPI) with a separate RSI-14 sub-chart. Candle opens are synthesised from the previous close, and analytics run on downsampled points.
+    - **Signals:** Heuristic 5-factor radar (`Momentum`, `Trend`, `Valuation`, `Liquidity`, `Catalysts`) built from a few clamped inputs, factor bars, and technical/fundamental signal cards. These are rules of thumb, not recommendations.
     - **Financials:** Multi-quarter Revenue vs Net Profit & NP Margin % ComposedChart, NAV & EPS progression chart, and full Consolidated Financial Performance Summary table.
-    - **Shareholders:** Ownership Concentration Donut Chart, Top 20 Major Shareholders extracted directly from official CSE interim/annual PDFs, and inline cross-CSE shareholder graph lookup.
-    - **Peers:** Interactive GICS Sector Peer Scatter Plot (Market Cap vs Return %) and peer valuation matrix vs sector medians.
-    - **Docked Ask AI Drawer:** Stock-scoped analyst chat with quick research prompts.
+    - **Shareholders:** Ownership Concentration Donut Chart, Top 20 Major Shareholders extracted from official CSE interim/annual PDFs for the companies that have been parsed, and inline cross-CSE shareholder graph lookup.
+    - **Peers:** Interactive Sector Peer Scatter Plot (Market Cap vs Return %) and peer valuation matrix vs sector medians.
+    - **Docked Ask AI Drawer:** Stock-scoped analyst chat with quick research prompts (needs an LLM key; without one it explains that no key is set).
   - **Right Collapsible Rail:** Categorized Announcements & Media with semantic tags (`Cash Dividend`, `Director Dealing`, `AGM / Governance`, `Circular`) and 3-bar impact meters.
 - **Interconnected CSE Investor / Shareholder Profiles (`/?investor=<NAME>`):**
-  - Click any shareholder name anywhere in the terminal to inspect their **Estimated CSE Equity Wealth (LKR)**, **Session P&L**, **365-Day Portfolio Wealth Trajectory** (replayed over TimescaleDB candles), **Est. Annual Dividends**, **GICS Sector Exposure Donut**, **Disclosed Holdings Table**, and an interactive **Ownership & Co-Investor Relationship Graph** connecting every investor, company, and co-investor.
+  - Click any shareholder name anywhere in the terminal to inspect their estimated CSE equity wealth (LKR), session P&L, a 365-day wealth trajectory (which assumes today's holdings were held all year), estimated annual dividends, sector exposure, disclosed holdings, and a co-investor graph. All of these are lower bounds drawn only from the companies whose shareholder lists have been parsed.
 - **Multi-View Split Grid & Multi-Monitor Pop-Out Sync:**
   - Switch between **2×2 Quad**, **2-Col Split**, **1+2 Focus**, and **3-Col Desk** layouts where every pane independently chooses any module and sync group (`GRP A` / `GRP B` / `FREE`).
   - Tear any desk or pane out into an independent browser window (`/?popout=<module>&group=A`) to drag across physical monitors while staying synced in real time via `BroadcastChannel`.
 - **Power Screener, Custom Saved Sections, Heatmap & Market Insights:**
-  - Unlimited PostgreSQL-backed **Custom Screener Sections** with multi-criteria filters (`Sector`, `P/E`, `P/B`, `DY`, `RSI-14`, `1Y %`, `Turnover`, `Crossings`) and inline **Screener AI Chat**.
-  - **CSE GICS Sector Treemap Heatmap** sized by Market Cap or Turnover.
-  - **Market Insights Hub:** Smart Sort leaders, 20D Turnover Surge rankings, persisted Crossings History, Cross-CSE Shareholder Search, and sentiment-scored Sri Lanka media feed.
+  - PostgreSQL-backed **Custom Screener Sections** with multi-criteria filters (`Sector`, `P/E`, `P/B`, `DY`, `RSI-14`, `1Y %`, `Turnover`, `Crossings today`) and inline **Screener AI Chat**. Each column shows its coverage, and the result bar shows how many stocks a filter excluded only because the value is missing.
+  - **Sector Treemap Heatmap** sized by Market Cap or Turnover. Sectors come from the GICS industry group CSE publishes for each company; a keyword heuristic is used only as a labelled fallback when CSE has no value.
+  - **Market Insights Hub:** Smart Sort leaders, 20D Turnover Surge rankings (stocks with stored history only), Crossings History, Cross-CSE Shareholder Search, and a keyword-scored Sri Lanka news feed.
+  - **Crossings** are negotiated (off-board) trades only: crossing volume is CSE's total minus its on-board counters, and the LKR value is summed from the CSE trade tape (marked `EXACT`) or estimated as volume × last price (marked `EST.`). Only stocks with a crossing are stored.
 - **Real Interactive Sri Lanka Geopolitics & Corridor Map:**
-  - Live **Leaflet** map (zero-API-key Esri Dark Gray Canvas & Street tiles) plotting 8 Sri Lankan economic/maritime corridors (Colombo Port/CBD, Katunayake FTZ, Hambantota Port, Trincomalee Energy, Central Plantations, Galle Tourism, Mannar Wind, Jaffna), Indian Ocean shipping lanes, and scenario-reactive CSE equity links.
-- **Sri Lanka Economics & CBSL Yield Curve:** Multi-year World Bank (`LKA`) macro indicators, live CBSL indicative `USD/LKR`, **91D–10Y Treasury Yield Curve**, monetary policy rates (`OPR`, `SDFR`, `SLFR`, `AWPR`), and **CSE Dividend Yield vs 364D T-Bill spreads**.
-- **Corporate Calendar & Future Event Predictions:** Real-time CSE disclosures plus projected upcoming dividend, interim earnings, and AGM windows based on historical filing cadences.
+  - Live **Leaflet** map (zero-API-key Esri Dark Gray Canvas & Street tiles) plotting 8 Sri Lankan economic/maritime corridors (Colombo Port/CBD, Katunayake FTZ, Hambantota Port, Trincomalee Energy, Central Plantations, Galle Tourism, Mannar Wind, Jaffna), Indian Ocean shipping lanes, and scenario-linked CSE equities.
+- **Sri Lanka Economics & CBSL Yield Curve:** Multi-year World Bank (`LKA`) macro indicators; the CBSL indicative `USD/LKR` spot rate (a third-party relay is used only as a fallback and is labelled `3RD-PARTY`); a Treasury curve (3M, 6M and 12M bills and the bond closest to each bond tenor) from the secondary-market two-way quotes in CBSL's Weekly Economic Indicators; policy rates (`OPR`, `SDFR`, `SLFR`, `SRR`, weekly `AWPR`) with their effective or reference dates; and CSE dividend yields against the 12-month T-bill. Every value carries its CBSL source and as-of date, and anything that could not be fetched shows `n/a` with a reason.
+- **Corporate Calendar & Projected Events:** Real-time CSE disclosures plus heuristic dividend, interim earnings and AGM dates projected as fixed offsets (+3, +6, +12 months) from the latest disclosure. Projections are labelled `HEURISTIC`.
 - **Portfolio 2.0, ATrad Import, Paper Trading & Live Alert Evaluator:**
-  - **400-Day Actual Portfolio Value History** computed from TimescaleDB daily candles.
-  - **ATrad CSV/TSV Transaction Importer** (auto-detects columns & syncs holdings).
-  - **CSE Paper Trading Simulator** with LKR 1,000,000 virtual cash, realistic **1.12%** CSE statutory transaction fees, BUY/SELL blotter, and realized/unrealized P&L.
-  - **Live Alert Evaluator** running on every CSE poll cycle with SSE `alert_triggered` push and optional webhook delivery.
-- **Visual Node Editor (`@xyflow/react`) & Strategy Backtester:** Drag-and-drop CSE screening pipeline canvas with live stage throughput counts and PostgreSQL saved workflows, plus pure-Go SMA/RSI/Buy-and-Hold strategy backtesting.
-- **Optional Google OAuth 2.0 + Zero-Login Guest Mode:** Works immediately in guest mode locally, or configure `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in `.env` for Google sign-in with `HttpOnly` hashed PostgreSQL sessions.
-- **Multi-Tab Go Bubble Tea TUI & Native Go MCP Server:** 5-tab keyboard TUI (`tui/`) with live search and ASCII 90D sparklines, plus `backend/cmd/mcp` stdio server for external AI agents.
+  - Portfolio value history from stored daily candles (as far back as candles exist for each holding).
+  - ATrad CSV/TSV transaction importer (header detection; each row gets a fingerprint, so re-importing a file adds nothing, and skipped rows are counted).
+  - CSE paper trading simulator with LKR 1,000,000 virtual cash, fills at the last traded price only, a flat 1.12% fee estimate, BUY/SELL blotter, and realized/unrealized P&L.
+  - Alert evaluator on every CSE poll cycle with an SSE push, an in-app toast, and optional webhook delivery. Webhook URLs must be HTTPS.
+- **Visual Node Editor (`@xyflow/react`) & Strategy Backtester:** A fixed five-node screening canvas with stage counts and saved workflows (the graph does not yet drive the result), plus pure-Go SMA/RSI/Buy-and-Hold backtests on downsampled points.
+- **Guest Sessions & Optional Google OAuth 2.0:** Without sign-in, the server issues an anonymous guest session (an `HttpOnly` cookie backed by a hashed PostgreSQL session). Holdings, watchlist, alerts and other user data are stored per user. Write routes need a session and are rate limited per IP. Configure `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in `.env` for Google sign-in.
+- **Multi-Tab Go Bubble Tea TUI & Native Go MCP Server:** 5-tab keyboard TUI (`tui/`) with live search and ASCII 90D sparklines (where candles are stored), plus `backend/cmd/mcp` stdio server for external AI agents.
 
 ---
 
@@ -50,14 +53,14 @@ Built with a **Go** backend, **PostgreSQL / TimescaleDB** time-series storage, *
 flowchart LR
     subgraph Sources["Public Data Sources (No API Key Required)"]
         CSE["cse.lk/api/* & cdn.cse.lk PDFs"]
-        CBSL["CBSL FX & Sovereign Curve"]
+        CBSL["CBSL rates, FX & Weekly Economic Indicators"]
         WB["World Bank Open Data (LKA)"]
-        NEWS["EconomyNext & Google News LK"]
+        NEWS["Sri Lankan news RSS (Daily FT, Daily Mirror, LBO, The Island, EconomyNext, Google News)"]
     end
 
     subgraph Backend["Go Backend (backend/)"]
-        POLL["Market-Hours Poller, Backfill & Alert Evaluator"]
-        ANAL["Technicals, Event Correlator, Predictions & Backtester"]
+        POLL["CSE Poller, CBSL/News Sync, Backfill & Alert Evaluator"]
+        ANAL["Technicals, Event Correlator, Heuristic Projections & Backtester"]
         PDF["Poppler SLFRS Financial & Top-20 Shareholder Parser"]
         INV["Investor Wealth & Co-Investor Graph Engine"]
         API["REST API (/api/v1/*), OAuth & SSE Hub"]
@@ -119,11 +122,13 @@ cse-monitor/
 │       ├── analytics/        # RSI-14, SMA, MACD, ATR, move correlator & backtester
 │       ├── api/              # REST, SSE, Auth, Search, Investor, Portfolio & Workflow handlers
 │       ├── cache/            # Optional Redis cache layer
-│       ├── cse/              # Decoupled CSE HTTP client, GICS classifier & domain models
-│       ├── db/               # pgx/v5 PostgreSQL/TimescaleDB repository & SQL migrations (001-003)
+│       ├── cse/              # Decoupled CSE HTTP client, crossings, sector mapping & domain models
+│       ├── db/               # pgx/v5 PostgreSQL/TimescaleDB repository & SQL migrations
 │       ├── intel/            # World Bank LKA macro, policy signals & Shock Impact Map
 │       ├── llm/              # OpenAI-compatible BYOK LLM client
-│       ├── macro/            # CBSL FX & EconomyNext / Google News RSS clients
+│       ├── cbsl/             # CBSL policy rates, USD/LKR and Weekly Economic Indicators client
+│       ├── hostlimit/        # Per-host request spacing and backoff for sync jobs
+│       ├── macro/            # Multi-source Sri Lankan news aggregator and third-party FX fallback
 │       ├── pdf/              # Official cdn.cse.lk SLFRS financial & Top-20 shareholder parser
 │       └── store/            # Thread-safe cache, poller, backfill, profile, investor graph & alerts
 ├── web/                      # React + Vite + shadcn/ui desktop web terminal (:5180)
@@ -162,7 +167,13 @@ cse-monitor/
    make backend
    ```
 
-   The backend connects to PostgreSQL + Redis, applies SQL migrations (`001`–`003`), warms live CSE/CBSL/News snapshots, starts the 1Y candle backfill and fundamentals/shareholder workers, and listens on `http://localhost:8090`.
+   The backend connects to PostgreSQL + Redis, applies the SQL migrations, warms the live CSE snapshot, starts the CBSL and news syncs in the background (the yield curve needs Poppler's `pdftotext`), runs one-shot candle backfill and fundamentals/shareholder workers for the most active stocks, and listens on `http://localhost:8090`.
+
+   Dividend yields need the dividend history backfill, which reads CSE announcement details (paced to stay within CSE's limits, so a full run takes a while):
+
+   ```bash
+   cd backend && go run ./cmd/backfill secmaster && go run ./cmd/backfill dividends -all
+   ```
 
 3. **Start the Web Terminal (`:5180`):**
 
@@ -186,7 +197,7 @@ Starts PostgreSQL/TimescaleDB, Redis, Go Backend (`:8090`), and Nginx-hosted Web
 make tui
 ```
 
-Keyboard shortcuts: `1–5` (Active / Gainers / Losers / Crossings / Watchlist), `/` (live filter), `↑/↓` or `j/k` (navigate), `Enter` (toggle inline detail drawer with ASCII 90D sparkline), `r` (refresh), `q` (quit).
+Keyboard shortcuts: `1–5` (Active / Gainers / Losers / Crossings (negotiated trades only, by value) / Watchlist), `/` (live filter), `↑/↓` or `j/k` (navigate), `Enter` (toggle inline detail drawer with ASCII 90D sparkline), `r` (refresh), `q` (quit).
 
 ### Optional: Run the MCP Server
 
@@ -214,6 +225,15 @@ Copy `.env.example` to `.env` (never commit `.env`):
 | `LLM_API_KEY` | *(empty)* | Optional OpenAI-compatible API key (or set per-session in AI Chat) |
 | `LLM_BASE_URL` | `https://api.openai.com/v1` | OpenAI, Gemini OpenAI-compat, OpenRouter, Groq, or Ollama URL |
 | `LLM_MODEL` | `gpt-4o-mini` | Model identifier |
+| `LLM_ALLOWED_HOSTS` | *(empty)* | User-supplied (BYOK) base URLs are limited to an allowlist of known providers; add extra hosts here |
+| `LLM_ALLOW_PRIVATE_BASE_URL` | `false` | Allow BYOK base URLs on localhost or private networks; set `true` for local Ollama |
+| `ALERT_WEBHOOK_ALLOW_PRIVATE` | `false` | Allow alert webhooks to loopback/private hosts (webhooks must otherwise be public HTTPS) |
+| `RATE_LIMIT_WRITE_PER_MIN` | `60` | Per-IP limit on write routes (see `.env.example` for the other session and rate-limit settings) |
+| `CBSL_SYNC_INTERVAL` | `6h` | How often the backend refreshes CBSL policy rates, USD/LKR and the Weekly Economic Indicators |
+| `NEWS_SYNC_INTERVAL` | `10m` | How often the news feeds are refreshed |
+| `MACRO_AUTO_SYNC` | `true` | Set `false` to stop the server starting CBSL and news syncs on its own (for an external scheduler) |
+| `CBSL_MIN_REQUEST_INTERVAL_MS` | `1000` | Minimum spacing between requests to cbsl.gov.lk |
+| `NEWS_MIN_REQUEST_INTERVAL_MS` | `1000` | Minimum spacing between requests to each news host |
 
 ---
 
@@ -222,21 +242,24 @@ Copy `.env.example` to `.env` (never commit `.env`):
 | Method & Endpoint | Description |
 |---|---|
 | `GET /api/v1/health` | Sync status, PostgreSQL & Redis status, stored candle count |
-| `GET /api/v1/search?q=jkh` | Universal search across all CSE equities, GICS sectors, shareholders, filings & disclosures |
-| `GET /api/v1/market/{overview,stocks,sectors,movers}` | Live CSE overview, enriched equities, GICS sectors, and daily movers |
+| `GET /api/v1/search?q=jkh` | Search across CSE equities, sectors, and indexed shareholders, filings & disclosures |
+| `GET /api/v1/market/{overview,stocks,sectors,movers}` | Live CSE overview, enriched equities, sectors, and daily movers |
+| `GET /api/v1/market/coverage` | Per-column coverage counts (for example P/E 22/288) and source dates |
 | `GET /api/v1/stocks/{symbol}/profile?period=1Y` | Full 3-pane ticker profile (KPIs, PDFs, financials, signals, Top 20 shareholders, peers, brief) |
 | `POST /api/v1/stocks/{symbol}/parse-filings?limit=4` | Parse official `cdn.cse.lk` PDFs for quarterly financials & Top 20 shareholders |
-| `GET /api/v1/investors/leaderboard` | Top CSE major shareholders ranked by estimated LKR portfolio wealth |
+| `GET /api/v1/investors/leaderboard` | Major shareholders ranked by estimated LKR wealth across parsed companies |
 | `GET /api/v1/investors/profile?name=...` | Deep investor profile (wealth, daily P&L, 365D curve, sector mix, co-investors) |
 | `GET /api/v1/insights/{market,shareholders}` | Smart Sort, Turnover Surge, Crossings History, Media Sentiment & Shareholder Search |
 | `GET/POST/DELETE /api/v1/screener/sections` | Custom saved stock screener sections |
 | `GET/POST/DELETE /api/v1/portfolio{,/transactions}` | Portfolio holdings, transaction ledger, and `POST /api/v1/portfolio/import-atrad` |
-| `GET /api/v1/portfolio/history?account=real\|paper&days=400` | 400-day historical portfolio valuation curve from TimescaleDB candles |
-| `GET/POST /api/v1/paper/{summary,orders,reset}` | CSE paper trading simulator with 1.12% statutory fee calculation |
-| `GET /api/v1/wire/{announcements,news,calendar,predictions}` | Live disclosures, news, corporate calendar, and future event predictions |
-| `GET /api/v1/intel/{geopolitics,economics,yields}` | Sri Lanka geopolitics, World Bank macro series, and CBSL sovereign yield curve |
+| `GET /api/v1/portfolio/history?account=real\|paper&days=400` | Portfolio valuation curve from stored daily candles |
+| `GET/POST /api/v1/paper/{summary,orders,reset}` | CSE paper trading simulator with a flat 1.12% fee estimate |
+| `GET /api/v1/wire/{announcements,news,calendar,predictions}` | Live disclosures, multi-source news (with per-source health), corporate calendar, and heuristic event projections |
+| `GET /api/v1/wire/news/sources` | Health of each news source (last success, last error, cached items) |
+| `GET /api/v1/intel/{geopolitics,economics,yields}` | Sri Lanka geopolitics, World Bank macro series, and the CBSL Treasury curve, policy rates and DY spreads |
+| `GET /api/v1/macro/cbsl` | Every stored CBSL series and quote table, with as-of dates and source URLs |
 | `GET/POST/DELETE /api/v1/workflows` | PostgreSQL-persisted ReactFlow research graphs |
-| `GET /api/v1/auth/{me,google/login,google/callback}` | Optional Google OAuth 2.0 authentication & session endpoints |
+| `GET /api/v1/auth/{me,google/login,google/callback}` | Guest session, optional Google OAuth 2.0 sign-in & session endpoints |
 | `GET /api/v1/context?format=md\|json` & `GET /api/v1/stream` | Structured LLM context export and real-time SSE stream |
 
 ---
@@ -253,10 +276,10 @@ make test
 
 ## Disclaimer
 
-This project is an independent open-source market research tool for educational and personal informational use. It is **not affiliated with or endorsed by the Colombo Stock Exchange (CSE)** or the Central Bank of Sri Lanka (CBSL). Public market endpoints and analytical outputs (including technical indicators, backtests, geopolitical mappings, shareholder estimates, and AI summaries) are provided strictly for research and **do not constitute financial or investment advice**.
+This project is an independent open-source market research tool for educational and personal informational use. It is **not affiliated with or endorsed by the Colombo Stock Exchange (CSE)** or the Central Bank of Sri Lanka (CBSL). Public market endpoints and analytical outputs (including technical indicators, heuristic scores and projections, backtests, geopolitical mappings, shareholder estimates, and AI summaries) are provided strictly for research and **do not constitute financial or investment advice**.
 
 ---
 
 ## Contributing
 
-See [CONTRIBUTING.md](file:///Volumes/externalSSD/nipun/personal/cse-monitor/CONTRIBUTING.md) for branching, Conventional Commits, and pull request guidelines. Additional architectural notes live in [docs/ARCHITECTURE.md](file:///Volumes/externalSSD/nipun/personal/cse-monitor/docs/ARCHITECTURE.md) and [docs/TECH_STACK.md](file:///Volumes/externalSSD/nipun/personal/cse-monitor/docs/TECH_STACK.md).
+See [CONTRIBUTING.md](CONTRIBUTING.md) for branching, Conventional Commits, and pull request guidelines. Additional architectural notes live in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/TECH_STACK.md](docs/TECH_STACK.md).

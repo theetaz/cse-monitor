@@ -212,7 +212,7 @@ export function SriLankaGeoMap({
 }: SriLankaGeoMapProps) {
   const mapElRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<L.Map | null>(null);
-  const tileLayerRef = useRef<L.TileLayer | null>(null);
+  const tileGroupRef = useRef<L.LayerGroup | null>(null);
   const overlayLayerRef = useRef<L.LayerGroup | null>(null);
 
   const [selectedId, setSelectedId] = useState<string>("colombo");
@@ -269,6 +269,7 @@ export function SriLankaGeoMap({
     });
 
     mapRef.current = map;
+    tileGroupRef.current = L.layerGroup().addTo(map);
     overlayLayerRef.current = L.layerGroup().addTo(map);
 
     const ro = new ResizeObserver(() => {
@@ -280,27 +281,32 @@ export function SriLankaGeoMap({
       ro.disconnect();
       map.remove();
       mapRef.current = null;
-      tileLayerRef.current = null;
+      tileGroupRef.current = null;
       overlayLayerRef.current = null;
     };
   }, []);
 
-  // Swap Dark Matter / Voyager basemap tiles cleanly when theme toggles
+  // Swap zero-API-key Esri Dark Gray / Light Gray + Labels basemap tiles cleanly on theme toggle
   useEffect(() => {
-    const map = mapRef.current;
-    if (!map) return;
+    const tileGroup = tileGroupRef.current;
+    if (!tileGroup) return;
 
-    if (tileLayerRef.current) {
-      map.removeLayer(tileLayerRef.current);
+    tileGroup.clearLayers();
+    if (isDark) {
+      L.tileLayer(
+        "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}",
+        { maxZoom: 16 }
+      ).addTo(tileGroup);
+      L.tileLayer(
+        "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}",
+        { maxZoom: 16, opacity: 0.85 }
+      ).addTo(tileGroup);
+    } else {
+      L.tileLayer(
+        "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}",
+        { maxZoom: 16 }
+      ).addTo(tileGroup);
     }
-    const tileUrl = isDark
-      ? "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
-      : "https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png";
-
-    tileLayerRef.current = L.tileLayer(tileUrl, {
-      subdomains: "abcd",
-      maxZoom: 18,
-    }).addTo(map);
   }, [isDark]);
 
   // Render corridors, maritime shipping lane, and interactive markers whenever scenario/selection changes

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Braces, Database, LogIn, LogOut, Moon, Radio, Search, Sun } from "lucide-react";
+import { Braces, Database, ExternalLink, LogIn, LogOut, Moon, Radio, Search, Sun } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { deltaTone, fmtCompact, fmtNum, fmtSign } from "@/lib/format";
 import { api, type HealthInfo, type MarketOverview } from "@/lib/api";
@@ -20,6 +20,7 @@ interface TopBarProps {
   onToggleCompact: () => void;
   onOpenCommand: () => void;
   onOpenContext: () => void;
+  onPopOutDesk?: () => void;
   onSelectASPI: () => void;
 }
 
@@ -59,6 +60,7 @@ export function TopBar({
   onToggleCompact,
   onOpenCommand,
   onOpenContext,
+  onPopOutDesk,
   onSelectASPI,
 }: TopBarProps) {
   const qc = useQueryClient();
@@ -164,6 +166,18 @@ export function TopBar({
             <Braces className="h-2.5 w-2.5" />
             <span className="hidden sm:inline">CONTEXT</span>
           </Button>
+          {onPopOutDesk && (
+            <Button
+              variant="outline"
+              size="xs"
+              onClick={onPopOutDesk}
+              className="hidden md:inline-flex h-5 rounded-[2px] font-mono text-[10px] uppercase text-sky-600 dark:text-sky-400"
+              title="Pop out current view into an independent synced window for another monitor"
+            >
+              <ExternalLink className="h-2.5 w-2.5" />
+              <span className="hidden xl:inline">POP OUT</span>
+            </Button>
+          )}
           <Button
             variant="outline"
             size="xs"

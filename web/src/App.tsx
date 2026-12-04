@@ -15,6 +15,7 @@ import { TopBar } from "@/components/TopBar";
 import { WirePanel } from "@/components/WirePanel";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useMarketStream } from "@/hooks/useMarketStream";
+import { openPopoutWindow, useTerminalSync, type LinkGroup } from "@/hooks/useTerminalSync";
 import { useTheme } from "@/hooks/useTheme";
 import { useWatchlist } from "@/hooks/useWatchlist";
 import { api } from "@/lib/api";
@@ -22,6 +23,20 @@ import { api } from "@/lib/api";
 // Code-split secondary desks so initial bundle loads fast.
 const StockProfileDesk = lazy(() =>
   import("@/components/desks/StockProfileDesk").then((m) => ({ default: m.StockProfileDesk }))
+);
+const InvestorProfileDesk = lazy(() =>
+  import("@/components/desks/InvestorProfileDesk").then((m) => ({
+    default: m.InvestorProfileDesk,
+  }))
+);
+const MultiViewDesk = lazy(() =>
+  import("@/components/desks/MultiViewDesk").then((m) => ({ default: m.MultiViewDesk }))
+);
+const SriLankaGeoMap = lazy(() =>
+  import("@/components/SriLankaGeoMap").then((m) => ({ default: m.SriLankaGeoMap }))
+);
+const TradingChart = lazy(() =>
+  import("@/components/TradingChart").then((m) => ({ default: m.TradingChart }))
 );
 const GeopoliticsDesk = lazy(() =>
   import("@/components/desks/GeopoliticsDesk").then((m) => ({ default: m.GeopoliticsDesk }))
@@ -59,25 +74,53 @@ export function App() {
   const { has: isStarred, toggle: toggleStar, symbols: watchlistSymbols } = useWatchlist();
   const { connected: sseConnected } = useMarketStream();
 
-  const initialStockParam =
-    typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("stock") : null;
+  const urlParams =
+    typeof window !== "undefined" ? new URLSearchParams(window.location.search) : null;
+  const popoutModule = urlParams?.get("popout") || null;
+  const initialStockParam = urlParams?.get("stock") || urlParams?.get("symbol");
+  const initialInvestorParam = urlParams?.get("investor");
+  const initialGroupParam = (urlParams?.get("group") as LinkGroup | null) || "A";
 
-  const [desk, setDesk] = useState<DeskId>(initialStockParam ? "explorer" : "markets");
+  const [linkGroup, setLinkGroup] = useState<LinkGroup>(
+    ["A", "B", "OFF"].includes(initialGroupParam) ? initialGroupParam : "A"
+  );
+  const [desk, setDesk] = useState<DeskId>(
+    initialInvestorParam ? "investors" : initialStockParam ? "explorer" : "markets"
+  );
   const [heroMode, setHeroMode] = useState<"STOCK" | "ASPI">("STOCK");
   const [selectedSymbol, setSelectedSymbol] = useState(
     initialStockParam ? initialStockParam.toUpperCase() : "JKH.N0000"
   );
+  const [selectedInvestor, setSelectedInvestor] = useState(
+    initialInvestorParam || "HWIC Asia Fund"
+  );
+
+  // Live cross-monitor sync via BroadcastChannel (Group A / B)
+  const { broadcastSymbol, broadcastInvestor } = useTerminalSync(linkGroup, {
+    onSymbol: (sym) => {
+      setSelectedSymbol(sym);
+      setHeroMode("STOCK");
+    },
+    onInvestor: (inv) => {
+      setSelectedInvestor(inv);
+    },
+  });
 
   useEffect(() => {
-    if (typeof window === "undefined") return;
+    if (typeof window === "undefined" || popoutModule) return;
     const url = new URL(window.location.href);
     if (desk === "explorer") {
       url.searchParams.set("stock", selectedSymbol);
+      url.searchParams.delete("investor");
+    } else if (desk === "investors") {
+      url.searchParams.set("investor", selectedInvestor);
+      url.searchParams.delete("stock");
     } else {
       url.searchParams.delete("stock");
+      url.searchParams.delete("investor");
     }
     window.history.replaceState({}, "", url.toString());
-  }, [desk, selectedSymbol]);
+  }, [desk, selectedSymbol, selectedInvestor, popoutModule]);
   const [preset, setPreset] = useState<ScreenerPreset>("all");
   const [activeSector, setActiveSector] = useState<string | null>(null);
   const [marketView, setMarketView] = useState<"tape" | "heatmap" | "screener" | "insights">("tape");
@@ -148,10 +191,155 @@ export function App() {
   const handleSelectStock = (sym: string, openResearch = false) => {
     setSelectedSymbol(sym);
     setHeroMode("STOCK");
+    broadcastSymbol(sym);
     if (openResearch) {
       setDesk("explorer");
     }
   };
+
+  const handleSelectInvestor = (investorName: string) => {
+    setSelectedInvestor(investorName);
+    broadcastInvestor(investorName);
+    setDesk("investors");
+  };
+
+  // Multi-Monitor Standalone Pop-Out Window Mode (`/?popout=<module>&symbol=<sym>&group=A`)
+  const popoutChartQuery = useQuery({
+    queryKey: ["explorer", selectedSymbol, "1Y"],
+    queryFn: () => api.explorer(selectedSymbol, "1Y"),
+    enabled: popoutModule === "chart",
+    staleTime: 60_000,
+  });
+
+  if (popoutModule) {
+    return (
+      <div className="h-screen w-screen overflow-hidden flex flex-col bg-background text-foreground">
+        <header className="flex h-8 shrink-0 items-center justify-between border-b border-border bg-card px-2.5 font-mono text-[10.5px]">
+          <div className="flex items-center gap-2">
+            <span className="font-bold text-amber-500">CSE MONITOR · POP-OUT</span>
+            <span className="border border-border bg-background px-1.5 py-0.5 uppercase text-foreground">
+              {popoutModule}
+            </span>
+            <span className="font-semibold text-sky-500">{selectedSymbol}</span>
+          </div>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() =>
+                setLinkGroup((g) => (g === "A" ? "B" : g === "B" ? "OFF" : "A"))
+              }
+              className={`border px-2 py-0.5 text-[10px] font-bold cursor-pointer ${
+                linkGroup === "A"
+                  ? "border-amber-500/60 bg-amber-500/15 text-amber-500"
+                  : linkGroup === "B"
+                    ? "border-sky-500/60 bg-sky-500/15 text-sky-500"
+                    : "border-border text-muted-foreground"
+              }`}
+              title="Cycle cross-monitor sync Link Group"
+            >
+              SYNC: {linkGroup === "OFF" ? "INDEPENDENT" : `GROUP ${linkGroup}`}
+            </button>
+            <button
+              type="button"
+              onClick={toggleTheme}
+              className="border border-border bg-background px-2 py-0.5 text-[10px] text-muted-foreground hover:text-foreground cursor-pointer"
+            >
+              {theme === "dark" ? "LIGHT" : "DARK"}
+            </button>
+          </div>
+        </header>
+        <main className="min-h-0 flex-1 overflow-auto p-1.5">
+          <Suspense fallback={<DeskFallback />}>
+            {popoutModule === "profile" && (
+              <StockProfileDesk
+                symbol={selectedSymbol}
+                stocks={stocks}
+                overview={overviewQuery.data}
+                isStarred={isStarred}
+                onToggleStar={toggleStar}
+                onSelectSymbol={(sym) => handleSelectStock(sym, false)}
+                onSelectInvestor={(inv) => {
+                  setSelectedInvestor(inv);
+                  broadcastInvestor(inv);
+                }}
+              />
+            )}
+            {popoutModule === "investors" && (
+              <InvestorProfileDesk
+                selectedInvestor={selectedInvestor}
+                onSelectInvestor={(inv) => {
+                  setSelectedInvestor(inv);
+                  broadcastInvestor(inv);
+                }}
+                onInspectStock={(sym) => handleSelectStock(sym, false)}
+              />
+            )}
+            {popoutModule === "geomap" && (
+              <SriLankaGeoMap
+                stocks={stocks}
+                onInspectStock={(sym) => handleSelectStock(sym, false)}
+              />
+            )}
+            {popoutModule === "heatmap" && (
+              <MarketHeatmap
+                stocks={stocks}
+                onSelectStock={(sym) => handleSelectStock(sym, false)}
+              />
+            )}
+            {popoutModule === "tape" && (
+              <MarketTable
+                stocks={stocks}
+                loading={stocksQuery.isLoading}
+                preset="all"
+                selectedSymbol={selectedSymbol}
+                compact
+                isStarred={isStarred}
+                onToggleStar={toggleStar}
+                onSelectStock={(sym) => handleSelectStock(sym, false)}
+                onOpenProfile={(sym) => handleSelectStock(sym, false)}
+              />
+            )}
+            {popoutModule === "chart" && (
+              <TradingChart
+                symbol={selectedSymbol}
+                points={popoutChartQuery.data?.chart || []}
+                events={popoutChartQuery.data?.events || []}
+                benchmarkPoints={overviewQuery.data?.aspiChart}
+                benchmarkLabel="^ASPI"
+                height={620}
+              />
+            )}
+            {popoutModule === "pulse" && (
+              <MarketPulsePanel
+                overview={overviewQuery.data}
+                stocks={stocks}
+                loading={stocksQuery.isLoading}
+                onSelectStock={(sym) => handleSelectStock(sym, false)}
+              />
+            )}
+            {popoutModule === "wire" && (
+              <WirePanel
+                announcements={wireAnncQuery.data?.announcements || []}
+                financials={wireAnncQuery.data?.financials || []}
+                news={wireNewsQuery.data?.news || []}
+                stocks={stocks}
+                onOpenProfile={(sym) => handleSelectStock(sym, false)}
+              />
+            )}
+            {popoutModule === "insights" && (
+              <MarketInsightsView
+                onSelectStock={(sym) => handleSelectStock(sym, false)}
+                onSelectInvestor={(inv) => {
+                  setSelectedInvestor(inv);
+                  broadcastInvestor(inv);
+                }}
+              />
+            )}
+          </Suspense>
+        </main>
+      </div>
+    );
+  }
 
   return (
     <div className="h-screen w-screen overflow-hidden flex flex-col bg-background text-foreground">
@@ -167,6 +355,24 @@ export function App() {
         onToggleCompact={() => setCompact((c) => !c)}
         onOpenCommand={() => setCmdOpen(true)}
         onOpenContext={() => setCtxOpen(true)}
+        onPopOutDesk={() => {
+          const mod =
+            desk === "explorer"
+              ? "profile"
+              : desk === "investors"
+                ? "investors"
+                : desk === "geopolitics"
+                  ? "geomap"
+                  : marketView === "heatmap"
+                    ? "heatmap"
+                    : "tape";
+          openPopoutWindow({
+            module: mod,
+            symbol: selectedSymbol,
+            investor: selectedInvestor,
+            group: linkGroup,
+          });
+        }}
         onSelectASPI={() => {
           setHeroMode("ASPI");
           setDesk("markets");
@@ -234,7 +440,10 @@ export function App() {
                 </div>
               ) : marketView === "insights" ? (
                 <div className="min-h-0 flex-1">
-                  <MarketInsightsView onSelectStock={(sym) => handleSelectStock(sym, true)} />
+                  <MarketInsightsView
+                    onSelectStock={(sym) => handleSelectStock(sym, true)}
+                    onSelectInvestor={handleSelectInvestor}
+                  />
                 </div>
               ) : (
                 <>
@@ -290,10 +499,38 @@ export function App() {
               isStarred={isStarred}
               onToggleStar={toggleStar}
               onSelectSymbol={(sym) => handleSelectStock(sym, true)}
+              onSelectInvestor={handleSelectInvestor}
             />
           )}
 
-          {desk !== "markets" && desk !== "explorer" && (
+          {desk === "investors" && (
+            <InvestorProfileDesk
+              selectedInvestor={selectedInvestor}
+              onSelectInvestor={handleSelectInvestor}
+              onInspectStock={(sym) => handleSelectStock(sym, true)}
+            />
+          )}
+
+          {desk === "multiview" && (
+            <MultiViewDesk
+              stocks={stocks}
+              overview={overviewQuery.data}
+              announcements={wireAnncQuery.data?.announcements || []}
+              financials={wireAnncQuery.data?.financials || []}
+              news={wireNewsQuery.data?.news || []}
+              selectedSymbol={selectedSymbol}
+              selectedInvestor={selectedInvestor}
+              isStarred={isStarred}
+              onToggleStar={toggleStar}
+              onSelectStock={handleSelectStock}
+              onSelectInvestor={handleSelectInvestor}
+            />
+          )}
+
+          {desk !== "markets" &&
+            desk !== "explorer" &&
+            desk !== "investors" &&
+            desk !== "multiview" && (
             <div className="lg:h-full lg:overflow-y-auto">
               {desk === "geopolitics" && (
                 <GeopoliticsDesk
@@ -354,6 +591,7 @@ export function App() {
         stocks={stocks}
         sectors={sectors}
         onSelectStock={(sym) => handleSelectStock(sym, true)}
+        onSelectInvestor={handleSelectInvestor}
         onSelectSector={(sec) => {
           setActiveSector(sec);
           setDesk("markets");

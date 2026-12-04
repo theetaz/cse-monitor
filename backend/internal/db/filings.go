@@ -244,11 +244,21 @@ func (r *Repo) SaveShareholderSnapshot(ctx context.Context, symbol string, asOf 
 			return err
 		}
 	}
-	var newest time.Time
-	if err := tx.QueryRow(ctx, `SELECT MAX(as_of_date) FROM shareholder_snapshots WHERE symbol = $1 AND status = 'ok'`, sym).Scan(&newest); err != nil {
+	// Promote to company_shareholders when this is the newest verified snapshot, or when no
+	// verified snapshot exists yet and this is the newest one of any status.
+	var newestOK, newestAny *time.Time
+	if err := tx.QueryRow(ctx, `SELECT MAX(as_of_date) FILTER (WHERE status = 'ok'), MAX(as_of_date)
+		FROM shareholder_snapshots WHERE symbol = $1`, sym).Scan(&newestOK, &newestAny); err != nil {
 		return err
 	}
-	if rows[0].Status == "ok" && !asOf.Before(newest) {
+	promote := false
+	switch {
+	case rows[0].Status == "ok":
+		promote = newestOK == nil || !asOf.Before(*newestOK)
+	case newestOK == nil:
+		promote = newestAny == nil || !asOf.Before(*newestAny)
+	}
+	if promote {
 		if _, err := tx.Exec(ctx, `DELETE FROM company_shareholders WHERE symbol = $1`, sym); err != nil {
 			return err
 		}
@@ -256,9 +266,9 @@ func (r *Repo) SaveShareholderSnapshot(ctx context.Context, symbol string, asOf 
 		for _, it := range rows {
 			if _, err := tx.Exec(ctx, `
 				INSERT INTO company_shareholders (symbol, as_of_label, rank, shareholder_name, shares, pct_holding,
-					source_pdf_url, updated_at, holder_key, holder_type, as_of_date)
-				VALUES ($1,$2,$3,$4,$5,$6,$7,NOW(),$8,$9,$10)
-			`, sym, label, it.Rank, it.HolderName, it.Shares, it.PctHolding, it.SourcePDFURL, it.HolderKey, it.HolderType, asOf); err != nil {
+					source_pdf_url, updated_at, holder_key, holder_type, as_of_date, status)
+				VALUES ($1,$2,$3,$4,$5,$6,$7,NOW(),$8,$9,$10,$11)
+			`, sym, label, it.Rank, it.HolderName, it.Shares, it.PctHolding, it.SourcePDFURL, it.HolderKey, it.HolderType, asOf, it.Status); err != nil {
 				return err
 			}
 		}
@@ -285,6 +295,25 @@ func (r *Repo) ListShareholderSnapshots(ctx context.Context, symbol string) ([]S
 			return nil, err
 		}
 		out = append(out, s)
+	}
+	return out, rows.Err()
+}
+
+// ListShareholderPeriods returns the as-of dates (YYYY-MM-DD) of a symbol's stored Top-20 snapshots, newest first.
+func (r *Repo) ListShareholderPeriods(ctx context.Context, symbol string) ([]string, error) {
+	rows, err := r.pool.Query(ctx, `SELECT DISTINCT as_of_date FROM shareholder_snapshots WHERE symbol = $1 ORDER BY as_of_date DESC`,
+		strings.ToUpper(symbol))
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []string
+	for rows.Next() {
+		var d time.Time
+		if err := rows.Scan(&d); err != nil {
+			return nil, err
+		}
+		out = append(out, d.Format("2006-01-02"))
 	}
 	return out, rows.Err()
 }

@@ -75,7 +75,8 @@ CREATE INDEX IF NOT EXISTS idx_shareholder_snapshots_key
 ALTER TABLE company_shareholders
     ADD COLUMN IF NOT EXISTS holder_key  TEXT NOT NULL DEFAULT '',
     ADD COLUMN IF NOT EXISTS holder_type TEXT NOT NULL DEFAULT '',
-    ADD COLUMN IF NOT EXISTS as_of_date  DATE;
+    ADD COLUMN IF NOT EXISTS as_of_date  DATE,
+    ADD COLUMN IF NOT EXISTS status      TEXT NOT NULL DEFAULT 'ok';
 
 CREATE INDEX IF NOT EXISTS idx_comp_shareholders_key
     ON company_shareholders (holder_key);

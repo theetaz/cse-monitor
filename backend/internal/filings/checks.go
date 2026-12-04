@@ -100,6 +100,8 @@ func CheckFacts(facts []pdf.Fact, q QuoteRef, history []db.FilingFact) (string, 
 				case r > 20:
 					f.AddNote(pdf.StatusNeedsReview, fmt.Sprintf("annualised %s is %.2g× market cap", f.Field, r))
 				}
+			case f.Field == pdf.FieldTotalAssets && f.Value <= 0:
+				f.AddNote(pdf.StatusRejected, "total assets must be positive")
 			case (f.Field == pdf.FieldEquityParent || f.Field == pdf.FieldTotalEquity) && f.Value > 0:
 				pb := q.MarketCap / f.Value
 				switch {
@@ -187,7 +189,9 @@ func CheckFacts(facts []pdf.Fact, q QuoteRef, history []db.FilingFact) (string, 
 		var prev *db.FilingFact
 		for j := range history {
 			h := &history[j]
-			if h.Field != f.Field || h.Entity != f.Entity || h.Months != f.Months || h.Status == pdf.StatusRejected || h.Value <= 0 {
+			// Compare only with values that were the current period of their own filing:
+			// comparative columns of older filings are less reliable reference points.
+			if h.Field != f.Field || h.Entity != f.Entity || h.Months != f.Months || h.Status == pdf.StatusRejected || h.Value <= 0 || h.Comparative {
 				continue
 			}
 			if !h.PeriodEnd.Before(f.PeriodEnd) {

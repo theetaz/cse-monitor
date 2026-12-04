@@ -1,0 +1,426 @@
+package filings
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"log"
+	"net/http"
+	"os"
+	"sort"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/theetaz/cse-monitor/backend/internal/cse"
+	"github.com/theetaz/cse-monitor/backend/internal/db"
+	"github.com/theetaz/cse-monitor/backend/internal/holders"
+	"github.com/theetaz/cse-monitor/backend/internal/pdf"
+)
+
+// ParserVersion is stored with every parsed document; documents from an older parser are re-parsed.
+const ParserVersion = pdf.StatementParserVersion
+
+// Source lists a company's filings (cse.Client satisfies it).
+type Source interface {
+	CompanyFinancials(ctx context.Context, symbol string) ([]cse.FinancialReport, error)
+}
+
+// Fetcher returns the pdftotext -layout text of a filing.
+type Fetcher interface {
+	Text(ctx context.Context, pdfURL string) (string, error)
+}
+
+// Store is the persistence used by the sync job (*db.Repo satisfies it).
+type Store interface {
+	GetFilingDocument(ctx context.Context, symbol, pdfURL string) (*db.FilingDocument, error)
+	SaveFilingParse(ctx context.Context, doc db.FilingDocument, facts []db.FilingFact) error
+	ListFilingFacts(ctx context.Context, symbol string) ([]db.FilingFact, error)
+	SaveShareholderSnapshot(ctx context.Context, symbol string, asOf time.Time, rows []db.ShareholderSnapshotRow) error
+}
+
+// Options tune a sync run. Zero values pick the defaults.
+type Options struct {
+	MaxDocs       int  // most recent filings per symbol (default 5, env FILINGS_MAX_DOCS)
+	IncludeAnnual bool // also parse annual reports (large; off by default)
+	Force         bool // re-parse documents already parsed by the current parser
+	MaxPages      int  // pages handed to pdftotext (default 60)
+}
+
+func (o Options) withDefaults() Options {
+	if o.MaxDocs <= 0 {
+		o.MaxDocs = 5
+		if v, err := strconv.Atoi(os.Getenv("FILINGS_MAX_DOCS")); err == nil && v > 0 && v <= 20 {
+			o.MaxDocs = v
+		}
+	}
+	if o.MaxPages <= 0 {
+		o.MaxPages = 60
+	}
+	return o
+}
+
+// Report summarises a sync run.
+type Report struct {
+	Symbols      int            `json:"symbols"`
+	Listed       int            `json:"listed"`  // filings considered
+	Parsed       int            `json:"parsed"`  // documents parsed and stored
+	Skipped      int            `json:"skipped"` // already parsed by the current parser
+	Failed       int            `json:"failed"`
+	Shareholders int            `json:"shareholders"` // Top-20 snapshots stored
+	Requests     int            `json:"requests"`     // upstream requests (cse.lk + cdn.cse.lk)
+	ByStatus     map[string]int `json:"byStatus"`
+	Errors       []string       `json:"errors,omitempty"`
+	Duration     string         `json:"duration"`
+}
+
+func (r *Report) errorf(format string, a ...any) {
+	if len(r.Errors) < 50 {
+		r.Errors = append(r.Errors, fmt.Sprintf(format, a...))
+	}
+}
+
+// Syncer downloads, parses, checks and stores CSE filings. It is safe for concurrent use, but
+// all upstream requests share one rate limiter.
+type Syncer struct {
+	Source  Source
+	Fetcher Fetcher
+	Store   Store
+	Limiter *Limiter
+	// Quotes returns market data for sanity checks (may be nil).
+	Quotes func(symbol string) QuoteRef
+	Now    func() time.Time
+
+	mu      sync.Mutex
+	textMemo map[string]string // pdf URL -> text, for share classes that list the same filing
+}
+
+// NewSyncer wires a Syncer to the CSE client, cdn.cse.lk and PostgreSQL.
+func NewSyncer(src Source, store Store, quotes func(string) QuoteRef) *Syncer {
+	lim := NewLimiter(0)
+	return &Syncer{
+		Source:  src,
+		Fetcher: &CDNFetcher{Client: &http.Client{Timeout: 90 * time.Second}, Limiter: lim},
+		Store:   store,
+		Limiter: lim,
+		Quotes:  quotes,
+	}
+}
+
+// CDNFetcher downloads official PDFs from cdn.cse.lk under the shared limiter and runs pdftotext.
+type CDNFetcher struct {
+	Client   *http.Client
+	Limiter  *Limiter
+	MaxPages int
+}
+
+// Text downloads a filing (rate limited, retried with backoff) and extracts its text.
+func (f *CDNFetcher) Text(ctx context.Context, pdfURL string) (string, error) {
+	var body []byte
+	err := withRetry(ctx, f.Limiter, 3, func() error {
+		dctx, cancel := context.WithTimeout(ctx, 90*time.Second)
+		defer cancel()
+		b, err := pdf.Download(dctx, f.Client, pdfURL)
+		body = b
+		return err
+	})
+	if err != nil {
+		return "", err
+	}
+	maxPages := f.MaxPages
+	if maxPages <= 0 {
+		maxPages = 60
+	}
+	ectx, cancel := context.WithTimeout(ctx, 60*time.Second)
+	defer cancel()
+	return pdf.ExtractText(ectx, body, maxPages)
+}
+
+func (s *Syncer) now() time.Time {
+	if s.Now != nil {
+		return s.Now()
+	}
+	return time.Now()
+}
+
+func (s *Syncer) quote(symbol string) QuoteRef {
+	if s.Quotes == nil {
+		return QuoteRef{}
+	}
+	return s.Quotes(symbol)
+}
+
+// SyncFilings parses the most recent interim filings of each symbol, stores every extracted
+// number with its provenance and check status, and stores the Top-20 shareholder table found in
+// each filing. Documents already parsed by the current parser are skipped unless opts.Force.
+func (s *Syncer) SyncFilings(ctx context.Context, symbols []string, opts Options) Report {
+	return s.run(ctx, symbols, opts.withDefaults(), false)
+}
+
+// SyncShareholders parses only the latest interim filing of each symbol (the one carrying the
+// current Top-20 table). Its statements are stored as well, since the parse is shared.
+func (s *Syncer) SyncShareholders(ctx context.Context, symbols []string, opts Options) Report {
+	opts = opts.withDefaults()
+	opts.MaxDocs = 1
+	return s.run(ctx, symbols, opts, true)
+}
+
+func (s *Syncer) run(ctx context.Context, symbols []string, opts Options, shareholdersOnly bool) Report {
+	start := s.now()
+	rep := Report{ByStatus: map[string]int{}}
+	before := 0
+	if s.Limiter != nil {
+		before = s.Limiter.Requests()
+	}
+	s.mu.Lock()
+	s.textMemo = map[string]string{}
+	s.mu.Unlock()
+	defer func() {
+		s.mu.Lock()
+		s.textMemo = nil
+		s.mu.Unlock()
+	}()
+
+	for _, raw := range symbols {
+		if ctx.Err() != nil {
+			rep.errorf("cancelled: %v", ctx.Err())
+			break
+		}
+		sym := strings.ToUpper(strings.TrimSpace(raw))
+		if sym == "" {
+			continue
+		}
+		rep.Symbols++
+		docs, err := s.listFilings(ctx, sym, opts)
+		if err != nil {
+			rep.Failed++
+			rep.errorf("%s: list filings: %v", sym, err)
+			continue
+		}
+		rep.Listed += len(docs)
+		for _, f := range docs {
+			if ctx.Err() != nil {
+				break
+			}
+			if !opts.Force {
+				prev, err := s.Store.GetFilingDocument(ctx, sym, f.PDFURL)
+				if err == nil && prev != nil && prev.ParserVersion >= ParserVersion && prev.Status != DocFailed &&
+					(!shareholdersOnly || prev.ShareholdersStatus != "") {
+					rep.Skipped++
+					continue
+				}
+			}
+			status, nSh, err := s.processDocument(ctx, sym, f, opts)
+			rep.ByStatus[status]++
+			rep.Shareholders += nSh
+			if err != nil {
+				rep.Failed++
+				rep.errorf("%s %s: %v", sym, f.PDFURL, err)
+				continue
+			}
+			rep.Parsed++
+		}
+	}
+	if s.Limiter != nil {
+		rep.Requests = s.Limiter.Requests() - before
+	}
+	rep.Duration = s.now().Sub(start).Round(time.Second).String()
+	return rep
+}
+
+func (s *Syncer) listFilings(ctx context.Context, sym string, opts Options) ([]cse.FinancialReport, error) {
+	var all []cse.FinancialReport
+	call := func() error {
+		cctx, cancel := context.WithTimeout(ctx, 20*time.Second)
+		defer cancel()
+		var err error
+		all, err = s.Source.CompanyFinancials(cctx, sym)
+		return err
+	}
+	var err error
+	if s.Limiter != nil {
+		err = withRetry(ctx, s.Limiter, 3, call)
+	} else {
+		err = call()
+	}
+	if err != nil {
+		return nil, err
+	}
+	return SelectFilings(all, opts.MaxDocs, opts.IncludeAnnual), nil
+}
+
+// SelectFilings keeps official cdn.cse.lk interim filings (and annual reports when asked), newest
+// upload first, at most max of them.
+func SelectFilings(all []cse.FinancialReport, max int, includeAnnual bool) []cse.FinancialReport {
+	var out []cse.FinancialReport
+	seen := map[string]bool{}
+	for _, f := range all {
+		if !strings.HasPrefix(f.PDFURL, "https://cdn.cse.lk/") || seen[f.PDFURL] {
+			continue
+		}
+		if f.Type == "annual" && !includeAnnual {
+			continue
+		}
+		seen[f.PDFURL] = true
+		out = append(out, f)
+	}
+	sort.SliceStable(out, func(i, j int) bool { return out[i].UploadedDate > out[j].UploadedDate })
+	if max > 0 && len(out) > max {
+		out = out[:max]
+	}
+	return out
+}
+
+func (s *Syncer) text(ctx context.Context, pdfURL string) (string, error) {
+	s.mu.Lock()
+	if t, ok := s.textMemo[pdfURL]; ok {
+		s.mu.Unlock()
+		return t, nil
+	}
+	s.mu.Unlock()
+	t, err := s.Fetcher.Text(ctx, pdfURL)
+	if err != nil {
+		return "", err
+	}
+	s.mu.Lock()
+	if s.textMemo != nil && len(s.textMemo) < 64 {
+		s.textMemo[pdfURL] = t
+	}
+	s.mu.Unlock()
+	return t, nil
+}
+
+// processDocument parses one filing and stores its facts and shareholder table. It returns the
+// stored document status and the number of shareholder snapshots saved.
+func (s *Syncer) processDocument(ctx context.Context, sym string, f cse.FinancialReport, opts Options) (string, int, error) {
+	docType := f.Type
+	if docType != "annual" {
+		docType = pdf.ClassifyDocType(f.Title)
+		if docType == "other" {
+			docType = "quarterly"
+		}
+	}
+	doc := db.FilingDocument{
+		Symbol: sym, PDFURL: f.PDFURL, CSEDocID: f.ID, DocType: docType, Title: f.Title,
+		UploadedDate: f.UploadedDate, ParserVersion: ParserVersion,
+	}
+	text, err := s.text(ctx, f.PDFURL)
+	if err != nil {
+		doc.Status, doc.StatusReason = DocFailed, truncate(err.Error(), 300)
+		if errors.Is(err, pdf.ErrNotFound) {
+			doc.Status, doc.StatusReason = DocMissing, "HTTP 404 on cdn.cse.lk"
+		}
+		if serr := s.Store.SaveFilingParse(ctx, doc, nil); serr != nil {
+			return doc.Status, 0, fmt.Errorf("%v (and saving the failure: %v)", err, serr)
+		}
+		if doc.Status == DocMissing {
+			return doc.Status, 0, nil
+		}
+		return doc.Status, 0, err
+	}
+
+	parse := pdf.ParseFiling(f.Title, text)
+	st := parse.Statements
+	doc.Pages = st.Pages
+	doc.Layout = st.Layout
+	doc.FYEMonth = int(st.FYEMonth)
+	if !st.PeriodEnd.IsZero() {
+		pe := st.PeriodEnd
+		doc.PeriodEnd = &pe
+	}
+
+	history, err := s.Store.ListFilingFacts(ctx, sym)
+	if err != nil {
+		return DocFailed, 0, fmt.Errorf("load history: %w", err)
+	}
+	var others []db.FilingFact
+	for _, h := range history {
+		if h.PDFURL != f.PDFURL {
+			others = append(others, h)
+		}
+	}
+
+	facts := st.Facts
+	switch {
+	case parse.TextChars < 200 || strings.HasPrefix(st.Reason, "no extractable text"):
+		doc.Status, doc.StatusReason = DocNoText, "no text layer (scanned PDF); OCR is not available"
+		facts = nil
+	default:
+		doc.Status, doc.StatusReason = CheckFacts(facts, s.quote(sym), others)
+		if !st.Supported {
+			doc.Status = DocUnsupported
+			doc.StatusReason = strings.TrimSpace(st.Reason + "; " + doc.StatusReason)
+		}
+	}
+	if len(st.Warnings) > 0 && doc.Status == DocOK {
+		doc.StatusReason = strings.Join(st.Warnings, "; ")
+	}
+
+	rows := make([]db.FilingFact, 0, len(facts))
+	asOf := s.now().UTC()
+	for _, ft := range facts {
+		rows = append(rows, db.FilingFact{
+			Symbol: sym, PDFURL: f.PDFURL, Field: ft.Field, Entity: ft.Entity, Months: ft.Months,
+			PeriodEnd: ft.PeriodEnd, Comparative: ft.Comparative, Value: ft.Value, Unit: ft.Unit, Scale: ft.Scale,
+			SourceLabel: truncate(ft.Label, 200), Page: ft.Page, Status: ft.Status,
+			CheckNotes: truncate(strings.Join(ft.Notes, "; "), 500), AsOf: asOf,
+		})
+	}
+
+	// Top-20 shareholders.
+	nSh := 0
+	table, ok := pdf.PickShareholderTable(parse.Shareholders, sym)
+	switch {
+	case !ok:
+		doc.ShareholdersStatus = "none"
+	case table.AsOf.IsZero():
+		doc.ShareholdersStatus = "needs_review"
+	default:
+		shStatus, snap := ShareholderSnapshot(sym, f.PDFURL, table)
+		doc.ShareholdersStatus = shStatus
+		// The document row must exist first (facts reference it); snapshots do not, so save order is free.
+		if err := s.Store.SaveShareholderSnapshot(ctx, sym, table.AsOf, snap); err != nil {
+			log.Printf("filings: %s shareholders: %v", sym, err)
+			doc.ShareholdersStatus = "failed"
+		} else {
+			nSh = 1
+		}
+	}
+
+	if err := s.Store.SaveFilingParse(ctx, doc, rows); err != nil {
+		return doc.Status, nSh, fmt.Errorf("save: %w", err)
+	}
+	return doc.Status, nSh, nil
+}
+
+// ShareholderSnapshot converts a parsed Top-20 table into stored rows with resolved holder keys.
+// The status is "ok" for a complete 20-row table and "needs_review" otherwise.
+func ShareholderSnapshot(sym, pdfURL string, t pdf.ShareholderTable) (string, []db.ShareholderSnapshotRow) {
+	status := "ok"
+	if len(t.Rows) < 20 {
+		status = "needs_review"
+	}
+	for _, w := range t.Warnings {
+		if !strings.HasPrefix(w, "as-at date not printed") {
+			status = "needs_review"
+		}
+	}
+	out := make([]db.ShareholderSnapshotRow, 0, len(t.Rows))
+	for _, r := range t.Rows {
+		h := holders.Resolve(r.Name)
+		out = append(out, db.ShareholderSnapshotRow{
+			Symbol: sym, AsOfDate: t.AsOf, Rank: r.Rank, ShareClass: t.Class,
+			HolderName: r.Name, HolderKey: h.Key, HolderDisplay: h.Display, HolderType: h.Type,
+			Shares: r.Shares, PctHolding: r.Pct, SourcePDFURL: pdfURL, Status: status,
+		})
+	}
+	return status, out
+}
+
+func truncate(s string, n int) string {
+	if len(s) <= n {
+		return s
+	}
+	return s[:n]
+}

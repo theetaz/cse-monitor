@@ -170,16 +170,36 @@ func (r *ttmResult) add(ps ...point) {
 	}
 }
 
-// quarter returns the discrete three months ending at t (reported, or derived from YTD figures).
-func (s series) quarter(t time.Time) (float64, []point, bool) {
-	if p, ok := s.get(3, t); ok {
+// cum returns the m-month figure ending at t: reported, or the (m+3)-month figure ending three
+// months later minus that later quarter (e.g. 3M to Jun = 6M to Sep − 3M to Sep).
+func (s series) cum(m int, t time.Time) (float64, []point, bool) {
+	if p, ok := s.get(m, t); ok {
 		return p.value, []point{p}, true
+	}
+	if m+3 > 12 {
+		return 0, nil, false
+	}
+	next := pdf.AddMonthsEnd(t, 3)
+	a, ok1 := s.get(m+3, next)
+	q, ok2 := s.get(3, next)
+	if ok1 && ok2 {
+		return a.value - q.value, []point{a, q}, true
+	}
+	return 0, nil, false
+}
+
+// quarter returns the discrete three months ending at t (reported, or derived from cumulative figures).
+func (s series) quarter(t time.Time) (float64, []point, bool) {
+	if v, ps, ok := s.cum(3, t); ok {
+		return v, ps, true
 	}
 	for _, m := range []int{6, 9, 12} {
 		a, ok1 := s.get(m, t)
-		b, ok2 := s.get(m-3, pdf.AddMonthsEnd(t, -3))
-		if ok1 && ok2 {
-			return a.value - b.value, []point{a, b}, true
+		if !ok1 {
+			continue
+		}
+		if b, ps, ok2 := s.cum(m-3, pdf.AddMonthsEnd(t, -3)); ok2 {
+			return a.value - b, append([]point{a}, ps...), true
 		}
 	}
 	return 0, nil, false
@@ -381,7 +401,10 @@ func Derive(symbol string, facts []db.FilingFact, shares float64, today time.Tim
 				if ok1 {
 					avg := e1.value
 					ebasis := elabel + " at period end"
-					if e0, ok := eq.get(0, pdf.AddMonthsEnd(pend, -12)); ok && e0.value > 0 {
+					// Opening equity is averaged in only when it is plausibly the same quantity
+					// (a stray comparative from a note would otherwise distort ROE).
+					if e0, ok := eq.get(0, pdf.AddMonthsEnd(pend, -12)); ok && e0.value > 0 && e1.value > 0 &&
+						e0.value/e1.value > 0.5 && e0.value/e1.value < 2 {
 						avg = (e1.value + e0.value) / 2
 						ebasis = "average " + elabel + " (opening and closing)"
 						psrcs = append(psrcs, e0.src)

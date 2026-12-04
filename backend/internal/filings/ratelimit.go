@@ -93,3 +93,6 @@ func withRetry(ctx context.Context, l *Limiter, attempts int, fn func() error) e
 	}
 	return err
 }
+
+// Interval returns the minimum gap between requests.
+func (l *Limiter) Interval() time.Duration { return l.interval }

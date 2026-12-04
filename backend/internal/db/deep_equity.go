@@ -45,6 +45,22 @@ type ShareholderRecord struct {
 	PctHolding      float64   `json:"pctHolding"`
 	SourcePDFURL    string    `json:"sourcePdfUrl,omitempty"`
 	UpdatedAt       time.Time `json:"updatedAt"`
+	// Set by the filings sync (migration 004); empty for rows written by the legacy parser.
+	HolderKey  string     `json:"holderKey,omitempty"`
+	HolderType string     `json:"holderType,omitempty"`
+	AsOfDate   *time.Time `json:"asOfDate,omitempty"`
+	Status     string     `json:"status,omitempty"`
+}
+
+// shareholderCols / scanShareholder keep the company_shareholders readers in one shape.
+const shareholderCols = `symbol, as_of_label, rank, shareholder_name, shares, pct_holding, source_pdf_url, updated_at,
+	holder_key, holder_type, as_of_date, status`
+
+func scanShareholder(rows pgx.Rows) (ShareholderRecord, error) {
+	var s ShareholderRecord
+	err := rows.Scan(&s.Symbol, &s.AsOfLabel, &s.Rank, &s.ShareholderName, &s.Shares, &s.PctHolding, &s.SourcePDFURL,
+		&s.UpdatedAt, &s.HolderKey, &s.HolderType, &s.AsOfDate, &s.Status)
+	return s, err
 }
 
 // CrossingRecord stores a daily off-market block crossing summary for a CSE symbol.
@@ -237,7 +253,7 @@ func (r *Repo) ReplaceShareholders(ctx context.Context, symbol string, items []S
 // ListShareholders returns the stored Top 20 shareholders for a symbol.
 func (r *Repo) ListShareholders(ctx context.Context, symbol string) ([]ShareholderRecord, error) {
 	rows, err := r.pool.Query(ctx, `
-		SELECT symbol, as_of_label, rank, shareholder_name, shares, pct_holding, source_pdf_url, updated_at
+		SELECT `+shareholderCols+`
 		FROM company_shareholders
 		WHERE symbol = $1
 		ORDER BY rank ASC
@@ -249,8 +265,8 @@ func (r *Repo) ListShareholders(ctx context.Context, symbol string) ([]Sharehold
 
 	var out []ShareholderRecord
 	for rows.Next() {
-		var s ShareholderRecord
-		if err := rows.Scan(&s.Symbol, &s.AsOfLabel, &s.Rank, &s.ShareholderName, &s.Shares, &s.PctHolding, &s.SourcePDFURL, &s.UpdatedAt); err != nil {
+		s, err := scanShareholder(rows)
+		if err != nil {
 			return nil, err
 		}
 		out = append(out, s)
@@ -268,16 +284,16 @@ func (r *Repo) SearchShareholders(ctx context.Context, query string, limit int) 
 	var err error
 	if strings.TrimSpace(query) == "" {
 		rows, err = r.pool.Query(ctx, `
-			SELECT symbol, as_of_label, rank, shareholder_name, shares, pct_holding, source_pdf_url, updated_at
+			SELECT `+shareholderCols+`
 			FROM company_shareholders
 			ORDER BY pct_holding DESC
 			LIMIT $1
 		`, limit)
 	} else {
 		rows, err = r.pool.Query(ctx, `
-			SELECT symbol, as_of_label, rank, shareholder_name, shares, pct_holding, source_pdf_url, updated_at
+			SELECT `+shareholderCols+`
 			FROM company_shareholders
-			WHERE LOWER(shareholder_name) LIKE $1
+			WHERE LOWER(shareholder_name) LIKE $1 OR holder_key LIKE $1
 			ORDER BY pct_holding DESC, shares DESC
 			LIMIT $2
 		`, q, limit)
@@ -289,8 +305,8 @@ func (r *Repo) SearchShareholders(ctx context.Context, query string, limit int) 
 
 	var out []ShareholderRecord
 	for rows.Next() {
-		var s ShareholderRecord
-		if err := rows.Scan(&s.Symbol, &s.AsOfLabel, &s.Rank, &s.ShareholderName, &s.Shares, &s.PctHolding, &s.SourcePDFURL, &s.UpdatedAt); err != nil {
+		s, err := scanShareholder(rows)
+		if err != nil {
 			return nil, err
 		}
 		out = append(out, s)
@@ -670,7 +686,7 @@ func (r *Repo) MarkAlertTriggered(ctx context.Context, id int64, triggerMsg stri
 // ListAllShareholders returns all persisted Top 20 shareholder rows across all parsed CSE companies.
 func (r *Repo) ListAllShareholders(ctx context.Context) ([]ShareholderRecord, error) {
 	rows, err := r.pool.Query(ctx, `
-		SELECT symbol, as_of_label, rank, shareholder_name, shares, pct_holding, source_pdf_url, updated_at
+		SELECT `+shareholderCols+`
 		FROM company_shareholders
 		ORDER BY symbol ASC, rank ASC
 	`)
@@ -681,8 +697,8 @@ func (r *Repo) ListAllShareholders(ctx context.Context) ([]ShareholderRecord, er
 
 	var out []ShareholderRecord
 	for rows.Next() {
-		var s ShareholderRecord
-		if err := rows.Scan(&s.Symbol, &s.AsOfLabel, &s.Rank, &s.ShareholderName, &s.Shares, &s.PctHolding, &s.SourcePDFURL, &s.UpdatedAt); err != nil {
+		s, err := scanShareholder(rows)
+		if err != nil {
 			return nil, err
 		}
 		out = append(out, s)

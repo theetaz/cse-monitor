@@ -163,7 +163,7 @@ export function CBSLYieldsPanel({
                 <tr>
                   <td colSpan={4} className="px-3 py-6 text-center text-xs text-muted-foreground">
                     No stock has a dividend yield yet ({data.spreadCoverage.withDividendYield}/{data.spreadCoverage.total}).
-                    Run the fundamentals sync to parse dividend announcements.
+                    Dividend yields appear once dividend history has been loaded (the dividends backfill).
                   </td>
                 </tr>
               ) : (

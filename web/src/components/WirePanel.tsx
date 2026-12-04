@@ -1,9 +1,10 @@
 import { useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { ExternalLink } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { TickerLink } from "@/components/TickerLink";
-import type { Announcement, FinancialReport, NewsItem, StockQuote } from "@/lib/api";
+import { api, type Announcement, type FinancialReport, type NewsItem, type StockQuote } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
 interface WirePanelProps {
@@ -22,6 +23,11 @@ export function WirePanel({
   onOpenProfile,
 }: WirePanelProps) {
   const [tab, setTab] = useState<"announcements" | "financials" | "news">("announcements");
+  // Same query key as the App-level wire query, so this reuses its cache and
+  // only adds the per-source health that the news list itself does not carry.
+  const newsQuery = useQuery({ queryKey: ["wire-news"], queryFn: api.wireNews, refetchInterval: 300_000 });
+  const sources = newsQuery.data?.sources || [];
+  const sourcesUp = sources.filter((src) => src.ok).length;
 
   const symByCompany = useMemo(() => {
     const m = new Map<string, string>();
@@ -49,7 +55,7 @@ export function WirePanel({
             [
               { id: "announcements", label: "Filings" },
               { id: "financials", label: "PDFs" },
-              { id: "news", label: "EconomyNext" },
+              { id: "news", label: "News" },
             ] as const
           ).map((t) => (
             <button
@@ -120,6 +126,33 @@ export function WirePanel({
             </a>
           ))}
 
+        {tab === "news" && sources.length > 0 && (
+          <div
+            className="px-3 py-1.5 font-mono text-[10px] text-muted-foreground"
+            title={sources
+              .map(
+                (src) =>
+                  `${src.name}: ${src.ok ? "ok" : `failing (${src.lastError || "error"})`}${
+                    src.stale ? ", showing last-known-good items" : ""
+                  }${src.lastSuccess ? `, last success ${src.lastSuccess}` : ""}`
+              )
+              .join("\n")}
+          >
+            Sources {sourcesUp}/{sources.length} up:{" "}
+            {sources.map((src, i) => (
+              <span key={src.id} className={src.ok ? "" : "text-amber-600 dark:text-amber-400"}>
+                {i > 0 ? " · " : ""}
+                {src.name}
+                {src.ok ? "" : src.stale ? " (cached)" : " (down)"}
+              </span>
+            ))}
+          </div>
+        )}
+        {tab === "news" && news.length === 0 && (
+          <div className="px-3 py-6 text-center text-xs text-muted-foreground">
+            No news items available. {sources.length > 0 && sourcesUp === 0 ? "All news sources are failing." : ""}
+          </div>
+        )}
         {tab === "news" &&
           news.map((n, idx) => (
             <a

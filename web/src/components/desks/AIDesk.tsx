@@ -96,8 +96,10 @@ export function AIDesk({ selectedSymbol, overview, stocks, sectors, onInspectSto
       const econ = econQuery.data;
       if (!econ) return "Sri Lanka macro indicators are loading...";
       return [
-        `Sri Lanka Macro Snapshot (World Bank LKA + CBSL):`,
-        `• CBSL USD/LKR: ${fmtNum(econ.usdToLkr, 2)} (${econ.fxDate})`,
+        `Sri Lanka Macro Snapshot (World Bank LKA${econ.fxOfficial ? " + CBSL FX" : ""}):`,
+        econ.usdToLkr > 0
+          ? `• USD/LKR (${econ.fxOfficial ? "CBSL indicative spot" : "third-party relay"}): ${fmtNum(econ.usdToLkr, 2)} (${econ.fxDate})`
+          : `• USD/LKR: n/a`,
         ...econ.indicators.map(
           (ind) => `• ${ind.name} (${ind.latestYear || "latest"}): ${fmtNum(ind.latestValue)} ${ind.unit} (${fmtSign(ind.delta)} YoY)`
         ),

@@ -66,8 +66,8 @@ export function FilterSidebar({
   ];
 
   return (
-    <aside className="flex flex-col gap-2.5 rounded-[2px] border border-border bg-card p-2 h-fit">
-      <div>
+    <aside className="flex flex-col gap-2 rounded-[2px] border border-border bg-card p-2 lg:h-full lg:min-h-0 lg:overflow-hidden">
+      <div className="shrink-0">
         <div className="px-2 pb-1.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
           Market &amp; Value Filters
         </div>
@@ -101,22 +101,23 @@ export function FilterSidebar({
         </div>
       </div>
 
-      <div className="border-t border-border pt-2">
-        <div className="flex items-center justify-between px-2 pb-1.5">
+      <div className="flex flex-1 min-h-0 flex-col border-t border-border pt-2">
+        <div className="flex h-5 shrink-0 items-center justify-between px-2 pb-1">
           <span className="inline-flex items-center gap-1 font-mono text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-            <TrendingUp className="h-3 w-3" /> GICS Sectors ({sectors.length})
+            <TrendingUp className="h-3 w-3" /> GICS Sectors ({sectors.length || "—"})
           </span>
-          {activeSector && (
-            <button
-              type="button"
-              onClick={() => onSelectSector(null)}
-              className="font-mono text-[10px] text-primary hover:underline cursor-pointer"
-            >
-              Clear
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={() => onSelectSector(null)}
+            className={cn(
+              "font-mono text-[10px] text-primary hover:underline cursor-pointer",
+              !activeSector && "invisible pointer-events-none"
+            )}
+          >
+            Clear
+          </button>
         </div>
-        <div className="flex max-h-[380px] flex-col gap-1 overflow-y-auto pr-0.5">
+        <div className="flex flex-1 min-h-[220px] lg:min-h-0 flex-col gap-1 overflow-y-auto pr-0.5">
           {sectors.map((sec) => {
             const isSel = activeSector === sec.name;
             const cnt = sectorCounts[sec.name] || 0;

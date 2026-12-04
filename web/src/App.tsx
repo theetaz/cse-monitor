@@ -4,6 +4,7 @@ import { CommandPalette } from "@/components/CommandPalette";
 import { ContextModal } from "@/components/ContextModal";
 import type { DeskId } from "@/components/DeskRail";
 import { FilterSidebar, type ScreenerPreset } from "@/components/FilterSidebar";
+import { MarketPulsePanel } from "@/components/MarketPulsePanel";
 import { MarketTable } from "@/components/MarketTable";
 import { StatusBar } from "@/components/StatusBar";
 import { StockExplorer } from "@/components/StockExplorer";
@@ -149,10 +150,10 @@ export function App() {
         }}
       />
 
-      {/* Independently Scrollable Desktop Workspace Area */}
-      <main className="flex-1 min-h-0 overflow-y-auto p-1.5">
+      {/* Desktop viewport-locked multi-pane grid (zero empty voids); mobile scrolls naturally */}
+      <main className="flex-1 min-h-0 overflow-y-auto lg:overflow-hidden p-1.5">
         {desk === "markets" && (
-          <div className="grid grid-cols-1 gap-1.5 lg:grid-cols-[215px_minmax(0,1fr)] xl:grid-cols-[215px_minmax(0,1fr)_325px]">
+          <div className="grid grid-cols-1 gap-1.5 lg:h-full lg:min-h-0 lg:grid-cols-[220px_minmax(0,1fr)] xl:grid-cols-[220px_minmax(0,1fr)_330px]">
             <FilterSidebar
               preset={preset}
               onSelectPreset={setPreset}
@@ -163,12 +164,13 @@ export function App() {
               onSelectSector={setActiveSector}
             />
 
-            <section className="flex min-w-0 flex-col gap-1.5">
+            <section className="flex min-w-0 flex-col gap-1.5 lg:h-full lg:min-h-0 lg:overflow-hidden">
               <StockExplorer
                 mode={heroMode}
                 symbol={selectedSymbol}
                 overview={overviewQuery.data}
                 onModeChange={setHeroMode}
+                compactPane
               />
               <MarketTable
                 stocks={stocks}
@@ -184,7 +186,13 @@ export function App() {
               />
             </section>
 
-            <aside className="flex min-w-0 flex-col gap-1.5">
+            <aside className="flex min-w-0 flex-col gap-1.5 lg:h-full lg:min-h-0 lg:overflow-hidden">
+              <MarketPulsePanel
+                overview={overviewQuery.data}
+                stocks={stocks}
+                loading={stocksQuery.isLoading}
+                onSelectStock={(sym) => handleSelectStock(sym, false)}
+              />
               <WirePanel
                 announcements={wireAnncQuery.data?.announcements || []}
                 financials={wireAnncQuery.data?.financials || []}
@@ -195,13 +203,15 @@ export function App() {
         )}
 
         {desk === "explorer" && (
-          <div className="grid grid-cols-1 gap-1.5 xl:grid-cols-[minmax(0,1fr)_350px]">
-            <StockExplorer
-              mode={heroMode}
-              symbol={selectedSymbol}
-              overview={overviewQuery.data}
-              onModeChange={setHeroMode}
-            />
+          <div className="grid grid-cols-1 gap-1.5 lg:h-full lg:min-h-0 xl:grid-cols-[minmax(0,1fr)_380px]">
+            <div className="min-w-0 lg:h-full lg:min-h-0 lg:overflow-y-auto">
+              <StockExplorer
+                mode={heroMode}
+                symbol={selectedSymbol}
+                overview={overviewQuery.data}
+                onModeChange={setHeroMode}
+              />
+            </div>
             <MarketTable
               stocks={stocks}
               loading={stocksQuery.isLoading}
@@ -216,38 +226,42 @@ export function App() {
         )}
 
         <Suspense fallback={<DeskFallback />}>
-          {desk === "geopolitics" && (
-            <GeopoliticsDesk onInspectStock={(sym) => handleSelectStock(sym, true)} />
-          )}
+          {desk !== "markets" && desk !== "explorer" && (
+            <div className="lg:h-full lg:overflow-y-auto">
+              {desk === "geopolitics" && (
+                <GeopoliticsDesk onInspectStock={(sym) => handleSelectStock(sym, true)} />
+              )}
 
-          {desk === "economics" && <EconomicsDesk />}
+              {desk === "economics" && <EconomicsDesk />}
 
-          {desk === "portfolio" && (
-            <PortfolioDesk
-              stocks={stocks}
-              onInspectStock={(sym) => handleSelectStock(sym, true)}
-            />
-          )}
+              {desk === "portfolio" && (
+                <PortfolioDesk
+                  stocks={stocks}
+                  onInspectStock={(sym) => handleSelectStock(sym, true)}
+                />
+              )}
 
-          {desk === "ai" && (
-            <AIDesk
-              selectedSymbol={selectedSymbol}
-              overview={overviewQuery.data}
-              stocks={stocks}
-              sectors={sectors}
-              onInspectStock={(sym) => handleSelectStock(sym, false)}
-            />
-          )}
+              {desk === "ai" && (
+                <AIDesk
+                  selectedSymbol={selectedSymbol}
+                  overview={overviewQuery.data}
+                  stocks={stocks}
+                  sectors={sectors}
+                  onInspectStock={(sym) => handleSelectStock(sym, false)}
+                />
+              )}
 
-          {desk === "backtest" && <BacktestDesk defaultSymbol={selectedSymbol} />}
+              {desk === "backtest" && <BacktestDesk defaultSymbol={selectedSymbol} />}
 
-          {desk === "calendar" && <CalendarDesk />}
+              {desk === "calendar" && <CalendarDesk />}
 
-          {desk === "workflows" && (
-            <WorkflowsDesk
-              stocks={stocks}
-              onInspectStock={(sym) => handleSelectStock(sym, true)}
-            />
+              {desk === "workflows" && (
+                <WorkflowsDesk
+                  stocks={stocks}
+                  onInspectStock={(sym) => handleSelectStock(sym, true)}
+                />
+              )}
+            </div>
           )}
         </Suspense>
       </main>

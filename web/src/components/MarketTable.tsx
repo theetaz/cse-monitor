@@ -306,7 +306,7 @@ export function MarketTable({
   });
 
   return (
-    <Card>
+    <Card className="flex-1 min-h-[280px] lg:min-h-0">
       <CardHeader>
         <div className="flex items-center gap-2 flex-wrap">
           <Badge variant="amber">SCREENER</Badge>
@@ -335,7 +335,7 @@ export function MarketTable({
         </div>
       </CardHeader>
 
-      <div className="max-h-[440px] overflow-auto">
+      <div className="flex-1 min-h-0 overflow-auto">
         {loading ? (
           <div className="space-y-2 p-3">
             {Array.from({ length: 8 }).map((_, i) => (

@@ -15,7 +15,7 @@ export function WirePanel({ announcements, financials, news }: WirePanelProps) {
   const [tab, setTab] = useState<"announcements" | "financials" | "news">("announcements");
 
   return (
-    <Card>
+    <Card className="flex-1 min-h-[260px] lg:min-h-0">
       <CardHeader>
         <div className="flex items-center gap-2">
           <Badge variant="amber">WIRE · CN</Badge>
@@ -46,7 +46,7 @@ export function WirePanel({ announcements, financials, news }: WirePanelProps) {
         </div>
       </CardHeader>
 
-      <div className="max-h-[340px] divide-y divide-border/60 overflow-y-auto">
+      <div className="flex-1 min-h-0 divide-y divide-border/60 overflow-y-auto">
         {tab === "announcements" &&
           announcements.slice(0, 18).map((a) => (
             <div key={a.id} className="px-3 py-2 hover:bg-accent/50">

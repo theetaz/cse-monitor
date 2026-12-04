@@ -25,6 +25,7 @@ func runDividends(ctx context.Context, args []string) error {
 	skipLegacy := fs.Bool("skip-legacy", false, "skip pre-2019 announcements")
 	refetch := fs.Bool("refetch", false, "re-request details already fetched")
 	recomputeOnly := fs.Bool("recompute-only", false, "only recompute TTM metrics from stored history (no upstream requests)")
+	rebuild := fs.Bool("rebuild", false, "re-merge stored notices into history and recompute metrics (no upstream requests)")
 	printOut := fs.Bool("print", false, "print parsed history and TTM metrics for the synced symbols")
 	if err := fs.Parse(args); err != nil {
 		return err
@@ -36,6 +37,14 @@ func runDividends(ctx context.Context, args []string) error {
 	}
 	defer cleanup()
 
+	if *rebuild {
+		n, err := svc.RebuildDividendHistory(ctx)
+		if err != nil {
+			return err
+		}
+		fmt.Printf("rebuilt dividend history for %d companies\n", n)
+		return nil
+	}
 	if *recomputeOnly {
 		n, err := svc.RecomputeDividendMetrics(ctx)
 		if err != nil {

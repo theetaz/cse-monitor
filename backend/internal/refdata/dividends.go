@@ -399,3 +399,30 @@ func (s *Service) allHistory(ctx context.Context) (map[string][]cse.DividendEven
 	}
 	return h, st, nil
 }
+
+// RebuildDividendHistory re-merges every synced company's stored notices
+// into dividend events and recomputes TTM metrics. It makes no upstream
+// requests; run it after the merge logic changes.
+func (s *Service) RebuildDividendHistory(ctx context.Context) (companies int, err error) {
+	_, status, err := s.allHistory(ctx)
+	if err != nil {
+		return 0, err
+	}
+	codes := make([]string, 0, len(status))
+	for code := range status {
+		codes = append(codes, code)
+	}
+	sort.Strings(codes)
+	for _, code := range codes {
+		records, err := s.listRecords(ctx, code)
+		if err != nil {
+			return companies, err
+		}
+		if err := s.saveHistory(ctx, code, cse.MergeDividendRecords(records)); err != nil {
+			return companies, err
+		}
+		companies++
+	}
+	_, err = s.RecomputeDividendMetrics(ctx)
+	return companies, err
+}

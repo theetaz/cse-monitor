@@ -337,6 +337,9 @@ func (s *MarketStore) persistRefresh(ov cse.MarketOverview, stocks []cse.StockQu
 	if err := s.repo.UpsertStockSectors(pCtx, stocks); err != nil {
 		log.Printf("postgres UpsertStockSectors: %v", err)
 	}
+	if err := s.repo.UpsertMarketCrossings(pCtx, tradeDate, stocks); err != nil {
+		log.Printf("postgres UpsertMarketCrossings: %v", err)
+	}
 	if s.redis != nil {
 		_ = s.redis.SetJSON(pCtx, "cse:overview", ov, 2*time.Minute)
 	}

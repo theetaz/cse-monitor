@@ -128,15 +128,34 @@ func (s *MarketStore) SyncFundamentals(ctx context.Context, limit int) int {
 			fCancel()
 			if err == nil && len(fins) > 0 {
 				target := fins[0]
-				pCtx, pCancel := context.WithTimeout(ctx, 20*time.Second)
-				res, err := pdf.AnalyzeCSEPDF(pCtx, st.Symbol, target.Title, target.PDFURL, llm.Config{})
+				pCtx, pCancel := context.WithTimeout(ctx, 22*time.Second)
+				deepRes, deepErr := pdf.DeepParseCSEPDF(pCtx, st.Symbol, target.Title, target.DateISO, target.UploadedDate, target.PDFURL)
 				pCancel()
-				if err == nil && res != nil {
-					epsPtr = res.Record.EPSTTM
-					navPtr = res.Record.NAVPerShare
-					periodLabel = res.Record.PeriodLabel
-					pdfURL = res.Record.SourcePDFURL
-					summary = res.Record.Summary
+				if deepErr == nil && deepRes != nil {
+					epsPtr = deepRes.Financial.EPS
+					navPtr = deepRes.Financial.NAV
+					periodLabel = deepRes.Financial.Title
+					pdfURL = deepRes.Financial.PDFURL
+					summary = deepRes.Financial.SummaryText
+					if s.repo != nil {
+						wCtx, wCancel := context.WithTimeout(ctx, 5*time.Second)
+						_ = s.repo.UpsertQuarterlyFinancial(wCtx, deepRes.Financial)
+						if len(deepRes.Shareholders) > 0 {
+							_ = s.repo.ReplaceShareholders(wCtx, st.Symbol, deepRes.Shareholders)
+						}
+						wCancel()
+					}
+				} else {
+					pCtx2, pCancel2 := context.WithTimeout(ctx, 20*time.Second)
+					res, err := pdf.AnalyzeCSEPDF(pCtx2, st.Symbol, target.Title, target.PDFURL, llm.Config{})
+					pCancel2()
+					if err == nil && res != nil {
+						epsPtr = res.Record.EPSTTM
+						navPtr = res.Record.NAVPerShare
+						periodLabel = res.Record.PeriodLabel
+						pdfURL = res.Record.SourcePDFURL
+						summary = res.Record.Summary
+					}
 				}
 			}
 		}

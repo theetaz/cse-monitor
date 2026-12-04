@@ -606,6 +606,8 @@ export const api = {
     fetchJSON<{ deleted: number }>(`/api/v1/workflows/${id}`, { method: "DELETE" }),
   authMe: () => fetchJSON<AuthMePayload>("/api/v1/auth/me"),
   logout: () => fetchJSON<{ loggedOut: boolean }>("/api/v1/auth/logout", { method: "POST" }),
+  universalSearch: (q: string) =>
+    fetchJSON<UniversalSearchPayload>(`/api/v1/search?q=${encodeURIComponent(q)}`),
   contextText: async (format: "md" | "json", symbol?: string): Promise<string> => {
     const params = new URLSearchParams({ format });
     if (symbol) params.set("symbol", symbol);
@@ -830,6 +832,16 @@ export interface AuthMePayload {
   user: AuthUser | null;
 }
 
+export interface UniversalSearchPayload {
+  query: string;
+  stocks: StockQuote[];
+  sectors: SectorQuote[];
+  shareholders: ShareholderRecord[];
+  announcements: Announcement[];
+  filings: FinancialReport[];
+  news: NewsItem[];
+}
+
 export interface PortfolioHistoryPoint {
   date: string;
   equityValue: number;
@@ -946,4 +958,14 @@ export interface AuthMePayload {
   authenticated: boolean;
   googleEnabled: boolean;
   user: AuthUser | null;
+}
+
+export interface UniversalSearchPayload {
+  query: string;
+  stocks: StockQuote[];
+  sectors: SectorQuote[];
+  shareholders: ShareholderRecord[];
+  announcements: Announcement[];
+  filings: FinancialReport[];
+  news: NewsItem[];
 }

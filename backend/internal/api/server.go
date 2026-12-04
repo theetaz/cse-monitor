@@ -52,6 +52,7 @@ func (s *Server) registerRoutes() {
 	s.mux.HandleFunc("GET /api/v1/market/stocks", s.handleStocks)
 	s.mux.HandleFunc("GET /api/v1/market/sectors", s.handleSectors)
 	s.mux.HandleFunc("GET /api/v1/market/movers", s.handleMovers)
+	s.mux.HandleFunc("GET /api/v1/search", s.handleUniversalSearch)
 	s.mux.HandleFunc("GET /api/v1/stocks/{symbol}/explorer", s.handleStockExplorer)
 	s.mux.HandleFunc("GET /api/v1/stocks/{symbol}/profile", s.handleStockProfile)
 	s.mux.HandleFunc("POST /api/v1/stocks/{symbol}/parse-filings", s.handleParseCompanyFilings)

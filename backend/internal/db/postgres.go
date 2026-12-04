@@ -110,6 +110,9 @@ func (r *Repo) migrate(ctx context.Context) error {
 	if _, err := r.pool.Exec(ctx, deepEquityMigrationSQL); err != nil {
 		return fmt.Errorf("apply 003_deep_equity_and_users.sql: %w", err)
 	}
+	if err := r.migrateRefData(ctx); err != nil {
+		return err
+	}
 	// Seed default blue-chip watchlist only when table is completely empty.
 	var count int
 	if err := r.pool.QueryRow(ctx, `SELECT COUNT(*) FROM watchlist_items`).Scan(&count); err == nil && count == 0 {

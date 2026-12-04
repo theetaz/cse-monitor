@@ -11,6 +11,7 @@ import (
 
 	"github.com/prabhavalabs/cse-monitor/backend/internal/api"
 	"github.com/prabhavalabs/cse-monitor/backend/internal/cse"
+	"github.com/prabhavalabs/cse-monitor/backend/internal/db"
 	"github.com/prabhavalabs/cse-monitor/backend/internal/macro"
 	"github.com/prabhavalabs/cse-monitor/backend/internal/store"
 )
@@ -25,6 +26,20 @@ func main() {
 	defer stop()
 
 	st := store.NewMarketStore(cse.NewClient(), macro.NewClient())
+
+	if dbURL := os.Getenv("DATABASE_URL"); dbURL != "" {
+		dbCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
+		repo, err := db.Connect(dbCtx, dbURL)
+		cancel()
+		if err != nil {
+			log.Printf("WARNING: PostgreSQL unavailable (%v); continuing in memory-only mode", err)
+		} else {
+			defer repo.Close()
+			st.SetRepo(repo)
+			log.Println("PostgreSQL / TimescaleDB connected and migrations applied")
+		}
+	}
+
 	log.Println("warming CSE, CBSL, and financial news snapshot...")
 	st.Start(ctx)
 

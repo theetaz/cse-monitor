@@ -11,6 +11,7 @@ import (
 
 	"github.com/prabhavalabs/cse-monitor/backend/internal/analytics"
 	"github.com/prabhavalabs/cse-monitor/backend/internal/cse"
+	"github.com/prabhavalabs/cse-monitor/backend/internal/db"
 	"github.com/prabhavalabs/cse-monitor/backend/internal/store"
 )
 
@@ -33,7 +34,7 @@ func NewServer(st *store.MarketStore) *Server {
 func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	// Permissive CORS for local Vite dev server & TUI/agent tooling.
 	w.Header().Set("Access-Control-Allow-Origin", "*")
-	w.Header().Set("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+	w.Header().Set("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS")
 	w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Accept")
 	if r.Method == http.MethodOptions {
 		w.WriteHeader(http.StatusNoContent)
@@ -49,12 +50,22 @@ func (s *Server) registerRoutes() {
 	s.mux.HandleFunc("GET /api/v1/market/sectors", s.handleSectors)
 	s.mux.HandleFunc("GET /api/v1/market/movers", s.handleMovers)
 	s.mux.HandleFunc("GET /api/v1/stocks/{symbol}/explorer", s.handleStockExplorer)
+	s.mux.HandleFunc("GET /api/v1/stocks/{symbol}/candles", s.handleStockCandles)
 	s.mux.HandleFunc("GET /api/v1/announcements/{id}", s.handleAnnouncementDetail)
 	s.mux.HandleFunc("GET /api/v1/wire/announcements", s.handleWireAnnouncements)
 	s.mux.HandleFunc("GET /api/v1/wire/news", s.handleWireNews)
 	s.mux.HandleFunc("GET /api/v1/intel/geopolitics", s.handleGeopolitics)
 	s.mux.HandleFunc("GET /api/v1/intel/economics", s.handleEconomics)
 	s.mux.HandleFunc("POST /api/v1/backtest", s.handleBacktest)
+	s.mux.HandleFunc("GET /api/v1/watchlist", s.handleListWatchlist)
+	s.mux.HandleFunc("POST /api/v1/watchlist", s.handleAddWatchlist)
+	s.mux.HandleFunc("DELETE /api/v1/watchlist/{symbol}", s.handleDeleteWatchlist)
+	s.mux.HandleFunc("GET /api/v1/portfolio", s.handleListPortfolio)
+	s.mux.HandleFunc("POST /api/v1/portfolio", s.handleAddPortfolio)
+	s.mux.HandleFunc("DELETE /api/v1/portfolio/{id}", s.handleDeletePortfolio)
+	s.mux.HandleFunc("GET /api/v1/alerts", s.handleListAlerts)
+	s.mux.HandleFunc("POST /api/v1/alerts", s.handleAddAlert)
+	s.mux.HandleFunc("DELETE /api/v1/alerts/{id}", s.handleDeleteAlert)
 	s.mux.HandleFunc("GET /api/v1/context", s.handleContext)
 	s.mux.HandleFunc("GET /api/v1/stream", s.handleStream)
 }
@@ -175,6 +186,190 @@ func (s *Server) handleBacktest(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, res)
+}
+
+func (s *Server) requireRepo(w http.ResponseWriter) *db.Repo {
+	repo := s.store.Repo()
+	if repo == nil {
+		writeError(w, http.StatusServiceUnavailable, "PostgreSQL not configured (set DATABASE_URL)")
+		return nil
+	}
+	return repo
+}
+
+func (s *Server) resolveSymbol(raw string) string {
+	sym := strings.ToUpper(strings.TrimSpace(raw))
+	if q, ok := s.store.FindStock(sym); ok {
+		return q.Symbol
+	}
+	if sym != "" && !strings.Contains(sym, ".") {
+		return sym + ".N0000"
+	}
+	return sym
+}
+
+func (s *Server) handleStockCandles(w http.ResponseWriter, r *http.Request) {
+	repo := s.requireRepo(w)
+	if repo == nil {
+		return
+	}
+	sym := s.resolveSymbol(r.PathValue("symbol"))
+	limit := 500
+	if raw := r.URL.Query().Get("limit"); raw != "" {
+		if n, err := strconv.Atoi(raw); err == nil && n > 0 {
+			limit = n
+		}
+	}
+	candles, err := repo.GetCandles(r.Context(), sym, limit)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"symbol": sym, "count": len(candles), "candles": candles})
+}
+
+func (s *Server) handleListWatchlist(w http.ResponseWriter, r *http.Request) {
+	repo := s.requireRepo(w)
+	if repo == nil {
+		return
+	}
+	syms, err := repo.ListWatchlist(r.Context())
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"symbols": syms})
+}
+
+func (s *Server) handleAddWatchlist(w http.ResponseWriter, r *http.Request) {
+	repo := s.requireRepo(w)
+	if repo == nil {
+		return
+	}
+	var body struct {
+		Symbol string `json:"symbol"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil || strings.TrimSpace(body.Symbol) == "" {
+		writeError(w, http.StatusBadRequest, "symbol is required")
+		return
+	}
+	sym := s.resolveSymbol(body.Symbol)
+	if err := repo.AddWatchlist(r.Context(), sym); err != nil {
+		writeError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusCreated, map[string]string{"symbol": sym})
+}
+
+func (s *Server) handleDeleteWatchlist(w http.ResponseWriter, r *http.Request) {
+	repo := s.requireRepo(w)
+	if repo == nil {
+		return
+	}
+	sym := s.resolveSymbol(r.PathValue("symbol"))
+	if err := repo.RemoveWatchlist(r.Context(), sym); err != nil {
+		writeError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (s *Server) handleListPortfolio(w http.ResponseWriter, r *http.Request) {
+	repo := s.requireRepo(w)
+	if repo == nil {
+		return
+	}
+	items, err := repo.ListHoldings(r.Context())
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"holdings": items})
+}
+
+func (s *Server) handleAddPortfolio(w http.ResponseWriter, r *http.Request) {
+	repo := s.requireRepo(w)
+	if repo == nil {
+		return
+	}
+	var body db.Holding
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil || body.Symbol == "" || body.Shares <= 0 || body.AvgCost <= 0 {
+		writeError(w, http.StatusBadRequest, "symbol, shares (>0), and avgCost (>0) are required")
+		return
+	}
+	body.Symbol = s.resolveSymbol(body.Symbol)
+	created, err := repo.AddHolding(r.Context(), body)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusCreated, created)
+}
+
+func (s *Server) handleDeletePortfolio(w http.ResponseWriter, r *http.Request) {
+	repo := s.requireRepo(w)
+	if repo == nil {
+		return
+	}
+	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	if err != nil || id <= 0 {
+		writeError(w, http.StatusBadRequest, "invalid holding id")
+		return
+	}
+	if err := repo.DeleteHolding(r.Context(), id); err != nil {
+		writeError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (s *Server) handleListAlerts(w http.ResponseWriter, r *http.Request) {
+	repo := s.requireRepo(w)
+	if repo == nil {
+		return
+	}
+	items, err := repo.ListAlerts(r.Context())
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"alerts": items})
+}
+
+func (s *Server) handleAddAlert(w http.ResponseWriter, r *http.Request) {
+	repo := s.requireRepo(w)
+	if repo == nil {
+		return
+	}
+	var body db.PriceAlert
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil || body.Symbol == "" || body.TargetPrice <= 0 || (body.Condition != "above" && body.Condition != "below") {
+		writeError(w, http.StatusBadRequest, "symbol, condition ('above'|'below'), and targetPrice (>0) are required")
+		return
+	}
+	body.Symbol = s.resolveSymbol(body.Symbol)
+	created, err := repo.AddAlert(r.Context(), body)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusCreated, created)
+}
+
+func (s *Server) handleDeleteAlert(w http.ResponseWriter, r *http.Request) {
+	repo := s.requireRepo(w)
+	if repo == nil {
+		return
+	}
+	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	if err != nil || id <= 0 {
+		writeError(w, http.StatusBadRequest, "invalid alert id")
+		return
+	}
+	if err := repo.DeleteAlert(r.Context(), id); err != nil {
+		writeError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
 }
 
 func (s *Server) handleContext(w http.ResponseWriter, r *http.Request) {

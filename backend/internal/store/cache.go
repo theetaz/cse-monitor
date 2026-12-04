@@ -11,6 +11,7 @@ import (
 
 	"github.com/prabhavalabs/cse-monitor/backend/internal/analytics"
 	"github.com/prabhavalabs/cse-monitor/backend/internal/cse"
+	"github.com/prabhavalabs/cse-monitor/backend/internal/db"
 	"github.com/prabhavalabs/cse-monitor/backend/internal/intel"
 	"github.com/prabhavalabs/cse-monitor/backend/internal/macro"
 )
@@ -33,6 +34,7 @@ type MarketStore struct {
 	cseClient   *cse.Client
 	macroClient *macro.Client
 	intelClient *intel.Client
+	repo        *db.Repo
 
 	mu            sync.RWMutex
 	overview      cse.MarketOverview
@@ -66,6 +68,16 @@ func NewMarketStore(cseClient *cse.Client, macroClient *macro.Client) *MarketSto
 		explorerCache: make(map[string]ttlEntry[*cse.StockExplorerPayload]),
 		subscribers:   make(map[chan []byte]struct{}),
 	}
+}
+
+// SetRepo attaches a PostgreSQL / TimescaleDB repository for durable persistence.
+func (s *MarketStore) SetRepo(repo *db.Repo) {
+	s.repo = repo
+}
+
+// Repo returns the attached PostgreSQL repository, or nil in memory-only mode.
+func (s *MarketStore) Repo() *db.Repo {
+	return s.repo
 }
 
 // Start runs an immediate initial refresh and starts the background market-hours poller.
@@ -264,7 +276,16 @@ func (s *MarketStore) RefreshAll(ctx context.Context) error {
 		s.lastErr = ""
 	}
 	overviewCopy := s.overview
+	stocksCopy := append([]cse.StockQuote(nil), s.stocks...)
+	stockMapCopy := make(map[string]cse.StockQuote, len(s.stockBySymbol))
+	for k, v := range s.stockBySymbol {
+		stockMapCopy[k] = v
+	}
 	s.mu.Unlock()
+
+	if s.repo != nil {
+		go s.persistRefresh(overviewCopy, stocksCopy, stockMapCopy)
+	}
 
 	s.broadcast(SSEEvent{
 		Type:      "market_update",
@@ -274,6 +295,31 @@ func (s *MarketStore) RefreshAll(ctx context.Context) error {
 	return firstErr
 }
 
+func (s *MarketStore) persistRefresh(ov cse.MarketOverview, stocks []cse.StockQuote, stockMap map[string]cse.StockQuote) {
+	pCtx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
+
+	if err := s.repo.RecordIndexSnapshots(pCtx, ov); err != nil {
+		log.Printf("postgres RecordIndexSnapshots: %v", err)
+	}
+	tradeDate := time.Now().Format("2006-01-02")
+	if ov.TradeDateMs > 0 {
+		tradeDate = time.UnixMilli(ov.TradeDateMs).Format("2006-01-02")
+	}
+	if err := s.repo.UpsertDailyQuotes(pCtx, tradeDate, stocks); err != nil {
+		log.Printf("postgres UpsertDailyQuotes: %v", err)
+	}
+	if triggered, err := s.repo.EvaluateAlerts(pCtx, stockMap); err == nil && len(triggered) > 0 {
+		for _, a := range triggered {
+			s.broadcast(SSEEvent{
+				Type:      "alert_triggered",
+				Timestamp: time.Now().UTC(),
+				Payload:   a,
+			})
+		}
+	}
+}
+
 // IsMarketOpen returns whether CSE reported an open market.
 func (s *MarketStore) IsMarketOpen() bool {
 	s.mu.RLock()
@@ -281,11 +327,10 @@ func (s *MarketStore) IsMarketOpen() bool {
 	return s.overview.IsOpen
 }
 
-// Health returns sync metadata.
+// Health returns sync and database diagnostics.
 func (s *MarketStore) Health() map[string]any {
 	s.mu.RLock()
-	defer s.mu.RUnlock()
-	return map[string]any{
+	out := map[string]any{
 		"status":       "ok",
 		"marketStatus": s.overview.MarketStatus,
 		"isOpen":       s.overview.IsOpen,
@@ -293,7 +338,23 @@ func (s *MarketStore) Health() map[string]any {
 		"sectorCount":  len(s.sectors),
 		"lastSync":     s.lastSync,
 		"lastError":    s.lastErr,
+		"database":     "memory-only",
 	}
+	s.mu.RUnlock()
+
+	if s.repo != nil {
+		ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+		defer cancel()
+		if candles, snaps, alerts, err := s.repo.Stats(ctx); err == nil {
+			out["database"] = "postgres"
+			out["storedCandles"] = candles
+			out["storedSnapshots"] = snaps
+			out["alertCount"] = alerts
+		} else {
+			out["database"] = "postgres-error"
+		}
+	}
+	return out
 }
 
 // Overview returns the latest MarketOverview snapshot.
@@ -460,6 +521,16 @@ func (s *MarketStore) StockExplorer(ctx context.Context, rawSymbol string, perio
 
 	if period == "1Y" {
 		yearPts = chartPts
+	}
+
+	if s.repo != nil && len(yearPts) > 0 {
+		go func(sym string, pts []cse.ChartPoint) {
+			pCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+			defer cancel()
+			if err := s.repo.UpsertChartCandles(pCtx, sym, pts); err != nil {
+				log.Printf("postgres UpsertChartCandles %s: %v", sym, err)
+			}
+		}(resolved, yearPts)
 	}
 
 	tech := analytics.ComputeTechnicals(yearPts, detail.TodayTurnover)

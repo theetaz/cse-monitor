@@ -176,8 +176,13 @@ export function BacktestDesk({ defaultSymbol }: BacktestDeskProps) {
               <div className="font-mono text-[10px] uppercase text-muted-foreground">Win Rate / Trades</div>
               <div className="mt-1 tabular text-lg font-bold">{fmtNum(res.winRatePct, 0)}%</div>
               <div className="font-mono text-[10px] text-muted-foreground">
-                {res.tradeCount} executions ({res.barsTested} bars)
+                {res.tradeCount} executions ({res.barsTested} daily bars)
               </div>
+              {res.fromDate && res.toDate && (
+                <div className="font-mono text-[10px] text-muted-foreground">
+                  {res.fromDate} → {res.toDate}
+                </div>
+              )}
             </Card>
           </div>
 

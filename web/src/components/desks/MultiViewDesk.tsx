@@ -88,7 +88,6 @@ interface MultiViewDeskProps {
 
 function PaneChartView({
   symbol,
-  overview,
 }: {
   symbol: string;
   overview?: MarketOverview;
@@ -104,8 +103,9 @@ function PaneChartView({
         symbol={symbol}
         points={q.data?.chart || []}
         events={q.data?.events || []}
-        benchmarkPoints={overview?.aspiChart}
-        benchmarkLabel="^ASPI"
+        benchmarkPoints={q.data?.benchmark}
+        benchmarkLabel={q.data?.benchmarkLabel || "^ASPI"}
+        chartMeta={q.data?.chartMeta}
         height={300}
       />
     </div>

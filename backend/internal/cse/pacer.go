@@ -3,9 +3,6 @@ package cse
 import (
 	"context"
 	"errors"
-	"os"
-	"strconv"
-	"strings"
 	"sync"
 	"time"
 )
@@ -24,6 +21,7 @@ type Pacer struct {
 	mu       sync.Mutex
 	interval time.Duration
 	next     time.Time
+	shared   *Limiter // when set, Wait defers to this process-wide limiter
 }
 
 // NewPacer returns a pacer allowing rps requests per second. Non-positive
@@ -35,15 +33,12 @@ func NewPacer(rps float64) *Pacer {
 	return &Pacer{interval: time.Duration(float64(time.Second) / rps)}
 }
 
-// NewPacerFromEnv builds a pacer from CSE_RATE_LIMIT_RPS (default 1 rps).
+// NewPacerFromEnv returns a pacer backed by the process-wide SharedLimiter,
+// so reference-data jobs and price jobs draw from one CSE_RATE_LIMIT_RPS
+// budget instead of each getting their own.
 func NewPacerFromEnv() *Pacer {
-	rps := DefaultUpstreamRPS
-	if raw := strings.TrimSpace(os.Getenv(RateLimitEnvVar)); raw != "" {
-		if v, err := strconv.ParseFloat(raw, 64); err == nil && v > 0 {
-			rps = v
-		}
-	}
-	return NewPacer(rps)
+	l := SharedLimiter()
+	return &Pacer{interval: l.Interval(), shared: l}
 }
 
 // Interval reports the minimum spacing between requests.
@@ -51,6 +46,9 @@ func (p *Pacer) Interval() time.Duration { return p.interval }
 
 // Wait blocks until the caller may issue the next request.
 func (p *Pacer) Wait(ctx context.Context) error {
+	if p.shared != nil {
+		return p.shared.Wait(ctx)
+	}
 	p.mu.Lock()
 	now := time.Now()
 	at := p.next

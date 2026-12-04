@@ -12,11 +12,27 @@ import (
 
 	"github.com/theetaz/cse-monitor/backend/internal/analytics"
 	"github.com/theetaz/cse-monitor/backend/internal/cse"
+	"github.com/theetaz/cse-monitor/backend/internal/db"
 )
 
-// startBackgroundBackfill gently fetches 1Y daily candles for the most active CSE equities,
-// stores them in PostgreSQL / TimescaleDB, and populates screener technicals (RSI-14, SMA-50, 90D sparklines).
+// startBackgroundBackfill populates screener technicals at startup.
+//
+// With PostgreSQL, technicals for every stock are computed from stored daily
+// candles by the scheduled "technicals" job (internal/prices) and only loaded
+// here; the full-universe history comes from `backfill candles`. Without a
+// database (memory-only mode) it falls back to fetching 1Y bars for the 45 most
+// active stocks.
 func (s *MarketStore) startBackgroundBackfill(ctx context.Context) {
+	if s.repo != nil {
+		go func() {
+			lctx, cancel := context.WithTimeout(ctx, 30*time.Second)
+			defer cancel()
+			if err := s.ReloadTechnicals(lctx); err != nil {
+				log.Printf("load persisted technicals: %v", err)
+			}
+		}()
+		return
+	}
 	go func() {
 		// Short delay after initial warm-up.
 		select {
@@ -57,13 +73,7 @@ func (s *MarketStore) startBackgroundBackfill(ctx context.Context) {
 				continue
 			}
 
-			if s.repo != nil {
-				pCtx, pCancel := context.WithTimeout(ctx, 8*time.Second)
-				_ = s.repo.UpsertChartCandles(pCtx, st.Symbol, pts)
-				pCancel()
-			}
-
-			if tech := analytics.ComputeTechnicals(pts, st.Turnover); tech != nil {
+			if tech := analytics.ComputeDailyTechnicals(pts, st.Turnover); tech != nil {
 				s.techMu.Lock()
 				s.techBySymbol[strings.ToUpper(st.Symbol)] = tech
 				s.techMu.Unlock()
@@ -155,9 +165,10 @@ func (s *MarketStore) ImportCandlesCSV(ctx context.Context, symbol string, r io.
 			continue
 		}
 		// Supports either (date,close) or (date,open,high,low,close[,volume])
-		var hi, lo, closeP float64
+		var open, hi, lo, closeP float64
 		var vol int64
 		if len(rec) >= 5 {
+			open, _ = strconv.ParseFloat(strings.TrimSpace(rec[1]), 64)
 			hi, _ = strconv.ParseFloat(strings.TrimSpace(rec[2]), 64)
 			lo, _ = strconv.ParseFloat(strings.TrimSpace(rec[3]), 64)
 			closeP, _ = strconv.ParseFloat(strings.TrimSpace(rec[4]), 64)
@@ -176,11 +187,13 @@ func (s *MarketStore) ImportCandlesCSV(ctx context.Context, symbol string, r io.
 			High:   hi,
 			Low:    lo,
 			Volume: vol,
+			Open:   open,
 		})
 	}
 
-	if err := s.repo.UpsertChartCandles(ctx, strings.ToUpper(symbol), pts); err != nil {
+	n, err := s.repo.UpsertHistoricalCandles(ctx, strings.ToUpper(symbol), pts, db.CandleSourceCSVImport)
+	if err != nil {
 		return 0, err
 	}
-	return len(pts), nil
+	return n, nil
 }

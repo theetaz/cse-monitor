@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   AreaSeries,
+  BarSeries,
   CandlestickSeries,
   ColorType,
   CrosshairMode,
@@ -13,7 +14,7 @@ import {
   type Time,
   type SeriesMarker,
 } from "lightweight-charts";
-import type { ChartPoint, CorrelatedEvent } from "@/lib/api";
+import type { ChartMeta, ChartPoint, CorrelatedEvent } from "@/lib/api";
 import { formatCompact, formatPrice } from "@/lib/format";
 
 interface TradingChartProps {
@@ -22,6 +23,8 @@ interface TradingChartProps {
   events?: CorrelatedEvent[];
   benchmarkPoints?: ChartPoint[];
   benchmarkLabel?: string;
+  /** Provenance of `points` (source, real opens, display thinning). */
+  chartMeta?: ChartMeta;
   height?: number;
   onSelectEvent?: (ev: CorrelatedEvent) => void;
 }
@@ -76,6 +79,30 @@ function dedupeSorted(points: ChartPoint[]): { time: Time; key: string; pt: Char
   return arr;
 }
 
+type Cleaned = { time: Time; key: string; pt: ChartPoint };
+
+/**
+ * Aligns a benchmark to the main series for a % comparison. Both series must be
+ * of the same kind (daily vs intraday); both are rebased at the first time key
+ * they share, and benchmark points outside the main series' range are dropped.
+ */
+export function alignForComparison(
+  main: Cleaned[],
+  bench: Cleaned[]
+): { main: Cleaned[]; bench: Cleaned[] } | null {
+  if (main.length < 2 || bench.length < 2) return null;
+  const benchKeys = new Set(bench.map((b) => b.key));
+  const startIdx = main.findIndex((m) => benchKeys.has(m.key));
+  if (startIdx < 0) return null;
+  const startKey = main[startIdx].key;
+  const endKey = main[main.length - 1].key;
+  const cmp = (a: string, b: string) =>
+    /^\d+$/.test(a) && /^\d+$/.test(b) ? Number(a) - Number(b) : a.localeCompare(b);
+  const alignedBench = bench.filter((b) => cmp(b.key, startKey) >= 0 && cmp(b.key, endKey) <= 0);
+  if (alignedBench.length < 2) return null;
+  return { main: main.slice(startIdx), bench: alignedBench };
+}
+
 function calcSMA(data: { time: Time; value: number }[], period: number) {
   const out: { time: Time; value: number }[] = [];
   let sum = 0;
@@ -114,6 +141,7 @@ export function TradingChart({
   events = [],
   benchmarkPoints,
   benchmarkLabel = "^ASPI",
+  chartMeta,
   height = 330,
   onSelectEvent,
 }: TradingChartProps) {
@@ -149,6 +177,21 @@ export function TradingChart({
   const benchCleaned = useMemo(
     () => (benchmarkPoints ? dedupeSorted(benchmarkPoints) : []),
     [benchmarkPoints]
+  );
+
+  // Comparison only between series of the same kind (daily vs daily), aligned by date.
+  const comparison = useMemo(() => {
+    if (!benchmarkPoints || isIntradaySeries(points) !== isIntradaySeries(benchmarkPoints)) return null;
+    return alignForComparison(cleaned, benchCleaned);
+  }, [cleaned, benchCleaned, points, benchmarkPoints]);
+  const canCompare = comparison !== null;
+  const comparing = compareBench && canCompare;
+
+  // CSE publishes no historical open, so candles are drawn only when every bar has
+  // a real open; otherwise high-low-close bars are shown instead of inventing one.
+  const hasRealOpen = useMemo(
+    () => cleaned.length > 0 && cleaned.every((c) => (c.pt.o ?? 0) > 0),
+    [cleaned]
   );
 
   const isPositive = useMemo(() => {
@@ -188,7 +231,7 @@ export function TradingChart({
       },
       rightPriceScale: {
         borderColor: borderCol,
-        scaleMargins: { top: 0.08, bottom: showVol && !compareBench ? 0.24 : 0.08 },
+        scaleMargins: { top: 0.08, bottom: showVol && !comparing ? 0.24 : 0.08 },
       },
       timeScale: {
         borderColor: borderCol,
@@ -198,15 +241,16 @@ export function TradingChart({
     });
     chartRef.current = chart;
 
-    const basePrice = cleaned[0].pt.p || 1;
-    const lineData = cleaned.map((c) => ({
+    const mainCleaned = comparing && comparison ? comparison.main : cleaned;
+    const basePrice = mainCleaned[0].pt.p || 1;
+    const lineData = mainCleaned.map((c) => ({
       time: c.time,
-      value: compareBench ? Number((((c.pt.p - basePrice) / basePrice) * 100).toFixed(2)) : c.pt.p,
+      value: comparing ? Number((((c.pt.p - basePrice) / basePrice) * 100).toFixed(2)) : c.pt.p,
     }));
 
     let mainSeries: ReturnType<typeof chart.addSeries>;
 
-    if (compareBench) {
+    if (comparing) {
       mainSeries = chart.addSeries(LineSeries, {
         color: accentCol,
         lineWidth: 2,
@@ -215,8 +259,9 @@ export function TradingChart({
       });
       mainSeries.setData(lineData);
 
-      if (benchCleaned.length > 1) {
-        const b0 = benchCleaned[0].pt.p || 1;
+      const benchAligned = comparison ? comparison.bench : [];
+      if (benchAligned.length > 1) {
+        const b0 = benchAligned[0].pt.p || 1;
         const bSeries = chart.addSeries(LineSeries, {
           color: "#f59e0b",
           lineWidth: 2,
@@ -225,13 +270,13 @@ export function TradingChart({
           title: benchmarkLabel,
         });
         bSeries.setData(
-          benchCleaned.map((c) => ({
+          benchAligned.map((c) => ({
             time: c.time,
             value: Number((((c.pt.p - b0) / b0) * 100).toFixed(2)),
           }))
         );
       }
-    } else if (style === "candles") {
+    } else if (style === "candles" && hasRealOpen) {
       mainSeries = chart.addSeries(CandlestickSeries, {
         upColor: upCol,
         downColor: downCol,
@@ -240,15 +285,33 @@ export function TradingChart({
         wickUpColor: upCol,
         wickDownColor: downCol,
       });
-      const ohlc = cleaned.map((c, idx) => {
-        const prevClose = idx > 0 ? cleaned[idx - 1].pt.p : c.pt.p;
-        const close = c.pt.p;
-        const open = prevClose;
-        const high = Math.max(open, close, c.pt.h || close);
-        const low = Math.min(open, close, c.pt.l && c.pt.l > 0 ? c.pt.l : close);
-        return { time: c.time, open, high, low, close };
+      mainSeries.setData(
+        cleaned.map((c) => {
+          const close = c.pt.p;
+          const open = c.pt.o as number;
+          const high = Math.max(open, close, c.pt.h || close);
+          const low = Math.min(open, close, c.pt.l && c.pt.l > 0 ? c.pt.l : close);
+          return { time: c.time, open, high, low, close };
+        })
+      );
+    } else if (style === "candles") {
+      // High-low-close bars: the open tick is hidden because no open is known.
+      mainSeries = chart.addSeries(BarSeries, {
+        upColor: upCol,
+        downColor: downCol,
+        openVisible: false,
+        thinBars: false,
       });
-      mainSeries.setData(ohlc);
+      mainSeries.setData(
+        cleaned.map((c, idx) => {
+          const close = c.pt.p;
+          const high = Math.max(close, c.pt.h || close);
+          const low = Math.min(close, c.pt.l && c.pt.l > 0 ? c.pt.l : close);
+          // Colour by close-to-close change; open is required by the API but not drawn.
+          const prev = idx > 0 ? cleaned[idx - 1].pt.p : close;
+          return { time: c.time, open: close, high, low, close, color: close >= prev ? upCol : downCol };
+        })
+      );
     } else if (style === "line") {
       mainSeries = chart.addSeries(LineSeries, {
         color: accentCol,
@@ -272,7 +335,7 @@ export function TradingChart({
     }
 
     // Technical Overlays (when not in % comparison mode).
-    if (!compareBench) {
+    if (!comparing) {
       if (showSMA20 && lineData.length >= 20) {
         const s20 = chart.addSeries(LineSeries, {
           color: "#38bdf8",
@@ -415,14 +478,15 @@ export function TradingChart({
     };
   }, [
     cleaned,
-    benchCleaned,
+    comparison,
+    hasRealOpen,
     events,
     style,
     showSMA20,
     showSMA50,
     showBB,
     showVol,
-    compareBench,
+    comparing,
     isDark,
     isPositive,
     height,
@@ -445,15 +509,20 @@ export function TradingChart({
             <button
               key={st}
               type="button"
-              disabled={compareBench}
+              disabled={comparing}
               onClick={() => setStyle(st)}
+              title={
+                st === "candles" && !hasRealOpen
+                  ? "CSE publishes no open price for historical sessions: shown as high-low-close bars"
+                  : undefined
+              }
               className={`border px-1.5 py-0.5 font-mono uppercase tracking-wider transition-colors ${
-                style === st && !compareBench
+                style === st && !comparing
                   ? "border-amber-500/60 bg-amber-500/15 font-semibold text-amber-600 dark:text-amber-400"
                   : "border-border text-muted-foreground hover:text-foreground disabled:opacity-40"
               }`}
             >
-              {st}
+              {st === "candles" && !hasRealOpen ? "HLC" : st}
             </button>
           ))}
 
@@ -462,9 +531,9 @@ export function TradingChart({
           <button
             type="button"
             onClick={() => setShowSMA20((v) => !v)}
-            disabled={compareBench}
+            disabled={comparing}
             className={`border px-1.5 py-0.5 font-mono transition-colors ${
-              showSMA20 && !compareBench
+              showSMA20 && !comparing
                 ? "border-sky-500/50 bg-sky-500/15 text-sky-600 dark:text-sky-400"
                 : "border-border text-muted-foreground hover:text-foreground disabled:opacity-40"
             }`}
@@ -474,9 +543,9 @@ export function TradingChart({
           <button
             type="button"
             onClick={() => setShowSMA50((v) => !v)}
-            disabled={compareBench}
+            disabled={comparing}
             className={`border px-1.5 py-0.5 font-mono transition-colors ${
-              showSMA50 && !compareBench
+              showSMA50 && !comparing
                 ? "border-amber-500/50 bg-amber-500/15 text-amber-600 dark:text-amber-400"
                 : "border-border text-muted-foreground hover:text-foreground disabled:opacity-40"
             }`}
@@ -486,9 +555,9 @@ export function TradingChart({
           <button
             type="button"
             onClick={() => setShowBB((v) => !v)}
-            disabled={compareBench}
+            disabled={comparing}
             className={`border px-1.5 py-0.5 font-mono transition-colors ${
-              showBB && !compareBench
+              showBB && !comparing
                 ? "border-slate-400/60 bg-muted font-semibold text-foreground"
                 : "border-border text-muted-foreground hover:text-foreground disabled:opacity-40"
             }`}
@@ -498,9 +567,9 @@ export function TradingChart({
           <button
             type="button"
             onClick={() => setShowVol((v) => !v)}
-            disabled={compareBench}
+            disabled={comparing}
             className={`border px-1.5 py-0.5 font-mono transition-colors ${
-              showVol && !compareBench
+              showVol && !comparing
                 ? "border-emerald-500/50 bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
                 : "border-border text-muted-foreground hover:text-foreground disabled:opacity-40"
             }`}
@@ -508,12 +577,13 @@ export function TradingChart({
             VOL
           </button>
 
-          {benchCleaned.length > 1 && (
+          {canCompare && (
             <button
               type="button"
               onClick={() => setCompareBench((v) => !v)}
+              title="Percent change of both series from the first common daily close"
               className={`ml-0.5 border px-1.5 py-0.5 font-mono transition-colors ${
-                compareBench
+                comparing
                   ? "border-amber-500 bg-amber-500/20 font-semibold text-amber-600 dark:text-amber-300"
                   : "border-border text-muted-foreground hover:text-foreground"
               }`}
@@ -525,6 +595,17 @@ export function TradingChart({
 
         {/* Fixed-width crosshair telemetry */}
         <div className="flex items-center gap-3 font-mono tabular text-muted-foreground">
+          {chartMeta && (
+            <span
+              className="hidden text-[9px] uppercase tracking-wider md:inline"
+              title={chartMeta.note || undefined}
+            >
+              {chartMeta.source === "cse_intraday"
+                ? `Intraday${chartMeta.downsampled ? " · thinned for display" : ""}`
+                : `${chartMeta.bars} daily bars${chartMeta.source === "stored_candles" ? " · stored" : " · CSE"}`}
+              {style === "candles" && !hasRealOpen && !comparing ? " · HLC (no open)" : ""}
+            </span>
+          )}
           <span className="min-w-[74px] text-right">{displayDate}</span>
           <span className="min-w-[82px] text-right font-semibold text-foreground">
             LKR {formatPrice(displayPrice)}

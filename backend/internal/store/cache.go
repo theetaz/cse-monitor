@@ -16,7 +16,6 @@ import (
 	"github.com/theetaz/cse-monitor/backend/internal/intel"
 	"github.com/theetaz/cse-monitor/backend/internal/macro"
 	"github.com/theetaz/cse-monitor/backend/internal/refdata"
-	"github.com/theetaz/cse-monitor/backend/internal/tz"
 )
 
 type ttlEntry[T any] struct {
@@ -123,10 +122,7 @@ func (s *MarketStore) Start(ctx context.Context) {
 func (s *MarketStore) pollLoop(ctx context.Context) {
 	backoff := 0
 	for {
-		interval := 5 * time.Minute
-		if s.IsMarketOpen() {
-			interval = 15 * time.Second
-		}
+		interval := s.pollInterval(time.Now())
 		if backoff > 0 {
 			interval = min(10*time.Minute, time.Duration(backoff)*30*time.Second)
 		}
@@ -334,11 +330,7 @@ func (s *MarketStore) persistRefresh(ov cse.MarketOverview, stocks []cse.StockQu
 	if err := s.repo.RecordIndexSnapshots(pCtx, ov); err != nil {
 		log.Printf("postgres RecordIndexSnapshots: %v", err)
 	}
-	// CSE trading days are Asia/Colombo calendar days; the host clock is UTC.
-	tradeDate := tz.Today()
-	if ov.TradeDateMs > 0 {
-		tradeDate = tz.DateOfMillis(ov.TradeDateMs)
-	}
+	tradeDate := sessionDate(ov)
 	if err := s.repo.UpsertDailyQuotes(pCtx, tradeDate, stocks); err != nil {
 		log.Printf("postgres UpsertDailyQuotes: %v", err)
 	}
@@ -415,15 +407,7 @@ func (s *MarketStore) Stocks() []cse.StockQuote {
 	if len(s.techBySymbol) > 0 {
 		for i := range out {
 			if t, ok := s.techBySymbol[strings.ToUpper(out[i].Symbol)]; ok && t != nil {
-				rsi := t.RSI14
-				smaDiff := t.SMA50DiffPct
-				r1m := t.Return1M
-				r1y := t.Return1Y
-				out[i].RSI14 = &rsi
-				out[i].SMA50DiffPct = &smaDiff
-				out[i].Return1M = &r1m
-				out[i].Return1Y = &r1y
-				out[i].Sparkline90D = t.Sparkline90D
+				applyTechnicals(&out[i], t)
 			}
 		}
 	}
@@ -566,6 +550,7 @@ func (s *MarketStore) StockExplorer(ctx context.Context, rawSymbol string, perio
 	var (
 		wg        sync.WaitGroup
 		chartPts  []cse.ChartPoint
+		chartMeta *cse.ChartMeta
 		yearPts   []cse.ChartPoint
 		annc      []cse.Announcement
 		fins      []cse.FinancialReport
@@ -575,15 +560,18 @@ func (s *MarketStore) StockExplorer(ctx context.Context, rawSymbol string, perio
 	wg.Add(4)
 	go func() {
 		defer wg.Done()
-		if stockID > 0 {
-			if pts, err := s.cseClient.StockChart(ctx, stockID, period); err == nil {
-				chartPts = pts
-			}
-			if period != "1Y" {
-				if pts, err := s.cseClient.StockChart(ctx, stockID, "1Y"); err == nil {
-					yearPts = pts
+		// Daily periods come from stored candles (CSE fallback); 1D is intraday.
+		if period == "1D" {
+			if stockID > 0 {
+				if pts, err := s.cseClient.StockChart(ctx, stockID, period); err == nil {
+					chartPts, chartMeta = intradayChart(pts)
 				}
 			}
+		} else {
+			chartPts, chartMeta = s.dailyBars(ctx, resolved, stockID, period)
+		}
+		if period != "1Y" {
+			yearPts, _ = s.dailyBars(ctx, resolved, stockID, "1Y")
 		}
 	}()
 	go func() {
@@ -610,17 +598,7 @@ func (s *MarketStore) StockExplorer(ctx context.Context, rawSymbol string, perio
 		yearPts = chartPts
 	}
 
-	if s.repo != nil && len(yearPts) > 0 {
-		go func(sym string, pts []cse.ChartPoint) {
-			pCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-			defer cancel()
-			if err := s.repo.UpsertChartCandles(pCtx, sym, pts); err != nil {
-				log.Printf("postgres UpsertChartCandles %s: %v", sym, err)
-			}
-		}(resolved, yearPts)
-	}
-
-	tech := analytics.ComputeTechnicals(yearPts, detail.TodayTurnover)
+	tech := computeExplorerTechnicals(yearPts, detail.TodayTurnover)
 
 	// Detect & correlate price swings with official CSE filings and dated news.
 	var events []cse.CorrelatedEvent
@@ -640,13 +618,20 @@ func (s *MarketStore) StockExplorer(ctx context.Context, rawSymbol string, perio
 		Period:        period,
 		Quote:         quotePtr,
 		Detail:        detail,
-		Chart:         downsampleChart(chartPts, 160),
+		Chart:         chartPts,
+		ChartMeta:     chartMeta,
 		Technicals:    tech,
 		Events:        events,
 		Announcements: annc,
 		Financials:    fins,
 		News:          newsItems,
 		CapturedAt:    time.Now().UTC(),
+	}
+	if period != "1D" {
+		if bench := s.benchmarkFor(ctx, chartPts); len(bench) > 0 {
+			payload.Benchmark = bench
+			payload.BenchmarkLabel = "^ASPI"
+		}
 	}
 
 	ttl := 3 * time.Minute
@@ -722,14 +707,35 @@ func (s *MarketStore) Geopolitics(ctx context.Context) *intel.GeopoliticsPayload
 	return intel.BuildGeopoliticsPayload(events, s.Stocks(), s.Sectors())
 }
 
-// Backtest runs a trading strategy simulation against real 1Y CSE daily bars.
+// Backtest runs a trading strategy simulation on full daily bars (stored candles,
+// CSE fallback) for req.Days calendar days (default 365). Bars are never thinned.
 func (s *MarketStore) Backtest(ctx context.Context, req analytics.BacktestRequest) (*analytics.BacktestResult, error) {
-	ex, err := s.StockExplorer(ctx, req.Symbol, "1Y")
+	sym := strings.ToUpper(strings.TrimSpace(req.Symbol))
+	var stockID int64
+	if q, ok := s.FindStock(sym); ok {
+		sym, stockID = q.Symbol, q.ID
+	} else if !strings.Contains(sym, ".") {
+		sym += ".N0000"
+	}
+	if stockID == 0 {
+		if detail, err := s.cseClient.CompanyInfo(ctx, sym); err == nil {
+			stockID = detail.ID
+		}
+	}
+	days := req.Days
+	if days <= 0 {
+		days = 365
+	}
+	bars, meta := s.backtestBars(ctx, sym, stockID, days)
+	req.Symbol = sym
+	res, err := analytics.RunBacktest(bars, req)
 	if err != nil {
 		return nil, err
 	}
-	req.Symbol = ex.Symbol
-	return analytics.RunBacktest(ex.Chart, req)
+	if meta != nil {
+		res.DataSource, res.FromDate, res.ToDate = meta.Source, meta.From, meta.To
+	}
+	return res, nil
 }
 
 // Subscribe registers an SSE subscriber channel.

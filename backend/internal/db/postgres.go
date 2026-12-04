@@ -24,6 +24,9 @@ var deepEquityMigrationSQL string
 //go:embed migrations/007_user_ownership.sql
 var userOwnershipMigrationSQL string
 
+//go:embed migrations/005_prices_jobs.sql
+var pricesJobsMigrationSQL string
+
 // Holding represents a persisted portfolio / paper-trading row.
 type Holding struct {
 	ID        int64     `json:"id"`
@@ -117,6 +120,9 @@ func (r *Repo) migrate(ctx context.Context) error {
 	if _, err := r.pool.Exec(ctx, deepEquityMigrationSQL); err != nil {
 		return fmt.Errorf("apply 003_deep_equity_and_users.sql: %w", err)
 	}
+	if _, err := r.pool.Exec(ctx, pricesJobsMigrationSQL); err != nil {
+		return fmt.Errorf("apply 005_prices_jobs.sql: %w", err)
+	}
 	if _, err := r.pool.Exec(ctx, userOwnershipMigrationSQL); err != nil {
 		return fmt.Errorf("apply 007_user_ownership.sql: %w", err)
 	}
@@ -167,76 +173,18 @@ func (r *Repo) RecordIndexSnapshots(ctx context.Context, ov cse.MarketOverview) 
 	return nil
 }
 
-// UpsertDailyQuotes records today's OHLCV candle for every traded CSE stock in a single batch.
+// UpsertDailyQuotes records the session candle for every stock that traded on
+// tradeDate. Untraded stocks (stale last price) are skipped; see UpsertTradedQuotes.
 func (r *Repo) UpsertDailyQuotes(ctx context.Context, tradeDate string, stocks []cse.StockQuote) error {
-	if tradeDate == "" || len(stocks) == 0 {
-		return nil
-	}
-	batch := &pgx.Batch{}
-	for _, s := range stocks {
-		if s.Symbol == "" || s.Price <= 0 {
-			continue
-		}
-		batch.Queue(`
-			INSERT INTO daily_candles (symbol, trade_date, open, high, low, close, volume, turnover, updated_at)
-			VALUES ($1, $2::date, $3, $4, $5, $6, $7, $8, NOW())
-			ON CONFLICT (symbol, trade_date) DO UPDATE SET
-				open = EXCLUDED.open,
-				high = EXCLUDED.high,
-				low = EXCLUDED.low,
-				close = EXCLUDED.close,
-				volume = EXCLUDED.volume,
-				turnover = EXCLUDED.turnover,
-				updated_at = NOW()
-		`, s.Symbol, tradeDate, s.Open, s.High, s.Low, s.Price, s.Volume, s.Turnover)
-	}
-	br := r.pool.SendBatch(ctx, batch)
-	defer br.Close()
-	for i := 0; i < batch.Len(); i++ {
-		if _, err := br.Exec(); err != nil {
-			return err
-		}
-	}
-	return nil
+	_, err := r.UpsertTradedQuotes(ctx, tradeDate, stocks)
+	return err
 }
 
-// UpsertChartCandles persists historical daily bars fetched from CSE into daily_candles.
+// UpsertChartCandles persists historical daily bars fetched from CSE into
+// daily_candles without inventing an open (see UpsertHistoricalCandles).
 func (r *Repo) UpsertChartCandles(ctx context.Context, symbol string, points []cse.ChartPoint) error {
-	if symbol == "" || len(points) == 0 {
-		return nil
-	}
-	batch := &pgx.Batch{}
-	for _, pt := range points {
-		if pt.Date == "" || pt.Price <= 0 {
-			continue
-		}
-		hi := pt.High
-		if hi <= 0 {
-			hi = pt.Price
-		}
-		lo := pt.Low
-		if lo <= 0 {
-			lo = pt.Price
-		}
-		batch.Queue(`
-			INSERT INTO daily_candles (symbol, trade_date, open, high, low, close, volume, turnover, updated_at)
-			VALUES ($1, $2::date, $3, $4, $5, $6, $7, $8, NOW())
-			ON CONFLICT (symbol, trade_date) DO UPDATE SET
-				high = GREATEST(daily_candles.high, EXCLUDED.high),
-				low = CASE WHEN daily_candles.low = 0 THEN EXCLUDED.low ELSE LEAST(daily_candles.low, EXCLUDED.low) END,
-				close = EXCLUDED.close,
-				volume = GREATEST(daily_candles.volume, EXCLUDED.volume),
-				updated_at = NOW()
-		`, symbol, pt.Date, pt.Price, hi, lo, pt.Price, pt.Volume, float64(pt.Volume)*pt.Price)
-	}
-	br := r.pool.SendBatch(ctx, batch)
-	defer br.Close()
-	for i := 0; i < batch.Len(); i++ {
-		if _, err := br.Exec(); err != nil {
-			return err
-		}
-	}
-	return nil
+	_, err := r.UpsertHistoricalCandles(ctx, symbol, points, CandleSourceCSEChart)
+	return err
 }
 
 // GetCandles returns chronologically ordered daily candles from PostgreSQL.
@@ -245,9 +193,9 @@ func (r *Repo) GetCandles(ctx context.Context, symbol string, limit int) ([]cse.
 		limit = 500
 	}
 	rows, err := r.pool.Query(ctx, `
-		SELECT trade_date, close, high, low, volume
+		SELECT trade_date, close, high, low, volume, COALESCE(open, 0)
 		FROM (
-			SELECT trade_date, close, high, low, volume
+			SELECT trade_date, close, high, low, volume, open
 			FROM daily_candles
 			WHERE symbol = $1
 			ORDER BY trade_date DESC
@@ -263,9 +211,9 @@ func (r *Repo) GetCandles(ctx context.Context, symbol string, limit int) ([]cse.
 	var out []cse.ChartPoint
 	for rows.Next() {
 		var d time.Time
-		var closeP, hi, lo float64
+		var closeP, hi, lo, open float64
 		var vol int64
-		if err := rows.Scan(&d, &closeP, &hi, &lo, &vol); err != nil {
+		if err := rows.Scan(&d, &closeP, &hi, &lo, &vol, &open); err != nil {
 			return nil, err
 		}
 		out = append(out, cse.ChartPoint{
@@ -275,6 +223,7 @@ func (r *Repo) GetCandles(ctx context.Context, symbol string, limit int) ([]cse.
 			High:      hi,
 			Low:       lo,
 			Volume:    vol,
+			Open:      open,
 		})
 	}
 	return out, rows.Err()

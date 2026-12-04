@@ -1,60 +1,63 @@
-// Command backfill runs one-off and scheduled data population jobs.
+// Command backfill runs one-off data population tasks against PostgreSQL.
 //
-//	go run ./cmd/backfill <subcommand> [flags]
+//	backfill <subcommand> [flags]
 //
-// Each subcommand lives in its own file and registers itself in init().
+// Each subcommand lives in its own file and registers itself in init() with
+// register(name, summary, run). Run "backfill help" for the list.
 package main
 
 import (
 	"context"
 	"fmt"
-	"log"
 	"os"
 	"os/signal"
 	"sort"
 	"syscall"
 )
 
-type command struct {
-	usage string
-	run   func(ctx context.Context, args []string) error
+type subcommand struct {
+	summary string
+	run     func(ctx context.Context, args []string) error
 }
 
-var commands = map[string]command{}
+var subcommands = map[string]subcommand{}
 
-// register adds a subcommand. Call it from an init() in the subcommand's file.
-func register(name, usage string, run func(ctx context.Context, args []string) error) {
-	if _, dup := commands[name]; dup {
+// register adds a subcommand; call it from init() in the subcommand's file.
+func register(name, summary string, run func(ctx context.Context, args []string) error) {
+	if _, dup := subcommands[name]; dup {
 		panic("backfill: duplicate subcommand " + name)
 	}
-	commands[name] = command{usage: usage, run: run}
+	subcommands[name] = subcommand{summary: summary, run: run}
 }
 
-func printUsage() {
-	fmt.Fprintln(os.Stderr, "usage: backfill <subcommand> [flags]")
-	names := make([]string, 0, len(commands))
-	for n := range commands {
+func usage() {
+	fmt.Fprintln(os.Stderr, "usage: backfill <subcommand> [flags]\n\nsubcommands:")
+	names := make([]string, 0, len(subcommands))
+	for n := range subcommands {
 		names = append(names, n)
 	}
 	sort.Strings(names)
 	for _, n := range names {
-		fmt.Fprintf(os.Stderr, "  %-12s %s\n", n, commands[n].usage)
+		fmt.Fprintf(os.Stderr, "  %-12s %s\n", n, subcommands[n].summary)
 	}
+	fmt.Fprintln(os.Stderr, "\nRun 'backfill <subcommand> -h' for flags.")
 }
 
 func main() {
-	if len(os.Args) < 2 {
-		printUsage()
+	if len(os.Args) < 2 || os.Args[1] == "help" || os.Args[1] == "-h" || os.Args[1] == "--help" {
+		usage()
 		os.Exit(2)
 	}
-	cmd, ok := commands[os.Args[1]]
+	cmd, ok := subcommands[os.Args[1]]
 	if !ok {
-		printUsage()
+		fmt.Fprintf(os.Stderr, "unknown subcommand %q\n\n", os.Args[1])
+		usage()
 		os.Exit(2)
 	}
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 	if err := cmd.run(ctx, os.Args[2:]); err != nil {
-		log.Fatalf("backfill %s: %v", os.Args[1], err)
+		fmt.Fprintf(os.Stderr, "backfill %s: %v\n", os.Args[1], err)
+		os.Exit(1)
 	}
 }

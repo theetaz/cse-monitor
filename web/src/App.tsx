@@ -305,8 +305,9 @@ export function App() {
                 symbol={selectedSymbol}
                 points={popoutChartQuery.data?.chart || []}
                 events={popoutChartQuery.data?.events || []}
-                benchmarkPoints={overviewQuery.data?.aspiChart}
-                benchmarkLabel="^ASPI"
+                benchmarkPoints={popoutChartQuery.data?.benchmark}
+                benchmarkLabel={popoutChartQuery.data?.benchmarkLabel || "^ASPI"}
+                chartMeta={popoutChartQuery.data?.chartMeta}
                 height={620}
               />
             )}

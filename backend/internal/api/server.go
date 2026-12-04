@@ -15,6 +15,7 @@ import (
 	"github.com/theetaz/cse-monitor/backend/internal/analytics"
 	"github.com/theetaz/cse-monitor/backend/internal/cse"
 	"github.com/theetaz/cse-monitor/backend/internal/db"
+	"github.com/theetaz/cse-monitor/backend/internal/jobs"
 	"github.com/theetaz/cse-monitor/backend/internal/llm"
 	"github.com/theetaz/cse-monitor/backend/internal/pdf"
 	"github.com/theetaz/cse-monitor/backend/internal/store"
@@ -28,6 +29,7 @@ type Server struct {
 	limits    limiters // per-IP rate limits, see access.go
 	pruneMu   sync.Mutex
 	lastPrune time.Time
+	jobs      *jobs.Scheduler
 }
 
 // NewServer registers all /api/v1 routes and middleware.
@@ -121,6 +123,9 @@ func (s *Server) registerRoutes() {
 	s.mux.HandleFunc("POST /api/v1/auth/logout", s.handleLogout)
 	s.mux.HandleFunc("POST /api/v1/auth/guest", s.handleGuestSession)
 	s.mux.HandleFunc("POST /api/v1/auth/claim-legacy", s.handleClaimLegacy)
+	s.mux.HandleFunc("GET /api/v1/jobs", s.handleJobs)
+	s.mux.HandleFunc("GET /api/v1/indices", s.handleListIndices)
+	s.mux.HandleFunc("GET /api/v1/indices/{code}/history", s.handleIndexHistory)
 }
 
 func (s *Server) handleHealth(w http.ResponseWriter, _ *http.Request) {

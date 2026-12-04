@@ -80,17 +80,6 @@ func nullInt(v int64) any {
 	return v
 }
 
-func (r *Repo) execBatch(ctx context.Context, batch *pgx.Batch) error {
-	br := r.pool.SendBatch(ctx, batch)
-	defer br.Close()
-	for i := 0; i < batch.Len(); i++ {
-		if _, err := br.Exec(); err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
 // MarkSecuritiesNotListed flags rows missing from the latest allSecurityCode
 // list. It returns the number of rows changed.
 func (r *Repo) MarkSecuritiesNotListed(ctx context.Context, seen []string) (int64, error) {

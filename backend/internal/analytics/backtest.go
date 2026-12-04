@@ -15,6 +15,8 @@ type BacktestRequest struct {
 	FeePct         float64 `json:"feePct"`         // default 1.12 (CSE statutory brokerage+SEC+CDS)
 	FastPeriod     int     `json:"fastPeriod"`
 	SlowPeriod     int     `json:"slowPeriod"`
+	// Days is the lookback in calendar days (default 365); bars are daily.
+	Days int `json:"days,omitempty"`
 }
 
 // BacktestPoint tracks strategy vs buy-and-hold equity over time.
@@ -51,6 +53,10 @@ type BacktestResult struct {
 	FeePct             float64         `json:"feePct"`
 	EquityCurve        []BacktestPoint `json:"equityCurve"`
 	Trades             []BacktestTrade `json:"trades"`
+	// DataSource, FromDate and ToDate describe the daily bars tested.
+	DataSource string `json:"dataSource,omitempty"`
+	FromDate   string `json:"fromDate,omitempty"`
+	ToDate     string `json:"toDate,omitempty"`
 }
 
 // RunBacktest simulates a trading strategy on chronological CSE daily chart points.

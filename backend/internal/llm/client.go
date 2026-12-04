@@ -10,6 +10,8 @@ import (
 	"os"
 	"strings"
 	"time"
+
+	"github.com/theetaz/cse-monitor/backend/internal/netguard"
 )
 
 // Config holds OpenAI-compatible BYOK LLM settings (works with OpenAI, Gemini, OpenRouter, Groq, Ollama).
@@ -17,6 +19,10 @@ type Config struct {
 	BaseURL string `json:"baseUrl"`
 	APIKey  string `json:"apiKey"`
 	Model   string `json:"model"`
+
+	// userBaseURL is set by ResolveConfig when BaseURL came from the request
+	// rather than from server configuration.
+	userBaseURL bool
 }
 
 // Message is a standard chat turn.
@@ -26,20 +32,28 @@ type Message struct {
 }
 
 // ResolveConfig merges per-request BYOK overrides with server environment defaults.
+//
+// A caller-supplied base URL that differs from the server's LLM_BASE_URL never
+// inherits the server's LLM_API_KEY, so the operator's key cannot be sent to a
+// host chosen by a browser user. Such URLs are also checked against the
+// allowlist in Complete (see ValidateUserBaseURL).
 func ResolveConfig(override Config) Config {
 	cfg := Config{
 		BaseURL: strings.TrimSpace(override.BaseURL),
 		APIKey:  strings.TrimSpace(override.APIKey),
 		Model:   strings.TrimSpace(override.Model),
 	}
-	if cfg.BaseURL == "" {
-		cfg.BaseURL = strings.TrimSpace(os.Getenv("LLM_BASE_URL"))
+	serverBase := strings.TrimSpace(os.Getenv("LLM_BASE_URL"))
+	if serverBase == "" {
+		serverBase = "https://api.openai.com/v1"
 	}
-	if cfg.BaseURL == "" {
-		cfg.BaseURL = "https://api.openai.com/v1"
-	}
-	if cfg.APIKey == "" {
-		cfg.APIKey = strings.TrimSpace(os.Getenv("LLM_API_KEY"))
+	if cfg.BaseURL == "" || sameBaseURL(cfg.BaseURL, serverBase) {
+		cfg.BaseURL = serverBase
+		if cfg.APIKey == "" {
+			cfg.APIKey = strings.TrimSpace(os.Getenv("LLM_API_KEY"))
+		}
+	} else {
+		cfg.userBaseURL = true
 	}
 	if cfg.Model == "" {
 		cfg.Model = strings.TrimSpace(os.Getenv("LLM_MODEL"))
@@ -50,10 +64,21 @@ func ResolveConfig(override Config) Config {
 	return cfg
 }
 
-// Enabled reports whether an API key (or local Ollama endpoint) is configured.
+func sameBaseURL(a, b string) bool {
+	norm := func(s string) string { return strings.TrimRight(strings.ToLower(strings.TrimSpace(s)), "/") }
+	return norm(a) == norm(b)
+}
+
+// NotConfiguredReason is the user-facing explanation returned when no LLM is available.
+const NotConfiguredReason = "LLM not configured: no API key is set. Add a key under BYOK LLM settings in the app, or set LLM_API_KEY on the server."
+
+// Enabled reports whether an API key (or an operator-approved local endpoint) is configured.
 func (c Config) Enabled() bool {
 	if c.APIKey != "" {
 		return true
+	}
+	if c.userBaseURL && !allowPrivateBaseURL() {
+		return false
 	}
 	lower := strings.ToLower(c.BaseURL)
 	return strings.Contains(lower, "localhost") || strings.Contains(lower, "127.0.0.1")
@@ -62,7 +87,12 @@ func (c Config) Enabled() bool {
 // Complete sends a chat completion request to any OpenAI-compatible endpoint.
 func Complete(ctx context.Context, cfg Config, messages []Message) (string, error) {
 	if !cfg.Enabled() {
-		return "", fmt.Errorf("no LLM API key configured")
+		return "", fmt.Errorf("%s", NotConfiguredReason)
+	}
+	if cfg.userBaseURL {
+		if err := ValidateUserBaseURL(cfg.BaseURL); err != nil {
+			return "", err
+		}
 	}
 
 	endpoint := strings.TrimRight(cfg.BaseURL, "/") + "/chat/completions"
@@ -85,7 +115,9 @@ func Complete(ctx context.Context, cfg Config, messages []Message) (string, erro
 		req.Header.Set("Authorization", "Bearer "+cfg.APIKey)
 	}
 
-	client := &http.Client{Timeout: 45 * time.Second}
+	// Operator-configured endpoints may be private (for example Ollama in the
+	// same compose network); user-supplied ones are dial-checked.
+	client := netguard.NewClient(45*time.Second, !cfg.userBaseURL || allowPrivateBaseURL())
 	resp, err := client.Do(req)
 	if err != nil {
 		return "", fmt.Errorf("llm request: %w", err)

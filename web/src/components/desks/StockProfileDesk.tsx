@@ -32,6 +32,16 @@ import {
 } from "@/lib/api";
 import { formatCompact, formatLKR, formatPct, formatPrice } from "@/lib/format";
 import { TradingChart } from "@/components/TradingChart";
+import {
+  CompanyCapitalFlowDiagram,
+  FinancialsVisualCharts,
+  OverviewVisualStrip,
+  PeersScatterChart,
+  ShareholdersOwnershipVisual,
+  SignalsRadarAndGauge,
+  TechnicalOscillatorChart,
+} from "@/components/ProfileVisuals";
+import { TickerLink } from "@/components/TickerLink";
 import { Skeleton, TopProgressBar } from "@/components/ui/skeleton";
 
 interface StockProfileDeskProps {
@@ -701,6 +711,12 @@ export function StockProfileDesk({
                       )}
                     </div>
 
+                    {/* Visual Capital Structure & Income Waterfall Flow Diagram */}
+                    <CompanyCapitalFlowDiagram profile={profile} />
+
+                    {/* 1Y Sparkchart + 52W Price Range & Valuation Gauges */}
+                    <OverviewVisualStrip profile={profile} />
+
                     {/* Financial Performance + Valuation Posture */}
                     <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                       <div className="border border-border bg-background/60 p-3">
@@ -861,6 +877,9 @@ export function StockProfileDesk({
                       onSelectEvent={setSelectedEvent}
                     />
 
+                    {/* Synchronized RSI-14 Momentum Sub-Pane */}
+                    <TechnicalOscillatorChart points={profile.chart || []} />
+
                     {/* Selected Event Callout */}
                     <div className="min-h-[56px] border border-sky-500/35 bg-sky-500/8 px-3 py-2">
                       {selectedEvent || profile.events[0] ? (
@@ -985,6 +1004,9 @@ export function StockProfileDesk({
                       </div>
                     </div>
 
+                    {/* 5-Factor Signal Radar Chart & Breakdown Bars */}
+                    <SignalsRadarAndGauge profile={profile} />
+
                     <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
                       {profile.signals.map((sig, idx) => (
                         <div
@@ -1048,6 +1070,9 @@ export function StockProfileDesk({
                           : "Extract Up To 6 Filings"}
                       </button>
                     </div>
+
+                    {/* Multi-Quarter Revenue / Net Profit / Margin & EPS / NAV Charts */}
+                    <FinancialsVisualCharts financials={profile.financials} />
 
                     <div className="overflow-x-auto border border-border">
                       <table className="w-full text-left font-mono text-[11px] tabular">
@@ -1228,6 +1253,15 @@ export function StockProfileDesk({
                       </div>
                     )}
 
+                    {/* Ownership Breakdown Donut & Control Summary */}
+                    <ShareholdersOwnershipVisual
+                      shareholders={profile.shareholders}
+                      onSearchInvestor={(name) => {
+                        setShQuery(name);
+                        setShActiveSearch(name);
+                      }}
+                    />
+
                     {/* Active Company Top 20 Table */}
                     <div className="overflow-x-auto border border-border">
                       <table className="w-full text-left font-mono text-[11px] tabular">
@@ -1342,6 +1376,13 @@ export function StockProfileDesk({
                       ))}
                     </div>
 
+                    {/* GICS Sector Peer Scatter Plot */}
+                    <PeersScatterChart
+                      peers={profile.peers}
+                      activeSymbol={symbol}
+                      onSelectSymbol={onSelectSymbol}
+                    />
+
                     <div className="overflow-x-auto border border-border">
                       <table className="w-full text-left font-mono text-[11px] tabular">
                         <thead className="border-b border-border bg-muted/40 text-[9.5px] uppercase text-muted-foreground">
@@ -1369,7 +1410,13 @@ export function StockProfileDesk({
                               >
                                 <td className="px-2.5 py-1.5">
                                   <div className="text-foreground">
-                                    {p.shortSymbol}
+                                    <TickerLink
+                                      symbol={p.symbol}
+                                      onNavigate={onSelectSymbol}
+                                      className="font-semibold text-amber-600 dark:text-amber-400"
+                                    >
+                                      {p.shortSymbol}
+                                    </TickerLink>
                                     {active && (
                                       <span className="ml-1.5 bg-amber-500 px-1 text-[9px] font-bold text-black">
                                         ACTIVE

@@ -3,8 +3,11 @@ import { useQuery } from "@tanstack/react-query";
 import { CommandPalette } from "@/components/CommandPalette";
 import { ContextModal } from "@/components/ContextModal";
 import { DeskRail, type DeskId } from "@/components/DeskRail";
+import { AIDesk } from "@/components/desks/AIDesk";
+import { BacktestDesk } from "@/components/desks/BacktestDesk";
 import { EconomicsDesk } from "@/components/desks/EconomicsDesk";
 import { GeopoliticsDesk } from "@/components/desks/GeopoliticsDesk";
+import { PortfolioDesk } from "@/components/desks/PortfolioDesk";
 import { FilterSidebar, type ScreenerPreset } from "@/components/FilterSidebar";
 import { MarketTable } from "@/components/MarketTable";
 import { StockExplorer } from "@/components/StockExplorer";
@@ -168,14 +171,24 @@ export function App() {
 
           {desk === "economics" && <EconomicsDesk />}
 
-          {desk !== "markets" &&
-            desk !== "explorer" &&
-            desk !== "geopolitics" &&
-            desk !== "economics" && (
-            <div className="rounded-lg border border-border bg-card p-8 text-center text-xs text-muted-foreground">
-              Desk <span className="font-mono font-semibold text-foreground">{desk.toUpperCase()}</span> initializing in the next step.
-            </div>
+          {desk === "portfolio" && (
+            <PortfolioDesk
+              stocks={stocks}
+              onInspectStock={(sym) => handleSelectStock(sym, true)}
+            />
           )}
+
+          {desk === "ai" && (
+            <AIDesk
+              selectedSymbol={selectedSymbol}
+              overview={overviewQuery.data}
+              stocks={stocks}
+              sectors={sectors}
+              onInspectStock={(sym) => handleSelectStock(sym, false)}
+            />
+          )}
+
+          {desk === "backtest" && <BacktestDesk defaultSymbol={selectedSymbol} />}
         </main>
       </div>
 

@@ -287,6 +287,48 @@ export interface GeopoliticsPayload {
   scenarios: ShockScenario[];
 }
 
+export interface BacktestRequest {
+  symbol: string;
+  strategy: "sma_crossover" | "rsi_mean_reversion" | "buy_and_hold";
+  initialCapital: number;
+  feePct: number;
+  fastPeriod?: number;
+  slowPeriod?: number;
+}
+
+export interface BacktestPoint {
+  date: string;
+  price: number;
+  equity: number;
+  benchmark: number;
+}
+
+export interface BacktestTrade {
+  date: string;
+  side: "BUY" | "SELL";
+  price: number;
+  shares: number;
+  value: number;
+  reason: string;
+  pnlPct?: number;
+}
+
+export interface BacktestResult {
+  symbol: string;
+  strategy: string;
+  barsTested: number;
+  initialCapital: number;
+  finalEquity: number;
+  totalReturnPct: number;
+  benchmarkReturnPct: number;
+  maxDrawdownPct: number;
+  winRatePct: number;
+  tradeCount: number;
+  feePct: number;
+  equityCurve: BacktestPoint[];
+  trades: BacktestTrade[];
+}
+
 async function fetchJSON<T>(url: string): Promise<T> {
   const res = await fetch(url);
   if (!res.ok) {
@@ -304,6 +346,15 @@ export const api = {
   wireNews: () => fetchJSON<{ news: NewsItem[] }>("/api/v1/wire/news"),
   geopolitics: () => fetchJSON<GeopoliticsPayload>("/api/v1/intel/geopolitics"),
   economics: () => fetchJSON<EconomicsPayload>("/api/v1/intel/economics"),
+  backtest: async (req: BacktestRequest): Promise<BacktestResult> => {
+    const res = await fetch("/api/v1/backtest", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(req),
+    });
+    if (!res.ok) throw new Error(`Backtest ${res.status}: ${await res.text()}`);
+    return res.json() as Promise<BacktestResult>;
+  },
   explorer: (symbol: string, period: string) =>
     fetchJSON<StockExplorerPayload>(
       `/api/v1/stocks/${encodeURIComponent(symbol)}/explorer?period=${encodeURIComponent(period)}`

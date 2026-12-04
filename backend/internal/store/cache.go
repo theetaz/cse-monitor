@@ -340,6 +340,7 @@ func (s *MarketStore) persistRefresh(ov cse.MarketOverview, stocks []cse.StockQu
 	if err := s.repo.UpsertMarketCrossings(pCtx, tradeDate, stocks); err != nil {
 		log.Printf("postgres UpsertMarketCrossings: %v", err)
 	}
+	s.evaluateLiveAlerts(pCtx, stockMap)
 	if s.redis != nil {
 		_ = s.redis.SetJSON(pCtx, "cse:overview", ov, 2*time.Minute)
 	}

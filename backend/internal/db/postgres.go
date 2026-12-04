@@ -38,6 +38,9 @@ type PriceAlert struct {
 	Condition   string     `json:"condition"` // "above" | "below"
 	TargetPrice float64    `json:"targetPrice"`
 	Note        string     `json:"note,omitempty"`
+	Keyword     string     `json:"keyword,omitempty"`
+	WebhookURL  string     `json:"webhookUrl,omitempty"`
+	TriggerMsg  string     `json:"triggerMsg,omitempty"`
 	Triggered   bool       `json:"triggered"`
 	TriggeredAt *time.Time `json:"triggeredAt,omitempty"`
 	CreatedAt   time.Time  `json:"createdAt"`

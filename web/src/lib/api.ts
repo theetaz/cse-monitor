@@ -546,6 +546,45 @@ export const api = {
     }),
   deleteScreenerSection: (id: number) =>
     fetchJSON<{ deleted: number }>(`/api/v1/screener/sections/${id}`, { method: "DELETE" }),
+  portfolioHistory: (account: "real" | "paper" = "real", days = 400) =>
+    fetchJSON<{
+      account: string;
+      days: number;
+      syntheticStatic: boolean;
+      series: PortfolioHistoryPoint[];
+    }>(`/api/v1/portfolio/history?account=${account}&days=${days}`),
+  portfolioTransactions: (account: "real" | "paper" = "real") =>
+    fetchJSON<{ transactions: PortfolioTransaction[] }>(
+      `/api/v1/portfolio/transactions?account=${account}`
+    ),
+  importATrad: (csvText: string) =>
+    fetchJSON<{ importedTransactions: number; syncedHoldings: number }>(
+      "/api/v1/portfolio/import-atrad",
+      {
+        method: "POST",
+        headers: { "Content-Type": "text/plain" },
+        body: csvText,
+      }
+    ),
+  paperSummary: () => fetchJSON<PaperSummaryPayload>("/api/v1/paper/summary"),
+  placePaperOrder: (body: {
+    symbol: string;
+    side: "BUY" | "SELL";
+    shares: number;
+    limitPrice?: number;
+    note?: string;
+  }) =>
+    fetchJSON<PortfolioTransaction>("/api/v1/paper/orders", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    }),
+  resetPaperAccount: (initialCash = 1_000_000) =>
+    fetchJSON<PaperAccount>("/api/v1/paper/reset", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ initialCash }),
+    }),
   contextText: async (format: "md" | "json", symbol?: string): Promise<string> => {
     const params = new URLSearchParams({ format });
     if (symbol) params.set("symbol", symbol);
@@ -755,4 +794,61 @@ export interface ScreenerSection {
   sortDir: "asc" | "desc";
   createdAt: string;
   updatedAt: string;
+}
+
+export interface PortfolioHistoryPoint {
+  date: string;
+  equityValue: number;
+  cashValue: number;
+  totalValue: number;
+  costBasis: number;
+  returnPct: number;
+}
+
+export interface PortfolioTransaction {
+  id: number;
+  userId: string;
+  accountType: "real" | "paper";
+  tradeDate: string;
+  symbol: string;
+  side: "BUY" | "SELL";
+  shares: number;
+  price: number;
+  feesLkr: number;
+  source: "manual" | "atrad" | "paper";
+  note?: string;
+  createdAt: string;
+}
+
+export interface PaperAccount {
+  userId: string;
+  cashLkr: number;
+  initialCashLkr: number;
+  updatedAt: string;
+}
+
+export interface PaperPosition {
+  symbol: string;
+  name: string;
+  sector?: string;
+  shares: number;
+  avgCost: number;
+  lastPrice: number;
+  marketValue: number;
+  costBasis: number;
+  unrealizedPnl: number;
+  unrealizedPct: number;
+}
+
+export interface PaperSummaryPayload {
+  account: PaperAccount;
+  equityValue: number;
+  totalValue: number;
+  totalRetPct: number;
+  realizedPnl: number;
+  unrealizedPnl: number;
+  totalFees: number;
+  feeRatePct: number;
+  positions: PaperPosition[];
+  orders: PortfolioTransaction[];
 }

@@ -24,6 +24,7 @@ interface CommandPaletteProps {
   stocks: StockQuote[];
   sectors?: SectorQuote[];
   onSelectStock: (sym: string) => void;
+  onSelectInvestor?: (investorName: string) => void;
   onSelectSector?: (sectorName: string) => void;
   onSelectASPI: () => void;
   onSelectPreset: (p: ScreenerPreset) => void;
@@ -44,6 +45,7 @@ export function CommandPalette({
   stocks,
   sectors = [],
   onSelectStock,
+  onSelectInvestor,
   onSelectSector,
   onSelectASPI,
   onSelectPreset,
@@ -100,6 +102,8 @@ export function CommandPalette({
     () => [
       { code: "MKT", label: "Markets & Screener Tape", keywords: "markets screener tape equities", run: () => onSelectDesk("markets") },
       { code: "DES", label: "3-Pane Equity Profile Workstation", keywords: "equity profile financials shareholders peers", run: () => onSelectDesk("explorer") },
+      { code: "OWN", label: "CSE Investors & Shareholder Wealth Profiles", keywords: "investors shareholders wealth epf hwic ownership", run: () => onSelectDesk("investors") },
+      { code: "QUAD", label: "Multi-View Split & Multi-Monitor Workspace", keywords: "multiview multi monitor split quad windows", run: () => onSelectDesk("multiview") },
       { code: "GEO", label: "Sri Lanka Geopolitics & Corridor Map", keywords: "geopolitics shock map lanka", run: () => onSelectDesk("geopolitics") },
       { code: "ECST", label: "Sri Lanka Economics & CBSL Yield Curve", keywords: "economics cbsl tbill yield gdp inflation", run: () => onSelectDesk("economics") },
       { code: "CAL", label: "Corporate Calendar & Event Predictions", keywords: "calendar dividends agm predictions earnings", run: () => onSelectDesk("calendar") },
@@ -198,7 +202,10 @@ export function CommandPalette({
       out.push({
         id: `sh:${sh.symbol}:${sh.rank}`,
         kind: "shareholder",
-        run: () => onSelectStock(sh.symbol),
+        run: () => {
+          if (onSelectInvestor) onSelectInvestor(sh.shareholderName);
+          else onSelectStock(sh.symbol);
+        },
       });
     }
     for (const f of matchedFilings) {
@@ -237,6 +244,7 @@ export function CommandPalette({
     matchedAnnouncements,
     matchedCommands,
     onSelectStock,
+    onSelectInvestor,
     onSelectSector,
     onSelectDesk,
   ]);

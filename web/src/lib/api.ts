@@ -608,6 +608,18 @@ export const api = {
   logout: () => fetchJSON<{ loggedOut: boolean }>("/api/v1/auth/logout", { method: "POST" }),
   universalSearch: (q: string) =>
     fetchJSON<UniversalSearchPayload>(`/api/v1/search?q=${encodeURIComponent(q)}`),
+  investorLeaderboard: (limit = 80) =>
+    fetchJSON<{ companiesIndexed: number; count: number; investors: InvestorSummary[] }>(
+      `/api/v1/investors/leaderboard?limit=${limit}`
+    ),
+  investorProfile: (name: string) =>
+    fetchJSON<InvestorProfilePayload>(
+      `/api/v1/investors/profile?name=${encodeURIComponent(name)}`
+    ),
+  crawlInvestors: (limit = 25) =>
+    fetchJSON<{ status: string; limit: number }>(`/api/v1/investors/crawl?limit=${limit}`, {
+      method: "POST",
+    }),
   contextText: async (format: "md" | "json", symbol?: string): Promise<string> => {
     const params = new URLSearchParams({ format });
     if (symbol) params.set("symbol", symbol);
@@ -842,6 +854,76 @@ export interface UniversalSearchPayload {
   news: NewsItem[];
 }
 
+export interface InvestorHolding {
+  symbol: string;
+  shortSymbol: string;
+  companyName: string;
+  sector?: string;
+  rank: number;
+  shares: number;
+  pctHolding: number;
+  price: number;
+  dayChangePct: number;
+  return1Y?: number;
+  dividendYield?: number;
+  positionValueLkr: number;
+  todayPnlLkr: number;
+  estDividendLkr: number;
+  weightPct: number;
+  asOfLabel?: string;
+}
+
+export interface InvestorSectorSlice {
+  sector: string;
+  valueLkr: number;
+  weightPct: number;
+  count: number;
+}
+
+export interface InvestorWealthPoint {
+  date: string;
+  valueLkr: number;
+  returnPct: number;
+}
+
+export interface CoInvestorLink {
+  name: string;
+  investorType: string;
+  sharedSymbols: string[];
+  sharedCount: number;
+  totalWealthLkr: number;
+}
+
+export interface InvestorSummary {
+  name: string;
+  investorType: string;
+  totalWealthLkr: number;
+  todayPnlLkr: number;
+  todayPnlPct: number;
+  estAnnualDividendLkr: number;
+  companyCount: number;
+  topSymbol: string;
+  topSector: string;
+  symbols: string[];
+}
+
+export interface InvestorProfilePayload {
+  name: string;
+  investorType: string;
+  totalWealthLkr: number;
+  todayPnlLkr: number;
+  todayPnlPct: number;
+  growth1YPct?: number;
+  estAnnualDividendLkr: number;
+  companyCount: number;
+  avgStakePct: number;
+  holdings: InvestorHolding[];
+  sectorAllocation: InvestorSectorSlice[];
+  wealthHistory: InvestorWealthPoint[];
+  coInvestors: CoInvestorLink[];
+  updatedAt: string;
+}
+
 export interface PortfolioHistoryPoint {
   date: string;
   equityValue: number;
@@ -968,4 +1050,74 @@ export interface UniversalSearchPayload {
   announcements: Announcement[];
   filings: FinancialReport[];
   news: NewsItem[];
+}
+
+export interface InvestorHolding {
+  symbol: string;
+  shortSymbol: string;
+  companyName: string;
+  sector?: string;
+  rank: number;
+  shares: number;
+  pctHolding: number;
+  price: number;
+  dayChangePct: number;
+  return1Y?: number;
+  dividendYield?: number;
+  positionValueLkr: number;
+  todayPnlLkr: number;
+  estDividendLkr: number;
+  weightPct: number;
+  asOfLabel?: string;
+}
+
+export interface InvestorSectorSlice {
+  sector: string;
+  valueLkr: number;
+  weightPct: number;
+  count: number;
+}
+
+export interface InvestorWealthPoint {
+  date: string;
+  valueLkr: number;
+  returnPct: number;
+}
+
+export interface CoInvestorLink {
+  name: string;
+  investorType: string;
+  sharedSymbols: string[];
+  sharedCount: number;
+  totalWealthLkr: number;
+}
+
+export interface InvestorSummary {
+  name: string;
+  investorType: string;
+  totalWealthLkr: number;
+  todayPnlLkr: number;
+  todayPnlPct: number;
+  estAnnualDividendLkr: number;
+  companyCount: number;
+  topSymbol: string;
+  topSector: string;
+  symbols: string[];
+}
+
+export interface InvestorProfilePayload {
+  name: string;
+  investorType: string;
+  totalWealthLkr: number;
+  todayPnlLkr: number;
+  todayPnlPct: number;
+  growth1YPct?: number;
+  estAnnualDividendLkr: number;
+  companyCount: number;
+  avgStakePct: number;
+  holdings: InvestorHolding[];
+  sectorAllocation: InvestorSectorSlice[];
+  wealthHistory: InvestorWealthPoint[];
+  coInvestors: CoInvestorLink[];
+  updatedAt: string;
 }

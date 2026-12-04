@@ -37,7 +37,13 @@ const PIE_COLORS = ["#f59e0b", "#10b981", "#38bdf8", "#a855f7", "#f43f5e", "#647
 /**
  * 1. Interactive SVG Capital & Income Flow Diagram (Ownership -> Company Core -> Financial Waterfall)
  */
-export function CompanyCapitalFlowDiagram({ profile }: { profile: StockProfilePayload }) {
+export function CompanyCapitalFlowDiagram({
+  profile,
+  onSelectInvestor,
+}: {
+  profile: StockProfilePayload;
+  onSelectInvestor?: (name: string) => void;
+}) {
   const topSh = profile.shareholders.slice(0, 3);
   const top20Sum = profile.shareholders.reduce((acc, s) => acc + s.pctHolding, 0);
   const publicFloat = Math.max(0, 100 - top20Sum);
@@ -48,19 +54,21 @@ export function CompanyCapitalFlowDiagram({ profile }: { profile: StockProfilePa
       ? [
           ...topSh.map((s) => ({
             title: s.shareholderName.length > 22 ? s.shareholderName.slice(0, 21) + "…" : s.shareholderName,
+            fullName: s.shareholderName,
             sub: `${s.pctHolding.toFixed(1)}% stake`,
             color: "#f59e0b",
           })),
           {
             title: "Other & Public Float",
+            fullName: "",
             sub: `${Math.max(0, 100 - topSh.reduce((a, b) => a + b.pctHolding, 0)).toFixed(1)}%`,
             color: "#64748b",
           },
         ]
       : [
-          { title: "Strategic Holders", sub: "Parse PDFs to view", color: "#f59e0b" },
-          { title: "Institutional Float", sub: `${profile.peers.sector || "CSE Listed"}`, color: "#38bdf8" },
-          { title: "Public Float", sub: "CSE Retail & Funds", color: "#64748b" },
+          { title: "Strategic Holders", fullName: "", sub: "Parse PDFs to view", color: "#f59e0b" },
+          { title: "Institutional Float", fullName: "", sub: `${profile.peers.sector || "CSE Listed"}`, color: "#38bdf8" },
+          { title: "Public Float", fullName: "", sub: "CSE Retail & Funds", color: "#64748b" },
         ];
 
   const rightNodes = [
@@ -153,18 +161,25 @@ export function CompanyCapitalFlowDiagram({ profile }: { profile: StockProfilePa
             );
           })}
 
-          {/* Left Ownership Nodes */}
+          {/* Left Ownership Nodes (Clickable → Investor Profile) */}
           {leftNodes.map((n, i) => {
             const y = leftYs[i];
+            const clickable = Boolean(n.fullName && onSelectInvestor);
             return (
-              <g key={`lnode-${i}`}>
+              <g
+                key={`lnode-${i}`}
+                onClick={() => {
+                  if (n.fullName && onSelectInvestor) onSelectInvestor(n.fullName);
+                }}
+                className={clickable ? "cursor-pointer" : undefined}
+              >
                 <rect
                   x={10}
                   y={y - 21}
                   width={200}
                   height={42}
                   rx={3}
-                  className="fill-card stroke-border"
+                  className="fill-card stroke-border hover:stroke-sky-500"
                   strokeWidth={1.2}
                 />
                 <rect x={10} y={y - 21} width={4} height={42} rx={1} fill={n.color} />

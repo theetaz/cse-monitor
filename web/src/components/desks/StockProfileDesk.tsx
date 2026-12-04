@@ -42,6 +42,7 @@ import {
   TechnicalOscillatorChart,
 } from "@/components/ProfileVisuals";
 import { TickerLink } from "@/components/TickerLink";
+import { InvestorLink } from "@/components/InvestorLink";
 import { Skeleton, TopProgressBar } from "@/components/ui/skeleton";
 
 interface StockProfileDeskProps {
@@ -51,6 +52,7 @@ interface StockProfileDeskProps {
   isStarred: (sym: string) => boolean;
   onToggleStar: (sym: string) => void;
   onSelectSymbol: (sym: string) => void;
+  onSelectInvestor?: (investorName: string) => void;
 }
 
 type ProfileTab = "summary" | "charts" | "signals" | "financials" | "shareholders" | "peers";
@@ -127,6 +129,7 @@ export function StockProfileDesk({
   isStarred,
   onToggleStar,
   onSelectSymbol,
+  onSelectInvestor,
 }: StockProfileDeskProps) {
   const qc = useQueryClient();
 
@@ -712,7 +715,10 @@ export function StockProfileDesk({
                     </div>
 
                     {/* Visual Capital Structure & Income Waterfall Flow Diagram */}
-                    <CompanyCapitalFlowDiagram profile={profile} />
+                    <CompanyCapitalFlowDiagram
+                      profile={profile}
+                      onSelectInvestor={onSelectInvestor}
+                    />
 
                     {/* 1Y Sparkchart + 52W Price Range & Valuation Gauges */}
                     <OverviewVisualStrip profile={profile} />
@@ -1257,8 +1263,12 @@ export function StockProfileDesk({
                     <ShareholdersOwnershipVisual
                       shareholders={profile.shareholders}
                       onSearchInvestor={(name) => {
-                        setShQuery(name);
-                        setShActiveSearch(name);
+                        if (onSelectInvestor) {
+                          onSelectInvestor(name);
+                        } else {
+                          setShQuery(name);
+                          setShActiveSearch(name);
+                        }
                       }}
                     />
 
@@ -1295,16 +1305,26 @@ export function StockProfileDesk({
                               <tr key={sh.rank} className="hover:bg-muted/30">
                                 <td className="px-2.5 py-1.5 text-muted-foreground">{sh.rank}</td>
                                 <td className="px-2.5 py-1.5 font-sans text-xs">
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      setShQuery(sh.shareholderName);
-                                      setShActiveSearch(sh.shareholderName);
-                                    }}
-                                    className="text-left font-medium text-foreground hover:text-amber-500 hover:underline"
-                                  >
-                                    {sh.shareholderName}
-                                  </button>
+                                  <div className="flex items-center justify-between gap-2">
+                                    <InvestorLink
+                                      name={sh.shareholderName}
+                                      onNavigate={onSelectInvestor}
+                                      className="text-left font-medium text-sky-600 dark:text-sky-400"
+                                    >
+                                      {sh.shareholderName}
+                                    </InvestorLink>
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setShQuery(sh.shareholderName);
+                                        setShActiveSearch(sh.shareholderName);
+                                      }}
+                                      className="font-mono text-[9px] text-muted-foreground hover:text-amber-500 cursor-pointer"
+                                      title="Filter inline matches"
+                                    >
+                                      [graph]
+                                    </button>
+                                  </div>
                                 </td>
                                 <td className="px-2.5 py-1.5 text-right text-muted-foreground">
                                   {sh.shares.toLocaleString()}

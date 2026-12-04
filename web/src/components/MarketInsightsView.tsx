@@ -11,15 +11,21 @@ import {
 } from "lucide-react";
 import { api } from "@/lib/api";
 import { formatCompact, formatLKR, formatPct, formatPrice } from "@/lib/format";
+import { InvestorLink } from "@/components/InvestorLink";
+import { TickerLink } from "@/components/TickerLink";
 import { Skeleton } from "@/components/ui/skeleton";
 
 interface MarketInsightsViewProps {
   onSelectStock: (symbol: string) => void;
+  onSelectInvestor?: (investorName: string) => void;
 }
 
 type InsightTab = "smart" | "surge" | "crossings" | "shareholders" | "sentiment";
 
-export function MarketInsightsView({ onSelectStock }: MarketInsightsViewProps) {
+export function MarketInsightsView({
+  onSelectStock,
+  onSelectInvestor,
+}: MarketInsightsViewProps) {
   const [tab, setTab] = useState<InsightTab>("smart");
   const [shInput, setShInput] = useState("");
   const [shQuery, setShQuery] = useState("");
@@ -310,13 +316,26 @@ export function MarketInsightsView({ onSelectStock }: MarketInsightsViewProps) {
                   (shSearchQuery.data?.results || []).map((r, i) => (
                     <tr
                       key={`${r.symbol}-${r.rank}-${i}`}
-                      onClick={() => onSelectStock(r.symbol)}
-                      className="cursor-pointer hover:bg-muted/40"
+                      className="hover:bg-muted/40"
                     >
-                      <td className="px-2 py-1.5 font-sans text-xs font-medium text-foreground">
-                        {r.shareholderName}
+                      <td className="px-2 py-1.5 font-sans text-xs font-medium">
+                        <InvestorLink
+                          name={r.shareholderName}
+                          onNavigate={onSelectInvestor}
+                          className="text-sky-600 dark:text-sky-400"
+                        >
+                          {r.shareholderName}
+                        </InvestorLink>
                       </td>
-                      <td className="px-2 py-1.5 font-semibold text-amber-500">{r.symbol}</td>
+                      <td className="px-2 py-1.5 font-semibold">
+                        <TickerLink
+                          symbol={r.symbol}
+                          onNavigate={onSelectStock}
+                          className="text-amber-500"
+                        >
+                          {r.symbol}
+                        </TickerLink>
+                      </td>
                       <td className="px-2 py-1.5 text-right text-muted-foreground">#{r.rank}</td>
                       <td className="px-2 py-1.5 text-right">{r.shares.toLocaleString()}</td>
                       <td className="px-2 py-1.5 text-right font-semibold text-emerald-500">

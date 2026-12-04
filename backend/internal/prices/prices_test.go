@@ -116,10 +116,15 @@ func fakeCSE(t *testing.T) (*httptest.Server, *int32) {
 // Integration test against a disposable PostgreSQL/TimescaleDB. Set
 // CSE_TEST_DATABASE_URL (never a database holding real data).
 func TestServiceAgainstPostgres(t *testing.T) {
-	url := os.Getenv("CSE_TEST_DATABASE_URL")
-	if url == "" {
+	baseURL := os.Getenv("CSE_TEST_DATABASE_URL")
+	if baseURL == "" {
 		t.Skip("CSE_TEST_DATABASE_URL not set")
 	}
+	url, drop, err := db.CreateScratchDatabase(context.Background(), baseURL, "test_prices")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(drop)
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 	defer cancel()
 	repo, err := db.Connect(ctx, url)

@@ -34,10 +34,15 @@ func fixture(t *testing.T, name string) []byte {
 // curve, no synthetic opens, and that backtests run on every daily bar.
 // Requires CSE_TEST_DATABASE_URL (a disposable database).
 func TestStoredChartsEndToEnd(t *testing.T) {
-	url := os.Getenv("CSE_TEST_DATABASE_URL")
-	if url == "" {
+	baseURL := os.Getenv("CSE_TEST_DATABASE_URL")
+	if baseURL == "" {
 		t.Skip("CSE_TEST_DATABASE_URL not set")
 	}
+	url, drop, err := db.CreateScratchDatabase(context.Background(), baseURL, "test_api")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(drop)
 	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
 	defer cancel()
 	repo, err := db.Connect(ctx, url)

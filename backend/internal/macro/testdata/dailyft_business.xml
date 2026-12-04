@@ -1,0 +1,62 @@
+
+<rss version="2.0"
+	xmlns:atom="http://www.w3.org/2005/Atom"
+     xmlns:dc="http://purl.org/dc/elements/1.1/"
+     xmlns:sy="http://purl.org/rss/1.0/modules/syndication/"
+     xmlns:admin="http://webns.net/mvcb/"
+     xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+     xmlns:content="http://purl.org/rss/1.0/modules/content/">  
+    <channel>
+
+        <title>www.ft.lk </title> 
+        <link>https://www.ft.lk/RSS_Feeds/business </link> 
+        <description>The only Sri Lankan newspaper with round the clock news updates - ft.lk Online Edition</description>  
+        <dc:language>en-us</dc:language>  
+        <dc:creator><a href="/cdn-cgi/l/email-protection" class="__cf_email__" data-cfemail="d8b1abb0b9b6f6adbeb998bfb5b9b1b4f6bbb7b5">[email&#160;protected]</a></dc:creator>
+        <dc:rights>Copyright 2026</dc:rights>  
+
+		<admin:generatorAgent rdf:resource="http://www.codeigniter.com/" />
+
+  
+              
+            <item>  
+                <title>Sampath Bank strengthens national efforts to empower senior citizens</title> 
+                <link>https://www.ft.lk/business/Sampath-Bank-strengthens-national-efforts-to-empower-senior-citizens/34-801058</link>
+                <guid>https://www.ft.lk/business/Sampath-Bank-strengthens-national-efforts-to-empower-senior-citizens/34-801058</guid>
+
+
+                <description><![CDATA[Sampath Bank has renewed its support for National Elders’ Day 2026 for the second consecutive year, reinforcing its efforts to uphold the dignity, independence and quality of life of Sri Lanka’s senior citizens.]]></description>
+
+                <pubDate> Saturday, 5 December 2026 00:00</pubDate>
+
+            </item>
+<item>  
+                <title>Import Section of The Ceylon Chamber of Commerce leads dialogue  on Sri Lanka’s next trade policy</title> 
+                <link>https://www.ft.lk/business/Import-Section-of-The-Ceylon-Chamber-of-Commerce-leads-dialogue--on-Sri-Lanka-s-next-trade-policy/34-801059</link>
+                <guid>https://www.ft.lk/business/Import-Section-of-The-Ceylon-Chamber-of-Commerce-leads-dialogue--on-Sri-Lanka-s-next-trade-policy/34-801059</guid>
+
+
+                <description><![CDATA[The Import Section of The Ceylon Chamber of Commerce recently convened a high-level panel discussion titled “Sri Lanka’s Next Trade Policy: From Import Control to Global Competitiveness”, bringing policymakers and private-sector leaders into direct dialogue on the future direction of Sri Lanka’s trade policy.]]></description>
+
+                <pubDate> Saturday, 5 December 2026 00:00</pubDate>
+
+            </item>
+<item>  
+                <title>Tourism Task Force pushes One-Stop-Shop for investors, considers tourist visa exemptions</title> 
+                <link>https://www.ft.lk/business/Tourism-Task-Force-pushes-One-Stop-Shop-for-investors--considers-tourist-visa-exemptions/34-801060</link>
+                <guid>https://www.ft.lk/business/Tourism-Task-Force-pushes-One-Stop-Shop-for-investors--considers-tourist-visa-exemptions/34-801060</guid>
+
+
+                <description><![CDATA[The Government is considering a package of measures to ease tourism investment bottlenecks, attract visitors from selected markets through visa exemptions and strengthen destination-level services and security, as it seeks to address longstanding structural weaknesses in the industry.]]></description>
+
+                <pubDate> Saturday, 5 December 2026 00:00</pubDate>
+
+            </item>
+  
+
+
+	
+
+</channel>
+
+</rss>  <script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a64e858a8934db0b',t:'MTc5NjQyNjIxNg=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a64e858a8934db0b',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script data-cfasync="false" src="/cdn-cgi/scripts/5c5dd728/cloudflare-static/email-decode.min.js"></script>

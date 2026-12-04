@@ -90,7 +90,7 @@ export function CalendarDesk({ onInspectStock }: { onInspectStock?: (sym: string
         <CardHeader>
           <div className="flex flex-wrap items-center gap-2">
             <CalendarDays className="h-3.5 w-3.5 text-primary" />
-            <CardTitle>CSE Corporate Events &amp; Future Event Predictions</CardTitle>
+            <CardTitle>CSE Corporate Events &amp; Heuristic Event Projections</CardTitle>
             <div className="flex items-center border border-border bg-background font-mono text-[10px]">
               <button
                 type="button"
@@ -112,7 +112,7 @@ export function CalendarDesk({ onInspectStock }: { onInspectStock?: (sym: string
                     : "text-muted-foreground hover:text-foreground"
                 }`}
               >
-                Future Predictions ({predQuery.data?.count ?? 0})
+                Projected, heuristic ({predQuery.data?.count ?? 0})
               </button>
             </div>
           </div>
@@ -201,8 +201,11 @@ export function CalendarDesk({ onInspectStock }: { onInspectStock?: (sym: string
                     <span className="border border-border bg-background px-1.5 py-0.5 text-foreground">
                       In {p.daysAway}d
                     </span>
-                    <Badge variant={p.confidence === "HIGH" ? "positive" : "amber"}>
-                      {p.confidence}
+                    <Badge
+                      variant="outline"
+                      title="Heuristic: projected from the company's last disclosure date and a typical reporting cadence. Not a confirmed date."
+                    >
+                      {p.confidence || "HEURISTIC"}
                     </Badge>
                   </div>
                 </div>

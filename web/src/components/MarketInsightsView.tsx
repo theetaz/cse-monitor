@@ -217,6 +217,11 @@ export function MarketInsightsView({
 
         {/* 3. CROSSINGS HISTORY */}
         {tab === "crossings" && data && (
+          <>
+          <div className="border-b border-border px-2 py-1.5 font-sans text-[10.5px] text-muted-foreground">
+            Negotiated (crossing) trades only, on-board volume excluded. Values marked EXACT are summed from the
+            CSE trade tape; values marked EST. are crossing volume × last price.
+          </div>
           <table className="w-full text-left font-mono text-[11px] tabular">
             <thead className="sticky top-0 border-b border-border bg-card text-[9.5px] uppercase text-muted-foreground">
               <tr>
@@ -225,10 +230,17 @@ export function MarketInsightsView({
                 <th className="px-2 py-1.5 text-right">Crossing Vol</th>
                 <th className="px-2 py-1.5 text-right">Blocks</th>
                 <th className="px-2 py-1.5 text-right">Price</th>
-                <th className="px-2 py-1.5 text-right">Est. Value</th>
+                <th className="px-2 py-1.5 text-right">Value (LKR)</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border/40">
+              {data.crossings.length === 0 && (
+                <tr>
+                  <td colSpan={6} className="px-2 py-6 text-center font-sans text-xs text-muted-foreground">
+                    No negotiated crossings recorded yet.
+                  </td>
+                </tr>
+              )}
               {data.crossings.map((c, idx) => (
                 <tr
                   key={`${c.tradeDate}-${c.symbol}-${idx}`}
@@ -247,11 +259,22 @@ export function MarketInsightsView({
                   <td className="px-2 py-1.5 text-right">{formatPrice(c.price)}</td>
                   <td className="px-2 py-1.5 text-right font-semibold text-amber-500">
                     {formatLKR(c.crossingValue)}
+                    <span
+                      className="ml-1 text-[9px] font-normal text-muted-foreground"
+                      title={
+                        c.valueSource === "detailedTrades"
+                          ? "Summed from the CSE trade tape (price × quantity of each crossing trade)"
+                          : "Estimate: crossing volume × last traded price"
+                      }
+                    >
+                      {c.valueSource === "detailedTrades" ? "EXACT" : "EST."}
+                    </span>
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
+          </>
         )}
 
         {/* 4. SHAREHOLDER SEARCH */}

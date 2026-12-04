@@ -174,7 +174,7 @@ export function App() {
       watchlist: watchlistSymbols.length,
       gainers: stocks.filter((s) => s.pct > 0).length,
       losers: stocks.filter((s) => s.pct < 0).length,
-      crossings: stocks.filter((s) => s.crossingTrades > 0 && s.turnover >= 5_000_000).length,
+      crossings: stocks.filter((s) => s.crossingVolume > 0).length,
       dividend: stocks.filter((s) => (s.dividendYield ?? 0) > 0).length,
       bestPe: stocks.filter((s) => (s.pe ?? 0) > 0).length,
       bestPb: stocks.filter((s) => (s.pb ?? 0) > 0).length,

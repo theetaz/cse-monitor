@@ -4,6 +4,7 @@ import { Bot, Plus, Save, Send, SlidersHorizontal, Trash2, X } from "lucide-reac
 import { api, dividendYieldTitle, type ScreenerFilterSpec, type StockQuote } from "@/lib/api";
 import { aiErrorText, aiReplyText } from "@/lib/aiReply";
 import { formatLKR, formatPct, formatPrice } from "@/lib/format";
+import { NA, countWith } from "@/lib/coverage";
 
 interface CustomScreenerViewProps {
   stocks: StockQuote[];
@@ -48,7 +49,7 @@ const BUILTIN_SECTIONS: {
   },
   {
     id: "builtin-crossings",
-    name: "Institutional Crossings",
+    name: "Crossings Today",
     filters: { crossingsOnly: true },
     sortBy: "turnover",
     sortDir: "desc",
@@ -181,6 +182,56 @@ export function CustomScreenerView({
     list.sort((a, b) => (sortDir === "desc" ? val(b) - val(a) : val(a) - val(b)));
     return list;
   }, [stocks, filters, sortBy, sortDir]);
+
+  // Stocks that pass the non-data filters but are dropped only because a
+  // filtered field has no value. Shown so missing data is not mistaken for
+  // a failed condition.
+  const missing = useMemo(() => {
+    const q = (filters.query || "").trim().toLowerCase();
+    type MissingField = { label: string; active: boolean; get: (st: StockQuote) => number | undefined };
+    const all: MissingField[] = [
+      { label: "P/E", active: filters.maxPe !== undefined, get: (st) => st.pe },
+      { label: "P/B", active: filters.maxPb !== undefined, get: (st) => st.pb },
+      { label: "DY", active: filters.minDy !== undefined, get: (st) => st.dividendYield },
+      {
+        label: "RSI-14",
+        active: filters.minRsi !== undefined || filters.maxRsi !== undefined,
+        get: (st) => st.rsi14,
+      },
+      { label: "1Y %", active: filters.minRet1Y !== undefined, get: (st) => st.return1Y },
+    ];
+    const fields = all.filter((f) => f.active);
+    const byField: Record<string, number> = {};
+    let total = 0;
+    if (fields.length === 0) return { total, byField };
+    for (const st of stocks) {
+      if (q && !st.symbol.toLowerCase().includes(q) && !st.name.toLowerCase().includes(q)) continue;
+      if (filters.sector && st.sector !== filters.sector) continue;
+      if (filters.minTurnoverM !== undefined && st.turnover < filters.minTurnoverM * 1_000_000) continue;
+      if (filters.crossingsOnly && st.crossingVolume <= 0) continue;
+      let any = false;
+      for (const f of fields) {
+        if (f.get(st) == null) {
+          byField[f.label] = (byField[f.label] || 0) + 1;
+          any = true;
+        }
+      }
+      if (any) total++;
+    }
+    return { total, byField };
+  }, [stocks, filters]);
+
+  const cov = useMemo(
+    () => ({
+      total: stocks.length,
+      pe: countWith(stocks, "pe"),
+      pb: countWith(stocks, "pb"),
+      dy: countWith(stocks, "dividendYield"),
+      rsi: countWith(stocks, "rsi14"),
+      ret1y: countWith(stocks, "return1Y"),
+    }),
+    [stocks]
+  );
 
   const aiMut = useMutation({
     mutationFn: (question: string) => {
@@ -419,6 +470,20 @@ export function CustomScreenerView({
         <span className="ml-auto font-semibold text-foreground tabular">
           {filtered.length} MATCHES
         </span>
+        {missing.total > 0 && (
+          <span
+            className="tabular text-amber-600 dark:text-amber-400"
+            title={Object.entries(missing.byField)
+              .map(([k, v]) => `${v} without ${k}`)
+              .join(", ")}
+          >
+            {missing.total} EXCLUDED: NO DATA (
+            {Object.entries(missing.byField)
+              .map(([k, v]) => `${k} ${v}`)
+              .join(", ")}
+            )
+          </span>
+        )}
       </div>
 
       {/* Results Table */}
@@ -445,7 +510,7 @@ export function CustomScreenerView({
                 }}
                 className="cursor-pointer px-2 py-1.5 text-right hover:text-foreground"
               >
-                P/E
+                P/E <span className="font-normal opacity-60">{cov.pe}/{cov.total}</span>
               </th>
               <th
                 onClick={() => {
@@ -454,7 +519,7 @@ export function CustomScreenerView({
                 }}
                 className="cursor-pointer px-2 py-1.5 text-right hover:text-foreground"
               >
-                P/B
+                P/B <span className="font-normal opacity-60">{cov.pb}/{cov.total}</span>
               </th>
               <th
                 onClick={() => {
@@ -463,7 +528,7 @@ export function CustomScreenerView({
                 }}
                 className="cursor-pointer px-2 py-1.5 text-right hover:text-foreground"
               >
-                DY %
+                DY % <span className="font-normal opacity-60">{cov.dy}/{cov.total}</span>
               </th>
               <th
                 onClick={() => {
@@ -472,7 +537,7 @@ export function CustomScreenerView({
                 }}
                 className="cursor-pointer px-2 py-1.5 text-right hover:text-foreground"
               >
-                RSI-14
+                RSI-14 <span className="font-normal opacity-60">{cov.rsi}/{cov.total}</span>
               </th>
               <th
                 onClick={() => {
@@ -481,7 +546,7 @@ export function CustomScreenerView({
                 }}
                 className="cursor-pointer px-2 py-1.5 text-right hover:text-foreground"
               >
-                1Y %
+                1Y % <span className="font-normal opacity-60">{cov.ret1y}/{cov.total}</span>
               </th>
               <th
                 onClick={() => {
@@ -520,20 +585,20 @@ export function CustomScreenerView({
                 >
                   {formatPct(st.pct)}
                 </td>
-                <td className="px-2 py-1.5 text-right">{st.pe ? st.pe.toFixed(1) : "—"}</td>
-                <td className="px-2 py-1.5 text-right">{st.pb ? st.pb.toFixed(2) : "—"}</td>
+                <td className="px-2 py-1.5 text-right">{st.pe != null ? st.pe.toFixed(1) : NA}</td>
+                <td className="px-2 py-1.5 text-right">{st.pb != null ? st.pb.toFixed(2) : NA}</td>
                 <td className="px-2 py-1.5 text-right text-emerald-500" title={dividendYieldTitle(st)}>
-                  {st.dividendYield ? `${st.dividendYield.toFixed(2)}%` : "—"}
+                  {st.dividendYield != null ? `${st.dividendYield.toFixed(2)}%` : NA}
                 </td>
                 <td className="px-2 py-1.5 text-right">
-                  {st.rsi14 !== undefined ? st.rsi14.toFixed(0) : "—"}
+                  {st.rsi14 != null ? st.rsi14.toFixed(0) : NA}
                 </td>
                 <td
                   className={`px-2 py-1.5 text-right ${
                     (st.return1Y ?? 0) >= 0 ? "text-emerald-500" : "text-rose-500"
                   }`}
                 >
-                  {st.return1Y !== undefined ? formatPct(st.return1Y) : "—"}
+                  {st.return1Y != null ? formatPct(st.return1Y) : NA}
                 </td>
                 <td className="px-2.5 py-1.5 text-right">{formatLKR(st.turnover)}</td>
               </tr>

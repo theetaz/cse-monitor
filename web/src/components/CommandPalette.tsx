@@ -115,7 +115,7 @@ export function CommandPalette({
       { code: "MOST", label: "Filter Equities by Top Turnover", keywords: "turnover active liquid", run: () => { onSelectDesk("markets"); onSelectPreset("active"); } },
       { code: "GAIN", label: "Filter Equities by Top Gainers", keywords: "gainers movers up", run: () => { onSelectDesk("markets"); onSelectPreset("gainers"); } },
       { code: "LOSE", label: "Filter Equities by Top Losers", keywords: "losers movers down", run: () => { onSelectDesk("markets"); onSelectPreset("losers"); } },
-      { code: "CROSS", label: "Institutional Block Crossings", keywords: "crossings block trades institutional", run: () => { onSelectDesk("markets"); onSelectPreset("crossings"); } },
+      { code: "CROSS", label: "Crossings Today (negotiated trades)", keywords: "crossings block trades negotiated", run: () => { onSelectDesk("markets"); onSelectPreset("crossings"); } },
       { code: "THEME", label: "Toggle Obsidian Dark / Daylight Light Theme", keywords: "theme dark light mode", run: onToggleTheme },
       { code: "CTX", label: "Export Structured LLM Context (Markdown / JSON)", keywords: "context export mcp llm json", run: onOpenContext },
     ],

@@ -31,7 +31,8 @@ type overviewResp struct {
 		Total     int `json:"total"`
 	} `json:"breadth"`
 	FXUSD *struct {
-		Rate float64 `json:"rate"`
+		Rate     float64 `json:"rate"`
+		Official bool    `json:"official"`
 	} `json:"fxUsd"`
 }
 
@@ -49,6 +50,7 @@ type stockRow struct {
 	Turnover       float64   `json:"turnover"`
 	MarketCap      float64   `json:"marketCap"`
 	CrossingVolume int64     `json:"crossingVolume"`
+	CrossingValue  float64   `json:"crossingValue"`
 	RSI14          *float64  `json:"rsi14"`
 	PE             *float64  `json:"pe"`
 	PB             *float64  `json:"pb"`
@@ -160,9 +162,7 @@ func (m *model) recomputeFilter() {
 	case "losers":
 		sort.Slice(list, func(i, j int) bool { return list[i].Pct < list[j].Pct })
 	case "crossings":
-		sort.Slice(list, func(i, j int) bool {
-			return float64(list[i].CrossingVolume)*list[i].Price > float64(list[j].CrossingVolume)*list[j].Price
-		})
+		sort.Slice(list, func(i, j int) bool { return crossingValue(list[i]) > crossingValue(list[j]) })
 	default:
 		sort.Slice(list, func(i, j int) bool { return list[i].Turnover > list[j].Turnover })
 	}
@@ -321,11 +321,27 @@ func fmtCompact(v float64) string {
 	}
 }
 
+// crossingValue is the LKR value of today's negotiated crossings, falling
+// back to crossing volume times last price when the backend has no value.
+func crossingValue(s stockRow) float64 {
+	if s.CrossingValue > 0 {
+		return s.CrossingValue
+	}
+	return float64(s.CrossingVolume) * s.Price
+}
+
+// naText marks a missing value.
+const naText = "n/a"
+
 func (m model) View() string {
 	var b strings.Builder
-	fx := "—"
+	fx := naText
 	if m.overview.FXUSD != nil {
-		fx = fmt.Sprintf("%.2f", m.overview.FXUSD.Rate)
+		src := "3rd-party"
+		if m.overview.FXUSD.Official {
+			src = "CBSL"
+		}
+		fx = fmt.Sprintf("%.2f (%s)", m.overview.FXUSD.Rate, src)
 	}
 	hdr := fmt.Sprintf(
 		"%s  ASPI %.2f (%s)  SL20 %.2f (%s)  T/O LKR %s  USD/LKR %s  [%s]",
@@ -364,8 +380,13 @@ func (m model) View() string {
 		return b.String()
 	}
 
+	valueHeader := "TURNOVER"
+	if m.mode == "crossings" {
+		// Negotiated trades only; on-board volume is excluded.
+		valueHeader = "CROSS VAL"
+	}
 	b.WriteString(mutedStyle.Render(fmt.Sprintf("%-11s %-26s %9s %8s %7s %7s %9s %9s",
-		"SYMBOL", "COMPANY", "PRICE", "CHG %", "P/E", "DY %", "TURNOVER", "MKT CAP")) + "\n")
+		"SYMBOL", "COMPANY", "PRICE", "CHG %", "P/E", "DY %", valueHeader, "MKT CAP")) + "\n")
 
 	maxRows := 18
 	if m.height > 14 {
@@ -389,16 +410,20 @@ func (m model) View() string {
 		if len(name) > 25 {
 			name = name[:24] + "…"
 		}
-		peStr := "   —"
-		if s.PE != nil && *s.PE > 0 {
+		peStr := naText
+		if s.PE != nil {
 			peStr = fmt.Sprintf("%6.1f", *s.PE)
 		}
-		dyStr := "   —"
-		if s.DividendYield != nil && *s.DividendYield > 0 {
+		dyStr := naText
+		if s.DividendYield != nil {
 			dyStr = fmt.Sprintf("%5.1f%%", *s.DividendYield)
 		}
+		value := s.Turnover
+		if m.mode == "crossings" {
+			value = crossingValue(s)
+		}
 		line := fmt.Sprintf("%-11s %-26s %9.2f %s %7s %7s %9s %9s",
-			s.Symbol, name, s.Price, fmtPct(s.Pct), peStr, dyStr, fmtCompact(s.Turnover), fmtCompact(s.MarketCap))
+			s.Symbol, name, s.Price, fmtPct(s.Pct), peStr, dyStr, fmtCompact(value), fmtCompact(s.MarketCap))
 		if i == m.cursor {
 			b.WriteString(selectedRow.Render(line) + "\n")
 		} else {
@@ -409,11 +434,11 @@ func (m model) View() string {
 	// Inline Stock Detail Drawer when Enter is toggled
 	if m.inspecting && m.cursor < len(m.filtered) {
 		sel := m.filtered[m.cursor]
-		rsi := "—"
+		rsi := naText
 		if sel.RSI14 != nil {
 			rsi = fmt.Sprintf("%.1f", *sel.RSI14)
 		}
-		pb := "—"
+		pb := naText
 		if sel.PB != nil {
 			pb = fmt.Sprintf("%.2fx", *sel.PB)
 		}

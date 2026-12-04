@@ -68,6 +68,9 @@ type MarketStore struct {
 	subscribers map[chan []byte]struct{}
 
 	alertHub alertHub // per-user alert fan-out; see alerts_eval.go
+	// macroSync holds CBSL data, the news wire aggregator and crossing
+	// values (see macro_sync.go and crossings.go).
+	macroSync macroSyncState
 }
 
 // NewMarketStore constructs a MarketStore backed by the CSE and macro clients.
@@ -145,7 +148,8 @@ func (s *MarketStore) pollLoop(ctx context.Context) {
 	}
 }
 
-// RefreshAll concurrently polls CSE, CBSL, and EconomyNext and updates the snapshot store.
+// RefreshAll concurrently polls CSE and updates the snapshot store. CBSL data
+// and the news wire are refreshed on their own cadence (SyncCBSL, SyncNews).
 func (s *MarketStore) RefreshAll(ctx context.Context) error {
 	var (
 		wg          sync.WaitGroup
@@ -163,8 +167,6 @@ func (s *MarketStore) RefreshAll(ctx context.Context) error {
 		sectors     []cse.SectorQuote
 		annc        []cse.Announcement
 		fins        []cse.FinancialReport
-		fxUSD       *cse.FXRate
-		news        []cse.NewsItem
 		errMu       sync.Mutex
 		firstErr    error
 	)
@@ -181,7 +183,9 @@ func (s *MarketStore) RefreshAll(ctx context.Context) error {
 		errMu.Unlock()
 	}
 
-	wg.Add(10)
+	s.maybeSyncMacro()
+
+	wg.Add(9)
 	go func() {
 		defer wg.Done()
 		var err error
@@ -217,6 +221,9 @@ func (s *MarketStore) RefreshAll(ctx context.Context) error {
 		var err error
 		stocks, breadth, err = s.cseClient.TradeSummary(ctx)
 		recordErr("tradeSummary", err)
+		if err == nil {
+			s.enrichCrossings(ctx, stocks)
+		}
 	}()
 	go func() {
 		defer wg.Done()
@@ -235,15 +242,6 @@ func (s *MarketStore) RefreshAll(ctx context.Context) error {
 		var err error
 		fins, err = s.cseClient.FinancialAnnouncements(ctx)
 		recordErr("financialAnnouncements", err)
-	}()
-	go func() {
-		defer wg.Done()
-		if fx, err := s.macroClient.FetchCBSLUSD(ctx); err == nil {
-			fxUSD = fx
-		}
-		if n, err := s.macroClient.FetchEconomyNextHeadlines(ctx, 15); err == nil {
-			news = n
-		}
 	}()
 
 	wg.Wait()
@@ -289,12 +287,6 @@ func (s *MarketStore) RefreshAll(ctx context.Context) error {
 	}
 	if len(fins) > 0 {
 		s.financials = fins
-	}
-	if fxUSD != nil {
-		s.overview.FXUSD = fxUSD
-	}
-	if len(news) > 0 {
-		s.news = news
 	}
 	s.overview.CapturedAt = now
 	s.lastSync = now
@@ -466,13 +458,15 @@ func (s *MarketStore) Movers(limit int) cse.MarketMovers {
 	byTurn := append([]cse.StockQuote(nil), stocks...)
 	sort.Slice(byTurn, func(i, j int) bool { return byTurn[i].Turnover > byTurn[j].Turnover })
 
+	// Crossings: negotiated block trades only (CrossingVolume excludes
+	// on-board volume), largest crossing value first.
 	var crossings []cse.StockQuote
 	for _, st := range stocks {
-		if st.CrossingTrades > 0 && st.CrossingVolume > 0 && st.Turnover >= 5_000_000 {
+		if st.CrossingVolume > 0 {
 			crossings = append(crossings, st)
 		}
 	}
-	sort.Slice(crossings, func(i, j int) bool { return crossings[i].Turnover > crossings[j].Turnover })
+	sort.Slice(crossings, func(i, j int) bool { return crossings[i].CrossingValue > crossings[j].CrossingValue })
 
 	take := func(list []cse.StockQuote) []cse.StockQuote {
 		if len(list) > limit {
@@ -497,7 +491,7 @@ func (s *MarketStore) Announcements() ([]cse.Announcement, []cse.FinancialReport
 	return a, f
 }
 
-// News returns latest EconomyNext Sri Lanka business headlines.
+// News returns the merged, de-duplicated Sri Lankan business news wire.
 func (s *MarketStore) News() []cse.NewsItem {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
@@ -660,9 +654,13 @@ func (s *MarketStore) AnnouncementDetail(ctx context.Context, id int64) (*cse.An
 func (s *MarketStore) Economics(ctx context.Context) *intel.EconomicsPayload {
 	s.intelMu.RLock()
 	if s.econCache.value != nil && time.Now().Before(s.econCache.expiresAt) {
-		val := s.econCache.value
+		val := *s.econCache.value
 		s.intelMu.RUnlock()
-		return val
+		// FX is synced separately; always report the current rate and source.
+		if fx := s.Overview().FXUSD; fx != nil {
+			val.USDToLKR, val.FXDate, val.FXSource, val.FXOfficial = fx.Rate, fx.Date, fx.Source, fx.Official
+		}
+		return &val
 	}
 	s.intelMu.RUnlock()
 
@@ -673,6 +671,10 @@ func (s *MarketStore) Economics(ctx context.Context) *intel.EconomicsPayload {
 		fxDate = ov.FXUSD.Date
 	}
 	payload := s.intelClient.FetchSriLankaEconomics(ctx, rate, fxDate)
+	if ov.FXUSD != nil && payload != nil {
+		payload.FXSource = ov.FXUSD.Source
+		payload.FXOfficial = ov.FXUSD.Official
+	}
 
 	s.intelMu.Lock()
 	s.econCache = ttlEntry[*intel.EconomicsPayload]{

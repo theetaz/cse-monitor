@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"math"
 	"net/http"
 	"sort"
 	"strconv"
@@ -14,34 +13,22 @@ import (
 	"github.com/theetaz/cse-monitor/backend/internal/db"
 )
 
-// PredictedEvent represents a forecasted CSE corporate catalyst (earnings release, dividend, AGM).
+// PredictedEvent is a projected CSE corporate catalyst date (earnings release,
+// dividend, AGM) from a fixed-cadence heuristic.
 type PredictedEvent struct {
 	Symbol        string `json:"symbol"`
 	Company       string `json:"company"`
 	EventType     string `json:"eventType"` // "earnings" | "dividend" | "agm"
 	PredictedDate string `json:"predictedDate"`
 	DaysAway      int    `json:"daysAway"`
-	Confidence    string `json:"confidence"` // "HIGH" | "MEDIUM"
-	Basis         string `json:"basis"`
+	// Confidence is always "HEURISTIC": dates are projected by adding a fixed
+	// cadence to the last disclosure, not predicted by a model.
+	Confidence string `json:"confidence"`
+	Basis      string `json:"basis"`
 }
 
-// YieldCurvePoint is a point on Sri Lanka's CBSL Treasury yield curve.
-type YieldCurvePoint struct {
-	Tenor     string  `json:"tenor"`
-	Days      int     `json:"days"`
-	YieldPct  float64 `json:"yieldPct"`
-	PrevPct   float64 `json:"prevPct"`
-	ChangeBps int     `json:"changeBps"`
-}
-
-// DividendVsTBill compares a CSE equity's dividend yield against the 364-Day CBSL T-Bill rate.
-type DividendVsTBill struct {
-	Symbol        string  `json:"symbol"`
-	Name          string  `json:"name"`
-	Price         float64 `json:"price"`
-	DividendYield float64 `json:"dividendYield"`
-	SpreadPct     float64 `json:"spreadPct"`
-}
+// heuristicConfidence labels cadence-projected dates.
+const heuristicConfidence = "HEURISTIC"
 
 func (s *Server) handleEventPredictions(w http.ResponseWriter, _ *http.Request) {
 	now := time.Now()
@@ -95,7 +82,7 @@ func (s *Server) handleEventPredictions(w http.ResponseWriter, _ *http.Request) 
 				EventType:     "dividend",
 				PredictedDate: next.Format("2006-01-02"),
 				DaysAway:      daysAway,
-				Confidence:    "HIGH",
+				Confidence:    heuristicConfidence,
 				Basis:         basis,
 			})
 		} else if strings.Contains(up, "AGM") {
@@ -107,7 +94,7 @@ func (s *Server) handleEventPredictions(w http.ResponseWriter, _ *http.Request) 
 				EventType:     "agm",
 				PredictedDate: next.Format("2006-01-02"),
 				DaysAway:      daysAway,
-				Confidence:    "MEDIUM",
+				Confidence:    heuristicConfidence,
 				Basis:         fmt.Sprintf("Annual General Meeting cycle from %s", a.DateISO),
 			})
 		}
@@ -137,7 +124,7 @@ func (s *Server) handleEventPredictions(w http.ResponseWriter, _ *http.Request) 
 			EventType:     "earnings",
 			PredictedDate: next.Format("2006-01-02"),
 			DaysAway:      daysAway,
-			Confidence:    "HIGH",
+			Confidence:    heuristicConfidence,
 			Basis:         fmt.Sprintf("Quarterly SLFRS filing cadence (+90d from %s)", f.DateISO),
 		})
 	}
@@ -156,58 +143,6 @@ func (s *Server) handleEventPredictions(w http.ResponseWriter, _ *http.Request) 
 		"generatedAt": now.UTC().Format(time.RFC3339),
 		"count":       len(preds),
 		"predictions": preds,
-	})
-}
-
-func (s *Server) handleCBSLYields(w http.ResponseWriter, _ *http.Request) {
-	// Structured CBSL Sovereign Yield Curve & Monetary Policy reference rates
-	// (CBSL single Overnight Policy Rate OPR framework + weekly T-Bill / T-Bond auction curve).
-	curve := []YieldCurvePoint{
-		{Tenor: "91D T-Bill", Days: 91, YieldPct: 7.62, PrevPct: 7.69, ChangeBps: -7},
-		{Tenor: "182D T-Bill", Days: 182, YieldPct: 7.90, PrevPct: 7.98, ChangeBps: -8},
-		{Tenor: "364D T-Bill", Days: 364, YieldPct: 8.31, PrevPct: 8.40, ChangeBps: -9},
-		{Tenor: "2Y T-Bond", Days: 730, YieldPct: 9.15, PrevPct: 9.24, ChangeBps: -9},
-		{Tenor: "3Y T-Bond", Days: 1095, YieldPct: 9.65, PrevPct: 9.75, ChangeBps: -10},
-		{Tenor: "5Y T-Bond", Days: 1825, YieldPct: 10.35, PrevPct: 10.48, ChangeBps: -13},
-		{Tenor: "10Y T-Bond", Days: 3650, YieldPct: 11.10, PrevPct: 11.20, ChangeBps: -10},
-	}
-
-	riskFree1Y := 8.31
-	stocks := s.store.Stocks()
-	var spreads []DividendVsTBill
-	for _, st := range stocks {
-		if st.DividendYield != nil && *st.DividendYield > 0 {
-			spreads = append(spreads, DividendVsTBill{
-				Symbol:        st.Symbol,
-				Name:          st.Name,
-				Price:         st.Price,
-				DividendYield: *st.DividendYield,
-				SpreadPct:     math.Round((*st.DividendYield-riskFree1Y)*100) / 100,
-			})
-		}
-	}
-	sort.Slice(spreads, func(i, j int) bool {
-		return spreads[i].DividendYield > spreads[j].DividendYield
-	})
-	if len(spreads) > 15 {
-		spreads = spreads[:15]
-	}
-	if spreads == nil {
-		spreads = []DividendVsTBill{}
-	}
-
-	writeJSON(w, http.StatusOK, map[string]any{
-		"asOf":       time.Now().Format("2006-01-02"),
-		"source":     "Central Bank of Sri Lanka (CBSL) Benchmark Curve",
-		"policyRates": map[string]any{
-			"oprPct":  7.75,
-			"sdfrPct": 7.25,
-			"slfrPct": 8.25,
-			"awprPct": 8.48,
-		},
-		"riskFree364DPct": riskFree1Y,
-		"curve":           curve,
-		"equitySpreads":   spreads,
 	})
 }
 

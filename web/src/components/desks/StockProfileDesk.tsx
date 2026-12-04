@@ -558,7 +558,7 @@ export function StockProfileDesk({
                           : "border-amber-500/40 bg-amber-500/10 text-amber-500"
                     }`}
                   >
-                    SMART {profile.smartScore}/100 · {profile.smartLabel}
+                    HEURISTIC SCORE {profile.smartScore}/100
                   </span>
                 </div>
               )}
@@ -984,7 +984,11 @@ export function StockProfileDesk({
                     <div className="flex flex-wrap items-center justify-between gap-3 border border-border bg-muted/30 p-3">
                       <div>
                         <div className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
-                          Composite CSE Smart Score
+                          Heuristic factor score (not a recommendation)
+                        </div>
+                        <div className="mt-0.5 max-w-md text-[10.5px] text-muted-foreground">
+                          A count of simple price, valuation and dividend rules. It has not been back-tested and
+                          does not predict returns.
                         </div>
                         <div className="mt-0.5 flex items-baseline gap-2">
                           <span className="font-mono text-2xl font-bold text-foreground tabular">
@@ -1018,9 +1022,9 @@ export function StockProfileDesk({
                           />
                         </div>
                         <div className="mt-1 flex justify-between font-mono text-[9.5px] text-muted-foreground">
-                          <span>0 CAUTIOUS</span>
-                          <span>50 NEUTRAL</span>
-                          <span>100 STRONG</span>
+                          <span>0 FEW FACTORS</span>
+                          <span>50 MIXED</span>
+                          <span>100 MANY FACTORS</span>
                         </div>
                       </div>
                     </div>

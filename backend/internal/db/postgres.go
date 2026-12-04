@@ -27,6 +27,9 @@ var userOwnershipMigrationSQL string
 //go:embed migrations/005_prices_jobs.sql
 var pricesJobsMigrationSQL string
 
+//go:embed migrations/006_macro_news_crossings.sql
+var macroNewsMigrationSQL string
+
 // Holding represents a persisted portfolio / paper-trading row.
 type Holding struct {
 	ID        int64     `json:"id"`
@@ -122,6 +125,9 @@ func (r *Repo) migrate(ctx context.Context) error {
 	}
 	if _, err := r.pool.Exec(ctx, pricesJobsMigrationSQL); err != nil {
 		return fmt.Errorf("apply 005_prices_jobs.sql: %w", err)
+	}
+	if _, err := r.pool.Exec(ctx, macroNewsMigrationSQL); err != nil {
+		return fmt.Errorf("apply 006_macro_news_crossings.sql: %w", err)
 	}
 	if _, err := r.pool.Exec(ctx, userOwnershipMigrationSQL); err != nil {
 		return fmt.Errorf("apply 007_user_ownership.sql: %w", err)

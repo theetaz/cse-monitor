@@ -21,6 +21,9 @@ export interface FXRate {
   rate: number;
   date: string;
   source: string;
+  sourceUrl?: string;
+  /** True only when the rate was read from cbsl.gov.lk. */
+  official: boolean;
 }
 
 export interface ChartPoint {
@@ -79,8 +82,11 @@ export interface StockQuote {
   trades: number;
   turnover: number;
   marketCap: number;
+  /** Negotiated (crossing) quantity only; excludes on-board volume. */
   crossingVolume: number;
   crossingTrades: number;
+  crossingValue?: number;
+  crossingValueSource?: "detailedTrades" | "lastPriceEstimate";
   lastTradedTime: number;
   logoUrl?: string;
   rsi14?: number;
@@ -180,6 +186,8 @@ export interface NewsItem {
   date: string;
   dateIso: string;
   summary?: string;
+  sourceId?: string;
+  publishedAt?: string;
 }
 
 export interface Director {
@@ -300,6 +308,8 @@ export interface EconomicsPayload {
   capturedAt: string;
   usdToLkr: number;
   fxDate: string;
+  fxSource?: string;
+  fxOfficial?: boolean;
   indicators: MacroIndicator[];
 }
 
@@ -465,7 +475,7 @@ export interface AIChatResponse {
   reason?: string;
 }
 
-async function fetchJSON<T>(url: string, init?: RequestInit): Promise<T> {
+export async function fetchJSON<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await apiFetch(url, init);
   if (!res.ok) {
     throw new Error(await apiErrorMessage(res));
@@ -480,7 +490,7 @@ export const api = {
   sectors: () => fetchJSON<{ count: number; sectors: SectorQuote[] }>("/api/v1/market/sectors"),
   wireAnnouncements: () =>
     fetchJSON<{ announcements: Announcement[]; financials: FinancialReport[] }>("/api/v1/wire/announcements"),
-  wireNews: () => fetchJSON<{ news: NewsItem[] }>("/api/v1/wire/news"),
+  wireNews: () => fetchJSON<{ news: NewsItem[]; sources?: NewsSourceStatus[] }>("/api/v1/wire/news"),
   calendar: () => fetchJSON<{ count: number; events: CalendarEvent[] }>("/api/v1/wire/calendar"),
   geopolitics: () => fetchJSON<GeopoliticsPayload>("/api/v1/intel/geopolitics"),
   economics: () => fetchJSON<EconomicsPayload>("/api/v1/intel/economics"),
@@ -847,6 +857,7 @@ export interface CrossingRecord {
   crossingVolume: number;
   crossingTrades: number;
   crossingValue: number;
+  valueSource?: "detailedTrades" | "lastPriceEstimate" | "";
   capturedAt: string;
 }
 
@@ -1066,36 +1077,78 @@ export interface PredictedEvent {
   eventType: "earnings" | "dividend" | "agm" | string;
   predictedDate: string;
   daysAway: number;
-  confidence: "HIGH" | "MEDIUM" | string;
+  /** Always "HEURISTIC": dates are a fixed cadence from the last disclosure. */
+  confidence: "HEURISTIC" | string;
   basis: string;
+}
+
+export interface MacroObservation {
+  seriesId: string;
+  label: string;
+  value: number;
+  unit: string;
+  asOf: string;
+  asOfBasis: string;
+  source: string;
+  sourceUrl: string;
 }
 
 export interface YieldCurvePoint {
   tenor: string;
+  instrument: "T-Bill" | "T-Bond" | string;
+  series: string;
   days: number;
+  maturityDate?: string;
   yieldPct: number;
-  prevPct: number;
-  changeBps: number;
+  buyYieldPct: number;
+  sellYieldPct: number;
+  prevPct: number | null;
+  changeBps: number | null;
 }
 
 export interface CBSLYieldsPayload {
+  available: boolean;
+  reason?: string;
   asOf: string;
+  prevAsOf?: string;
+  market: string;
   source: string;
+  sourceUrl?: string;
+  basis: string;
   policyRates: {
-    oprPct: number;
-    sdfrPct: number;
-    slfrPct: number;
-    awprPct: number;
+    oprPct: number | null;
+    sdfrPct: number | null;
+    slfrPct: number | null;
+    srrPct: number | null;
+    awprPct: number | null;
+    observations: MacroObservation[];
   };
-  riskFree364DPct: number;
+  riskFree364DPct: number | null;
+  riskFreeBasis?: string;
   curve: YieldCurvePoint[];
   equitySpreads: {
     symbol: string;
     name: string;
     price: number;
     dividendYield: number;
-    spreadPct: number;
+    spreadPct: number | null;
   }[];
+  spreadCoverage: { withDividendYield: number; total: number };
+  lastSyncAt?: string;
+  errors?: string[];
+}
+
+export interface NewsSourceStatus {
+  id: string;
+  name: string;
+  url: string;
+  ok: boolean;
+  lastError?: string;
+  lastAttempt: string;
+  lastSuccess?: string;
+  items: number;
+  stale: boolean;
+  failures: number;
 }
 
 export interface SavedWorkflow {

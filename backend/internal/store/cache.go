@@ -50,6 +50,9 @@ type MarketStore struct {
 	explorerMu    sync.RWMutex
 	explorerCache map[string]ttlEntry[*cse.StockExplorerPayload]
 
+	techMu       sync.RWMutex
+	techBySymbol map[string]*cse.TechnicalSummary
+
 	intelMu      sync.RWMutex
 	econCache    ttlEntry[*intel.EconomicsPayload]
 	geoEvents    ttlEntry[[]intel.GeoEvent]
@@ -66,6 +69,7 @@ func NewMarketStore(cseClient *cse.Client, macroClient *macro.Client) *MarketSto
 		intelClient:   intel.NewClient(),
 		stockBySymbol: make(map[string]cse.StockQuote),
 		explorerCache: make(map[string]ttlEntry[*cse.StockExplorerPayload]),
+		techBySymbol:  make(map[string]*cse.TechnicalSummary),
 		subscribers:   make(map[chan []byte]struct{}),
 	}
 }
@@ -88,6 +92,7 @@ func (s *MarketStore) Start(ctx context.Context) {
 	cancel()
 
 	go s.pollLoop(ctx)
+	s.startBackgroundBackfill(ctx)
 }
 
 func (s *MarketStore) pollLoop(ctx context.Context) {
@@ -364,12 +369,30 @@ func (s *MarketStore) Overview() cse.MarketOverview {
 	return s.overview
 }
 
-// Stocks returns all normalized equity quotes.
+// Stocks returns all normalized equity quotes, enriched with cached technicals & 90D sparklines.
 func (s *MarketStore) Stocks() []cse.StockQuote {
 	s.mu.RLock()
-	defer s.mu.RUnlock()
 	out := make([]cse.StockQuote, len(s.stocks))
 	copy(out, s.stocks)
+	s.mu.RUnlock()
+
+	s.techMu.RLock()
+	defer s.techMu.RUnlock()
+	if len(s.techBySymbol) > 0 {
+		for i := range out {
+			if t, ok := s.techBySymbol[strings.ToUpper(out[i].Symbol)]; ok && t != nil {
+				rsi := t.RSI14
+				smaDiff := t.SMA50DiffPct
+				r1m := t.Return1M
+				r1y := t.Return1Y
+				out[i].RSI14 = &rsi
+				out[i].SMA50DiffPct = &smaDiff
+				out[i].Return1M = &r1m
+				out[i].Return1Y = &r1y
+				out[i].Sparkline90D = t.Sparkline90D
+			}
+		}
+	}
 	return out
 }
 

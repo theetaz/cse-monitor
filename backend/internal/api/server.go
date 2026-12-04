@@ -59,6 +59,8 @@ func (s *Server) registerRoutes() {
 	s.mux.HandleFunc("GET /api/v1/announcements/{id}", s.handleAnnouncementDetail)
 	s.mux.HandleFunc("GET /api/v1/wire/announcements", s.handleWireAnnouncements)
 	s.mux.HandleFunc("GET /api/v1/wire/news", s.handleWireNews)
+	s.mux.HandleFunc("GET /api/v1/wire/calendar", s.handleWireCalendar)
+	s.mux.HandleFunc("POST /api/v1/candles/import", s.handleImportCandles)
 	s.mux.HandleFunc("GET /api/v1/intel/geopolitics", s.handleGeopolitics)
 	s.mux.HandleFunc("GET /api/v1/intel/economics", s.handleEconomics)
 	s.mux.HandleFunc("POST /api/v1/backtest", s.handleBacktest)
@@ -165,6 +167,31 @@ func (s *Server) handleWireNews(w http.ResponseWriter, _ *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{
 		"news": s.store.News(),
 	})
+}
+
+func (s *Server) handleWireCalendar(w http.ResponseWriter, _ *http.Request) {
+	events := s.store.CorporateCalendar()
+	writeJSON(w, http.StatusOK, map[string]any{
+		"count":  len(events),
+		"events": events,
+	})
+}
+
+func (s *Server) handleImportCandles(w http.ResponseWriter, r *http.Request) {
+	if s.requireRepo(w) == nil {
+		return
+	}
+	sym := s.resolveSymbol(r.URL.Query().Get("symbol"))
+	if sym == "" {
+		writeError(w, http.StatusBadRequest, "symbol query param is required")
+		return
+	}
+	n, err := s.store.ImportCandlesCSV(r.Context(), sym, r.Body)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"symbol": sym, "imported": n})
 }
 
 func (s *Server) handleGeopolitics(w http.ResponseWriter, r *http.Request) {

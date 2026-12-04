@@ -61,10 +61,29 @@ type StockQuote struct {
 	Trades          int64   `json:"trades"`
 	Turnover        float64 `json:"turnover"`
 	MarketCap       float64 `json:"marketCap"`
-	CrossingVolume  int64   `json:"crossingVolume"`
-	CrossingTrades  int64   `json:"crossingTrades"`
-	LastTradedTime  int64   `json:"lastTradedTime"`
-	LogoURL         string  `json:"logoUrl,omitempty"`
+	CrossingVolume  int64     `json:"crossingVolume"`
+	CrossingTrades  int64     `json:"crossingTrades"`
+	LastTradedTime  int64     `json:"lastTradedTime"`
+	LogoURL         string    `json:"logoUrl,omitempty"`
+	RSI14           *float64  `json:"rsi14,omitempty"`
+	SMA50DiffPct    *float64  `json:"sma50DiffPct,omitempty"`
+	Return1M        *float64  `json:"return1M,omitempty"`
+	Return1Y        *float64  `json:"return1Y,omitempty"`
+	Sparkline90D    []float64 `json:"sparkline90d,omitempty"`
+}
+
+// CalendarEvent is a structured corporate event for the Corporate Calendar desk.
+type CalendarEvent struct {
+	ID             int64  `json:"id"`
+	AnnouncementID int64  `json:"announcementId,omitempty"`
+	Date           string `json:"date"`
+	DateISO        string `json:"dateIso"`
+	EventType      string `json:"eventType"` // "dividend" | "agm" | "rights" | "filing" | "disclosure"
+	Category       string `json:"category"`
+	Company        string `json:"company"`
+	Symbol         string `json:"symbol,omitempty"`
+	Title          string `json:"title,omitempty"`
+	PDFURL         string `json:"pdfUrl,omitempty"`
 }
 
 // SectorQuote is a normalized GICS industry group index from CSE allSectors.

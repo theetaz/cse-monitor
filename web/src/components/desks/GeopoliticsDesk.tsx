@@ -12,6 +12,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { SriLankaGeoMap } from "@/components/SriLankaGeoMap";
 import { api, type ImpactStock } from "@/lib/api";
 import { deltaBg, deltaTone, fmtNum, fmtSign } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -123,6 +124,9 @@ export function GeopoliticsDesk({ onInspectStock }: GeopoliticsDeskProps) {
           </div>
         </div>
       </Card>
+
+      {/* Interactive Sri Lanka Economic & Geopolitical Corridor Map */}
+      <SriLankaGeoMap activeScenario={activeScenario} onInspectStock={onInspectStock} />
 
       {/* Main 3-Column Geopolitics & Impact Map Grid */}
       <div className="grid grid-cols-1 gap-2.5 xl:grid-cols-[260px_minmax(0,1fr)_350px]">

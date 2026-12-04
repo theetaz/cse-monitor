@@ -4,6 +4,7 @@ import { CommandPalette } from "@/components/CommandPalette";
 import { ContextModal } from "@/components/ContextModal";
 import type { DeskId } from "@/components/DeskRail";
 import { FilterSidebar, type ScreenerPreset } from "@/components/FilterSidebar";
+import { MarketHeatmap } from "@/components/MarketHeatmap";
 import { MarketPulsePanel } from "@/components/MarketPulsePanel";
 import { MarketTable } from "@/components/MarketTable";
 import { StatusBar } from "@/components/StatusBar";
@@ -77,6 +78,7 @@ export function App() {
   }, [desk, selectedSymbol]);
   const [preset, setPreset] = useState<ScreenerPreset>("all");
   const [activeSector, setActiveSector] = useState<string | null>(null);
+  const [marketView, setMarketView] = useState<"tape" | "heatmap">("tape");
   const [compact, setCompact] = useState(true);
   const [cmdOpen, setCmdOpen] = useState(false);
   const [ctxOpen, setCtxOpen] = useState(false);
@@ -184,26 +186,67 @@ export function App() {
             />
 
             <section className="flex min-w-0 flex-col gap-1.5 lg:h-full lg:min-h-0 lg:overflow-hidden">
-              <StockExplorer
-                mode={heroMode}
-                symbol={selectedSymbol}
-                overview={overviewQuery.data}
-                onModeChange={setHeroMode}
-                compactPane
-                onOpenFullProfile={() => setDesk("explorer")}
-              />
-              <MarketTable
-                stocks={stocks}
-                loading={stocksQuery.isLoading}
-                preset={preset}
-                activeSector={activeSector}
-                onClearSector={() => setActiveSector(null)}
-                selectedSymbol={selectedSymbol}
-                compact={compact}
-                isStarred={isStarred}
-                onToggleStar={toggleStar}
-                onSelectStock={(sym) => handleSelectStock(sym, false)}
-              />
+              <div className="flex items-center justify-between border border-border bg-card px-2.5 py-1">
+                <div className="flex items-center gap-1 font-mono text-[10px]">
+                  <button
+                    type="button"
+                    onClick={() => setMarketView("tape")}
+                    className={`border px-2 py-0.5 uppercase tracking-wider transition-colors cursor-pointer ${
+                      marketView === "tape"
+                        ? "border-amber-500/60 bg-amber-500/15 font-semibold text-amber-600 dark:text-amber-400"
+                        : "border-transparent text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    Explorer + Screener Tape
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setMarketView("heatmap")}
+                    className={`border px-2 py-0.5 uppercase tracking-wider transition-colors cursor-pointer ${
+                      marketView === "heatmap"
+                        ? "border-amber-500/60 bg-amber-500/15 font-semibold text-amber-600 dark:text-amber-400"
+                        : "border-transparent text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    GICS Sector Heatmap
+                  </button>
+                </div>
+                <span className="hidden font-mono text-[10px] text-muted-foreground sm:inline">
+                  Click any equity to open its 3-pane profile workstation
+                </span>
+              </div>
+
+              {marketView === "heatmap" ? (
+                <div className="min-h-0 flex-1">
+                  <MarketHeatmap
+                    stocks={stocks}
+                    onSelectStock={(sym) => handleSelectStock(sym, true)}
+                  />
+                </div>
+              ) : (
+                <>
+                  <StockExplorer
+                    mode={heroMode}
+                    symbol={selectedSymbol}
+                    overview={overviewQuery.data}
+                    onModeChange={setHeroMode}
+                    compactPane
+                    onOpenFullProfile={() => setDesk("explorer")}
+                  />
+                  <MarketTable
+                    stocks={stocks}
+                    loading={stocksQuery.isLoading}
+                    preset={preset}
+                    activeSector={activeSector}
+                    onClearSector={() => setActiveSector(null)}
+                    selectedSymbol={selectedSymbol}
+                    compact={compact}
+                    isStarred={isStarred}
+                    onToggleStar={toggleStar}
+                    onSelectStock={(sym) => handleSelectStock(sym, false)}
+                  />
+                </>
+              )}
             </section>
 
             <aside className="flex min-w-0 flex-col gap-1.5 lg:h-full lg:min-h-0 lg:overflow-hidden">

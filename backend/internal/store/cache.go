@@ -11,6 +11,7 @@ import (
 
 	"github.com/prabhavalabs/cse-monitor/backend/internal/analytics"
 	"github.com/prabhavalabs/cse-monitor/backend/internal/cse"
+	"github.com/prabhavalabs/cse-monitor/backend/internal/intel"
 	"github.com/prabhavalabs/cse-monitor/backend/internal/macro"
 )
 
@@ -31,6 +32,7 @@ type SSEEvent struct {
 type MarketStore struct {
 	cseClient   *cse.Client
 	macroClient *macro.Client
+	intelClient *intel.Client
 
 	mu            sync.RWMutex
 	overview      cse.MarketOverview
@@ -46,6 +48,10 @@ type MarketStore struct {
 	explorerMu    sync.RWMutex
 	explorerCache map[string]ttlEntry[*cse.StockExplorerPayload]
 
+	intelMu      sync.RWMutex
+	econCache    ttlEntry[*intel.EconomicsPayload]
+	geoEvents    ttlEntry[[]intel.GeoEvent]
+
 	subMu       sync.Mutex
 	subscribers map[chan []byte]struct{}
 }
@@ -55,6 +61,7 @@ func NewMarketStore(cseClient *cse.Client, macroClient *macro.Client) *MarketSto
 	return &MarketStore{
 		cseClient:     cseClient,
 		macroClient:   macroClient,
+		intelClient:   intel.NewClient(),
 		stockBySymbol: make(map[string]cse.StockQuote),
 		explorerCache: make(map[string]ttlEntry[*cse.StockExplorerPayload]),
 		subscribers:   make(map[chan []byte]struct{}),
@@ -501,6 +508,57 @@ func (s *MarketStore) StockExplorer(ctx context.Context, rawSymbol string, perio
 // AnnouncementDetail proxies expanded announcement details by announcementId.
 func (s *MarketStore) AnnouncementDetail(ctx context.Context, id int64) (*cse.AnnouncementDetail, error) {
 	return s.cseClient.AnnouncementByID(ctx, id)
+}
+
+// Economics returns Sri Lanka macro series from World Bank combined with CBSL FX (cached 1h).
+func (s *MarketStore) Economics(ctx context.Context) *intel.EconomicsPayload {
+	s.intelMu.RLock()
+	if s.econCache.value != nil && time.Now().Before(s.econCache.expiresAt) {
+		val := s.econCache.value
+		s.intelMu.RUnlock()
+		return val
+	}
+	s.intelMu.RUnlock()
+
+	ov := s.Overview()
+	rate, fxDate := 0.0, ""
+	if ov.FXUSD != nil {
+		rate = ov.FXUSD.Rate
+		fxDate = ov.FXUSD.Date
+	}
+	payload := s.intelClient.FetchSriLankaEconomics(ctx, rate, fxDate)
+
+	s.intelMu.Lock()
+	s.econCache = ttlEntry[*intel.EconomicsPayload]{
+		value:     payload,
+		expiresAt: time.Now().Add(1 * time.Hour),
+	}
+	s.intelMu.Unlock()
+	return payload
+}
+
+// Geopolitics returns live Sri Lanka political/policy events and Shock -> CSE Sector -> Stock
+// scenarios hydrated with live CSE stock and sector prices.
+func (s *MarketStore) Geopolitics(ctx context.Context) *intel.GeopoliticsPayload {
+	s.intelMu.RLock()
+	var events []intel.GeoEvent
+	hasCached := len(s.geoEvents.value) > 0 && time.Now().Before(s.geoEvents.expiresAt)
+	if hasCached {
+		events = s.geoEvents.value
+	}
+	s.intelMu.RUnlock()
+
+	if !hasCached {
+		events = s.intelClient.FetchGeopoliticalEvents(ctx)
+		s.intelMu.Lock()
+		s.geoEvents = ttlEntry[[]intel.GeoEvent]{
+			value:     events,
+			expiresAt: time.Now().Add(10 * time.Minute),
+		}
+		s.intelMu.Unlock()
+	}
+
+	return intel.BuildGeopoliticsPayload(events, s.Stocks(), s.Sectors())
 }
 
 // Subscribe registers an SSE subscriber channel.

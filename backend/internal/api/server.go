@@ -51,6 +51,8 @@ func (s *Server) registerRoutes() {
 	s.mux.HandleFunc("GET /api/v1/announcements/{id}", s.handleAnnouncementDetail)
 	s.mux.HandleFunc("GET /api/v1/wire/announcements", s.handleWireAnnouncements)
 	s.mux.HandleFunc("GET /api/v1/wire/news", s.handleWireNews)
+	s.mux.HandleFunc("GET /api/v1/intel/geopolitics", s.handleGeopolitics)
+	s.mux.HandleFunc("GET /api/v1/intel/economics", s.handleEconomics)
 	s.mux.HandleFunc("GET /api/v1/context", s.handleContext)
 	s.mux.HandleFunc("GET /api/v1/stream", s.handleStream)
 }
@@ -145,6 +147,14 @@ func (s *Server) handleWireNews(w http.ResponseWriter, _ *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{
 		"news": s.store.News(),
 	})
+}
+
+func (s *Server) handleGeopolitics(w http.ResponseWriter, r *http.Request) {
+	writeJSON(w, http.StatusOK, s.store.Geopolitics(r.Context()))
+}
+
+func (s *Server) handleEconomics(w http.ResponseWriter, r *http.Request) {
+	writeJSON(w, http.StatusOK, s.store.Economics(r.Context()))
 }
 
 func (s *Server) handleContext(w http.ResponseWriter, r *http.Request) {

@@ -4,6 +4,7 @@ import { Braces, Database, ExternalLink, LogIn, LogOut, Moon, Radio, Search, Sun
 import { Button } from "@/components/ui/button";
 import { deltaTone, fmtCompact, fmtNum, fmtSign } from "@/lib/format";
 import { api, type HealthInfo, type MarketOverview } from "@/lib/api";
+import { ensureSession } from "@/lib/session";
 import type { Theme } from "@/hooks/useTheme";
 import { cn } from "@/lib/utils";
 import { DESKS, type DeskId } from "./DeskRail";
@@ -76,7 +77,9 @@ export function TopBar({
 
   const logoutMut = useMutation({
     mutationFn: api.logout,
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["auth-me"] }),
+    // Signing out drops the session; start a fresh guest session and reload
+    // every per-user query (watchlist, holdings, alerts, paper account).
+    onSuccess: () => ensureSession().finally(() => qc.invalidateQueries()),
   });
   const breadth = overview?.breadth;
   const advW = breadth && breadth.total > 0 ? (breadth.advancers / breadth.total) * 100 : 50;

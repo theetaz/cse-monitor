@@ -47,7 +47,10 @@ export function PortfolioDesk({ stocks, onInspectStock }: PortfolioDeskProps) {
 
   const addAlertMut = useMutation({
     mutationFn: api.addAlert,
-    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ["alerts"] }),
+    onSuccess: () => {
+      setAlertWebhook("");
+      void queryClient.invalidateQueries({ queryKey: ["alerts"] });
+    },
   });
 
   const delAlertMut = useMutation({
@@ -65,6 +68,7 @@ export function PortfolioDesk({ stocks, onInspectStock }: PortfolioDeskProps) {
   const [alertCond, setAlertCond] = useState<"above" | "below">("above");
   const [alertPrice, setAlertPrice] = useState("215.00");
   const [alertNote, setAlertNote] = useState("Breakout watch");
+  const [alertWebhook, setAlertWebhook] = useState("");
 
   const stockMap = useMemo(() => {
     const m = new Map<string, StockQuote>();
@@ -128,6 +132,7 @@ export function PortfolioDesk({ stocks, onInspectStock }: PortfolioDeskProps) {
       condition: alertCond,
       targetPrice: tp,
       note: alertNote,
+      webhookUrl: alertWebhook.trim() || undefined,
     });
   };
 
@@ -364,6 +369,17 @@ export function PortfolioDesk({ stocks, onInspectStock }: PortfolioDeskProps) {
                             · {a.note}
                           </span>
                         )}
+                        {a.webhookUrl && (
+                          <span
+                            className={cn(
+                              "truncate font-mono text-[10px]",
+                              a.webhookStatus?.startsWith("failed") ? "text-rose-500" : "text-muted-foreground"
+                            )}
+                            title={a.webhookUrl}
+                          >
+                            · webhook {a.webhookStatus || (a.triggered ? "pending" : "armed")}
+                          </span>
+                        )}
                       </div>
                       <div className="flex items-center gap-2">
                         {live && (
@@ -499,6 +515,25 @@ export function PortfolioDesk({ stocks, onInspectStock }: PortfolioDeskProps) {
                 onChange={(e) => setAlertNote(e.target.value)}
                 placeholder="Alert note..."
               />
+              <div>
+                <label className="mb-1 block font-mono text-[10px] uppercase text-muted-foreground">
+                  Webhook URL (optional)
+                </label>
+                <Input
+                  type="url"
+                  inputMode="url"
+                  value={alertWebhook}
+                  onChange={(e) => setAlertWebhook(e.target.value)}
+                  placeholder="https://discord.com/api/webhooks/…"
+                  className="font-mono text-[11px]"
+                />
+                <p className="mt-1 font-mono text-[10px] text-muted-foreground">
+                  HTTPS only. Slack, Discord and generic JSON receivers are supported.
+                </p>
+              </div>
+              {addAlertMut.isError && (
+                <p className="font-mono text-[10px] text-rose-500">{(addAlertMut.error as Error).message}</p>
+              )}
               <Button type="submit" variant="agent" className="w-full" disabled={addAlertMut.isPending}>
                 <Bell className="h-3.5 w-3.5" /> Add Alert
               </Button>

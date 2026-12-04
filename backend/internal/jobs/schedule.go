@@ -17,8 +17,8 @@ type Schedule interface {
 
 // Every runs a job at a fixed interval measured from the previous scheduled slot.
 func Every(d time.Duration) Schedule {
-	if d < time.Second {
-		d = time.Second
+	if d < 10*time.Millisecond {
+		d = 10 * time.Millisecond
 	}
 	return interval{d: d}
 }

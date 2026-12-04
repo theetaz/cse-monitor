@@ -57,9 +57,14 @@ func main() {
 	log.Println("warming CSE, CBSL, and financial news snapshot...")
 	st.Start(ctx)
 
+	sched := newScheduler(st)
+	sched.Start(ctx)
+
+	apiServer := api.NewServer(st)
+	apiServer.SetScheduler(sched)
 	srv := &http.Server{
 		Addr:              ":" + port,
-		Handler:           api.NewServer(st),
+		Handler:           apiServer,
 		ReadHeaderTimeout: 10 * time.Second,
 	}
 

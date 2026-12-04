@@ -13,6 +13,7 @@ import (
 	"github.com/theetaz/cse-monitor/backend/internal/analytics"
 	"github.com/theetaz/cse-monitor/backend/internal/cse"
 	"github.com/theetaz/cse-monitor/backend/internal/db"
+	"github.com/theetaz/cse-monitor/backend/internal/jobs"
 	"github.com/theetaz/cse-monitor/backend/internal/llm"
 	"github.com/theetaz/cse-monitor/backend/internal/pdf"
 	"github.com/theetaz/cse-monitor/backend/internal/store"
@@ -22,6 +23,7 @@ import (
 type Server struct {
 	store *store.MarketStore
 	mux   *http.ServeMux
+	jobs  *jobs.Scheduler
 }
 
 // NewServer registers all /api/v1 routes and middleware.
@@ -106,6 +108,9 @@ func (s *Server) registerRoutes() {
 	s.mux.HandleFunc("GET /api/v1/auth/google/login", s.handleGoogleLogin)
 	s.mux.HandleFunc("GET /api/v1/auth/google/callback", s.handleGoogleCallback)
 	s.mux.HandleFunc("POST /api/v1/auth/logout", s.handleLogout)
+	s.mux.HandleFunc("GET /api/v1/jobs", s.handleJobs)
+	s.mux.HandleFunc("GET /api/v1/indices", s.handleListIndices)
+	s.mux.HandleFunc("GET /api/v1/indices/{code}/history", s.handleIndexHistory)
 }
 
 func (s *Server) handleHealth(w http.ResponseWriter, _ *http.Request) {

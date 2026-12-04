@@ -328,7 +328,18 @@ export function TopBar({
           <span className="tabular font-bold text-primary min-w-[46px]">
             {overview?.fxUsd ? fmtNum(overview.fxUsd.rate, 2) : "—"}
           </span>
-          <span className="text-[10px] text-cyan-600 dark:text-cyan-400">CBSL</span>
+          {overview?.fxUsd && (
+            <span
+              className={
+                overview.fxUsd.official
+                  ? "text-[10px] text-cyan-600 dark:text-cyan-400"
+                  : "text-[10px] text-muted-foreground"
+              }
+              title={`${overview.fxUsd.source} · ${overview.fxUsd.date}`}
+            >
+              {overview.fxUsd.official ? "CBSL" : "3RD-PARTY"}
+            </span>
+          )}
         </div>
       </div>
     </header>

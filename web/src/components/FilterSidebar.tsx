@@ -59,7 +59,7 @@ export function FilterSidebar({
     { id: "active", label: "Top Turnover", icon: <Flame className="h-3.5 w-3.5 text-orange-500" /> },
     { id: "gainers", label: "Top Gainers", count: counts.gainers, icon: <ArrowUpRight className="h-3.5 w-3.5 text-emerald-500" /> },
     { id: "losers", label: "Top Losers", count: counts.losers, icon: <ArrowDownRight className="h-3.5 w-3.5 text-rose-500" /> },
-    { id: "crossings", label: "Block Crossings", count: counts.crossings, icon: <Shuffle className="h-3.5 w-3.5 text-sky-500" /> },
+    { id: "crossings", label: "Crossings Today", count: counts.crossings, icon: <Shuffle className="h-3.5 w-3.5 text-sky-500" /> },
     { id: "dividend", label: "Top Dividend Yield", count: counts.dividend, icon: <Coins className="h-3.5 w-3.5 text-emerald-500" /> },
     { id: "best_pe", label: "Best P/E (Low)", count: counts.bestPe, icon: <Target className="h-3.5 w-3.5 text-cyan-500" /> },
     { id: "best_pb", label: "Best P/B (Low)", count: counts.bestPb, icon: <Scale className="h-3.5 w-3.5 text-amber-500" /> },

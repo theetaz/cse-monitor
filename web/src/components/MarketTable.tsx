@@ -13,14 +13,16 @@ import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { TickerLink } from "@/components/TickerLink";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useQuery } from "@tanstack/react-query";
 import type { StockQuote } from "@/lib/api";
+import { NA, coverageApi, countWith, shortDate } from "@/lib/coverage";
 import { deltaBg, deltaTone, fmtCompact, fmtNum, fmtSign, rangePct } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { ScreenerPreset } from "./FilterSidebar";
 
 function MiniSparkline({ data }: { data?: number[] }) {
   if (!data || data.length < 3) {
-    return <span className="font-mono text-[10px] text-muted-foreground/50">—</span>;
+    return <span className="font-mono text-[10px] text-muted-foreground/50">{NA}</span>;
   }
   const min = Math.min(...data);
   const max = Math.max(...data);
@@ -77,8 +79,41 @@ export function MarketTable({
   const [search, setSearch] = useState("");
   const [sorting, setSorting] = useState<SortingState>([{ id: "turnover", desc: true }]);
 
-  const filtered = useMemo(() => {
+  const coverageQuery = useQuery({
+    queryKey: ["market-coverage"],
+    queryFn: coverageApi.coverage,
+    staleTime: 5 * 60_000,
+  });
+  const coverageNote = useMemo(() => {
+    const m = new Map<string, string>();
+    for (const f of coverageQuery.data?.fields || []) {
+      const span =
+        f.oldestAsOf && f.newestAsOf
+          ? ` Source dates ${shortDate(f.oldestAsOf)} to ${shortDate(f.newestAsOf)}.`
+          : "";
+      m.set(f.field, `${f.label}: ${f.count}/${f.total} stocks have a value. ${f.note || ""}.${span}`);
+    }
+    return m;
+  }, [coverageQuery.data]);
+
+  // Per-column coverage over the whole universe, e.g. "P/E 22/288".
+  const cov = useMemo(
+    () => ({
+      total: stocks.length,
+      pe: countWith(stocks, "pe"),
+      pb: countWith(stocks, "pb"),
+      dividendYield: countWith(stocks, "dividendYield"),
+      rsi14: countWith(stocks, "rsi14"),
+      return1Y: countWith(stocks, "return1Y"),
+      sparkline: stocks.filter((s) => (s.sparkline90d?.length ?? 0) >= 3).length,
+    }),
+    [stocks]
+  );
+
+  const { filtered, excludedMissing, presetField } = useMemo(() => {
     let list = stocks;
+    let excludedMissing = 0;
+    let presetField = "";
     if (activeSector) {
       list = list.filter((s) => (s.sector || "").toLowerCase() === activeSector.toLowerCase());
     } else if (preset === "watchlist") {
@@ -88,16 +123,23 @@ export function MarketTable({
     } else if (preset === "losers") {
       list = list.filter((s) => s.pct < 0);
     } else if (preset === "crossings") {
-      list = list.filter((s) => s.crossingTrades > 0 && s.turnover >= 5_000_000);
+      // Stocks with at least one negotiated crossing this session.
+      list = list.filter((s) => s.crossingVolume > 0);
     } else if (preset === "dividend") {
+      presetField = "DY";
+      excludedMissing = list.filter((s) => s.dividendYield == null).length;
       list = list
         .filter((s) => (s.dividendYield ?? 0) > 0)
         .sort((a, b) => (b.dividendYield ?? 0) - (a.dividendYield ?? 0));
     } else if (preset === "best_pe") {
+      presetField = "P/E";
+      excludedMissing = list.filter((s) => s.pe == null).length;
       list = list
         .filter((s) => (s.pe ?? 0) > 0)
         .sort((a, b) => (a.pe ?? 999) - (b.pe ?? 999));
     } else if (preset === "best_pb") {
+      presetField = "P/B";
+      excludedMissing = list.filter((s) => s.pb == null).length;
       list = list
         .filter((s) => (s.pb ?? 0) > 0)
         .sort((a, b) => (a.pb ?? 999) - (b.pb ?? 999));
@@ -112,7 +154,7 @@ export function MarketTable({
           (s.sector || "").toLowerCase().includes(q)
       );
     }
-    return list;
+    return { filtered: list, excludedMissing, presetField };
   }, [stocks, preset, activeSector, search, isStarred]);
 
   const columns = useMemo<ColumnDef<StockQuote>[]>(
@@ -208,7 +250,11 @@ export function MarketTable({
       },
       {
         id: "sparkline",
-        header: "90D Trend",
+        header: () => (
+          <span title={coverageNote.get("sparkline90d")}>
+            90D Trend <span className="font-normal opacity-60">{cov.sparkline}/{cov.total}</span>
+          </span>
+        ),
         enableSorting: false,
         cell: ({ row }) => (
           <div className="hidden xl:block">
@@ -218,11 +264,15 @@ export function MarketTable({
       },
       {
         accessorKey: "rsi14",
-        header: "RSI-14",
+        header: () => (
+          <span title={coverageNote.get("rsi14")}>
+            RSI-14 <span className="font-normal opacity-60">{cov.rsi14}/{cov.total}</span>
+          </span>
+        ),
         cell: ({ row }) => {
           const rsi = row.original.rsi14;
-          if (rsi === undefined) {
-            return <div className="hidden xl:block text-right tabular text-muted-foreground/50">—</div>;
+          if (rsi == null) {
+            return <div className="hidden xl:block text-right tabular text-muted-foreground/50">{NA}</div>;
           }
           const tone =
             rsi >= 70
@@ -235,11 +285,15 @@ export function MarketTable({
       },
       {
         accessorKey: "return1Y",
-        header: "1Y %",
+        header: () => (
+          <span title={coverageNote.get("return1Y")}>
+            1Y % <span className="font-normal opacity-60">{cov.return1Y}/{cov.total}</span>
+          </span>
+        ),
         cell: ({ row }) => {
           const r = row.original.return1Y;
-          if (r === undefined) {
-            return <div className="hidden xl:block text-right tabular text-muted-foreground/50">—</div>;
+          if (r == null) {
+            return <div className="hidden xl:block text-right tabular text-muted-foreground/50">{NA}</div>;
           }
           return (
             <div className={cn("hidden xl:block text-right tabular font-medium", deltaTone(r))}>
@@ -250,11 +304,15 @@ export function MarketTable({
       },
       {
         accessorKey: "dividendYield",
-        header: "DY %",
+        header: () => (
+          <span title={coverageNote.get("dividendYield")}>
+            DY % <span className="font-normal opacity-60">{cov.dividendYield}/{cov.total}</span>
+          </span>
+        ),
         cell: ({ row }) => {
           const dy = row.original.dividendYield;
-          if (dy === undefined) {
-            return <div className="hidden 2xl:block text-right tabular text-muted-foreground/50">—</div>;
+          if (dy == null) {
+            return <div className="hidden 2xl:block text-right tabular text-muted-foreground/50">{NA}</div>;
           }
           return (
             <div className="hidden 2xl:block text-right tabular font-medium text-emerald-600 dark:text-emerald-400">
@@ -265,11 +323,15 @@ export function MarketTable({
       },
       {
         accessorKey: "pe",
-        header: "P/E",
+        header: () => (
+          <span title={coverageNote.get("pe")}>
+            P/E <span className="font-normal opacity-60">{cov.pe}/{cov.total}</span>
+          </span>
+        ),
         cell: ({ row }) => {
           const pe = row.original.pe;
-          if (pe === undefined) {
-            return <div className="hidden 2xl:block text-right tabular text-muted-foreground/50">—</div>;
+          if (pe == null) {
+            return <div className="hidden 2xl:block text-right tabular text-muted-foreground/50">{NA}</div>;
           }
           return <div className="hidden 2xl:block text-right tabular">{fmtNum(pe, 1)}x</div>;
         },
@@ -302,7 +364,7 @@ export function MarketTable({
         ),
       },
     ],
-    [isStarred, onToggleStar]
+    [isStarred, onToggleStar, cov, coverageNote]
   );
 
   const table = useReactTable({
@@ -323,6 +385,14 @@ export function MarketTable({
           <span className="font-mono text-[11px] text-muted-foreground">
             {filtered.length} of {stocks.length}
           </span>
+          {excludedMissing > 0 && (
+            <span
+              className="font-mono text-[10.5px] text-amber-600 dark:text-amber-400"
+              title={`${excludedMissing} stocks have no ${presetField} value and are not shown. Missing data is not the same as failing the filter.`}
+            >
+              {excludedMissing} excluded: no {presetField} data
+            </span>
+          )}
           {activeSector && (
             <button
               type="button"

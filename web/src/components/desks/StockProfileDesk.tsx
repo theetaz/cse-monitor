@@ -43,6 +43,7 @@ import {
 } from "@/components/ProfileVisuals";
 import { TickerLink } from "@/components/TickerLink";
 import { InvestorLink } from "@/components/InvestorLink";
+import { FilingStatusBadge, filingPeriodLabel, isUsableFiling } from "@/components/FilingStatusBadge";
 import { Skeleton, TopProgressBar } from "@/components/ui/skeleton";
 
 interface StockProfileDeskProps {
@@ -568,31 +569,65 @@ export function StockProfileDesk({
             <div className="flex flex-col items-end">
               <div className="grid grid-cols-6 gap-1.5 border border-border bg-background px-2.5 py-1.5">
                 {[
-                  { label: "EPS", val: profile?.kpis.eps !== undefined ? profile.kpis.eps.toFixed(2) : "—" },
-                  { label: "P/E", val: profile?.kpis.pe !== undefined ? profile.kpis.pe.toFixed(2) : "—" },
-                  { label: "NAV", val: profile?.kpis.nav !== undefined ? profile.kpis.nav.toFixed(2) : "—" },
-                  { label: "P/B", val: profile?.kpis.pb !== undefined ? profile.kpis.pb.toFixed(2) : "—" },
+                  {
+                    label: "EPS TTM",
+                    val: profile?.kpis.eps !== undefined ? profile.kpis.eps.toFixed(2) : "n/a",
+                    basis: profile?.kpis.epsBasis,
+                  },
+                  {
+                    label: "P/E",
+                    val: profile?.kpis.pe !== undefined ? profile.kpis.pe.toFixed(2) : "n/a",
+                    basis: profile?.kpis.peBasis,
+                  },
+                  {
+                    label: "NAV",
+                    val: profile?.kpis.nav !== undefined ? profile.kpis.nav.toFixed(2) : "n/a",
+                    basis: profile?.kpis.navBasis,
+                  },
+                  {
+                    label: "P/B",
+                    val: profile?.kpis.pb !== undefined ? profile.kpis.pb.toFixed(2) : "n/a",
+                    basis: profile?.kpis.pbBasis,
+                  },
                   {
                     label: "ROE",
-                    val: profile?.kpis.roe !== undefined ? `${profile.kpis.roe.toFixed(1)}%` : "—",
+                    val: profile?.kpis.roe !== undefined ? `${profile.kpis.roe.toFixed(1)}%` : "n/a",
+                    basis: profile?.kpis.roeBasis,
                   },
                   {
                     label: "DY",
-                    val: profile?.kpis.dy !== undefined ? `${profile.kpis.dy.toFixed(2)}%` : "—",
+                    val: profile?.kpis.dy !== undefined ? `${profile.kpis.dy.toFixed(2)}%` : "n/a",
+                    basis: undefined,
                   },
                 ].map((k) => (
-                  <div key={k.label} className="min-w-[46px] text-center">
+                  <div
+                    key={k.label}
+                    className="min-w-[46px] text-center"
+                    title={k.basis || (profile?.kpis.reasons || []).join("\n") || undefined}
+                  >
                     <div className="font-mono text-[9px] uppercase tracking-wider text-muted-foreground">
                       {k.label}
                     </div>
-                    <div className="font-mono text-xs font-bold text-foreground tabular">
+                    <div
+                      className={`font-mono text-xs font-bold tabular ${
+                        k.val === "n/a" ? "text-muted-foreground" : "text-foreground"
+                      }`}
+                    >
                       {k.val}
+                      {k.basis && profile?.kpis.unverified && k.label !== "DY" ? (
+                        <span className="ml-0.5 text-amber-500">*</span>
+                      ) : null}
                     </div>
                   </div>
                 ))}
               </div>
-              <span className="mt-0.5 font-mono text-[9px] text-muted-foreground">
-                {profile?.kpis.note || "Based on parsed CSE filings & TTM dividends"}
+              <span
+                className="mt-0.5 max-w-[420px] truncate font-mono text-[9px] text-muted-foreground"
+                title={[profile?.kpis.note, ...(profile?.kpis.reasons || [])].filter(Boolean).join("\n")}
+              >
+                {profile?.kpis.note || "From parsed CSE filings"}
+                {profile?.kpis.epsPeriodEnd ? ` · EPS to ${profile.kpis.epsPeriodEnd}` : ""}
+                {profile?.kpis.unverified ? " · * includes values flagged for review" : ""}
               </span>
             </div>
           </div>
@@ -790,9 +825,9 @@ export function StockProfileDesk({
                           Full Table <ArrowUpRight className="h-3 w-3" />
                         </button>
                       </div>
-                      {profile.financials.length === 0 ? (
+                      {profile.financials.filter(isUsableFiling).length === 0 ? (
                         <div className="flex items-center justify-between p-3 font-mono text-xs text-muted-foreground">
-                          <span>No parsed quarters yet for {symbol}.</span>
+                          <span>No parsed quarters for {symbol}; financials unavailable.</span>
                           <button
                             type="button"
                             onClick={() => parseFilingsMut.mutate(4)}
@@ -816,10 +851,16 @@ export function StockProfileDesk({
                               </tr>
                             </thead>
                             <tbody className="divide-y divide-border/50">
-                              {profile.financials.slice(0, 5).map((f) => (
+                              {profile.financials.filter(isUsableFiling).slice(0, 5).map((f) => (
                                 <tr key={f.pdfUrl} className="hover:bg-muted/30">
-                                  <td className="max-w-[210px] truncate px-2.5 py-1.5 font-sans text-[11.5px] text-foreground">
-                                    {f.title}
+                                  <td
+                                    className="max-w-[210px] truncate px-2.5 py-1.5 font-sans text-[11.5px] text-foreground"
+                                    title={f.title}
+                                  >
+                                    {filingPeriodLabel(f)}{" "}
+                                    {f.status === "needs_review" && (
+                                      <FilingStatusBadge status={f.status} reason={(f.flags || []).join("\n")} />
+                                    )}
                                   </td>
                                   <td className="px-2.5 py-1.5 text-right">
                                     {f.revenueLkr ? formatLKR(f.revenueLkr) : "—"}
@@ -1070,10 +1111,12 @@ export function StockProfileDesk({
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
                         <h3 className="text-sm font-bold text-foreground">
-                          Consolidated Financial Statements (PDF-Extracted)
+                          Financial Statements (parsed from CSE filings)
                         </h3>
                         <p className="font-mono text-[10px] text-muted-foreground">
-                          Parsed directly from official CSE interim & annual SLFRS PDF reports
+                          Current-period column of each interim filing (group figures where published);
+                          YoY against the same period a year earlier. Banks show gross income and insurers
+                          gross written premium as revenue.
                         </p>
                       </div>
                       <button
@@ -1092,13 +1135,16 @@ export function StockProfileDesk({
                     </div>
 
                     {/* Multi-Quarter Revenue / Net Profit / Margin & EPS / NAV Charts */}
-                    <FinancialsVisualCharts financials={profile.financials} />
+                    <FinancialsVisualCharts
+                      financials={profile.financials.filter((f) => isUsableFiling(f) && f.months === 3)}
+                    />
 
                     <div className="overflow-x-auto border border-border">
                       <table className="w-full text-left font-mono text-[11px] tabular">
                         <thead className="border-b border-border bg-muted/40 text-[9.5px] uppercase text-muted-foreground">
                           <tr>
                             <th className="px-2.5 py-2">Period / Filing</th>
+                            <th className="px-2.5 py-2">Status</th>
                             <th className="px-2.5 py-2 text-right">Revenue</th>
                             <th className="px-2.5 py-2 text-right">Rev YoY</th>
                             <th className="px-2.5 py-2 text-right">PBT</th>
@@ -1114,11 +1160,12 @@ export function StockProfileDesk({
                           {profile.financials.length === 0 ? (
                             <tr>
                               <td
-                                colSpan={10}
+                                colSpan={11}
                                 className="px-3 py-6 text-center text-xs text-muted-foreground"
                               >
-                                Click &ldquo;Extract Up To 6 Filings&rdquo; to parse quarterly revenue,
-                                margins, EPS, NAV, and YoY growth from official CSE PDFs.
+                                No filings parsed for {symbol} yet: revenue, profit, EPS and NAV are
+                                unavailable. The nightly filings sync fills this table; &ldquo;Extract Up To 6
+                                Filings&rdquo; runs it for this symbol now.
                               </td>
                             </tr>
                           ) : (
@@ -1134,11 +1181,25 @@ export function StockProfileDesk({
                                     {f.title}
                                   </a>
                                   <div className="text-[9.5px] text-muted-foreground">
-                                    {f.filingDate || f.uploadedDate} · {f.docType.toUpperCase()}
+                                    {filingPeriodLabel(f)} · filed {f.uploadedDate}
                                   </div>
                                 </td>
-                                <td className="px-2.5 py-2 text-right">
-                                  {f.revenueLkr ? formatLKR(f.revenueLkr) : "—"}
+                                <td className="px-2.5 py-2">
+                                  <FilingStatusBadge
+                                    status={f.status}
+                                    reason={[f.statusReason, ...(f.flags || [])].filter(Boolean).join("\n")}
+                                  />
+                                  {!isUsableFiling(f) && f.statusReason && (
+                                    <div className="max-w-[160px] truncate text-[9px] text-muted-foreground" title={f.statusReason}>
+                                      {f.statusReason}
+                                    </div>
+                                  )}
+                                </td>
+                                <td className="px-2.5 py-2 text-right" title={f.revenueLabel}>
+                                  {f.revenueLkr ? formatLKR(f.revenueLkr) : isUsableFiling(f) ? "—" : "n/a"}
+                                  {f.revenueLabel && f.revenueLabel !== "Revenue" && (
+                                    <div className="text-[8.5px] text-muted-foreground">{f.revenueLabel}</div>
+                                  )}
                                 </td>
                                 <td
                                   className={`px-2.5 py-2 text-right ${
@@ -1187,10 +1248,37 @@ export function StockProfileDesk({
                   <div className="space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
-                        <h3 className="text-sm font-bold text-foreground">
+                        <h3 className="flex items-center gap-1.5 text-sm font-bold text-foreground">
                           Top 20 Major Shareholders ({profile.shareholders.length})
+                          {profile.shareholders[0]?.status === "needs_review" && (
+                            <FilingStatusBadge
+                              status="needs_review"
+                              reason="Table incomplete or inconsistent in the filing; check the source PDF"
+                            />
+                          )}
                         </h3>
                         <p className="font-mono text-[10px] text-muted-foreground">
+                          {profile.shareholdersAsOf ? (
+                            <>
+                              As at {profile.shareholdersAsOf}
+                              {profile.shareholders[0]?.sourcePdfUrl && (
+                                <>
+                                  {" · "}
+                                  <a
+                                    href={profile.shareholders[0].sourcePdfUrl}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="text-amber-600 hover:underline dark:text-amber-400"
+                                  >
+                                    source filing
+                                  </a>
+                                </>
+                              )}
+                              {(profile.shareholderPeriods?.length ?? 0) > 1 &&
+                                ` · ${profile.shareholderPeriods!.length} quarters stored`}
+                              {" · "}
+                            </>
+                          ) : null}
                           Click any shareholder name to search all CSE holdings across parsed companies
                         </p>
                       </div>
@@ -1304,7 +1392,8 @@ export function StockProfileDesk({
                                 colSpan={4}
                                 className="px-3 py-6 text-center text-xs text-muted-foreground"
                               >
-                                Top 20 shareholders not parsed yet.{" "}
+                                Top 20 shareholders unavailable: no filing with a shareholder table has been
+                                parsed for {symbol}.{" "}
                                 <button
                                   type="button"
                                   onClick={() => parseFilingsMut.mutate(4)}

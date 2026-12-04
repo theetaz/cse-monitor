@@ -12,6 +12,8 @@ import (
 	"github.com/prabhavalabs/cse-monitor/backend/internal/analytics"
 	"github.com/prabhavalabs/cse-monitor/backend/internal/cse"
 	"github.com/prabhavalabs/cse-monitor/backend/internal/db"
+	"github.com/prabhavalabs/cse-monitor/backend/internal/llm"
+	"github.com/prabhavalabs/cse-monitor/backend/internal/pdf"
 	"github.com/prabhavalabs/cse-monitor/backend/internal/store"
 )
 
@@ -51,6 +53,9 @@ func (s *Server) registerRoutes() {
 	s.mux.HandleFunc("GET /api/v1/market/movers", s.handleMovers)
 	s.mux.HandleFunc("GET /api/v1/stocks/{symbol}/explorer", s.handleStockExplorer)
 	s.mux.HandleFunc("GET /api/v1/stocks/{symbol}/candles", s.handleStockCandles)
+	s.mux.HandleFunc("GET /api/v1/stocks/{symbol}/fundamentals", s.handleStockFundamentals)
+	s.mux.HandleFunc("POST /api/v1/stocks/{symbol}/analyze-pdf", s.handleAnalyzePDF)
+	s.mux.HandleFunc("POST /api/v1/ai/chat", s.handleAIChat)
 	s.mux.HandleFunc("GET /api/v1/announcements/{id}", s.handleAnnouncementDetail)
 	s.mux.HandleFunc("GET /api/v1/wire/announcements", s.handleWireAnnouncements)
 	s.mux.HandleFunc("GET /api/v1/wire/news", s.handleWireNews)
@@ -370,6 +375,99 @@ func (s *Server) handleDeleteAlert(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
+}
+
+func (s *Server) handleStockFundamentals(w http.ResponseWriter, r *http.Request) {
+	repo := s.store.Repo()
+	sym := s.resolveSymbol(r.PathValue("symbol"))
+	if repo == nil {
+		writeJSON(w, http.StatusOK, map[string]any{"symbol": sym, "fundamentals": []db.FundamentalRecord{}})
+		return
+	}
+	items, err := repo.ListFundamentals(r.Context(), sym)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"symbol": sym, "fundamentals": items})
+}
+
+func (s *Server) handleAnalyzePDF(w http.ResponseWriter, r *http.Request) {
+	sym := s.resolveSymbol(r.PathValue("symbol"))
+	var body struct {
+		Title  string     `json:"title"`
+		PDFURL string     `json:"pdfUrl"`
+		LLM    llm.Config `json:"llm"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil || body.PDFURL == "" {
+		writeError(w, http.StatusBadRequest, "pdfUrl is required")
+		return
+	}
+	res, err := pdf.AnalyzeCSEPDF(r.Context(), sym, body.Title, body.PDFURL, body.LLM)
+	if err != nil {
+		writeError(w, http.StatusBadGateway, err.Error())
+		return
+	}
+	if repo := s.store.Repo(); repo != nil {
+		_ = repo.UpsertFundamental(r.Context(), res.Record)
+	}
+	writeJSON(w, http.StatusOK, res)
+}
+
+func (s *Server) handleAIChat(w http.ResponseWriter, r *http.Request) {
+	var body struct {
+		Persona string     `json:"persona"`
+		Symbol  string     `json:"symbol"`
+		Prompt  string     `json:"prompt"`
+		LLM     llm.Config `json:"llm"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil || strings.TrimSpace(body.Prompt) == "" {
+		writeError(w, http.StatusBadRequest, "prompt is required")
+		return
+	}
+
+	cfg := llm.ResolveConfig(body.LLM)
+	if !cfg.Enabled() {
+		writeJSON(w, http.StatusOK, map[string]any{
+			"usedLlm": false,
+			"reply":   "",
+			"reason":  "no LLM key configured",
+		})
+		return
+	}
+
+	// Ground every LLM response in live CSE + CBSL + focused security context.
+	ov := s.store.Overview()
+	sectors := s.store.Sectors()
+	sort.Slice(sectors, func(i, j int) bool { return sectors[i].Pct > sectors[j].Pct })
+	movers := s.store.Movers(5)
+	annc, _ := s.store.Announcements()
+	var ex *cse.StockExplorerPayload
+	if body.Symbol != "" {
+		if loaded, err := s.store.StockExplorer(r.Context(), body.Symbol, "1Y"); err == nil {
+			ex = loaded
+		}
+	}
+	mdContext := renderMarkdownContext(ov, sectors, movers, annc, ex)
+
+	systemPrompt := fmt.Sprintf(
+		"You are a specialist Sri Lanka Colombo Stock Exchange (%s) research assistant. Answer clearly in plain English using ONLY the verified live market data provided below. Cite exact LKR figures and dates. Never invent prices or guarantee future returns; include a brief reminder that analysis is informational, not financial advice.\n\nLIVE MARKET CONTEXT:\n%s",
+		body.Persona, mdContext,
+	)
+
+	reply, err := llm.Complete(r.Context(), cfg, []llm.Message{
+		{Role: "system", Content: systemPrompt},
+		{Role: "user", Content: body.Prompt},
+	})
+	if err != nil {
+		writeError(w, http.StatusBadGateway, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{
+		"usedLlm": true,
+		"model":   cfg.Model,
+		"reply":   reply,
+	})
 }
 
 func (s *Server) handleContext(w http.ResponseWriter, r *http.Request) {

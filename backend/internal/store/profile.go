@@ -109,6 +109,10 @@ type StockProfilePayload struct {
 	News          []ScoredNewsItem       `json:"news"`
 	Events        []cse.CorrelatedEvent  `json:"events"`
 	Chart         []cse.ChartPoint       `json:"chart"`
+	// ChartMeta and Benchmark are passed through from the explorer payload.
+	ChartMeta      *cse.ChartMeta   `json:"chartMeta,omitempty"`
+	Benchmark      []cse.ChartPoint `json:"benchmark,omitempty"`
+	BenchmarkLabel string           `json:"benchmarkLabel,omitempty"`
 }
 
 // ScoredNewsItem adds deterministic sentiment scoring to a Sri Lanka press item.
@@ -344,6 +348,10 @@ func (s *MarketStore) StockProfile(ctx context.Context, symbol, period string) (
 		News:          scoredNews,
 		Events:        events,
 		Chart:         chart,
+
+		ChartMeta:      exp.ChartMeta,
+		Benchmark:      exp.Benchmark,
+		BenchmarkLabel: exp.BenchmarkLabel,
 	}, nil
 }
 

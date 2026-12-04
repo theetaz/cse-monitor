@@ -125,7 +125,6 @@ function toneClasses(tone: string) {
 export function StockProfileDesk({
   symbol,
   stocks,
-  overview,
   isStarred,
   onToggleStar,
   onSelectSymbol,
@@ -880,8 +879,9 @@ export function StockProfileDesk({
                       symbol={symbol}
                       points={profile.chart || []}
                       events={profile.events || []}
-                      benchmarkPoints={period === "1D" ? undefined : overview?.aspiChart}
-                      benchmarkLabel="^ASPI"
+                      benchmarkPoints={period === "1D" ? undefined : profile.benchmark}
+                      benchmarkLabel={profile.benchmarkLabel || "^ASPI"}
+                      chartMeta={profile.chartMeta}
                       height={360}
                       onSelectEvent={setSelectedEvent}
                     />

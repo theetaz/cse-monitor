@@ -28,6 +28,21 @@ export interface ChartPoint {
   h?: number;
   l?: number;
   q?: number;
+  /** Session open; absent when CSE did not publish one (all history before the live session). */
+  o?: number;
+}
+
+/** Provenance of a chart series returned by the explorer and profile endpoints. */
+export interface ChartMeta {
+  source: "stored_candles" | "cse_live" | "cse_intraday" | string;
+  bars: number;
+  from?: string;
+  to?: string;
+  /** Every bar carries a real open price. */
+  openAvailable: boolean;
+  /** Intraday ticks thinned for display (daily bars are never thinned). */
+  downsampled: boolean;
+  note?: string;
 }
 
 export interface MarketOverview {
@@ -207,6 +222,10 @@ export interface TechnicalSummary {
   volumeRatio: number;
   turnoverMedian: number;
   sparkline90d?: number[];
+  asOfDate?: string;
+  bars?: number;
+  /** JSON field names without enough history; show them as n/a. */
+  unavailable?: string[];
 }
 
 export interface CorrelatedEvent {
@@ -228,6 +247,10 @@ export interface StockExplorerPayload {
   quote?: StockQuote;
   detail?: CompanyDetail;
   chart: ChartPoint[];
+  chartMeta?: ChartMeta;
+  /** Stored daily ASPI closes over the chart's dates (daily periods only). */
+  benchmark?: ChartPoint[];
+  benchmarkLabel?: string;
   technicals?: TechnicalSummary;
   events: CorrelatedEvent[];
   announcements: Announcement[];
@@ -318,6 +341,8 @@ export interface BacktestRequest {
   feePct: number;
   fastPeriod?: number;
   slowPeriod?: number;
+  /** Lookback in calendar days of daily bars (default 365). */
+  days?: number;
 }
 
 export interface BacktestPoint {
@@ -351,6 +376,9 @@ export interface BacktestResult {
   feePct: number;
   equityCurve: BacktestPoint[];
   trades: BacktestTrade[];
+  dataSource?: string;
+  fromDate?: string;
+  toDate?: string;
 }
 
 export interface HealthInfo {
@@ -760,6 +788,9 @@ export interface StockProfilePayload {
   news: ScoredNewsItem[];
   events: CorrelatedEvent[];
   chart: ChartPoint[];
+  chartMeta?: ChartMeta;
+  benchmark?: ChartPoint[];
+  benchmarkLabel?: string;
 }
 
 export interface CrossingRecord {

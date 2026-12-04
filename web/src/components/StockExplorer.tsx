@@ -265,6 +265,8 @@ export function StockExplorer({
   const detail = data?.detail;
   const quote = data?.quote;
   const tech = data?.technicals;
+  // Indicators without enough daily history are listed in tech.unavailable.
+  const techNA = (field: string) => !!tech?.unavailable?.includes(field);
   const price = detail?.price ?? quote?.price ?? 0;
   const change = detail?.change ?? quote?.change ?? 0;
   const pct = detail?.pct ?? quote?.pct ?? 0;
@@ -596,7 +598,7 @@ export function StockExplorer({
                 RSI-14 <Info className="h-2.5 w-2.5 opacity-60" />
               </div>
               <div className="mt-0.5 tabular text-xs font-semibold">
-                {tech ? fmtNum(tech.rsi14, 1) : "—"}
+                {tech && !techNA("rsi14") ? fmtNum(tech.rsi14, 1) : "n/a"}
               </div>
               <div className="font-mono text-[10px] text-muted-foreground">
                 {tech?.rsiLabel || "Momentum"}
@@ -611,10 +613,10 @@ export function StockExplorer({
                 SMA-50 <Info className="h-2.5 w-2.5 opacity-60" />
               </div>
               <div className="mt-0.5 tabular text-xs font-semibold">
-                {tech?.sma50 ? fmtNum(tech.sma50) : "—"}
+                {tech?.sma50 && !techNA("sma50") ? fmtNum(tech.sma50) : "n/a"}
               </div>
               <div className={cn("font-mono text-[10px]", deltaTone(tech?.sma50DiffPct))}>
-                {tech ? `${fmtSign(tech.sma50DiffPct, 1)}% vs avg` : "—"}
+                {tech && !techNA("sma50DiffPct") ? `${fmtSign(tech.sma50DiffPct, 1)}% vs avg` : "under 50 bars"}
               </div>
             </div>
 
@@ -625,15 +627,15 @@ export function StockExplorer({
               <div className="font-mono text-[10px] uppercase text-muted-foreground">1M / 1Y Ret</div>
               <div className="mt-0.5 flex items-center gap-1.5 tabular text-xs font-semibold">
                 <span className={deltaTone(tech?.return1M)}>
-                  {tech ? `${fmtSign(tech.return1M, 1)}%` : "—"}
+                  {tech && !techNA("return1M") ? `${fmtSign(tech.return1M, 1)}%` : "n/a"}
                 </span>
                 <span className="text-muted-foreground">/</span>
                 <span className={deltaTone(tech?.return1Y)}>
-                  {tech ? `${fmtSign(tech.return1Y, 1)}%` : "—"}
+                  {tech && !techNA("return1Y") ? `${fmtSign(tech.return1Y, 1)}%` : "n/a"}
                 </span>
               </div>
               <div className="font-mono text-[10px] text-muted-foreground">
-                ATR {tech ? `${fmtNum(tech.atr14Pct, 1)}%` : "—"} swing
+                ATR {tech && !techNA("atr14Pct") ? `${fmtNum(tech.atr14Pct, 1)}%` : "n/a"} swing
               </div>
             </div>
 

@@ -1,25 +1,13 @@
-import { useEffect, useMemo, useState } from "react";
-import { Briefcase, Plus, Trash2 } from "lucide-react";
+import { useMemo, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Bell, BellRing, Briefcase, Database, Plus, Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import type { StockQuote } from "@/lib/api";
+import { api, type StockQuote } from "@/lib/api";
 import { deltaBg, deltaTone, fmtCompact, fmtNum, fmtSign } from "@/lib/format";
 import { cn } from "@/lib/utils";
-
-interface Holding {
-  id: string;
-  symbol: string;
-  shares: number;
-  avgCost: number;
-}
-
-const DEFAULT_HOLDINGS: Holding[] = [
-  { id: "h1", symbol: "JKH.N0000", shares: 15000, avgCost: 17.8 },
-  { id: "h2", symbol: "COMB.N0000", shares: 1200, avgCost: 198.0 },
-  { id: "h3", symbol: "AEL.N0000", shares: 3000, avgCost: 76.5 },
-];
 
 interface PortfolioDeskProps {
   stocks: StockQuote[];
@@ -27,27 +15,49 @@ interface PortfolioDeskProps {
 }
 
 export function PortfolioDesk({ stocks, onInspectStock }: PortfolioDeskProps) {
-  const [holdings, setHoldings] = useState<Holding[]>(() => {
-    try {
-      const raw = localStorage.getItem("cse-portfolio-v1");
-      if (raw) return JSON.parse(raw) as Holding[];
-    } catch {
-      // ignore storage errors
-    }
-    return DEFAULT_HOLDINGS;
+  const queryClient = useQueryClient();
+
+  const portfolioQuery = useQuery({
+    queryKey: ["portfolio"],
+    queryFn: api.portfolio,
+    retry: false,
   });
 
-  const [symbol, setSymbol] = useState("HNB.N0000");
-  const [shares, setShares] = useState("500");
-  const [avgCost, setAvgCost] = useState("390");
+  const alertsQuery = useQuery({
+    queryKey: ["alerts"],
+    queryFn: api.alerts,
+    retry: false,
+  });
 
-  useEffect(() => {
-    try {
-      localStorage.setItem("cse-portfolio-v1", JSON.stringify(holdings));
-    } catch {
-      // ignore
-    }
-  }, [holdings]);
+  const addHoldingMut = useMutation({
+    mutationFn: api.addHolding,
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ["portfolio"] }),
+  });
+
+  const delHoldingMut = useMutation({
+    mutationFn: api.deleteHolding,
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ["portfolio"] }),
+  });
+
+  const addAlertMut = useMutation({
+    mutationFn: api.addAlert,
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ["alerts"] }),
+  });
+
+  const delAlertMut = useMutation({
+    mutationFn: api.deleteAlert,
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ["alerts"] }),
+  });
+
+  const [symbol, setSymbol] = useState("JKH.N0000");
+  const [shares, setShares] = useState("10000");
+  const [avgCost, setAvgCost] = useState("18.20");
+  const [note, setNote] = useState("");
+
+  const [alertSym, setAlertSym] = useState("COMB.N0000");
+  const [alertCond, setAlertCond] = useState<"above" | "below">("above");
+  const [alertPrice, setAlertPrice] = useState("215.00");
+  const [alertNote, setAlertNote] = useState("Breakout watch");
 
   const stockMap = useMemo(() => {
     const m = new Map<string, StockQuote>();
@@ -57,6 +67,9 @@ export function PortfolioDesk({ stocks, onInspectStock }: PortfolioDeskProps) {
     });
     return m;
   }, [stocks]);
+
+  const holdings = portfolioQuery.data?.holdings ?? [];
+  const alerts = alertsQuery.data?.alerts ?? [];
 
   const rows = useMemo(() => {
     return holdings.map((h) => {
@@ -90,19 +103,25 @@ export function PortfolioDesk({ stocks, onInspectStock }: PortfolioDeskProps) {
     return { totalCost, totalVal, totalPnl, totalPnlPct, totalDayPnl };
   }, [rows]);
 
-  const handleAdd = (e: React.FormEvent) => {
+  const handleAddHolding = (e: React.FormEvent) => {
     e.preventDefault();
-    const sym = symbol.trim().toUpperCase();
     const qty = Number(shares);
     const cost = Number(avgCost);
-    if (!sym || qty <= 0 || cost <= 0) return;
-    const resolved = stockMap.get(sym)?.symbol || (sym.includes(".") ? sym : `${sym}.N0000`);
-    setHoldings((prev) => [
-      ...prev,
-      { id: `${Date.now()}`, symbol: resolved, shares: qty, avgCost: cost },
-    ]);
-    setShares("");
-    setAvgCost("");
+    if (!symbol.trim() || qty <= 0 || cost <= 0) return;
+    addHoldingMut.mutate({ symbol: symbol.trim().toUpperCase(), shares: qty, avgCost: cost, note });
+    setNote("");
+  };
+
+  const handleAddAlert = (e: React.FormEvent) => {
+    e.preventDefault();
+    const tp = Number(alertPrice);
+    if (!alertSym.trim() || tp <= 0) return;
+    addAlertMut.mutate({
+      symbol: alertSym.trim().toUpperCase(),
+      condition: alertCond,
+      targetPrice: tp,
+      note: alertNote,
+    });
   };
 
   return (
@@ -133,149 +152,294 @@ export function PortfolioDesk({ stocks, onInspectStock }: PortfolioDeskProps) {
           <div className="font-mono text-[10.5px] text-muted-foreground">Marked to live CSE quotes</div>
         </Card>
         <Card className="p-3">
-          <div className="font-mono text-[10px] uppercase text-muted-foreground">Positions</div>
-          <div className="mt-1 tabular text-xl font-bold">{rows.length}</div>
-          <div className="font-mono text-[10.5px] text-muted-foreground">Paper / local ledger</div>
+          <div className="flex items-center justify-between font-mono text-[10px] uppercase text-muted-foreground">
+            <span>PostgreSQL Ledger</span>
+            <Database className="h-3.5 w-3.5 text-emerald-500" />
+          </div>
+          <div className="mt-1 tabular text-xl font-bold">
+            {rows.length} <span className="text-xs font-normal text-muted-foreground">positions</span>
+          </div>
+          <div className="font-mono text-[10.5px] text-muted-foreground">
+            {alerts.filter((a) => !a.triggered).length} active / {alerts.filter((a) => a.triggered).length} triggered alerts
+          </div>
         </Card>
       </div>
 
-      {/* Add Position Bar + Holdings Table */}
-      <div className="grid grid-cols-1 gap-2.5 xl:grid-cols-[minmax(0,1fr)_320px]">
-        <Card>
-          <CardHeader>
-            <div className="flex items-center gap-2">
-              <Badge variant="amber">PORTFOLIO</Badge>
-              <CardTitle>CSE Holdings &amp; Paper Ledger</CardTitle>
-            </div>
-            <span className="font-mono text-[10.5px] text-muted-foreground">
-              Click any holding to open Stock Explorer
-            </span>
-          </CardHeader>
+      {/* Main Split: Holdings + Alerts */}
+      <div className="grid grid-cols-1 gap-2.5 xl:grid-cols-[minmax(0,1fr)_350px]">
+        <div className="flex flex-col gap-2.5">
+          <Card>
+            <CardHeader>
+              <div className="flex items-center gap-2">
+                <Badge variant="amber">PORTFOLIO · PG</Badge>
+                <CardTitle>CSE Holdings &amp; Paper Ledger</CardTitle>
+              </div>
+              <span className="font-mono text-[10.5px] text-muted-foreground">
+                Persisted in PostgreSQL · Click row to inspect
+              </span>
+            </CardHeader>
 
-          <div className="overflow-x-auto">
-            <table className="w-full border-collapse text-xs">
-              <thead>
-                <tr className="border-b border-border bg-secondary/50 font-mono text-[10px] uppercase text-muted-foreground">
-                  <th className="px-3 py-2 text-left">Security</th>
-                  <th className="px-3 py-2 text-right">Shares</th>
-                  <th className="px-3 py-2 text-right">Avg Cost</th>
-                  <th className="px-3 py-2 text-right">Live LKR</th>
-                  <th className="px-3 py-2 text-right">Value</th>
-                  <th className="px-3 py-2 text-right">P&amp;L</th>
-                  <th className="px-2 py-2"></th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((r) => (
-                  <tr
-                    key={r.id}
-                    onClick={() => onInspectStock(r.symbol)}
-                    className="border-b border-border/50 hover:bg-accent/60 cursor-pointer"
-                  >
-                    <td className="px-3 py-2">
-                      <div className="font-mono font-bold text-amber-600 dark:text-amber-400">
-                        {r.short}
-                      </div>
-                      <div className="max-w-[180px] truncate text-[10.5px] text-muted-foreground">
-                        {r.name}
-                      </div>
-                    </td>
-                    <td className="px-3 py-2 text-right tabular">{fmtNum(r.shares, 0)}</td>
-                    <td className="px-3 py-2 text-right tabular">{fmtNum(r.avgCost)}</td>
-                    <td className="px-3 py-2 text-right tabular font-semibold">{fmtNum(r.ltp)}</td>
-                    <td className="px-3 py-2 text-right tabular font-medium">
-                      {fmtNum(r.marketValue, 0)}
-                    </td>
-                    <td className="px-3 py-2 text-right">
-                      <div className={cn("tabular font-semibold", deltaTone(r.pnl))}>
-                        {fmtSign(r.pnl, 0)}
-                      </div>
-                      <span
-                        className={cn(
-                          "inline-block rounded border px-1 py-0.2 tabular text-[10px]",
-                          deltaBg(r.pnlPct)
-                        )}
-                      >
-                        {fmtSign(r.pnlPct)}%
-                      </span>
-                    </td>
-                    <td className="px-2 py-2 text-right">
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setHoldings((prev) => prev.filter((x) => x.id !== r.id));
-                        }}
-                        aria-label={`Remove ${r.short}`}
-                        className="rounded p-1 text-muted-foreground hover:bg-rose-500/15 hover:text-rose-500 cursor-pointer"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
-                    </td>
+            <div className="overflow-x-auto">
+              <table className="w-full border-collapse text-xs">
+                <thead>
+                  <tr className="border-b border-border bg-secondary/50 font-mono text-[10px] uppercase text-muted-foreground">
+                    <th className="px-3 py-2 text-left">Security</th>
+                    <th className="px-3 py-2 text-right">Shares</th>
+                    <th className="px-3 py-2 text-right">Avg Cost</th>
+                    <th className="px-3 py-2 text-right">Live LKR</th>
+                    <th className="px-3 py-2 text-right">Value</th>
+                    <th className="px-3 py-2 text-right">P&amp;L</th>
+                    <th className="px-2 py-2"></th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </Card>
+                </thead>
+                <tbody>
+                  {rows.length === 0 ? (
+                    <tr>
+                      <td colSpan={7} className="px-4 py-8 text-center text-muted-foreground">
+                        No holdings recorded yet. Add your first CSE position on the right.
+                      </td>
+                    </tr>
+                  ) : (
+                    rows.map((r) => (
+                      <tr
+                        key={r.id}
+                        onClick={() => onInspectStock(r.symbol)}
+                        className="border-b border-border/50 hover:bg-accent/60 cursor-pointer"
+                      >
+                        <td className="px-3 py-2">
+                          <div className="font-mono font-bold text-amber-600 dark:text-amber-400">
+                            {r.short}
+                          </div>
+                          <div className="max-w-[200px] truncate text-[10.5px] text-muted-foreground">
+                            {r.name}
+                          </div>
+                        </td>
+                        <td className="px-3 py-2 text-right tabular">{fmtNum(r.shares, 0)}</td>
+                        <td className="px-3 py-2 text-right tabular">{fmtNum(r.avgCost)}</td>
+                        <td className="px-3 py-2 text-right tabular font-semibold">{fmtNum(r.ltp)}</td>
+                        <td className="px-3 py-2 text-right tabular font-medium">
+                          {fmtNum(r.marketValue, 0)}
+                        </td>
+                        <td className="px-3 py-2 text-right">
+                          <div className={cn("tabular font-semibold", deltaTone(r.pnl))}>
+                            {fmtSign(r.pnl, 0)}
+                          </div>
+                          <span
+                            className={cn(
+                              "inline-block rounded border px-1 py-0.2 tabular text-[10px]",
+                              deltaBg(r.pnlPct)
+                            )}
+                          >
+                            {fmtSign(r.pnlPct)}%
+                          </span>
+                        </td>
+                        <td className="px-2 py-2 text-right">
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              delHoldingMut.mutate(r.id);
+                            }}
+                            aria-label={`Remove ${r.short}`}
+                            className="rounded p-1 text-muted-foreground hover:bg-rose-500/15 hover:text-rose-500 cursor-pointer"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </Card>
 
-        {/* Add Paper Trade Form */}
-        <Card className="h-fit">
-          <CardHeader>
-            <div className="flex items-center gap-2">
-              <Briefcase className="h-3.5 w-3.5 text-amber-500" />
-              <CardTitle>Log Paper Position</CardTitle>
+          {/* Server-Side Price Alerts List */}
+          <Card>
+            <CardHeader>
+              <div className="flex items-center gap-2">
+                <Badge variant="sky">ALERTS · SSE</Badge>
+                <CardTitle>PostgreSQL Price Alerts ({alerts.length})</CardTitle>
+              </div>
+              <span className="font-mono text-[10.5px] text-muted-foreground">
+                Evaluated automatically by Go on every CSE sync
+              </span>
+            </CardHeader>
+            <div className="divide-y divide-border/60">
+              {alerts.length === 0 ? (
+                <div className="p-4 text-xs text-muted-foreground">
+                  No price alerts set. Create an alert on the right to monitor breakouts or dips automatically.
+                </div>
+              ) : (
+                alerts.map((a) => {
+                  const live = stockMap.get(a.symbol.toUpperCase());
+                  return (
+                    <div
+                      key={a.id}
+                      className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-xs"
+                    >
+                      <div className="flex items-center gap-2 min-w-0">
+                        {a.triggered ? (
+                          <BellRing className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
+                        ) : (
+                          <Bell className="h-3.5 w-3.5 text-amber-500 shrink-0" />
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => onInspectStock(a.symbol)}
+                          className="font-mono font-bold text-amber-600 dark:text-amber-400 hover:underline cursor-pointer"
+                        >
+                          {a.symbol.replace(/\.N0000$/, "")}
+                        </button>
+                        <span className="font-mono text-[11px]">
+                          {a.condition === "above" ? "≥" : "≤"} LKR {fmtNum(a.targetPrice)}
+                        </span>
+                        {a.note && (
+                          <span className="truncate text-[11px] text-muted-foreground">
+                            · {a.note}
+                          </span>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-2">
+                        {live && (
+                          <span className="tabular text-[11px] text-muted-foreground">
+                            Now {fmtNum(live.price)}
+                          </span>
+                        )}
+                        <Badge variant={a.triggered ? "positive" : "outline"}>
+                          {a.triggered ? "TRIGGERED" : "WATCHING"}
+                        </Badge>
+                        <button
+                          type="button"
+                          onClick={() => delAlertMut.mutate(a.id)}
+                          className="rounded p-1 text-muted-foreground hover:bg-rose-500/15 hover:text-rose-500 cursor-pointer"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })
+              )}
             </div>
-          </CardHeader>
-          <form onSubmit={handleAdd} className="space-y-2.5 p-3">
-            <div>
-              <label className="mb-1 block font-mono text-[10px] uppercase text-muted-foreground">
-                CSE Ticker
-              </label>
-              <Input
-                value={symbol}
-                onChange={(e) => setSymbol(e.target.value)}
-                placeholder="e.g. JKH, COMB, HNB"
-                className="font-mono uppercase"
-              />
-            </div>
-            <div className="grid grid-cols-2 gap-2">
+          </Card>
+        </div>
+
+        {/* Right Forms: Add Holding & Add Alert */}
+        <div className="flex flex-col gap-2.5">
+          <Card>
+            <CardHeader>
+              <div className="flex items-center gap-2">
+                <Briefcase className="h-3.5 w-3.5 text-amber-500" />
+                <CardTitle>Log CSE Holding</CardTitle>
+              </div>
+            </CardHeader>
+            <form onSubmit={handleAddHolding} className="space-y-2.5 p-3">
               <div>
                 <label className="mb-1 block font-mono text-[10px] uppercase text-muted-foreground">
-                  Shares
+                  CSE Ticker
                 </label>
                 <Input
-                  type="number"
-                  min="1"
-                  value={shares}
-                  onChange={(e) => setShares(e.target.value)}
-                  placeholder="1000"
-                  className="font-mono"
+                  value={symbol}
+                  onChange={(e) => setSymbol(e.target.value)}
+                  placeholder="JKH, COMB, HNB"
+                  className="font-mono uppercase"
                 />
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="mb-1 block font-mono text-[10px] uppercase text-muted-foreground">
+                    Shares
+                  </label>
+                  <Input
+                    type="number"
+                    min="1"
+                    value={shares}
+                    onChange={(e) => setShares(e.target.value)}
+                    className="font-mono"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block font-mono text-[10px] uppercase text-muted-foreground">
+                    Avg Cost (LKR)
+                  </label>
+                  <Input
+                    type="number"
+                    step="0.01"
+                    min="0.01"
+                    value={avgCost}
+                    onChange={(e) => setAvgCost(e.target.value)}
+                    className="font-mono"
+                  />
+                </div>
+              </div>
+              <Input
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+                placeholder="Optional note (e.g. Long-term dividend)"
+              />
+              <Button type="submit" variant="default" className="w-full" disabled={addHoldingMut.isPending}>
+                <Plus className="h-3.5 w-3.5" /> Save to PostgreSQL
+              </Button>
+            </form>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <div className="flex items-center gap-2">
+                <Bell className="h-3.5 w-3.5 text-sky-500" />
+                <CardTitle>Create Price Alert</CardTitle>
+              </div>
+            </CardHeader>
+            <form onSubmit={handleAddAlert} className="space-y-2.5 p-3">
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="mb-1 block font-mono text-[10px] uppercase text-muted-foreground">
+                    Ticker
+                  </label>
+                  <Input
+                    value={alertSym}
+                    onChange={(e) => setAlertSym(e.target.value)}
+                    className="font-mono uppercase"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block font-mono text-[10px] uppercase text-muted-foreground">
+                    Condition
+                  </label>
+                  <select
+                    value={alertCond}
+                    onChange={(e) => setAlertCond(e.target.value as "above" | "below")}
+                    className="h-7 w-full rounded-md border border-input bg-background px-2 text-xs text-foreground"
+                  >
+                    <option value="above">Price ≥ Target</option>
+                    <option value="below">Price ≤ Target</option>
+                  </select>
+                </div>
               </div>
               <div>
                 <label className="mb-1 block font-mono text-[10px] uppercase text-muted-foreground">
-                  Buy Price (LKR)
+                  Target Price (LKR)
                 </label>
                 <Input
                   type="number"
                   step="0.01"
-                  min="0.01"
-                  value={avgCost}
-                  onChange={(e) => setAvgCost(e.target.value)}
-                  placeholder="18.50"
+                  value={alertPrice}
+                  onChange={(e) => setAlertPrice(e.target.value)}
                   className="font-mono"
                 />
               </div>
-            </div>
-            <Button type="submit" variant="default" className="w-full">
-              <Plus className="h-3.5 w-3.5" /> Add Position
-            </Button>
-            <p className="text-[11px] text-muted-foreground">
-              Saved locally in your browser and marked live against CSE quotes. Live broker order execution is intentionally excluded because CSE requires licensed broker CDS accounts.
-            </p>
-          </form>
-        </Card>
+              <Input
+                value={alertNote}
+                onChange={(e) => setAlertNote(e.target.value)}
+                placeholder="Alert note..."
+              />
+              <Button type="submit" variant="agent" className="w-full" disabled={addAlertMut.isPending}>
+                <Bell className="h-3.5 w-3.5" /> Add Alert
+              </Button>
+            </form>
+          </Card>
+        </div>
       </div>
     </div>
   );

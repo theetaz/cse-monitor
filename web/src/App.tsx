@@ -32,6 +32,12 @@ export function App() {
   const [cmdOpen, setCmdOpen] = useState(false);
   const [ctxOpen, setCtxOpen] = useState(false);
 
+  const healthQuery = useQuery({
+    queryKey: ["health"],
+    queryFn: api.health,
+    refetchInterval: 60_000,
+  });
+
   const overviewQuery = useQuery({
     queryKey: ["overview"],
     queryFn: api.overview,
@@ -87,6 +93,7 @@ export function App() {
     <div className="min-h-screen flex flex-col bg-background text-foreground">
       <TopBar
         overview={overviewQuery.data}
+        health={healthQuery.data}
         sseConnected={sseConnected}
         theme={theme}
         compact={compact}

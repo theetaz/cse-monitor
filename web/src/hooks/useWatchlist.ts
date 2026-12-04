@@ -1,6 +1,8 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { api } from "@/lib/api";
 
-const DEFAULT_WATCHLIST = [
+const FALLBACK_WATCHLIST = [
   "JKH.N0000",
   "COMB.N0000",
   "HNB.N0000",
@@ -10,34 +12,53 @@ const DEFAULT_WATCHLIST = [
 ];
 
 export function useWatchlist() {
-  const [symbols, setSymbols] = useState<string[]>(() => {
-    try {
-      const raw = localStorage.getItem("cse-watchlist");
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed)) return parsed;
-      }
-    } catch {
-      // ignore storage errors
-    }
-    return DEFAULT_WATCHLIST;
+  const queryClient = useQueryClient();
+
+  const wlQuery = useQuery({
+    queryKey: ["watchlist"],
+    queryFn: api.watchlist,
+    retry: false,
+    staleTime: 60_000,
   });
 
-  useEffect(() => {
-    try {
-      localStorage.setItem("cse-watchlist", JSON.stringify(symbols));
-    } catch {
-      // ignore storage errors
-    }
-  }, [symbols]);
+  const symbols = wlQuery.data?.symbols ?? FALLBACK_WATCHLIST;
 
-  const toggle = useCallback((symbol: string) => {
-    setSymbols((prev) =>
-      prev.includes(symbol) ? prev.filter((s) => s !== symbol) : [...prev, symbol]
-    );
-  }, []);
+  const addMut = useMutation({
+    mutationFn: (symbol: string) => api.addWatchlist(symbol),
+    onMutate: async (symbol) => {
+      await queryClient.cancelQueries({ queryKey: ["watchlist"] });
+      const prev = queryClient.getQueryData<{ symbols: string[] }>(["watchlist"]);
+      const next = Array.from(new Set([...(prev?.symbols ?? symbols), symbol]));
+      queryClient.setQueryData(["watchlist"], { symbols: next });
+      return { prev };
+    },
+    onSettled: () => void queryClient.invalidateQueries({ queryKey: ["watchlist"] }),
+  });
+
+  const removeMut = useMutation({
+    mutationFn: (symbol: string) => api.removeWatchlist(symbol),
+    onMutate: async (symbol) => {
+      await queryClient.cancelQueries({ queryKey: ["watchlist"] });
+      const prev = queryClient.getQueryData<{ symbols: string[] }>(["watchlist"]);
+      const next = (prev?.symbols ?? symbols).filter((s) => s !== symbol);
+      queryClient.setQueryData(["watchlist"], { symbols: next });
+      return { prev };
+    },
+    onSettled: () => void queryClient.invalidateQueries({ queryKey: ["watchlist"] }),
+  });
 
   const has = useCallback((symbol: string) => symbols.includes(symbol), [symbols]);
 
-  return { symbols, toggle, has };
+  const toggle = useCallback(
+    (symbol: string) => {
+      if (symbols.includes(symbol)) {
+        removeMut.mutate(symbol);
+      } else {
+        addMut.mutate(symbol);
+      }
+    },
+    [symbols, addMut, removeMut]
+  );
+
+  return { symbols, toggle, has, persisted: Boolean(wlQuery.data) };
 }

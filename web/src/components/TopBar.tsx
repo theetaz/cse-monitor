@@ -1,12 +1,13 @@
-import { Braces, Moon, Radio, Sun, Terminal } from "lucide-react";
+import { Braces, Database, Moon, Radio, Sun, Terminal } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { deltaTone, fmtCompact, fmtNum, fmtSign } from "@/lib/format";
-import type { MarketOverview } from "@/lib/api";
+import type { HealthInfo, MarketOverview } from "@/lib/api";
 import type { Theme } from "@/hooks/useTheme";
 import { cn } from "@/lib/utils";
 
 interface TopBarProps {
   overview?: MarketOverview;
+  health?: HealthInfo;
   sseConnected: boolean;
   theme: Theme;
   compact: boolean;
@@ -19,6 +20,7 @@ interface TopBarProps {
 
 export function TopBar({
   overview,
+  health,
   sseConnected,
   theme,
   compact,
@@ -93,6 +95,15 @@ export function TopBar({
 
         {/* Actions */}
         <div className="ml-auto flex items-center gap-1.5">
+          {health?.database === "postgres" && (
+            <span
+              title={`PostgreSQL / TimescaleDB connected · ${health.storedCandles ?? 0} daily candles stored`}
+              className="hidden xl:inline-flex items-center gap-1 rounded-md border border-emerald-500/25 bg-emerald-500/10 px-2 py-1 font-mono text-[10.5px] font-medium text-emerald-700 dark:text-emerald-400"
+            >
+              <Database className="h-3 w-3" />
+              PG · {fmtCompact(health.storedCandles ?? 0)}
+            </span>
+          )}
           <Button
             variant="outline"
             size="sm"

@@ -329,8 +329,40 @@ export interface BacktestResult {
   trades: BacktestTrade[];
 }
 
-async function fetchJSON<T>(url: string): Promise<T> {
-  const res = await fetch(url);
+export interface HealthInfo {
+  status: string;
+  marketStatus: string;
+  isOpen: boolean;
+  stockCount: number;
+  sectorCount: number;
+  database: string;
+  storedCandles?: number;
+  storedSnapshots?: number;
+  alertCount?: number;
+}
+
+export interface HoldingRecord {
+  id: number;
+  symbol: string;
+  shares: number;
+  avgCost: number;
+  note?: string;
+  createdAt: string;
+}
+
+export interface PriceAlertRecord {
+  id: number;
+  symbol: string;
+  condition: "above" | "below";
+  targetPrice: number;
+  note?: string;
+  triggered: boolean;
+  triggeredAt?: string;
+  createdAt: string;
+}
+
+async function fetchJSON<T>(url: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(url, init);
   if (!res.ok) {
     throw new Error(`API ${res.status}: ${await res.text()}`);
   }
@@ -338,6 +370,7 @@ async function fetchJSON<T>(url: string): Promise<T> {
 }
 
 export const api = {
+  health: () => fetchJSON<HealthInfo>("/api/v1/health"),
   overview: () => fetchJSON<MarketOverview>("/api/v1/market/overview"),
   stocks: () => fetchJSON<{ count: number; stocks: StockQuote[] }>("/api/v1/market/stocks"),
   sectors: () => fetchJSON<{ count: number; sectors: SectorQuote[] }>("/api/v1/market/sectors"),
@@ -346,6 +379,39 @@ export const api = {
   wireNews: () => fetchJSON<{ news: NewsItem[] }>("/api/v1/wire/news"),
   geopolitics: () => fetchJSON<GeopoliticsPayload>("/api/v1/intel/geopolitics"),
   economics: () => fetchJSON<EconomicsPayload>("/api/v1/intel/economics"),
+  watchlist: () => fetchJSON<{ symbols: string[] }>("/api/v1/watchlist"),
+  addWatchlist: (symbol: string) =>
+    fetchJSON<{ symbol: string }>("/api/v1/watchlist", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ symbol }),
+    }),
+  removeWatchlist: async (symbol: string) => {
+    const res = await fetch(`/api/v1/watchlist/${encodeURIComponent(symbol)}`, { method: "DELETE" });
+    if (!res.ok) throw new Error(`DELETE watchlist ${res.status}`);
+  },
+  portfolio: () => fetchJSON<{ holdings: HoldingRecord[] }>("/api/v1/portfolio"),
+  addHolding: (body: { symbol: string; shares: number; avgCost: number; note?: string }) =>
+    fetchJSON<HoldingRecord>("/api/v1/portfolio", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    }),
+  deleteHolding: async (id: number) => {
+    const res = await fetch(`/api/v1/portfolio/${id}`, { method: "DELETE" });
+    if (!res.ok) throw new Error(`DELETE portfolio ${res.status}`);
+  },
+  alerts: () => fetchJSON<{ alerts: PriceAlertRecord[] }>("/api/v1/alerts"),
+  addAlert: (body: { symbol: string; condition: "above" | "below"; targetPrice: number; note?: string }) =>
+    fetchJSON<PriceAlertRecord>("/api/v1/alerts", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    }),
+  deleteAlert: async (id: number) => {
+    const res = await fetch(`/api/v1/alerts/${id}`, { method: "DELETE" });
+    if (!res.ok) throw new Error(`DELETE alert ${res.status}`);
+  },
   backtest: async (req: BacktestRequest): Promise<BacktestResult> => {
     const res = await fetch("/api/v1/backtest", {
       method: "POST",

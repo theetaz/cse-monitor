@@ -18,10 +18,15 @@ export function useMarketStream() {
         if (parsed.payload) {
           queryClient.setQueryData(["overview"], parsed.payload);
           void queryClient.invalidateQueries({ queryKey: ["stocks"] });
+          void queryClient.invalidateQueries({ queryKey: ["health"] });
         }
       } catch {
         // ignore malformed frames
       }
+    });
+
+    es.addEventListener("alert_triggered", () => {
+      void queryClient.invalidateQueries({ queryKey: ["alerts"] });
     });
 
     return () => {

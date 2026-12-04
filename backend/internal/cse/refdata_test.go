@@ -272,13 +272,17 @@ func TestMergeAndMetrics(t *testing.T) {
 
 func TestNormalizeFinancialYear(t *testing.T) {
 	cases := map[string]string{
-		"2026-2027":         "2026/27",
-		"2025/26":           "2025/26",
-		"2018/2019 ":        "2018/19",
-		"31/12/2025":        "2025",
-		"December 31, 2025": "2025",
-		"":                  "",
-		"2024":              "2024",
+		"2026-2027":                             "2026/27",
+		"2025/26":                               "2025/26",
+		"2018/2019 ":                            "2018/19",
+		"31/12/2025":                            "2025",
+		"December 31, 2025":                     "2025",
+		"":                                      "",
+		"2024":                                  "2024",
+		"Financial year ending 31st March 2027": "2026/27",
+		"31st March 2026":                       "2025/26",
+		"31/03/2026":                            "2025/26",
+		"For the year 2026/2027":                "2026/27",
 	}
 	for in, want := range cases {
 		if got := NormalizeFinancialYear(in); got != want {

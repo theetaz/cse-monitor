@@ -269,9 +269,38 @@ func NormalizeFinancialYear(s string) string {
 	}
 	years := fyYearRe.FindAllString(s, -1)
 	if len(years) > 0 {
-		return years[len(years)-1]
+		y := years[len(years)-1]
+		// A year ending in a month other than December ("year ending 31st
+		// March 2027", "31/03/2026") is a split financial year.
+		if m := yearEndMonth(s); m >= 1 && m <= 11 {
+			end, _ := strconv.Atoi(y)
+			return fmt.Sprintf("%d/%02d", end-1, end%100)
+		}
+		return y
 	}
 	return strings.ToUpper(s)
+}
+
+var (
+	monthNameRe = regexp.MustCompile(`(?i)\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b`)
+	dmyRe       = regexp.MustCompile(`\b\d{1,2}[/.-](\d{1,2})[/.-](?:19|20)\d{2}\b`)
+)
+
+// yearEndMonth returns the month (1-12) named in a financial-year label, or 0.
+func yearEndMonth(s string) int {
+	if m := monthNameRe.FindStringSubmatch(s); m != nil {
+		months := []string{"jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"}
+		for i, name := range months {
+			if strings.EqualFold(m[1], name) {
+				return i + 1
+			}
+		}
+	}
+	if m := dmyRe.FindStringSubmatch(s); m != nil {
+		v, _ := strconv.Atoi(m[1])
+		return v
+	}
+	return 0
 }
 
 // parseDividendDate accepts the date spellings seen on CSE dividend notices.
@@ -435,6 +464,10 @@ func MergeDividendRecords(recs []DividendRecord) []DividendEvent {
 	byKey := make(map[string]*DividendEvent)
 	var order []string
 	for _, r := range sorted {
+		if r.FinancialYear != "" {
+			// Re-derive so stored records pick up normaliser changes.
+			r.FYKey = NormalizeFinancialYear(r.FinancialYear)
+		}
 		k := eventKey(r)
 		ev, ok := byKey[k]
 		if !ok {

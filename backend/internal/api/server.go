@@ -1,6 +1,7 @@
 package api
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -55,6 +56,7 @@ func (s *Server) registerRoutes() {
 	s.mux.HandleFunc("GET /api/v1/stocks/{symbol}/candles", s.handleStockCandles)
 	s.mux.HandleFunc("GET /api/v1/stocks/{symbol}/fundamentals", s.handleStockFundamentals)
 	s.mux.HandleFunc("POST /api/v1/stocks/{symbol}/analyze-pdf", s.handleAnalyzePDF)
+	s.mux.HandleFunc("POST /api/v1/fundamentals/sync", s.handleSyncFundamentals)
 	s.mux.HandleFunc("POST /api/v1/ai/chat", s.handleAIChat)
 	s.mux.HandleFunc("GET /api/v1/announcements/{id}", s.handleAnnouncementDetail)
 	s.mux.HandleFunc("GET /api/v1/wire/announcements", s.handleWireAnnouncements)
@@ -435,10 +437,19 @@ func (s *Server) handleAnalyzePDF(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadGateway, err.Error())
 		return
 	}
-	if repo := s.store.Repo(); repo != nil {
-		_ = repo.UpsertFundamental(r.Context(), res.Record)
-	}
+	s.store.RecordFundamental(r.Context(), res.Record)
 	writeJSON(w, http.StatusOK, res)
+}
+
+func (s *Server) handleSyncFundamentals(w http.ResponseWriter, r *http.Request) {
+	limit := 20
+	if raw := r.URL.Query().Get("limit"); raw != "" {
+		if n, err := strconv.Atoi(raw); err == nil && n > 0 && n <= 40 {
+			limit = n
+		}
+	}
+	go s.store.SyncFundamentals(context.Background(), limit)
+	writeJSON(w, http.StatusAccepted, map[string]any{"status": "syncing", "limit": limit})
 }
 
 func (s *Server) handleAIChat(w http.ResponseWriter, r *http.Request) {

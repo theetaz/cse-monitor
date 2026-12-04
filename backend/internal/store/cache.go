@@ -55,6 +55,9 @@ type MarketStore struct {
 	techMu       sync.RWMutex
 	techBySymbol map[string]*cse.TechnicalSummary
 
+	fundMu       sync.RWMutex
+	fundBySymbol map[string]db.FundamentalRecord
+
 	intelMu      sync.RWMutex
 	econCache    ttlEntry[*intel.EconomicsPayload]
 	geoEvents    ttlEntry[[]intel.GeoEvent]
@@ -72,6 +75,7 @@ func NewMarketStore(cseClient *cse.Client, macroClient *macro.Client) *MarketSto
 		stockBySymbol: make(map[string]cse.StockQuote),
 		explorerCache: make(map[string]ttlEntry[*cse.StockExplorerPayload]),
 		techBySymbol:  make(map[string]*cse.TechnicalSummary),
+		fundBySymbol:  make(map[string]db.FundamentalRecord),
 		subscribers:   make(map[chan []byte]struct{}),
 	}
 }
@@ -95,11 +99,20 @@ func (s *MarketStore) SetRedis(r *cache.Redis) {
 func (s *MarketStore) Start(ctx context.Context) {
 	// Initial synchronous warm-up (bounded to 20s so startup stays snappy).
 	initCtx, cancel := context.WithTimeout(ctx, 20*time.Second)
+	s.loadFundamentalsFromDB(initCtx)
 	s.RefreshAll(initCtx)
 	cancel()
 
 	go s.pollLoop(ctx)
 	s.startBackgroundBackfill(ctx)
+	go func() {
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(12 * time.Second):
+			s.SyncFundamentals(ctx, 20)
+		}
+	}()
 }
 
 func (s *MarketStore) pollLoop(ctx context.Context) {
@@ -395,7 +408,6 @@ func (s *MarketStore) Stocks() []cse.StockQuote {
 	s.mu.RUnlock()
 
 	s.techMu.RLock()
-	defer s.techMu.RUnlock()
 	if len(s.techBySymbol) > 0 {
 		for i := range out {
 			if t, ok := s.techBySymbol[strings.ToUpper(out[i].Symbol)]; ok && t != nil {
@@ -411,6 +423,32 @@ func (s *MarketStore) Stocks() []cse.StockQuote {
 			}
 		}
 	}
+	s.techMu.RUnlock()
+
+	s.fundMu.RLock()
+	if len(s.fundBySymbol) > 0 {
+		for i := range out {
+			f, ok := s.fundBySymbol[strings.ToUpper(out[i].Symbol)]
+			if !ok {
+				continue
+			}
+			out[i].EPSTTM = f.EPSTTM
+			out[i].NAVPerShare = f.NAVPerShare
+			if f.EPSTTM != nil && *f.EPSTTM > 0 && out[i].Price > 0 {
+				pe := float64(int((out[i].Price/(*f.EPSTTM))*100+0.5)) / 100
+				out[i].PE = &pe
+			}
+			if f.NAVPerShare != nil && *f.NAVPerShare > 0 && out[i].Price > 0 {
+				pb := float64(int((out[i].Price/(*f.NAVPerShare))*100+0.5)) / 100
+				out[i].PB = &pb
+			}
+			if f.DividendPerShare != nil && *f.DividendPerShare > 0 && out[i].Price > 0 {
+				dy := float64(int(((*f.DividendPerShare)/out[i].Price)*10000+0.5)) / 100
+				out[i].DividendYield = &dy
+			}
+		}
+	}
+	s.fundMu.RUnlock()
 	return out
 }
 

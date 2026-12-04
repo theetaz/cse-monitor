@@ -1,0 +1,302 @@
+import { useMemo, useState } from "react";
+import {
+  flexRender,
+  getCoreRowModel,
+  getSortedRowModel,
+  useReactTable,
+  type ColumnDef,
+  type SortingState,
+} from "@tanstack/react-table";
+import { ArrowUpDown, Search, Star } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
+import type { StockQuote } from "@/lib/api";
+import { deltaBg, fmtCompact, fmtNum, fmtSign, rangePct } from "@/lib/format";
+import { cn } from "@/lib/utils";
+import type { ScreenerPreset } from "./FilterSidebar";
+
+interface MarketTableProps {
+  stocks: StockQuote[];
+  loading: boolean;
+  preset: ScreenerPreset;
+  selectedSymbol: string;
+  compact: boolean;
+  isStarred: (sym: string) => boolean;
+  onToggleStar: (sym: string) => void;
+  onSelectStock: (sym: string) => void;
+}
+
+export function MarketTable({
+  stocks,
+  loading,
+  preset,
+  selectedSymbol,
+  compact,
+  isStarred,
+  onToggleStar,
+  onSelectStock,
+}: MarketTableProps) {
+  const [search, setSearch] = useState("");
+  const [sorting, setSorting] = useState<SortingState>([{ id: "turnover", desc: true }]);
+
+  const filtered = useMemo(() => {
+    let list = stocks;
+    if (preset === "watchlist") {
+      list = list.filter((s) => isStarred(s.symbol));
+    } else if (preset === "gainers") {
+      list = list.filter((s) => s.pct > 0);
+    } else if (preset === "losers") {
+      list = list.filter((s) => s.pct < 0);
+    } else if (preset === "crossings") {
+      list = list.filter((s) => s.crossingTrades > 0 && s.turnover >= 5_000_000);
+    }
+    const q = search.trim().toLowerCase();
+    if (q) {
+      list = list.filter(
+        (s) =>
+          s.symbol.toLowerCase().includes(q) ||
+          s.shortSymbol.toLowerCase().includes(q) ||
+          s.name.toLowerCase().includes(q)
+      );
+    }
+    return list;
+  }, [stocks, preset, search, isStarred]);
+
+  const columns = useMemo<ColumnDef<StockQuote>[]>(
+    () => [
+      {
+        id: "star",
+        header: () => null,
+        enableSorting: false,
+        cell: ({ row }) => {
+          const sym = row.original.symbol;
+          const active = isStarred(sym);
+          return (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onToggleStar(sym);
+              }}
+              aria-label={`Toggle ${sym} watchlist`}
+              className="p-0.5 text-muted-foreground hover:text-amber-500 cursor-pointer"
+            >
+              <Star
+                className={cn(
+                  "h-3.5 w-3.5",
+                  active && "fill-amber-500 text-amber-500"
+                )}
+              />
+            </button>
+          );
+        },
+      },
+      {
+        accessorKey: "shortSymbol",
+        header: "Symbol / Company",
+        cell: ({ row }) => (
+          <div className="flex flex-col min-w-[140px] max-w-[230px]">
+            <span className="font-mono font-semibold text-foreground">{row.original.shortSymbol}</span>
+            <span className="truncate text-[10.5px] text-muted-foreground">{row.original.name}</span>
+          </div>
+        ),
+      },
+      {
+        accessorKey: "price",
+        header: "Last (LKR)",
+        cell: ({ row }) => (
+          <div className="text-right tabular font-semibold">{fmtNum(row.original.price)}</div>
+        ),
+      },
+      {
+        accessorKey: "pct",
+        header: "Chg %",
+        cell: ({ row }) => (
+          <div className="text-right">
+            <span
+              className={cn(
+                "inline-block min-w-[64px] rounded border px-1.5 py-0.5 text-right tabular text-[11px] font-semibold",
+                deltaBg(row.original.pct)
+              )}
+            >
+              {fmtSign(row.original.pct)}%
+            </span>
+          </div>
+        ),
+      },
+      {
+        id: "dayRange",
+        header: "Day Range",
+        enableSorting: false,
+        cell: ({ row }) => {
+          const { low, high, price } = row.original;
+          const pos = rangePct(price, low, high);
+          return (
+            <div className="hidden lg:flex flex-col gap-1 min-w-[92px]">
+              <div className="flex justify-between tabular text-[10px] text-muted-foreground">
+                <span>{fmtNum(low, low >= 100 ? 0 : 1)}</span>
+                <span>{fmtNum(high, high >= 100 ? 0 : 1)}</span>
+              </div>
+              <div className="relative h-1 rounded-full bg-muted">
+                <span
+                  style={{ left: `${pos}%` }}
+                  className="absolute -top-0.5 h-2 w-2 -translate-x-1/2 rounded-full bg-amber-500"
+                />
+              </div>
+            </div>
+          );
+        },
+      },
+      {
+        accessorKey: "volume",
+        header: "Volume",
+        cell: ({ row }) => (
+          <div className="text-right tabular text-muted-foreground">
+            {fmtCompact(row.original.volume)}
+          </div>
+        ),
+      },
+      {
+        accessorKey: "turnover",
+        header: "Turnover",
+        cell: ({ row }) => (
+          <div className="text-right tabular font-medium">
+            {fmtCompact(row.original.turnover)}
+          </div>
+        ),
+      },
+      {
+        accessorKey: "marketCap",
+        header: "Mkt Cap",
+        cell: ({ row }) => (
+          <div className="hidden sm:block text-right tabular text-muted-foreground">
+            {fmtCompact(row.original.marketCap)}
+          </div>
+        ),
+      },
+    ],
+    [isStarred, onToggleStar]
+  );
+
+  const table = useReactTable({
+    data: filtered,
+    columns,
+    state: { sorting },
+    onSortingChange: setSorting,
+    getCoreRowModel: getCoreRowModel(),
+    getSortedRowModel: getSortedRowModel(),
+  });
+
+  return (
+    <Card>
+      <CardHeader>
+        <div className="flex items-center gap-2">
+          <Badge variant="amber">SCREENER</Badge>
+          <CardTitle>CSE Equities Tape</CardTitle>
+          <span className="font-mono text-[11px] text-muted-foreground">
+            {filtered.length} of {stocks.length}
+          </span>
+        </div>
+        <div className="relative w-full sm:w-56">
+          <Search className="pointer-events-none absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Filter symbol or company..."
+            className="pl-7 font-mono text-xs"
+          />
+        </div>
+      </CardHeader>
+
+      <div className="max-h-[440px] overflow-auto">
+        {loading ? (
+          <div className="space-y-2 p-3">
+            {Array.from({ length: 8 }).map((_, i) => (
+              <Skeleton key={i} className="h-8 w-full" />
+            ))}
+          </div>
+        ) : (
+          <table className="w-full border-collapse text-xs">
+            <thead className="sticky top-0 z-10 bg-secondary/95 backdrop-blur-sm">
+              {table.getHeaderGroups().map((hg) => (
+                <tr key={hg.id} className="border-b border-border">
+                  {hg.headers.map((header) => {
+                    const isNum = ["price", "pct", "volume", "turnover", "marketCap"].includes(
+                      header.column.id
+                    );
+                    const hideSm = header.column.id === "marketCap";
+                    const hideLg = header.column.id === "dayRange";
+                    return (
+                      <th
+                        key={header.id}
+                        onClick={header.column.getToggleSortingHandler()}
+                        className={cn(
+                          "px-2.5 py-2 font-mono text-[10px] font-semibold uppercase tracking-wider text-muted-foreground select-none whitespace-nowrap",
+                          header.column.getCanSort() && "cursor-pointer hover:text-foreground",
+                          isNum ? "text-right" : "text-left",
+                          hideSm && "hidden sm:table-cell",
+                          hideLg && "hidden lg:table-cell"
+                        )}
+                      >
+                        <span className="inline-flex items-center gap-1">
+                          {flexRender(header.column.columnDef.header, header.getContext())}
+                          {header.column.getCanSort() && (
+                            <ArrowUpDown className="h-2.5 w-2.5 opacity-50" />
+                          )}
+                        </span>
+                      </th>
+                    );
+                  })}
+                </tr>
+              ))}
+            </thead>
+            <tbody>
+              {table.getRowModel().rows.map((row) => {
+                const isSelected = row.original.symbol === selectedSymbol;
+                return (
+                  <tr
+                    key={row.id}
+                    onClick={() => onSelectStock(row.original.symbol)}
+                    className={cn(
+                      "border-b border-border/50 transition-colors cursor-pointer",
+                      isSelected
+                        ? "bg-amber-500/10 shadow-[inset_2px_0_0_#f59e0b]"
+                        : "hover:bg-accent/70"
+                    )}
+                  >
+                    {row.getVisibleCells().map((cell) => {
+                      const hideSm = cell.column.id === "marketCap";
+                      const hideLg = cell.column.id === "dayRange";
+                      return (
+                        <td
+                          key={cell.id}
+                          className={cn(
+                            "px-2.5 whitespace-nowrap",
+                            compact ? "py-1.5" : "py-2",
+                            hideSm && "hidden sm:table-cell",
+                            hideLg && "hidden lg:table-cell"
+                          )}
+                        >
+                          {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                        </td>
+                      );
+                    })}
+                  </tr>
+                );
+              })}
+              {table.getRowModel().rows.length === 0 && (
+                <tr>
+                  <td colSpan={8} className="py-8 text-center text-muted-foreground">
+                    No matching CSE equities found.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        )}
+      </div>
+    </Card>
+  );
+}

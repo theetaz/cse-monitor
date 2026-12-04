@@ -4,25 +4,26 @@ A Bloomberg-inspired, real-time market monitor and research terminal for the Col
 
 ## Overview
 
-CSE Monitor aggregates publicly available Sri Lankan equity market data, sector indices, corporate announcements, Central Bank of Sri Lanka (CBSL) indicative exchange rates, and local financial news into a fast, keyboard-first, agentic-ready interface.
+CSE Monitor aggregates publicly available Sri Lankan equity market data, sector indices, corporate announcements, quarterly and annual financial PDFs, Central Bank of Sri Lanka (CBSL) indicative exchange rates, and local financial news into a fast, keyboard-first, agentic-ready interface.
 
-Key design goals:
+Key capabilities in the current MVP:
 
-- **Low-latency, low-footprint ingestion:** A single Go service polls public CSE endpoints respectfully during trading hours, caches normalized snapshots, computes deltas, and streams updates to clients over Server-Sent Events (SSE) / WebSockets.
-- **Dense, responsive terminal UX:** Built with React, Vite, TypeScript, shadcn/ui, TanStack Query, and TanStack Table for high-density market tables, interactive charts, and command-bar navigation.
-- **Agentic-first workflows:** Unified command and natural-language bar, structured JSON/Markdown context export, and grounded market summaries designed for both human traders and LLM tools.
-- **Shared Go core for TUI:** Core market data clients and domain models live in Go packages so a future terminal UI (Bubble Tea) can share the same data layer.
+- **Go Market Backend (`backend/`):** Concurrently polls public CSE, CBSL, and Sri Lankan financial news sources, normalizes schemas, computes technical indicators (RSI-14, SMA-20/50, MACD, ATR-14), detects major price inflection points correlated with announcements/news, and streams updates over Server-Sent Events (SSE).
+- **Web Terminal (`web/`):** Built with React 19, Vite, TypeScript, Tailwind CSS, shadcn/ui, TanStack Query, TanStack Table, Recharts, and `cmdk` — supporting both **Dark** and **Light** themes.
+- **Stock Explorer with Event Overlay:** Interactive `1D–1Y` price/volume charts pinned with detected rallies, pullbacks, dividends, and correlated CSE filings + EconomyNext/Google News articles, alongside direct quarterly/annual PDF report links.
+- **Agentic-First Context API:** Exposes `/api/v1/context?format=md|json` for direct consumption by LLMs and agent tools.
 
 ## Repository layout
 
 ```text
 cse-monitor/
 ├── .github/                  # Pull request template and repository workflows
-├── docs/                     # Architecture, tech stack, and interactive UI mockups
-├── backend/                  # (Planned) Go HTTP/SSE API server & CSE data collector
-├── web/                      # (Planned) React + Vite + shadcn/ui web application
-├── tui/                      # (Planned) Go terminal UI client
+├── backend/                  # Go HTTP/SSE API server, CSE/CBSL/News clients & analytics
+├── web/                      # React + Vite + shadcn/ui + TanStack web terminal
+├── docs/                     # Architecture, tech stack, and interactive UI mockup
+├── tui/                      # (Planned) Go Bubble Tea terminal UI client
 ├── CONTRIBUTING.md           # Branching, commit, and pull request conventions
+├── Makefile                  # Dev and verification shortcuts
 └── README.md
 ```
 
@@ -44,16 +45,29 @@ The following paths are ignored via `.gitignore` and must stay local:
 
 ## Getting started
 
-Design and architecture are currently under review before scaffolding the `backend/` and `web/` applications.
+### Prerequisites
 
-To preview the interactive home page mockup locally:
+- Go 1.24+
+- Node.js 22+ and `pnpm`
+
+### Run locally
+
+Start the Go backend (serves live CSE, CBSL, and financial news on port `8090`):
 
 ```bash
-open docs/mockup/index.html
+make backend
 ```
 
-Or serve it over HTTP:
+In a second terminal, start the React + Vite frontend (proxies `/api/*` to `:8090`):
 
 ```bash
-python3 -m http.server 8080 --directory docs/mockup
+cd web && pnpm install && pnpm dev
+```
+
+Open `http://localhost:5180`.
+
+### Run checks
+
+```bash
+make test
 ```

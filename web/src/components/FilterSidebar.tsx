@@ -1,0 +1,120 @@
+import { ArrowDownRight, ArrowUpRight, Flame, Layers, Shuffle, Star, TrendingUp } from "lucide-react";
+import type { SectorQuote } from "@/lib/api";
+import { deltaTone, fmtCompact, fmtSign } from "@/lib/format";
+import { cn } from "@/lib/utils";
+
+export type ScreenerPreset = "all" | "watchlist" | "gainers" | "losers" | "active" | "crossings";
+
+interface FilterSidebarProps {
+  preset: ScreenerPreset;
+  onSelectPreset: (p: ScreenerPreset) => void;
+  counts: {
+    all: number;
+    watchlist: number;
+    gainers: number;
+    losers: number;
+    crossings: number;
+  };
+  sectors: SectorQuote[];
+  activeSector: string | null;
+  onSelectSector: (sectorName: string | null) => void;
+}
+
+export function FilterSidebar({
+  preset,
+  onSelectPreset,
+  counts,
+  sectors,
+  activeSector,
+  onSelectSector,
+}: FilterSidebarProps) {
+  const navItems: { id: ScreenerPreset; label: string; count?: number; icon: React.ReactNode }[] = [
+    { id: "all", label: "All Equities", count: counts.all, icon: <Layers className="h-3.5 w-3.5" /> },
+    { id: "watchlist", label: "Watchlist", count: counts.watchlist, icon: <Star className="h-3.5 w-3.5 text-amber-500" /> },
+    { id: "active", label: "Top Turnover", icon: <Flame className="h-3.5 w-3.5 text-orange-500" /> },
+    { id: "gainers", label: "Top Gainers", count: counts.gainers, icon: <ArrowUpRight className="h-3.5 w-3.5 text-emerald-500" /> },
+    { id: "losers", label: "Top Losers", count: counts.losers, icon: <ArrowDownRight className="h-3.5 w-3.5 text-rose-500" /> },
+    { id: "crossings", label: "Block Crossings", count: counts.crossings, icon: <Shuffle className="h-3.5 w-3.5 text-sky-500" /> },
+  ];
+
+  return (
+    <aside className="flex flex-col gap-3 rounded-lg border border-border bg-card p-2.5 h-fit">
+      <div>
+        <div className="px-2 pb-1.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+          Market Views
+        </div>
+        <div className="flex flex-col gap-0.5">
+          {navItems.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => {
+                onSelectSector(null);
+                onSelectPreset(item.id);
+              }}
+              className={cn(
+                "flex items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left text-xs font-medium transition-colors cursor-pointer",
+                preset === item.id && !activeSector
+                  ? "bg-amber-500/12 text-foreground border border-amber-500/30"
+                  : "text-muted-foreground hover:bg-accent hover:text-foreground border border-transparent"
+              )}
+            >
+              <span className="flex items-center gap-2 truncate">
+                {item.icon}
+                <span className="truncate">{item.label}</span>
+              </span>
+              {item.count !== undefined && (
+                <span className="tabular rounded bg-secondary px-1.5 py-0.5 text-[10px] text-muted-foreground">
+                  {item.count}
+                </span>
+              )}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="border-t border-border pt-2.5">
+        <div className="flex items-center justify-between px-2 pb-1.5">
+          <span className="inline-flex items-center gap-1 font-mono text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+            <TrendingUp className="h-3 w-3" /> GICS Sectors ({sectors.length})
+          </span>
+          {activeSector && (
+            <button
+              type="button"
+              onClick={() => onSelectSector(null)}
+              className="font-mono text-[10px] text-amber-600 dark:text-amber-400 hover:underline cursor-pointer"
+            >
+              Clear
+            </button>
+          )}
+        </div>
+        <div className="flex max-h-[420px] flex-col gap-1 overflow-y-auto pr-0.5">
+          {sectors.map((sec) => (
+            <div
+              key={sec.sectorId}
+              className={cn(
+                "rounded-md border px-2 py-1.5 transition-colors",
+                activeSector === sec.name
+                  ? "border-amber-500/35 bg-amber-500/10"
+                  : "border-transparent bg-secondary/45 hover:bg-accent"
+              )}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="truncate text-[11.5px] font-medium text-foreground" title={sec.indexName}>
+                  {sec.name}
+                </span>
+                <span className={cn("tabular text-[11px] font-semibold shrink-0", deltaTone(sec.pct))}>
+                  {fmtSign(sec.pct)}%
+                </span>
+              </div>
+              <div className="mt-0.5 flex items-center justify-between font-mono text-[10px] text-muted-foreground">
+                <span>{sec.symbol}</span>
+                <span>LKR {fmtCompact(sec.turnover)}</span>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </aside>
+  );
+}

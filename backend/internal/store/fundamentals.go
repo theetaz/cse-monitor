@@ -11,8 +11,6 @@ import (
 	"time"
 
 	"github.com/theetaz/cse-monitor/backend/internal/db"
-	"github.com/theetaz/cse-monitor/backend/internal/llm"
-	"github.com/theetaz/cse-monitor/backend/internal/pdf"
 )
 
 var dividendAmtRe = regexp.MustCompile(`(?i)(?:rs\.?|lkr)\s*([0-9]+(?:\.[0-9]+)?)`)
@@ -50,8 +48,8 @@ func (s *MarketStore) loadFundamentalsFromDB(ctx context.Context) {
 	}
 }
 
-// SyncFundamentals scans recent trailing-12-month cash dividends and latest quarterly PDFs
-// for top liquid CSE stocks, persisting extracted EPS, NAV, and TTM Dividend/Share to PostgreSQL.
+// SyncFundamentals scans recent trailing-12-month cash dividends for top liquid CSE stocks and
+// persists the TTM dividend per share to PostgreSQL. Filing PDFs are parsed by SyncFilings.
 func (s *MarketStore) SyncFundamentals(ctx context.Context, limit int) int {
 	if limit <= 0 || limit > 40 {
 		limit = 20
@@ -108,67 +106,17 @@ func (s *MarketStore) SyncFundamentals(ctx context.Context, limit int) int {
 			}
 		}
 
-		// Try extracting EPS / NAV from the most recent quarterly filing if not already extracted.
-		var epsPtr, navPtr *float64
-		var periodLabel, pdfURL, summary string
+		// EPS, NAV per share and ROE are no longer taken from a single filing here: they are
+		// derived from stored filing facts (store/valuations.go, filled by SyncFilings).
+		var periodLabel string
 		s.fundMu.RLock()
 		existing, hasExisting := s.fundBySymbol[strings.ToUpper(st.Symbol)]
 		s.fundMu.RUnlock()
 		if hasExisting {
-			epsPtr = existing.EPSTTM
-			navPtr = existing.NAVPerShare
 			periodLabel = existing.PeriodLabel
-			pdfURL = existing.SourcePDFURL
-			summary = existing.Summary
 		}
 
-		needShareholders := false
-		if s.repo != nil {
-			sCtx, sCancel := context.WithTimeout(ctx, 4*time.Second)
-			existingSh, _ := s.repo.ListShareholders(sCtx, st.Symbol)
-			sCancel()
-			needShareholders = len(existingSh) == 0
-		}
-
-		if epsPtr == nil || navPtr == nil || needShareholders {
-			fCtx, fCancel := context.WithTimeout(ctx, 12*time.Second)
-			fins, err := s.cseClient.CompanyFinancials(fCtx, st.Symbol)
-			fCancel()
-			if err == nil && len(fins) > 0 {
-				target := fins[0]
-				pCtx, pCancel := context.WithTimeout(ctx, 22*time.Second)
-				deepRes, deepErr := pdf.DeepParseCSEPDF(pCtx, st.Symbol, target.Title, target.DateISO, target.UploadedDate, target.PDFURL)
-				pCancel()
-				if deepErr == nil && deepRes != nil {
-					epsPtr = deepRes.Financial.EPS
-					navPtr = deepRes.Financial.NAV
-					periodLabel = deepRes.Financial.Title
-					pdfURL = deepRes.Financial.PDFURL
-					summary = deepRes.Financial.SummaryText
-					if s.repo != nil {
-						wCtx, wCancel := context.WithTimeout(ctx, 5*time.Second)
-						_ = s.repo.UpsertQuarterlyFinancial(wCtx, deepRes.Financial)
-						if len(deepRes.Shareholders) > 0 {
-							_ = s.repo.ReplaceShareholders(wCtx, st.Symbol, deepRes.Shareholders)
-						}
-						wCancel()
-					}
-				} else {
-					pCtx2, pCancel2 := context.WithTimeout(ctx, 20*time.Second)
-					res, err := pdf.AnalyzeCSEPDF(pCtx2, st.Symbol, target.Title, target.PDFURL, llm.Config{})
-					pCancel2()
-					if err == nil && res != nil {
-						epsPtr = res.Record.EPSTTM
-						navPtr = res.Record.NAVPerShare
-						periodLabel = res.Record.PeriodLabel
-						pdfURL = res.Record.SourcePDFURL
-						summary = res.Record.Summary
-					}
-				}
-			}
-		}
-
-		if ttmDiv == 0 && epsPtr == nil && navPtr == nil {
+		if ttmDiv == 0 {
 			continue
 		}
 
@@ -184,11 +132,7 @@ func (s *MarketStore) SyncFundamentals(ctx context.Context, limit int) int {
 		rec := db.FundamentalRecord{
 			Symbol:           strings.ToUpper(st.Symbol),
 			PeriodLabel:      periodLabel,
-			EPSTTM:           epsPtr,
-			NAVPerShare:      navPtr,
 			DividendPerShare: divPtr,
-			Summary:          summary,
-			SourcePDFURL:     pdfURL,
 			UpdatedAt:        time.Now().UTC(),
 		}
 

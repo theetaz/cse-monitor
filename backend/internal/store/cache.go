@@ -58,6 +58,8 @@ type MarketStore struct {
 	fundMu       sync.RWMutex
 	fundBySymbol map[string]db.FundamentalRecord
 
+	filings filingsHub // valuations derived from parsed filings (valuations.go)
+
 	intelMu      sync.RWMutex
 	econCache    ttlEntry[*intel.EconomicsPayload]
 	geoEvents    ttlEntry[[]intel.GeoEvent]
@@ -101,6 +103,7 @@ func (s *MarketStore) Start(ctx context.Context) {
 	initCtx, cancel := context.WithTimeout(ctx, 20*time.Second)
 	s.loadFundamentalsFromDB(initCtx)
 	s.RefreshAll(initCtx)
+	s.ReloadValuations(initCtx)
 	cancel()
 
 	go s.pollLoop(ctx)
@@ -429,22 +432,14 @@ func (s *MarketStore) Stocks() []cse.StockQuote {
 	}
 	s.techMu.RUnlock()
 
+	// EPS, NAV, P/E and P/B come only from valuations derived from parsed filings.
+	s.applyValuations(out)
 	s.fundMu.RLock()
 	if len(s.fundBySymbol) > 0 {
 		for i := range out {
 			f, ok := s.fundBySymbol[strings.ToUpper(out[i].Symbol)]
 			if !ok {
 				continue
-			}
-			out[i].EPSTTM = f.EPSTTM
-			out[i].NAVPerShare = f.NAVPerShare
-			if f.EPSTTM != nil && *f.EPSTTM > 0 && out[i].Price > 0 {
-				pe := float64(int((out[i].Price/(*f.EPSTTM))*100+0.5)) / 100
-				out[i].PE = &pe
-			}
-			if f.NAVPerShare != nil && *f.NAVPerShare > 0 && out[i].Price > 0 {
-				pb := float64(int((out[i].Price/(*f.NAVPerShare))*100+0.5)) / 100
-				out[i].PB = &pb
 			}
 			if f.DividendPerShare != nil && *f.DividendPerShare > 0 && out[i].Price > 0 {
 				dy := float64(int(((*f.DividendPerShare)/out[i].Price)*10000+0.5)) / 100

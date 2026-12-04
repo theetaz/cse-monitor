@@ -1,0 +1,49 @@
+package main
+
+import (
+	"context"
+	"log"
+	"net/http"
+	"os"
+	"os/signal"
+	"syscall"
+	"time"
+
+	"github.com/prabhavalabs/cse-monitor/backend/internal/api"
+	"github.com/prabhavalabs/cse-monitor/backend/internal/cse"
+	"github.com/prabhavalabs/cse-monitor/backend/internal/macro"
+	"github.com/prabhavalabs/cse-monitor/backend/internal/store"
+)
+
+func main() {
+	port := os.Getenv("PORT")
+	if port == "" {
+		port = "8090"
+	}
+
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer stop()
+
+	st := store.NewMarketStore(cse.NewClient(), macro.NewClient())
+	log.Println("warming CSE, CBSL, and financial news snapshot...")
+	st.Start(ctx)
+
+	srv := &http.Server{
+		Addr:              ":" + port,
+		Handler:           api.NewServer(st),
+		ReadHeaderTimeout: 10 * time.Second,
+	}
+
+	go func() {
+		log.Printf("CSE Monitor Go API listening on http://localhost:%s", port)
+		if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
+			log.Fatalf("http server error: %v", err)
+		}
+	}()
+
+	<-ctx.Done()
+	log.Println("shutting down CSE Monitor API...")
+	shutCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	_ = srv.Shutdown(shutCtx)
+}

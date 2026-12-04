@@ -1,0 +1,291 @@
+package api
+
+import (
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"sort"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/prabhavalabs/cse-monitor/backend/internal/cse"
+	"github.com/prabhavalabs/cse-monitor/backend/internal/store"
+)
+
+// Server serves the CSE Monitor REST & SSE API.
+type Server struct {
+	store *store.MarketStore
+	mux   *http.ServeMux
+}
+
+// NewServer registers all /api/v1 routes and middleware.
+func NewServer(st *store.MarketStore) *Server {
+	s := &Server{
+		store: st,
+		mux:   http.NewServeMux(),
+	}
+	s.registerRoutes()
+	return s
+}
+
+func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	// Permissive CORS for local Vite dev server & TUI/agent tooling.
+	w.Header().Set("Access-Control-Allow-Origin", "*")
+	w.Header().Set("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+	w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Accept")
+	if r.Method == http.MethodOptions {
+		w.WriteHeader(http.StatusNoContent)
+		return
+	}
+	s.mux.ServeHTTP(w, r)
+}
+
+func (s *Server) registerRoutes() {
+	s.mux.HandleFunc("GET /api/v1/health", s.handleHealth)
+	s.mux.HandleFunc("GET /api/v1/market/overview", s.handleOverview)
+	s.mux.HandleFunc("GET /api/v1/market/stocks", s.handleStocks)
+	s.mux.HandleFunc("GET /api/v1/market/sectors", s.handleSectors)
+	s.mux.HandleFunc("GET /api/v1/market/movers", s.handleMovers)
+	s.mux.HandleFunc("GET /api/v1/stocks/{symbol}/explorer", s.handleStockExplorer)
+	s.mux.HandleFunc("GET /api/v1/announcements/{id}", s.handleAnnouncementDetail)
+	s.mux.HandleFunc("GET /api/v1/wire/announcements", s.handleWireAnnouncements)
+	s.mux.HandleFunc("GET /api/v1/wire/news", s.handleWireNews)
+	s.mux.HandleFunc("GET /api/v1/context", s.handleContext)
+	s.mux.HandleFunc("GET /api/v1/stream", s.handleStream)
+}
+
+func (s *Server) handleHealth(w http.ResponseWriter, _ *http.Request) {
+	writeJSON(w, http.StatusOK, s.store.Health())
+}
+
+func (s *Server) handleOverview(w http.ResponseWriter, _ *http.Request) {
+	writeJSON(w, http.StatusOK, s.store.Overview())
+}
+
+func (s *Server) handleStocks(w http.ResponseWriter, r *http.Request) {
+	stocks := s.store.Stocks()
+	q := strings.ToLower(strings.TrimSpace(r.URL.Query().Get("q")))
+	if q != "" {
+		filtered := make([]cse.StockQuote, 0, 32)
+		for _, st := range stocks {
+			if strings.Contains(strings.ToLower(st.Symbol), q) ||
+				strings.Contains(strings.ToLower(st.Name), q) {
+				filtered = append(filtered, st)
+			}
+		}
+		stocks = filtered
+	}
+	writeJSON(w, http.StatusOK, map[string]any{
+		"count":  len(stocks),
+		"stocks": stocks,
+	})
+}
+
+func (s *Server) handleSectors(w http.ResponseWriter, _ *http.Request) {
+	sectors := s.store.Sectors()
+	sort.Slice(sectors, func(i, j int) bool { return sectors[i].Pct > sectors[j].Pct })
+	writeJSON(w, http.StatusOK, map[string]any{
+		"count":   len(sectors),
+		"sectors": sectors,
+	})
+}
+
+func (s *Server) handleMovers(w http.ResponseWriter, r *http.Request) {
+	limit := 15
+	if raw := r.URL.Query().Get("limit"); raw != "" {
+		if n, err := strconv.Atoi(raw); err == nil && n > 0 && n <= 50 {
+			limit = n
+		}
+	}
+	writeJSON(w, http.StatusOK, s.store.Movers(limit))
+}
+
+func (s *Server) handleStockExplorer(w http.ResponseWriter, r *http.Request) {
+	symbol := r.PathValue("symbol")
+	if symbol == "" {
+		writeError(w, http.StatusBadRequest, "missing stock symbol")
+		return
+	}
+	period := r.URL.Query().Get("period")
+	if period == "" {
+		period = "1Y"
+	}
+	payload, err := s.store.StockExplorer(r.Context(), symbol, period)
+	if err != nil {
+		writeError(w, http.StatusBadGateway, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, payload)
+}
+
+func (s *Server) handleAnnouncementDetail(w http.ResponseWriter, r *http.Request) {
+	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	if err != nil || id <= 0 {
+		writeError(w, http.StatusBadRequest, "invalid announcement id")
+		return
+	}
+	detail, err := s.store.AnnouncementDetail(r.Context(), id)
+	if err != nil {
+		writeError(w, http.StatusBadGateway, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, detail)
+}
+
+func (s *Server) handleWireAnnouncements(w http.ResponseWriter, _ *http.Request) {
+	annc, fins := s.store.Announcements()
+	writeJSON(w, http.StatusOK, map[string]any{
+		"announcements": annc,
+		"financials":    fins,
+	})
+}
+
+func (s *Server) handleWireNews(w http.ResponseWriter, _ *http.Request) {
+	writeJSON(w, http.StatusOK, map[string]any{
+		"news": s.store.News(),
+	})
+}
+
+func (s *Server) handleContext(w http.ResponseWriter, r *http.Request) {
+	format := strings.ToLower(strings.TrimSpace(r.URL.Query().Get("format")))
+	symbol := strings.TrimSpace(r.URL.Query().Get("symbol"))
+
+	ov := s.store.Overview()
+	sectors := s.store.Sectors()
+	sort.Slice(sectors, func(i, j int) bool { return sectors[i].Pct > sectors[j].Pct })
+	movers := s.store.Movers(5)
+	annc, _ := s.store.Announcements()
+
+	var explorer *cse.StockExplorerPayload
+	if symbol != "" {
+		if ex, err := s.store.StockExplorer(r.Context(), symbol, "1Y"); err == nil {
+			explorer = ex
+		}
+	}
+
+	if format == "md" || format == "markdown" {
+		w.Header().Set("Content-Type", "text/markdown; charset=utf-8")
+		w.WriteHeader(http.StatusOK)
+		_, _ = w.Write([]byte(renderMarkdownContext(ov, sectors, movers, annc, explorer)))
+		return
+	}
+
+	topSectors := sectors
+	if len(topSectors) > 6 {
+		topSectors = topSectors[:6]
+	}
+	topAnnc := annc
+	if len(topAnnc) > 8 {
+		topAnnc = topAnnc[:8]
+	}
+
+	writeJSON(w, http.StatusOK, map[string]any{
+		"exchange":            "CSE (XCOL)",
+		"overview":            ov,
+		"topSectors":          topSectors,
+		"movers":              movers,
+		"latestAnnouncements": topAnnc,
+		"focusedStock":        explorer,
+	})
+}
+
+func (s *Server) handleStream(w http.ResponseWriter, r *http.Request) {
+	flusher, ok := w.(http.Flusher)
+	if !ok {
+		writeError(w, http.StatusInternalServerError, "streaming unsupported")
+		return
+	}
+	w.Header().Set("Content-Type", "text/event-stream")
+	w.Header().Set("Cache-Control", "no-cache")
+	w.Header().Set("Connection", "keep-alive")
+
+	ch := s.store.Subscribe()
+	defer s.store.Unsubscribe(ch)
+
+	// Immediately send current overview on connect.
+	if b, err := json.Marshal(store.SSEEvent{
+		Type:      "market_update",
+		Timestamp: time.Now().UTC(),
+		Payload:   s.store.Overview(),
+	}); err == nil {
+		fmt.Fprintf(w, "event: market_update\ndata: %s\n\n", b)
+		flusher.Flush()
+	}
+
+	keepalive := time.NewTicker(25 * time.Second)
+	defer keepalive.Stop()
+
+	for {
+		select {
+		case <-r.Context().Done():
+			return
+		case msg, open := <-ch:
+			if !open {
+				return
+			}
+			fmt.Fprintf(w, "event: market_update\ndata: %s\n\n", msg)
+			flusher.Flush()
+		case <-keepalive.C:
+			fmt.Fprintf(w, ": ping %d\n\n", time.Now().Unix())
+			flusher.Flush()
+		}
+	}
+}
+
+func renderMarkdownContext(ov cse.MarketOverview, sectors []cse.SectorQuote, movers cse.MarketMovers, annc []cse.Announcement, ex *cse.StockExplorerPayload) string {
+	var sb strings.Builder
+	fmt.Fprintf(&sb, "# Colombo Stock Exchange (CSE) Market Context\n")
+	fmt.Fprintf(&sb, "- **Captured:** %s | **Status:** %s\n", ov.CapturedAt.Format(time.RFC3339), ov.MarketStatus)
+	fmt.Fprintf(&sb, "- **ASPI:** %.2f (%+.2f%%) | **S&P SL20:** %.2f (%+.2f%%)\n", ov.ASPI.Value, ov.ASPI.Pct, ov.SNP.Value, ov.SNP.Pct)
+	fmt.Fprintf(&sb, "- **Turnover:** LKR %.2fM | **Trades:** %d | **Breadth:** %d↑ / %d↓ / %d—\n", ov.Turnover/1e6, ov.Trades, ov.Breadth.Advancers, ov.Breadth.Decliners, ov.Breadth.Unchanged)
+	if ov.FXUSD != nil {
+		fmt.Fprintf(&sb, "- **CBSL USD/LKR:** %.2f (%s)\n", ov.FXUSD.Rate, ov.FXUSD.Date)
+	}
+
+	if ex != nil && ex.Detail != nil {
+		fmt.Fprintf(&sb, "\n## Focused Security: %s (%s)\n", ex.Symbol, ex.Detail.Name)
+		fmt.Fprintf(&sb, "- **Price:** LKR %.2f (%+.2f%%) | **Market Cap:** LKR %.2fB\n", ex.Detail.Price, ex.Detail.Pct, ex.Detail.MarketCap/1e9)
+		fmt.Fprintf(&sb, "- **52W Range:** %.2f – %.2f | **Beta (ASPI/SL20):** %.2f / %.2f\n", ex.Detail.P12Low, ex.Detail.P12High, ex.Detail.BetaASPI, ex.Detail.BetaSL20)
+		if ex.Technicals != nil {
+			fmt.Fprintf(&sb, "- **Technicals:** RSI-14 %.1f (%s) | SMA-50 %.2f (%+.1f%%) | MACD %s | 1Y Return %+.1f%%\n",
+				ex.Technicals.RSI14, ex.Technicals.RSILabel, ex.Technicals.SMA50, ex.Technicals.SMA50DiffPct, ex.Technicals.MACDBias, ex.Technicals.Return1Y)
+		}
+		if len(ex.Events) > 0 {
+			fmt.Fprintf(&sb, "\n### Key Detected Price Moves & Catalysts\n")
+			for i, ev := range ex.Events {
+				if i >= 6 {
+					break
+				}
+				fmt.Fprintf(&sb, "- **[%s]** LKR %.2f (%+.2f%%): %s — %s\n", ev.DateISO, ev.Price, ev.MovePct, ev.Headline, ev.Explanation)
+			}
+		}
+	}
+
+	if len(movers.Active) > 0 {
+		fmt.Fprintf(&sb, "\n## Top Turnover Equities\n")
+		for _, m := range movers.Active {
+			fmt.Fprintf(&sb, "- **%s** (%s): LKR %.2f (%+.2f%%) · Turnover LKR %.2fM\n", m.ShortSymbol, m.Name, m.Price, m.Pct, m.Turnover/1e6)
+		}
+	}
+	if len(annc) > 0 {
+		fmt.Fprintf(&sb, "\n## Latest Corporate Disclosures\n")
+		for i, a := range annc {
+			if i >= 5 {
+				break
+			}
+			fmt.Fprintf(&sb, "- [%s] **%s** — %s\n", a.Date, a.Company, a.Category)
+		}
+	}
+	return sb.String()
+}
+
+func writeJSON(w http.ResponseWriter, status int, v any) {
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.WriteHeader(status)
+	_ = json.NewEncoder(w).Encode(v)
+}
+
+func writeError(w http.ResponseWriter, status int, message string) {
+	writeJSON(w, status, map[string]string{"error": message})
+}

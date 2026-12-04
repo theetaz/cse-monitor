@@ -93,7 +93,18 @@ Direct verification against `https://www.cse.lk/api/*` established three critica
 
 ## 6. Phased Rollout Plan
 
-1. **Phase 0 (Current):** Repository setup, architecture documentation, and interactive home-page UI mockup backed by real CSE/CBSL/EconomyNext data for design approval.
+1. **Phase 0:** Repository setup, architecture documentation, and interactive home-page UI mockup backed by real CSE/CBSL/EconomyNext data for design approval.
 2. **Phase 1 (MVP):** Go backend (`backend/`) with CSE/CBSL/RSS adapters, in-memory cache, and SSE stream + React/Vite/shadcn/ui web workspace (`web/`).
 3. **Phase 2 (Persistence & Alerts):** Embedded SQLite history recorder, persistent watchlists, price/volume alerts, and multi-stock comparison overlays.
 4. **Phase 3 (TUI & Agentic Layer):** Go Bubble Tea TUI sharing `backend/internal/*` packages, plus optional LLM chat/brief integration over `/api/v1/context`.
+
+## 7. Reference Products
+
+CSE Monitor draws on two reference products when deciding what to build and how the workspace should look.
+
+| Product | Link | Scope | What we take from it |
+|---|---|---|---|
+| FinceptTerminal | <https://github.com/Fincept-Corporation/FinceptTerminal> | Open-source, global multi-asset financial terminal | Desk-based terminal layout, horizontal desk tab strip, breadth of research, analytics, and AI tooling |
+| Pal | <https://pal.lk/> | Financial intelligence platform for the Colombo Stock Exchange | CSE-specific features, local investor workflows, and data coverage expectations |
+
+The current feature comparison against both products, with the prioritised roadmap, is in [FEATURE_GAP_ANALYSIS.md](FEATURE_GAP_ANALYSIS.md).

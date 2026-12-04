@@ -38,10 +38,13 @@ type MarketBreadth struct {
 
 // FXRate represents an official exchange rate snapshot (e.g., CBSL USD/LKR).
 type FXRate struct {
-	Pair   string  `json:"pair"`
-	Rate   float64 `json:"rate"`
-	Date   string  `json:"date"`
-	Source string  `json:"source"`
+	Pair      string  `json:"pair"`
+	Rate      float64 `json:"rate"`
+	Date      string  `json:"date"`
+	Source    string  `json:"source"`
+	SourceURL string  `json:"sourceUrl,omitempty"`
+	// Official is true only when the rate was read from cbsl.gov.lk itself.
+	Official bool `json:"official"`
 }
 
 // StockQuote is a normalized equity row from CSE tradeSummary.
@@ -64,6 +67,11 @@ type StockQuote struct {
 	MarketCap       float64 `json:"marketCap"`
 	CrossingVolume  int64     `json:"crossingVolume"`
 	CrossingTrades  int64     `json:"crossingTrades"`
+	// CrossingValue is the LKR value of today's crossings. CrossingValueSource is
+	// "detailedTrades" when derived from the per-price trade breakdown, or
+	// "lastPriceEstimate" when only the crossing quantity is known.
+	CrossingValue       float64 `json:"crossingValue,omitempty"`
+	CrossingValueSource string  `json:"crossingValueSource,omitempty"`
 	LastTradedTime  int64     `json:"lastTradedTime"`
 	LogoURL         string    `json:"logoUrl,omitempty"`
 	RSI14           *float64  `json:"rsi14,omitempty"`
@@ -214,7 +222,7 @@ type FinancialReport struct {
 	PDFURL       string `json:"pdfUrl"`
 }
 
-// NewsItem is a Sri Lankan financial news article (EconomyNext or Google News RSS).
+// NewsItem is a Sri Lankan financial news article from one of the configured RSS feeds.
 type NewsItem struct {
 	Title    string `json:"title"`
 	Link     string `json:"link"`
@@ -223,6 +231,10 @@ type NewsItem struct {
 	Date     string `json:"date"`
 	DateISO  string `json:"dateIso"`
 	Summary  string `json:"summary,omitempty"`
+	// SourceID identifies the configured feed (e.g. "dailyft"); PublishedAt is
+	// the feed's publish time in RFC 3339 when it carries one.
+	SourceID    string `json:"sourceId,omitempty"`
+	PublishedAt string `json:"publishedAt,omitempty"`
 }
 
 // TechnicalSummary holds computed technical indicators and plain-English interpretations.

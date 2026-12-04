@@ -666,3 +666,26 @@ func (r *Repo) MarkAlertTriggered(ctx context.Context, id int64, triggerMsg stri
 	`, id, triggerMsg)
 	return err
 }
+
+// ListAllShareholders returns all persisted Top 20 shareholder rows across all parsed CSE companies.
+func (r *Repo) ListAllShareholders(ctx context.Context) ([]ShareholderRecord, error) {
+	rows, err := r.pool.Query(ctx, `
+		SELECT symbol, as_of_label, rank, shareholder_name, shares, pct_holding, source_pdf_url, updated_at
+		FROM company_shareholders
+		ORDER BY symbol ASC, rank ASC
+	`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var out []ShareholderRecord
+	for rows.Next() {
+		var s ShareholderRecord
+		if err := rows.Scan(&s.Symbol, &s.AsOfLabel, &s.Rank, &s.ShareholderName, &s.Shares, &s.PctHolding, &s.SourcePDFURL, &s.UpdatedAt); err != nil {
+			return nil, err
+		}
+		out = append(out, s)
+	}
+	return out, rows.Err()
+}

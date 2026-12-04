@@ -23,11 +23,12 @@ var (
 	gpLineRe   = regexp.MustCompile(`(?im)^\s*(?:gross\s+profit|net\s+interest\s+income|net\s+operating\s+income)\b(.*)$`)
 	pbtLineRe  = regexp.MustCompile(`(?im)^\s*(?:profit(?:\s*/\s*\(?loss\)?)?\s+before\s+(?:income\s+)?tax(?:ation)?)\b(.*)$`)
 	npLineRe   = regexp.MustCompile(`(?im)^\s*(?:profit(?:\s*/\s*\(?loss\)?)?\s+for\s+the\s+(?:period|year)|profit\s+after\s+tax|net\s+profit(?:\s+for\s+the\s+period)?)\b(.*)$`)
-	epsLineRe  = regexp.MustCompile(`(?im)^\s*(?:basic(?:\s*/\s*diluted)?\s+)?earnings\s+per\s+share\b(.*)$`)
-	navLineRe  = regexp.MustCompile(`(?im)^\s*net\s+assets?(?:\s+value)?\s+per\s+(?:ordinary\s+)?share\b(.*)$`)
+	epsLineRe      = regexp.MustCompile(`(?im)^\s*(?:basic(?:\s*/\s*diluted)?\s+)?earnings\s+per\s+share\b(.*)$`)
+	epsMultiLineRe = regexp.MustCompile(`(?im)earnings\s+per\s+share[^\n]*\r?\n\s*basic(?:\s*/\s*diluted)?\b([^\n]+)`)
+	navLineRe      = regexp.MustCompile(`(?im)^\s*net\s+assets?(?:\s+value)?\s+per\s+(?:ordinary\s+)?share\b(.*)$`)
 
-	// Unit scale detection (SLFRS interim reports typically state Rs. '000 or Rs. Mn).
-	scaleThousandRe = regexp.MustCompile(`(?i)(?:rs\.?|lkr)\s*['’` + "`" + `]?000\b|in\s+thousands`)
+	// Unit scale detection (SLFRS interim reports typically state Rs. '000, Rs. ’000, or Rs. Mn).
+	scaleThousandRe = regexp.MustCompile(`(?i)(?:rs\.?|lkr)\s*['’` + "`" + `‘]?\s*000s?\b|in\s+thousands`)
 	scaleMillionRe  = regexp.MustCompile(`(?i)(?:rs\.?|lkr)\s*(?:mn|million|m\b)|in\s+millions`)
 
 	// Top 20 Largest Shareholders header and row matcher (supports both 1-period and comparative 2-period tables).
@@ -102,6 +103,9 @@ func ParseFilingText(symbol, title, filingDate, uploadedDate, pdfURL, text strin
 	pbtCur, pbtPrior := extractComparativePair(pbtLineRe, text)
 	npCur, npPrior := extractComparativePair(npLineRe, text)
 	epsCur, epsPrior := extractComparativePair(epsLineRe, text)
+	if epsCur == nil {
+		epsCur, epsPrior = extractComparativePair(epsMultiLineRe, text)
+	}
 	navCur, _ := extractComparativePair(navLineRe, text)
 
 	if epsCur == nil {
@@ -111,13 +115,17 @@ func ParseFilingText(symbol, title, filingDate, uploadedDate, pdfURL, text strin
 		navCur = matchMetric(navRe, text)
 	}
 
-	// Sanity filter EPS & NAV (per-share numbers rarely exceed 50,000 LKR on CSE).
+	// Sanity filter EPS, NAV, and Revenue (avoid matching stray footnotes or tiny single-digit numbers).
 	if epsCur != nil && math.Abs(*epsCur) > 50000 {
 		epsCur = nil
 		epsPrior = nil
 	}
 	if navCur != nil && math.Abs(*navCur) > 250000 {
 		navCur = nil
+	}
+	if revCur != nil && math.Abs(*revCur*mult) < 100_000 {
+		revCur = nil
+		revPrior = nil
 	}
 
 	scale := func(p *float64) *float64 {
@@ -221,10 +229,10 @@ func extractTextPages(ctx context.Context, pdfBytes []byte, maxPage int) (string
 }
 
 func detectScaleMultiplier(text string) float64 {
-	// Inspect first 5000 chars where income statement headers sit.
+	// Inspect first 24000 chars so group commentary pages don't push the income statement scale header out of view.
 	head := text
-	if len(head) > 5000 {
-		head = head[:5000]
+	if len(head) > 24000 {
+		head = head[:24000]
 	}
 	if scaleThousandRe.MatchString(head) {
 		return 1000.0

@@ -122,7 +122,15 @@ func (s *MarketStore) SyncFundamentals(ctx context.Context, limit int) int {
 			summary = existing.Summary
 		}
 
-		if epsPtr == nil && navPtr == nil {
+		needShareholders := false
+		if s.repo != nil {
+			sCtx, sCancel := context.WithTimeout(ctx, 4*time.Second)
+			existingSh, _ := s.repo.ListShareholders(sCtx, st.Symbol)
+			sCancel()
+			needShareholders = len(existingSh) == 0
+		}
+
+		if epsPtr == nil || navPtr == nil || needShareholders {
 			fCtx, fCancel := context.WithTimeout(ctx, 12*time.Second)
 			fins, err := s.cseClient.CompanyFinancials(fCtx, st.Symbol)
 			fCancel()

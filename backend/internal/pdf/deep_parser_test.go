@@ -51,3 +51,22 @@ No.  Name                                         No. of Shares      %
 		t.Fatalf("unexpected top shareholder: %+v", res.Shareholders[0])
 	}
 }
+
+func TestParseMultiLineSLFRSEPS(t *testing.T) {
+	sample := `
+JOHN KEELLS HOLDINGS PLC
+(Rs. ’000)
+                                        2026/27     2025/26
+Revenue                             142,090,000 144,760,000
+Earnings per share
+Basic                                      0.29        0.09
+Diluted                                    0.29        0.09
+`
+	res := ParseFilingText("JKH.N0000", "Interim Q2", "2026-09-30", "2026-11-03", "https://cdn.cse.lk/jkh.pdf", sample)
+	if res.Financial.EPS == nil || math.Abs(*res.Financial.EPS-0.29) > 0.001 {
+		t.Fatalf("expected multi-line Basic EPS 0.29, got %v", res.Financial.EPS)
+	}
+	if res.Financial.RevenueLKR == nil || *res.Financial.RevenueLKR < 1e11 {
+		t.Fatalf("expected scaled Revenue >= 100B, got %v", res.Financial.RevenueLKR)
+	}
+}

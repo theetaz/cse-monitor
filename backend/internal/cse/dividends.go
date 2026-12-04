@@ -483,10 +483,133 @@ func MergeDividendRecords(recs []DividendRecord) []DividendEvent {
 	for _, k := range order {
 		out = append(out, *byKey[k])
 	}
+	out = absorbIncomplete(out)
+	for i := range out {
+		impliedScripWHT(&out[i])
+	}
 	sort.SliceStable(out, func(i, j int) bool {
 		return eventDate(out[i]) > eventDate(out[j])
 	})
 	return out
+}
+
+// incomplete reports an event missing either every per-share amount or
+// every date, typically one notice of a multi-notice scrip dividend whose
+// financial year or period CSE spelled differently.
+func incomplete(e DividendEvent) bool {
+	return (e.VotingDPS == nil && e.NonVotingDPS == nil) || (e.XDDate == "" && e.PaymentDate == "")
+}
+
+// absorbIncomplete folds each incomplete event into the single compatible
+// event of the same kind announced within 60 days. Events with more than
+// one candidate are left alone rather than guessed.
+func absorbIncomplete(events []DividendEvent) []DividendEvent {
+	for changed := true; changed; {
+		changed = false
+		for i := range events {
+			if !incomplete(events[i]) {
+				continue
+			}
+			cand, n := -1, 0
+			for j := range events {
+				if i != j && compatibleEvents(events[i], events[j]) {
+					cand, n = j, n+1
+				}
+			}
+			if n != 1 {
+				continue
+			}
+			events[cand] = mergeEvents(events[cand], events[i])
+			events = append(events[:i], events[i+1:]...)
+			changed = true
+			break
+		}
+	}
+	return events
+}
+
+func compatibleEvents(a, b DividendEvent) bool {
+	if a.Kind != b.Kind || !withinDays(a.AnnouncedOn, b.AnnouncedOn, 60) {
+		return false
+	}
+	if a.FinancialYear != "" && b.FinancialYear != "" && a.FinancialYear != b.FinancialYear {
+		return false
+	}
+	vague := func(p string) bool { return p == PeriodUnknown || p == PeriodOther || p == "" }
+	if !vague(a.PeriodType) && !vague(b.PeriodType) && a.PeriodType != b.PeriodType {
+		return false
+	}
+	sameF := func(x, y *float64) bool { return x == nil || y == nil || math.Abs(*x-*y) < 1e-9 }
+	sameS := func(x, y string) bool { return x == "" || y == "" || x == y }
+	return sameF(a.VotingDPS, b.VotingDPS) && sameF(a.NonVotingDPS, b.NonVotingDPS) &&
+		sameS(a.XDDate, b.XDDate) && sameS(a.PaymentDate, b.PaymentDate)
+}
+
+func withinDays(a, b string, days int) bool {
+	ta, errA := time.Parse("2006-01-02", a)
+	tb, errB := time.Parse("2006-01-02", b)
+	if errA != nil || errB != nil {
+		return false
+	}
+	d := ta.Sub(tb)
+	if d < 0 {
+		d = -d
+	}
+	return d <= time.Duration(days)*24*time.Hour
+}
+
+// mergeEvents fills gaps in dst from src and unions their source notices.
+func mergeEvents(dst, src DividendEvent) DividendEvent {
+	if dst.PeriodType == PeriodUnknown || dst.PeriodType == "" {
+		dst.PeriodType = src.PeriodType
+	}
+	setIf2 := func(d *string, v string) {
+		if *d == "" {
+			*d = v
+		}
+	}
+	setIf2(&dst.FinancialYear, src.FinancialYear)
+	setIf2(&dst.XDDate, src.XDDate)
+	setIf2(&dst.PaymentDate, src.PaymentDate)
+	setIf2(&dst.RecordDate, src.RecordDate)
+	setIf2(&dst.AGMDate, src.AGMDate)
+	setIf2(&dst.WHTNote, src.WHTNote)
+	setIf2(&dst.Remarks, src.Remarks)
+	if src.AnnouncedOn != "" && (dst.AnnouncedOn == "" || src.AnnouncedOn < dst.AnnouncedOn) {
+		dst.AnnouncedOn = src.AnnouncedOn
+	}
+	for _, p := range []struct{ d, s **float64 }{
+		{&dst.VotingDPS, &src.VotingDPS}, {&dst.NonVotingDPS, &src.NonVotingDPS}, {&dst.WHTPct, &src.WHTPct},
+		{&dst.ScripVotingRatio, &src.ScripVotingRatio}, {&dst.ScripNonVotingRatio, &src.ScripNonVotingRatio},
+		{&dst.ScripVotingPrice, &src.ScripVotingPrice}, {&dst.ScripNonVotingPrice, &src.ScripNonVotingPrice},
+	} {
+		if *p.d == nil {
+			*p.d = *p.s
+		}
+	}
+	dst.SourceIDs = append(dst.SourceIDs, src.SourceIDs...)
+	sort.Slice(dst.SourceIDs, func(i, j int) bool { return dst.SourceIDs[i] < dst.SourceIDs[j] })
+	return dst
+}
+
+// impliedScripWHT records the withholding tax implied by scrip terms when no
+// rate is stated: scrip shares are allotted for the net dividend, so
+// consideration / ratio = DPS x (1 - WHT). The value is labelled as implied.
+func impliedScripWHT(e *DividendEvent) {
+	if e.Kind != "scrip" || e.WHTPct != nil || e.VotingDPS == nil || e.ScripVotingPrice == nil || e.ScripVotingRatio == nil {
+		return
+	}
+	net := *e.ScripVotingPrice / *e.ScripVotingRatio
+	wht := 1 - net / *e.VotingDPS
+	if wht < -0.005 || wht > 0.3 {
+		return
+	}
+	if wht < 0 {
+		wht = 0
+	}
+	pct := math.Round(wht*10000) / 100
+	e.WHTPct = &pct
+	e.WHTNote = fmt.Sprintf("implied by scrip terms: consideration %.2f / ratio %.4f = net %.4f per share vs DPS %.4f", *e.ScripVotingPrice, *e.ScripVotingRatio, net, *e.VotingDPS)
 }
 
 func setIf(dst *string, v string) {

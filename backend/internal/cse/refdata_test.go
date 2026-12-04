@@ -435,3 +435,54 @@ func TestPacerAndRetry(t *testing.T) {
 		t.Error("env pacer interval")
 	}
 }
+
+// Real parsed notices (COMB FY2023, VLL 2024/25) where CSE spelled the
+// financial year or period differently across the notices of one dividend.
+func TestMergeAbsorbsIncompleteScripNotices(t *testing.T) {
+	var recs []DividendRecord
+	if err := json.Unmarshal(readFixture(t, "dividend_records_scrip_merge.json"), &recs); err != nil {
+		t.Fatal(err)
+	}
+	byCode := map[string][]DividendRecord{}
+	for _, r := range recs {
+		byCode[r.CompanyCode] = append(byCode[r.CompanyCode], r)
+	}
+
+	comb := MergeDividendRecords(byCode["COMB"])
+	if len(comb) != 2 {
+		t.Fatalf("COMB FY2023 events = %d, want cash + scrip: %+v", len(comb), comb)
+	}
+	for _, e := range comb {
+		if e.Kind == "scrip" {
+			// CSE gave no per-share amount on these notices: keep it unknown.
+			if e.VotingDPS != nil || e.XDDate != "2024-04-01" || len(e.SourceIDs) != 3 {
+				t.Errorf("COMB scrip = %+v", e)
+			}
+			if m := ComputeDividendMetrics("COMB.N0000", comb, time.Date(2024, 6, 1, 0, 0, 0, 0, colomboLoc)); !m.Partial || m.DPSTTM != 4.5 {
+				t.Errorf("missing scrip amount must flag partial: %+v", m)
+			}
+		}
+	}
+
+	vll := MergeDividendRecords(byCode["VLL"])
+	if len(vll) != 2 {
+		t.Fatalf("VLL events = %d, want cash + scrip: %+v", len(vll), vll)
+	}
+	for _, e := range vll {
+		if e.Kind == "scrip" && (!eqF(e.VotingDPS, 1.2) || e.XDDate != "2024-11-13" || len(e.SourceIDs) != 2) {
+			t.Errorf("VLL scrip = %+v", e)
+		}
+	}
+}
+
+func TestImpliedScripWHT(t *testing.T) {
+	var recs []DividendRecord
+	for _, id := range []string{"35930", "36113", "36341"} {
+		r, _ := ParseDividendDetail(loadDetail(t, id))
+		recs = append(recs, r)
+	}
+	ev := MergeDividendRecords(recs)
+	if len(ev) != 1 || !eqF(ev[0].WHTPct, 15) || !strings.HasPrefix(ev[0].WHTNote, "implied by scrip terms") {
+		t.Errorf("COMB scrip WHT = %v %q", deref(ev[0].WHTPct), ev[0].WHTNote)
+	}
+}

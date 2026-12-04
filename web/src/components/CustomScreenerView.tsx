@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Bot, Plus, Save, Send, SlidersHorizontal, Trash2, X } from "lucide-react";
 import { api, type ScreenerFilterSpec, type StockQuote } from "@/lib/api";
+import { aiErrorText, aiReplyText } from "@/lib/aiReply";
 import { formatLKR, formatPct, formatPrice } from "@/lib/format";
 
 interface CustomScreenerViewProps {
@@ -198,7 +199,10 @@ export function CustomScreenerView({
       });
     },
     onSuccess: (res) => {
-      setAiMessages((prev) => [...prev, { role: "assistant", text: res.reply }]);
+      setAiMessages((prev) => [...prev, { role: "assistant", text: aiReplyText(res) }]);
+    },
+    onError: (err) => {
+      setAiMessages((prev) => [...prev, { role: "assistant", text: aiErrorText(err) }]);
     },
   });
 

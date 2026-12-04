@@ -30,6 +30,7 @@ import {
   type MarketOverview,
   type StockQuote,
 } from "@/lib/api";
+import { aiReplyText } from "@/lib/aiReply";
 import { formatCompact, formatLKR, formatPct, formatPrice } from "@/lib/format";
 import { TradingChart } from "@/components/TradingChart";
 import {
@@ -201,7 +202,7 @@ export function StockProfileDesk({
         llm: loadBYOKConfig(),
       }),
     onSuccess: (res) => {
-      setAiMessages((prev) => [...prev, { role: "assistant", text: res.reply }]);
+      setAiMessages((prev) => [...prev, { role: "assistant", text: aiReplyText(res) }]);
     },
     onError: (err) => {
       setAiMessages((prev) => [

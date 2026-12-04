@@ -11,6 +11,7 @@ import {
 } from "recharts";
 import { Bot, RotateCcw, Send, TrendingUp, Upload } from "lucide-react";
 import { api, type StockQuote } from "@/lib/api";
+import { aiErrorText, aiReplyText } from "@/lib/aiReply";
 import { formatLKR, formatPct, formatPrice } from "@/lib/format";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -171,7 +172,9 @@ export function PaperTradingDeskPanel({
   );
 
   const qtyNum = Number(shares) || 0;
-  const pxNum = Number(limitPrice) > 0 ? Number(limitPrice) : selectedQuote?.price || 0;
+  // Paper orders have no order book: they fill at the last traded price, and a
+  // limit only decides whether the order may fill (the server enforces this).
+  const pxNum = selectedQuote?.price || 0;
   const estGross = qtyNum * pxNum;
   const estFees = estGross * 0.0112;
   const estNet = side === "BUY" ? estGross + estFees : Math.max(0, estGross - estFees);
@@ -263,6 +266,7 @@ export function PaperTradingDeskPanel({
                 <input
                   type="number"
                   min="1"
+                  step="1"
                   value={shares}
                   onChange={(e) => setShares(e.target.value)}
                   className="mt-0.5 w-full border border-border bg-background px-2 py-1.5 text-xs"
@@ -282,6 +286,9 @@ export function PaperTradingDeskPanel({
                 />
               </div>
             </div>
+            <p className="text-[10px] text-muted-foreground">
+              Fills immediately at the last traded price. A buy limit below it, or a sell limit above it, is rejected.
+            </p>
 
             <div>
               <label className="text-[10px] uppercase text-muted-foreground">Trade Thesis Note</label>
@@ -457,8 +464,14 @@ export function ATradImportPanel() {
   const importMut = useMutation({
     mutationFn: api.importATrad,
     onSuccess: (res) => {
+      const extra = [
+        res.duplicateTransactions ? `${res.duplicateTransactions} already imported (skipped)` : "",
+        res.skippedRows ? `${res.skippedRows} unreadable rows skipped` : "",
+      ]
+        .filter(Boolean)
+        .join("; ");
       setStatus(
-        `Imported ${res.importedTransactions} ATrad transactions and synced ${res.syncedHoldings} holdings to PostgreSQL.`
+        `Imported ${res.importedTransactions} new ATrad transactions and rebuilt ${res.syncedHoldings} imported holdings.${extra ? ` ${extra}.` : ""}`
       );
       qc.invalidateQueries({ queryKey: ["portfolio"] });
       qc.invalidateQueries({ queryKey: ["portfolio-transactions", "real"] });
@@ -594,7 +607,10 @@ export function PortfolioAIChatPanel({
         llm: loadBYOKConfig(),
       }),
     onSuccess: (res) => {
-      setMessages((prev) => [...prev, { role: "assistant", text: res.reply }]);
+      setMessages((prev) => [...prev, { role: "assistant", text: aiReplyText(res) }]);
+    },
+    onError: (err) => {
+      setMessages((prev) => [...prev, { role: "assistant", text: aiErrorText(err) }]);
     },
   });
 

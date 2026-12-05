@@ -181,7 +181,7 @@ cse-monitor/
    go run ./cmd/backfill filings                        # ~45-90 min: statements and top-20 shareholders
    ```
 
-   After upgrading to a new filings parser version, every stored filing is re-parsed by the next nightly `filings` job (about 1,700 requests, 30+ minutes); run `go run ./cmd/backfill filings` off-hours to control when that happens. `go run ./cmd/backfill filings-recheck` re-applies unit inference and sanity checks to stored facts without downloading anything. The dividend sync restates dividends paid before a share sub-division or consolidation per current share, so yields stay comparable across splits.
+   After upgrading to a new filings parser version, every stored filing is re-parsed by the next nightly `filings` job (about 1,700 requests, 30+ minutes); run `go run ./cmd/backfill filings` off-hours to control when that happens. Scanned filings are read by OCR (`pdftoppm` + `tesseract`, installed in the backend image; set `FILINGS_OCR=off` to disable); values read by OCR are always flagged for review. A filing marked `no_text` is a scan that OCR could not read, or OCR is unavailable on that host. `go run ./cmd/backfill filings-recheck` re-applies unit inference and sanity checks to stored facts without downloading anything. The dividend sync restates dividends paid before a share sub-division or consolidation per current share, so yields stay comparable across splits.
 
 3. **Start the Web Terminal (`:5180`):**
 
@@ -239,6 +239,7 @@ Copy `.env.example` to `.env` (never commit `.env`):
 | `RATE_LIMIT_WRITE_PER_MIN` | `60` | Per-IP limit on write routes (see `.env.example` for the other session and rate-limit settings) |
 | `CSE_RATE_LIMIT_RPS` | `1` | Requests per second to cse.lk and cdn.cse.lk, shared by every job and backfill |
 | `CSE_EXTRA_HOLIDAYS` | *(empty)* | Extra market closures (comma-separated dates) on top of the built-in calendar |
+| `FILINGS_OCR` | `on` | Set `off` to skip OCR of scanned filings (OCR needs `tesseract`) |
 | `ADMIN_TOKEN` | *(empty)* | Enables admin-only routes such as `POST /api/v1/candles/import` (send it as `X-Admin-Token`) |
 | `CBSL_SYNC_INTERVAL` | `6h` | How often the backend refreshes CBSL policy rates, USD/LKR and the Weekly Economic Indicators |
 | `NEWS_SYNC_INTERVAL` | `10m` | How often the news feeds are refreshed |

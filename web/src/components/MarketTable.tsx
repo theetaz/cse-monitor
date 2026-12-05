@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { MetricInfo } from "@/components/help/MetricInfo";
 import {
   flexRender,
   getCoreRowModel,
@@ -453,6 +454,7 @@ export function MarketTable({
                       >
                         <span className="inline-flex items-center gap-1">
                           {flexRender(header.column.columnDef.header, header.getContext())}
+                          <MetricInfo metric={header.column.id} />
                           {header.column.getCanSort() && (
                             <ArrowUpDown className="h-2.5 w-2.5 opacity-50" />
                           )}

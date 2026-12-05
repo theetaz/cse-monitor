@@ -2,6 +2,7 @@ import { ArrowDown, ArrowUp, ExternalLink, Star } from "lucide-react";
 import type { ScreenerRow } from "@/lib/api/screener";
 import { TickerLink } from "@/components/TickerLink";
 import { cn } from "@/lib/utils";
+import { MetricInfo } from "@/components/help/MetricInfo";
 import type { ScreenerColumn } from "./columns";
 
 interface ScreenerTableProps {
@@ -46,6 +47,7 @@ export function ScreenerTable({
         )}
       >
         {label}
+        <MetricInfo metric={id} className="ml-0.5 align-middle" />
         {active && (dir === "asc" ? <ArrowUp className="ml-0.5 inline h-2.5 w-2.5" /> : <ArrowDown className="ml-0.5 inline h-2.5 w-2.5" />)}
         {cov !== undefined && total && cov < total ? (
           <span className="ml-1 font-normal normal-case opacity-50">

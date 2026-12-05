@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { MetricInfo } from "@/components/help/MetricInfo";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Activity,
@@ -608,8 +609,9 @@ export function StockProfileDesk({
                     className="min-w-[46px] text-center"
                     title={k.basis || (profile?.kpis.reasons || []).join("\n") || undefined}
                   >
-                    <div className="font-mono text-[9px] uppercase tracking-wider text-muted-foreground">
+                    <div className="inline-flex items-center gap-0.5 font-mono text-[9px] uppercase tracking-wider text-muted-foreground">
                       {k.label}
+                      <MetricInfo metric={k.label === "EPS TTM" ? "eps" : k.label.replace("/", "")} />
                     </div>
                     <div
                       className={`font-mono text-xs font-bold tabular ${

@@ -1,0 +1,50 @@
+{
+  "title": "Help & glossary",
+  "closeHelp": "Close help",
+  "tabs": {
+    "guide": "Guide",
+    "glossary": "Glossary",
+    "shortcuts": "Keys",
+    "app": "App"
+  },
+  "intro": "CSE Terminal is a research monitor for the Colombo Stock Exchange. Desks are the tabs along the top; each is a workspace.",
+  "infoHint": "Look for the small {icon} next to column headers and KPI cards: it explains each metric and how it is calculated.",
+  "takeTour": "Take the tour",
+  "shortcutsHint": "Press ? anywhere for this list with remapping. Also: Ctrl/⌘ + click a ticker opens it in a new tab.",
+  "changeShortcuts": "Change shortcuts",
+  "glossarySearch": "Search {count} terms: P/E, RSI, crossing…",
+  "glossaryNoMatch": "No term matches “{query}”.",
+  "glossaryDisclaimer": "Definitions are educational. Heuristics such as verdict chips, scores and intrinsic values are not investment advice.",
+  "furtherReading": "Further reading",
+  "openFullGlossary": "Open the full glossary",
+  "whatIs": "What is {term}?",
+  "groups": {
+    "Price & trading": "Price & trading",
+    "Valuation": "Valuation",
+    "Per share": "Per share",
+    "Profitability": "Profitability",
+    "Balance sheet": "Balance sheet",
+    "Cash flow": "Cash flow",
+    "Growth": "Growth",
+    "Dividends": "Dividends",
+    "Technical": "Technical",
+    "Risk": "Risk",
+    "Intrinsic value": "Intrinsic value",
+    "Ownership": "Ownership",
+    "Market": "Market"
+  },
+  "app": {
+    "installTitle": "Install on your phone or desktop",
+    "installed": "You are using the installed app.",
+    "install": "Install CSE Terminal",
+    "ios": "In Safari, tap the Share button, then “Add to Home Screen”.",
+    "browser": "Use your browser's “Install app” or “Add to Home screen” menu item.",
+    "installNote": "The installed app opens full screen with shortcuts to the screener, portfolio and alerts. Its shell loads offline; market data always comes live from the server.",
+    "notificationsTitle": "Notifications",
+    "notifications": "Set alerts in the Alerts desk. Fired alerts appear in the bell at the top, as toasts while the app is open, and as push notifications on devices you enable.",
+    "dataTitle": "Where the data comes from",
+    "data": "Prices and announcements are polled from the Colombo Stock Exchange by this terminal's server, about every 15 seconds while the market is open (Mon–Fri 09:30–14:30 Colombo time). Ratios come from parsed CSE filings; when a value cannot be computed honestly the terminal shows “n/a” with the reason.",
+    "languageTitle": "Language",
+    "replayTour": "Replay the welcome tour"
+  }
+}

@@ -1,39 +1,22 @@
 import { useCallback, useEffect, useLayoutEffect, useState, type CSSProperties } from "react";
 import { onTourRequest, readFlag, writeFlag } from "@/lib/help";
+import { useT, type TKey } from "@/lib/i18n";
 
 const DONE_KEY = "cse:tour:v1";
 
 interface Step {
   target?: string;
-  title: string;
-  body: string;
+  title: TKey;
+  body: TKey;
 }
 
 const STEPS: Step[] = [
-  {
-    title: "Welcome to CSE Terminal",
-    body: "A live research monitor for the Colombo Stock Exchange: prices, filings, valuation and alerts in one place. This short tour shows where things are. Nothing here is investment advice.",
-  },
-  {
-    target: '[data-tour="desks"]',
-    title: "Desks",
-    body: "Each tab is a workspace: Markets (tape, heat map, screener), Equity profiles, Investors, Portfolio, Alerts and more. On a phone, swipe the strip sideways.",
-  },
-  {
-    target: '[data-tour="search"]',
-    title: "Search anything",
-    body: "Type a ticker (JKH, COMB), a company, a sector or a desk code. Shortcut: Ctrl/⌘ + K or /.",
-  },
-  {
-    target: '[data-tour="bell"]',
-    title: "Alerts and notifications",
-    body: "Set price, technical, valuation and filing alerts in the Alerts desk. Fired alerts land here, as toasts, and as push notifications on devices you enable.",
-  },
-  {
-    target: '[data-tour="help"]',
-    title: "Help and glossary",
-    body: "Every metric has a plain definition and formula: tap the small ⓘ next to a column or KPI, or open the glossary here (shortcut ?). You can replay this tour from the help panel.",
-  },
+  { title: "tour.welcomeTitle", body: "tour.welcomeBody" },
+  { target: '[data-tour="desks"]', title: "tour.desksTitle", body: "tour.desksBody" },
+  { target: '[data-tour="search"]', title: "tour.searchTitle", body: "tour.searchBody" },
+  { target: '[data-tour="bell"]', title: "tour.bellTitle", body: "tour.bellBody" },
+  { target: '[data-tour="language"]', title: "tour.langTitle", body: "tour.langBody" },
+  { target: '[data-tour="help"]', title: "tour.helpTitle", body: "tour.helpBody" },
 ];
 
 function visibleRect(selector?: string): DOMRect | null {
@@ -47,6 +30,7 @@ function visibleRect(selector?: string): DOMRect | null {
 
 /** First-run walkthrough; replayable from the help panel. */
 export function WelcomeTour() {
+  const t = useT();
   const [step, setStep] = useState<number | null>(null);
   const [rect, setRect] = useState<DOMRect | null>(null);
 
@@ -103,7 +87,7 @@ export function WelcomeTour() {
   const last = step === STEPS.length - 1;
 
   return (
-    <div className="fixed inset-0 z-[95]" role="dialog" aria-modal="true" aria-label={current.title}>
+    <div className="fixed inset-0 z-[95]" role="dialog" aria-modal="true" aria-label={t(current.title)}>
       {rect ? (
         <div
           className="pointer-events-none absolute rounded-[3px] ring-2 ring-primary transition-all duration-200"
@@ -124,11 +108,11 @@ export function WelcomeTour() {
             {step + 1} / {STEPS.length}
           </span>
           <button type="button" onClick={finish} className="text-[10.5px] text-muted-foreground hover:text-foreground">
-            Skip
+            {t("common.skip")}
           </button>
         </div>
-        <h2 className="text-[13px] font-semibold text-foreground">{current.title}</h2>
-        <p className="mt-1 text-[11.5px] leading-snug text-muted-foreground">{current.body}</p>
+        <h2 className="text-[13px] font-semibold text-foreground">{t(current.title)}</h2>
+        <p className="mt-1 text-[11.5px] leading-snug text-muted-foreground">{t(current.body)}</p>
         <div className="mt-3 flex justify-end gap-1.5">
           {step > 0 && (
             <button
@@ -136,7 +120,7 @@ export function WelcomeTour() {
               onClick={() => setStep(step - 1)}
               className="h-7 rounded-[2px] border border-input px-3 text-xs hover:bg-accent"
             >
-              Back
+              {t("common.back")}
             </button>
           )}
           <button
@@ -145,7 +129,7 @@ export function WelcomeTour() {
             onClick={() => (last ? finish() : setStep(step + 1))}
             className="h-7 rounded-[2px] bg-primary px-3 text-xs font-medium text-primary-foreground hover:bg-primary/90"
           >
-            {last ? "Done" : "Next"}
+            {last ? t("common.done") : t("common.next")}
           </button>
         </div>
       </div>

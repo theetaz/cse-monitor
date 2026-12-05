@@ -17,6 +17,7 @@ import {
   Users,
   Workflow,
 } from "lucide-react";
+import { t } from "@/lib/i18n";
 
 export type DeskId =
   | "markets"
@@ -39,6 +40,7 @@ export type DeskId =
 
 export interface DeskDef {
   id: DeskId;
+  /** English name; use deskLabel() for the UI language. */
   label: string;
   short: string;
   code: string;
@@ -64,3 +66,13 @@ export const DESKS: DeskDef[] = [
   { id: "backtest", label: "Backtest", short: "BT", code: "BTST", icon: FlaskConical },
   { id: "workflows", label: "Nodes", short: "NODE", code: "FLOW", icon: Workflow },
 ];
+
+/** The desk's name in the UI language (call from a component that uses useT). */
+export function deskLabel(id: DeskId): string {
+  return t(`desks.${id}.label`);
+}
+
+/** The desk's one-line guide in the UI language. */
+export function deskGuide(id: DeskId): string {
+  return t(`desks.${id}.guide`);
+}

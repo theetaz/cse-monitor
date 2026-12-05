@@ -2,9 +2,39 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* Sinhala and Tamil (roadmap 3.13): self-hosted Noto Sans variable fonts
+   (SIL OFL, public/fonts/OFL.txt). unicode-range keeps them to their scripts,
+   so Latin text still uses Inter / JetBrains Mono and the files are only
+   fetched when Sinhala or Tamil text is on screen. The metric overrides keep
+   the taller Indic glyphs inside the terminal's tight line boxes. */
+@font-face {
+  font-family: "Noto Sans Sinhala";
+  src: url("/fonts/noto-sans-sinhala-wght.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0D80-0DFF, U+111E1-111F4, U+200C-200D, U+25CC;
+  size-adjust: 96%;
+  ascent-override: 92%;
+  descent-override: 32%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Noto Sans Tamil";
+  src: url("/fonts/noto-sans-tamil-wght.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0B80-0BFF, U+11FC0-11FFF, U+200C-200D, U+25CC;
+  size-adjust: 92%;
+  ascent-override: 92%;
+  descent-override: 30%;
+  line-gap-override: 0%;
+}
+
 @theme inline {
-  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --font-sans: "Inter", "Noto Sans Sinhala", "Noto Sans Tamil", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "JetBrains Mono", "Noto Sans Sinhala", "Noto Sans Tamil", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -93,6 +123,13 @@
 .tabular {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
+}
+
+/* Sinhala and Tamil: letter-spacing breaks up conjuncts and vowel signs, and
+   the scripts have no case, so tracking utilities are neutralised for them. */
+:root:lang(si) [class*="tracking-"],
+:root:lang(ta) [class*="tracking-"] {
+  letter-spacing: normal;
 }
 
 /* Sharp desktop terminal scrollbars */

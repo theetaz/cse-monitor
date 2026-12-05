@@ -1,0 +1,19 @@
+{
+  "markets": { "label": "Markets", "guide": "Live tape of every CSE share with filters, sector heat map, the screener (filters, presets, saved sections, CSV) and market insights. Click a row to load the stock in the side panel." },
+  "dashboard": { "label": "Dashboard", "guide": "Your own grid of widgets (indices, movers, watchlist, portfolio, chart, heatmap, macro, sentiment, notifications, news, events), saved with the active layout. Press E to edit." },
+  "explorer": { "label": "Equity", "guide": "Full stock profile: chart, parsed financial statements, ratios, Graham and DCF valuation, dividends, announcements, shareholders and peers." },
+  "compare": { "label": "Compare", "guide": "Two stocks side by side: rebased prices, returns, valuation, fundamentals and correlation." },
+  "investors": { "label": "Investors", "guide": "Who owns what: top-20 shareholder records across listed companies, by investor." },
+  "multiview": { "label": "Multi-View", "guide": "Four linked panes on one screen, for multi-monitor setups and side-by-side comparison." },
+  "geopolitics": { "label": "Geopolitics", "guide": "News and geopolitical risk context mapped to sectors and listed companies." },
+  "news": { "label": "News", "guide": "Clustered stories across outlets with heuristic sentiment, velocity spikes, triangulation, the sentiment trend by topic or sector, and your own RSS/Atom feeds." },
+  "economics": { "label": "Economics", "guide": "CBSL rates, Treasury yields, inflation, FX and other macro series that drive CSE valuations." },
+  "research": { "label": "Research", "guide": "Studies on stored data: price reaction to quarterly results, sector P/E vs earnings growth regimes, seasonality, and the scenario engine with measured sensitivities and portfolio impact." },
+  "calendar": { "label": "Calendar", "guide": "Upcoming dividends (XD dates), AGMs, rights issues and other corporate events." },
+  "portfolio": { "label": "Portfolio", "guide": "Holdings, cost basis, P&L, allocation and risk, plus paper trading and the watchlist." },
+  "reports": { "label": "Reports", "guide": "Company tear-sheets and the weekly market wrap as PDF, built on the server from stored data with sources and as-of dates." },
+  "alerts": { "label": "Alerts", "guide": "Price, technical, valuation and filing alerts for one stock, your watchlist or portfolio, public topic feeds, notification history and push to your devices." },
+  "ai": { "label": "AI Chat", "guide": "Ask questions about the market in plain language; answers cite the terminal's own data." },
+  "backtest": { "label": "Backtest", "guide": "Test simple rule-based strategies on stored daily candles." },
+  "workflows": { "label": "Nodes", "guide": "Node-based workflows that chain screens, alerts and reports." }
+}

@@ -1,5 +1,7 @@
 import type { HealthInfo, MarketOverview } from "@/lib/api";
 import { fmtCompact } from "@/lib/format";
+import { useT } from "@/lib/i18n";
+import { DESKS, deskLabel } from "./DeskRail";
 
 interface StatusBarProps {
   health?: HealthInfo;
@@ -16,50 +18,52 @@ export function StatusBar({
   activeDesk,
   selectedSymbol,
 }: StatusBarProps) {
+  const t = useT();
+  const desk = DESKS.find((d) => d.id === activeDesk);
   return (
     <footer className="flex h-6 shrink-0 items-center justify-between gap-3 border-t border-border bg-card px-2.5 font-mono text-[10px] text-muted-foreground select-none overflow-x-auto">
       <div className="flex items-center gap-3 whitespace-nowrap">
         <span className="font-bold text-primary">v0.2.0</span>
-        <span>EXCHANGE: <strong className="text-foreground">CSE (XCOL)</strong></span>
-        <span>DESK: <strong className="text-foreground uppercase">{activeDesk}</strong></span>
+        <span>{t("shell.status.exchange")}: <strong className="text-foreground">CSE (XCOL)</strong></span>
+        <span>{t("shell.status.desk")}: <strong className="text-foreground uppercase">{desk ? deskLabel(desk.id) : activeDesk}</strong></span>
         <span>
-          API:{" "}
+          {t("shell.status.api")}:{" "}
           <strong className={health?.status === "ok" ? "text-emerald-500" : "text-rose-500"}>
-            {health?.status === "ok" ? "ONLINE" : "CONNECTING"}
+            {health?.status === "ok" ? t("shell.status.online") : t("shell.status.connecting")}
           </strong>
         </span>
         <span>
-          DB:{" "}
+          {t("shell.status.db")}:{" "}
           <strong className={health?.database === "postgres" ? "text-emerald-500" : "text-primary"}>
             {health?.database === "postgres"
-              ? `POSTGRES (${fmtCompact(health.storedCandles ?? 0)} CANDLES)`
-              : "MEMORY"}
+              ? t("shell.status.postgres", { count: fmtCompact(health.storedCandles ?? 0) })
+              : t("shell.status.memory")}
           </strong>
         </span>
         <span>
-          REDIS:{" "}
+          {t("shell.status.redis")}:{" "}
           <strong className={health?.redis === "connected" ? "text-emerald-500" : "text-muted-foreground"}>
-            {health?.redis === "connected" ? "CONNECTED" : "OFF"}
+            {health?.redis === "connected" ? t("shell.status.connected") : t("shell.status.off")}
           </strong>
         </span>
         <span>
-          SSE:{" "}
+          {t("shell.status.sse")}:{" "}
           <strong className={sseConnected ? "text-emerald-500" : "text-muted-foreground"}>
-            {sseConnected ? "CONNECTED" : "POLLING"}
+            {sseConnected ? t("shell.status.connected") : t("shell.status.polling")}
           </strong>
         </span>
       </div>
 
       <div className="hidden md:flex items-center gap-3 whitespace-nowrap">
         <span>
-          SYMBOLS: <strong className="text-foreground">{health?.stockCount ?? 0}</strong> · SECTORS:{" "}
+          {t("shell.status.symbols")}: <strong className="text-foreground">{health?.stockCount ?? 0}</strong> · {t("shell.status.sectors")}:{" "}
           <strong className="text-foreground">{health?.sectorCount ?? 0}</strong>
         </span>
         <span>
-          ACTIVE: <strong className="text-primary">{selectedSymbol}</strong>
+          {t("shell.status.active")}: <strong className="text-primary">{selectedSymbol}</strong>
         </span>
         <span>
-          SESSION: <strong className="text-foreground">{(overview?.marketStatus || "SYNCING").toUpperCase()}</strong>
+          {t("shell.status.session")}: <strong className="text-foreground">{overview?.marketStatus ? overview.marketStatus.toUpperCase() : t("shell.status.syncing")}</strong>
         </span>
       </div>
     </footer>

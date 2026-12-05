@@ -5,12 +5,15 @@ import { NotificationBell } from "@/components/alerts/NotificationBell";
 import { LayoutMenu } from "@/components/workspace/LayoutMenu";
 import { openHelp } from "@/lib/help";
 import { Button } from "@/components/ui/button";
-import { deltaTone, fmtCompact, fmtNum, fmtSign } from "@/lib/format";
+import { deltaTone, fmtCompact, fmtDate, fmtNum, fmtSign, lkrSymbol } from "@/lib/format";
+import { useT } from "@/lib/i18n";
+import { richT } from "@/lib/i18n/rich";
+import { LanguageSwitcher } from "@/components/i18n/LanguageSwitcher";
 import { api, type HealthInfo, type MarketOverview } from "@/lib/api";
 import { ensureSession } from "@/lib/session";
 import type { Theme } from "@/hooks/useTheme";
 import { cn } from "@/lib/utils";
-import { DESKS, type DeskId } from "./DeskRail";
+import { DESKS, deskLabel, type DeskId } from "./DeskRail";
 
 interface TopBarProps {
   activeDesk: DeskId;
@@ -34,7 +37,7 @@ function useColomboClock() {
     const update = () => {
       const now = new Date();
       setClock(
-        now.toLocaleString("en-GB", {
+        fmtDate(now, {
           timeZone: "Asia/Colombo",
           day: "2-digit",
           month: "short",
@@ -67,6 +70,7 @@ export function TopBar({
   onPopOutDesk,
   onSelectASPI,
 }: TopBarProps) {
+  const t = useT();
   const qc = useQueryClient();
   const istClock = useColomboClock();
   const [authHint, setAuthHint] = useState(false);
@@ -94,11 +98,11 @@ export function TopBar({
       <div className="flex h-8 items-center gap-2 border-b border-border bg-background px-2.5">
         <div className="flex items-center gap-2 shrink-0">
           <span className="font-mono text-[11px] font-bold tracking-wider text-primary">
-            CSE TERMINAL
+            {t("shell.brand")}
           </span>
           <span className="hidden md:inline text-border">|</span>
           <span className="hidden md:inline font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
-            SRI LANKA RESEARCH DESK
+            {t("shell.tagline")}
           </span>
           <span
             className={cn(
@@ -114,7 +118,7 @@ export function TopBar({
                 overview?.isOpen ? "bg-emerald-500" : "bg-primary"
               )}
             />
-            {overview?.isOpen ? "LIVE" : "CLOSED"}
+            {overview?.isOpen ? t("shell.live") : t("shell.closed")}
           </span>
         </div>
 
@@ -127,7 +131,7 @@ export function TopBar({
         >
           <span className="flex items-center gap-1.5 truncate">
             <Search className="h-3 w-3 text-primary shrink-0" />
-            <span className="truncate">Search symbol or verb (JKH, COMB, GEO, BTST)...</span>
+            <span className="truncate">{t("shell.searchPlaceholder")}</span>
           </span>
           <span className="hidden sm:inline text-[9.5px] text-muted-foreground/80 shrink-0">
             Ctrl+K
@@ -142,8 +146,8 @@ export function TopBar({
           <span
             title={
               health?.database === "postgres"
-                ? `PostgreSQL / TimescaleDB · ${health.storedCandles ?? 0} candles`
-                : "Database status"
+                ? t("shell.dbCandles", { count: fmtNum(health.storedCandles ?? 0, 0) })
+                : t("shell.dbStatus")
             }
             className={cn(
               "hidden lg:inline-flex h-5 min-w-[74px] items-center justify-center gap-1 rounded-[2px] border px-1.5 tabular text-[10px]",
@@ -161,7 +165,7 @@ export function TopBar({
             onClick={onToggleCompact}
             className="hidden lg:inline-flex h-5 min-w-[54px] rounded-[2px] font-mono text-[10px] uppercase"
           >
-            {compact ? "DENSE" : "STD"}
+            {compact ? t("shell.dense") : t("shell.standard")}
           </Button>
           <Button
             variant="agent"
@@ -169,10 +173,10 @@ export function TopBar({
             onClick={onOpenContext}
             data-tour="context"
             className="h-5 rounded-[2px] font-mono text-[10px] uppercase"
-            title="Structured LLM-friendly market context"
+            title={t("shell.contextTitle")}
           >
             <Braces className="h-2.5 w-2.5" />
-            <span className="hidden sm:inline">CONTEXT</span>
+            <span className="hidden sm:inline">{t("shell.context")}</span>
           </Button>
           {onPopOutDesk && (
             <Button
@@ -180,21 +184,22 @@ export function TopBar({
               size="xs"
               onClick={onPopOutDesk}
               className="hidden md:inline-flex h-5 rounded-[2px] font-mono text-[10px] uppercase text-sky-600 dark:text-sky-400"
-              title="Pop out current view into an independent synced window for another monitor"
+              title={t("shell.popOutTitle")}
             >
               <ExternalLink className="h-2.5 w-2.5" />
-              <span className="hidden xl:inline">POP OUT</span>
+              <span className="hidden xl:inline">{t("shell.popOut")}</span>
             </Button>
           )}
           <LayoutMenu />
+          <LanguageSwitcher />
           <NotificationBell onOpenAlerts={() => onSelectDesk("alerts")} />
           <Button
             variant="outline"
             size="xs"
             onClick={() => openHelp()}
             className="h-5 w-6 p-0 rounded-[2px]"
-            aria-label="Help and glossary"
-            title="Help, glossary and tour (H); keyboard shortcuts (?)"
+            aria-label={t("shell.help")}
+            title={t("shell.helpTitle")}
             data-tour="help"
           >
             <CircleHelp className="h-3 w-3" />
@@ -204,8 +209,8 @@ export function TopBar({
             size="xs"
             onClick={onToggleTheme}
             className="h-5 w-6 p-0 rounded-[2px]"
-            aria-label="Toggle theme"
-            title={`Switch to ${theme === "dark" ? "Daylight" : "Obsidian"} theme`}
+            aria-label={t("shell.toggleTheme")}
+            title={t("shell.switchTheme", { theme: theme === "dark" ? t("shell.themeDaylight") : t("shell.themeObsidian") })}
           >
             {theme === "dark" ? <Sun className="h-3 w-3" /> : <Moon className="h-3 w-3" />}
           </Button>
@@ -227,7 +232,7 @@ export function TopBar({
                 <button
                   type="button"
                   onClick={() => logoutMut.mutate()}
-                  title="Sign out"
+                  title={t("shell.signOut")}
                   className="text-muted-foreground hover:text-rose-500 cursor-pointer"
                 >
                   <LogOut className="h-2.5 w-2.5" />
@@ -239,27 +244,28 @@ export function TopBar({
                 className="inline-flex h-5 items-center gap-1 rounded-[2px] border border-amber-500/40 bg-amber-500/12 px-1.5 font-mono text-[10px] font-semibold text-amber-600 hover:bg-amber-500/20 dark:text-amber-400"
               >
                 <LogIn className="h-2.5 w-2.5" />
-                <span>SIGN IN</span>
+                <span>{t("shell.signIn")}</span>
               </a>
             ) : (
               <button
                 type="button"
                 onClick={() => setAuthHint((v) => !v)}
                 className="inline-flex h-5 items-center gap-1 rounded-[2px] border border-border bg-secondary/70 px-1.5 font-mono text-[10px] text-muted-foreground hover:text-foreground cursor-pointer"
-                title="Configure Google OAuth in .env to sync accounts across devices"
+                title={t("shell.guestTitle")}
               >
                 <LogIn className="h-2.5 w-2.5" />
-                <span>GUEST</span>
+                <span>{t("shell.guest")}</span>
               </button>
             )}
             {authHint && !authQuery.data?.googleEnabled && (
               <div className="terminal-modal absolute right-0 top-full z-50 mt-1 w-64 border border-border bg-card p-2.5 text-left font-mono text-[10px] shadow-xl">
-                <div className="font-semibold text-amber-500">GOOGLE OAUTH 2.0 READY</div>
+                <div className="font-semibold text-amber-500">{t("shell.oauthReady")}</div>
                 <p className="mt-1 text-muted-foreground">
-                  Guest mode works locally with zero sign-in. To enable Google login, set{" "}
-                  <code className="text-foreground">GOOGLE_CLIENT_ID</code> and{" "}
-                  <code className="text-foreground">GOOGLE_CLIENT_SECRET</code> in{" "}
-                  <code className="text-foreground">.env</code>.
+                  {richT("shell.oauthHint", {
+                    id: <code className="text-foreground">GOOGLE_CLIENT_ID</code>,
+                    secret: <code className="text-foreground">GOOGLE_CLIENT_SECRET</code>,
+                    env: <code className="text-foreground">.env</code>,
+                  })}
                 </p>
               </div>
             )}
@@ -269,7 +275,7 @@ export function TopBar({
 
       {/* Row 2: Fincept-Style Horizontal Desk Tab Strip (Solid Orange Active Tab) */}
       <nav
-        aria-label="Terminal desks"
+        aria-label={t("shell.desksNav")}
         data-tour="desks"
         className="flex items-stretch overflow-x-auto border-b border-border bg-card"
       >
@@ -279,7 +285,7 @@ export function TopBar({
             <button
               key={d.id}
               type="button"
-              title={`${d.label} (${d.code})`}
+              title={`${deskLabel(d.id)} (${d.code})`}
               onClick={() => onSelectDesk(d.id)}
               className={cn(
                 "px-3.5 py-1.5 font-mono text-[11px] font-bold uppercase tracking-wider whitespace-nowrap border-r border-border transition-colors cursor-pointer",
@@ -288,14 +294,14 @@ export function TopBar({
                   : "text-muted-foreground hover:bg-accent hover:text-foreground"
               )}
             >
-              {d.label}
+              {deskLabel(d.id)}
             </button>
           );
         })}
         <div className="ml-auto hidden xl:flex items-center gap-2 px-3 font-mono text-[10px] text-muted-foreground">
           {sseConnected && (
             <span className="inline-flex items-center gap-1 text-emerald-500">
-              <Radio className="h-3 w-3" /> STREAM
+              <Radio className="h-3 w-3" /> {t("shell.stream")}
             </span>
           )}
         </div>
@@ -324,15 +330,15 @@ export function TopBar({
         </div>
 
         <div className="inline-flex items-baseline gap-1.5 border-r border-border pr-3 whitespace-nowrap">
-          <span className="text-[10px] text-muted-foreground">T/O</span>
-          <span className="tabular font-bold">LKR {fmtCompact(overview?.turnover)}</span>
+          <span className="text-[10px] text-muted-foreground">{t("shell.turnoverShort")}</span>
+          <span className="tabular font-bold">{lkrSymbol()} {fmtCompact(overview?.turnover)}</span>
           <span className="text-[10px] text-muted-foreground">
-            ({fmtCompact(overview?.trades)} TR)
+            ({fmtCompact(overview?.trades)} {t("shell.tradesShort")})
           </span>
         </div>
 
         <div className="inline-flex items-center gap-1.5 border-r border-border pr-3 whitespace-nowrap">
-          <span className="text-[10px] text-muted-foreground">BREADTH</span>
+          <span className="text-[10px] text-muted-foreground">{t("shell.breadth")}</span>
           <span className="tabular text-emerald-600 dark:text-emerald-400 min-w-[30px] text-right">
             {breadth ? `${breadth.advancers}▲` : "—"}
           </span>
@@ -359,7 +365,7 @@ export function TopBar({
               }
               title={`${overview.fxUsd.source} · ${overview.fxUsd.date}`}
             >
-              {overview.fxUsd.official ? "CBSL" : "3RD-PARTY"}
+              {overview.fxUsd.official ? t("shell.official") : t("shell.thirdParty")}
             </span>
           )}
         </div>

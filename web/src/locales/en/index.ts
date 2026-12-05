@@ -19,7 +19,8 @@ import research from "./research.json";
 import screener from "./screener.json";
 import shell from "./shell.json";
 import tour from "./tour.json";
+import workflows from "./workflows.json";
 
-const messages = { alerts, calendar, chart, common, dashboard, desks, economics, financials, help, investors, markets, news, ownership, profile, reports, research, screener, shell, tour };
+const messages = { alerts, calendar, chart, common, dashboard, desks, economics, financials, help, investors, markets, news, ownership, profile, reports, research, screener, shell, tour, workflows };
 
 export default messages;

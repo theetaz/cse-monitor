@@ -1,5 +1,4 @@
 // Tamil catalogue, loaded on demand (one chunk). Machine-assisted: see docs/I18N.md.
-import type { Catalogue } from "@/lib/i18n";
 import alerts from "./alerts.json";
 import calendar from "./calendar.json";
 import chart from "./chart.json";
@@ -19,9 +18,11 @@ import research from "./research.json";
 import screener from "./screener.json";
 import shell from "./shell.json";
 import tour from "./tour.json";
+import workflows from "./workflows.json";
 import glossary from "./glossary.json";
+import type { Catalogue } from "@/lib/i18n";
 
-export const messages = { alerts, calendar, chart, common, dashboard, desks, economics, financials, help, investors, markets, news, ownership, profile, reports, research, screener, shell, tour };
+export const messages = { alerts, calendar, chart, common, dashboard, desks, economics, financials, help, investors, markets, news, ownership, profile, reports, research, screener, shell, tour, workflows };
 
 const catalogue: Catalogue = { messages, glossary };
 

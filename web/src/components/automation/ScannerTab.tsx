@@ -11,8 +11,9 @@ import { cn } from "@/lib/utils";
 import { EmptyState, ErrorLine, short } from "@/components/portfolio/common";
 import { Assumptions, Field, UniversePicker, cleanUniverse, signed, tone } from "@/components/quant/shared";
 import { RULE_TEMPLATES, RuleBuilder } from "./RuleBuilder";
+import { currentLocale, t } from "@/lib/i18n";
 
-const when = (iso?: string) => (iso ? new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) : "never");
+const when = (iso?: string) => (iso ? new Date(iso).toLocaleString(currentLocale(), { dateStyle: "medium", timeStyle: "short" }) : t("workflows.never"));
 
 /** End-of-day technical scanner: build rules, run them, save and schedule them (S13). */
 export function ScannerTab({ catalog, onInspectStock }: { catalog: ScannerCatalog; onInspectStock: (s: string) => void }) {
@@ -44,7 +45,7 @@ export function ScannerTab({ catalog, onInspectStock }: { catalog: ScannerCatalo
 
   const scan = useMutation({
     mutationFn: () => quantApi.scan(rule, cleanUniverse(universe)),
-    onSuccess: (res) => setResult({ res, label: "Ad hoc scan" }),
+    onSuccess: (res) => setResult({ res, label: t("workflows.adHoc") }),
   });
   const save = useMutation({
     mutationFn: () => quantApi.saveScannerRule({ name, rule, universe: cleanUniverse(universe), schedule, alert, push, channels: editing?.channels ?? [] }, editing?.id),
@@ -56,7 +57,7 @@ export function ScannerTab({ catalog, onInspectStock }: { catalog: ScannerCatalo
   const runSaved = useMutation({
     mutationFn: (id: number) => quantApi.runScannerRule(id),
     onSuccess: (out, id) => {
-      setResult({ res: out.result, label: rules.find((r) => r.id === id)?.name ?? "Saved rule" });
+      setResult({ res: out.result, label: rules.find((r) => r.id === id)?.name ?? t("workflows.savedRule") });
       void qc.invalidateQueries({ queryKey: ["scanner-rules"] });
       void qc.invalidateQueries({ queryKey: ["scanner-runs", id] });
     },
@@ -74,7 +75,7 @@ export function ScannerTab({ catalog, onInspectStock }: { catalog: ScannerCatalo
       <div className="flex min-w-0 flex-col gap-2.5">
         <Card>
           <CardHeader>
-            <CardTitle>{editing ? `Rule: ${editing.name}` : "Rule"}</CardTitle>
+            <CardTitle>{editing ? t("workflows.ruleNamed", { name: editing.name }) : t("workflows.rule")}</CardTitle>
             <select
               className="h-6 rounded-[2px] border border-input bg-background px-1 font-mono text-[10.5px]"
               value=""
@@ -83,7 +84,7 @@ export function ScannerTab({ catalog, onInspectStock }: { catalog: ScannerCatalo
                 if (t) setRule(t.rule);
               }}
             >
-              <option value="">Templates…</option>
+              <option value="">{t("workflows.templates")}</option>
               {RULE_TEMPLATES.map((t) => (
                 <option key={t.id} value={t.id}>
                   {t.label}
@@ -95,70 +96,56 @@ export function ScannerTab({ catalog, onInspectStock }: { catalog: ScannerCatalo
             <RuleBuilder value={rule} onChange={setRule} catalog={catalog} />
             <UniversePicker value={universe} onChange={setUniverse} />
             <Button variant="default" size="sm" className="w-full" onClick={() => scan.mutate()} disabled={scan.isPending}>
-              <Play className="mr-1 h-3 w-3" /> {scan.isPending ? "Scanning…" : "Scan latest session"}
+              <Play className="mr-1 h-3 w-3" /> {scan.isPending ? t("workflows.scanning") : t("workflows.scanLatest")}
             </Button>
             <ErrorLine error={scan.error} />
           </div>
         </Card>
         <Card>
           <CardHeader>
-            <CardTitle>{editing ? "Saved rule" : "Save & schedule"}</CardTitle>
+            <CardTitle>{editing ? t("workflows.savedRule") : t("workflows.saveSchedule")}</CardTitle>
             {editing && (
-              <Button size="xs" variant="ghost" onClick={reset}>
-                New
-              </Button>
+              <Button size="xs" variant="ghost" onClick={reset}>{t("workflows.new")}</Button>
             )}
           </CardHeader>
           <div className="space-y-2 p-2.5">
-            <Field label="Name">
+            <Field label={t("common.name")}>
               <Input className="h-7 text-xs" value={name} maxLength={60} onChange={(e) => setName(e.target.value)} placeholder="RSI rebound" />
             </Field>
             <div className="grid grid-cols-2 gap-2 font-mono text-[10.5px]">
               <label className="flex items-center gap-1.5">
-                <input type="checkbox" checked={schedule === "after_close"} onChange={(e) => setSchedule(e.target.checked ? "after_close" : "manual")} />
-                Run after each close (16:00)
-              </label>
+                <input type="checkbox" checked={schedule === "after_close"} onChange={(e) => setSchedule(e.target.checked ? "after_close" : "manual")} />{t("workflows.runAfterClose")}</label>
               <label className={cn("flex items-center gap-1.5", schedule !== "after_close" && "opacity-50")}>
-                <input type="checkbox" checked={alert} disabled={schedule !== "after_close"} onChange={(e) => setAlert(e.target.checked)} />
-                Alert on new matches
-              </label>
+                <input type="checkbox" checked={alert} disabled={schedule !== "after_close"} onChange={(e) => setAlert(e.target.checked)} />{t("workflows.alertNew")}</label>
               <label className={cn("flex items-center gap-1.5", (!alert || schedule !== "after_close") && "opacity-50")}>
-                <input type="checkbox" checked={push} disabled={!alert || schedule !== "after_close"} onChange={(e) => setPush(e.target.checked)} />
-                Push to my devices
-              </label>
+                <input type="checkbox" checked={push} disabled={!alert || schedule !== "after_close"} onChange={(e) => setPush(e.target.checked)} />{t("workflows.pushDevices")}</label>
             </div>
             <Button size="sm" className="w-full" onClick={() => save.mutate()} disabled={save.isPending || !name.trim()}>
-              {save.isPending ? "Saving…" : editing ? "Save changes" : "Save rule"}
+              {save.isPending ? t("common.saving") : editing ? t("workflows.saveChanges") : t("workflows.saveRule")}
             </Button>
             <ErrorLine error={save.error} />
-            <p className="font-mono text-[10px] leading-relaxed text-muted-foreground">
-              Scheduled rules run once per trading day on the stored daily bars. Alerts go to the notification inbox (and push or linked channels)
-              only for stocks that did not match the previous session.
-            </p>
+            <p className="font-mono text-[10px] leading-relaxed text-muted-foreground">{t("workflows.scheduleNote")}</p>
           </div>
         </Card>
         <Card className="flex-1">
           <CardHeader>
-            <CardTitle>Saved rules</CardTitle>
+            <CardTitle>{t("workflows.savedRules")}</CardTitle>
             <span className="font-mono text-[10px] text-muted-foreground">{rules.length}</span>
           </CardHeader>
           <div className="min-h-[80px]">
             {rulesQ.isLoading && <Skeleton className="m-2.5 h-14" />}
             <ErrorLine error={rulesQ.error ?? runSaved.error ?? del.error} />
-            {rulesQ.data && rules.length === 0 && <EmptyState className="m-2.5 min-h-[70px]">No saved rules yet.</EmptyState>}
+            {rulesQ.data && rules.length === 0 && <EmptyState className="m-2.5 min-h-[70px]">{t("workflows.noSavedRules")}</EmptyState>}
             {rules.map((r) => (
               <div key={r.id} className={cn("flex items-center gap-2 border-b border-border/50 px-2.5 py-1.5 font-mono text-[11px]", editing?.id === r.id && "bg-amber-500/10")}>
                 <button type="button" className="min-w-0 flex-1 text-left" onClick={() => load(r)}>
                   <div className="truncate font-semibold">{r.name}</div>
-                  <div className="text-[10px] text-muted-foreground">
-                    {r.schedule === "after_close" ? `after close${r.alert ? " · alerts" : ""}` : "manual"} · last {when(r.lastRunAt)}
-                    {r.lastMatched !== undefined && ` · ${r.lastMatched} matched`}
-                  </div>
+                  <div className="text-[10px] text-muted-foreground">{t("workflows.ruleMeta", { schedule: r.schedule === "after_close" ? t("workflows.afterCloseAlerts", { alerts: r.alert ? t("workflows.alertsSuffix") : "" }) : t("workflows.manual"), when: when(r.lastRunAt), matched: r.lastMatched !== undefined ? t("workflows.matchedSuffix", { lastMatched: r.lastMatched }) : "" })}</div>
                 </button>
-                <Button size="xs" title="Run now" onClick={() => runSaved.mutate(r.id)} disabled={runSaved.isPending}>
+                <Button size="xs" title={t("workflows.runNow")} onClick={() => runSaved.mutate(r.id)} disabled={runSaved.isPending}>
                   <Play className="h-3 w-3" />
                 </Button>
-                <Button size="xs" variant="ghost" title="Delete" className="text-rose-500" onClick={() => del.mutate(r.id)} disabled={del.isPending}>
+                <Button size="xs" variant="ghost" title={t("alerts.delete")} className="text-rose-500" onClick={() => del.mutate(r.id)} disabled={del.isPending}>
                   <Trash2 className="h-3 w-3" />
                 </Button>
               </div>
@@ -173,10 +160,7 @@ export function ScannerTab({ catalog, onInspectStock }: { catalog: ScannerCatalo
           <ScanResultCard result={result.res} label={result.label} onInspectStock={onInspectStock} />
         ) : (
           <Card className="flex-1">
-            <EmptyState className="m-2.5 min-h-[300px] flex-1">
-              Build a rule over technical indicators and screener metrics, then scan the latest stored session. Matches list here with the values that
-              triggered them.
-            </EmptyState>
+            <EmptyState className="m-2.5 min-h-[300px] flex-1">{t("workflows.intro")}</EmptyState>
           </Card>
         )}
         {editing && <RunHistory rule={editing} onShow={(res, label) => setResult({ res, label })} />}
@@ -191,25 +175,23 @@ function ScanResultCard({ result, label, onInspectStock }: { result: ScanResult;
     <Card className="flex-1">
       <CardHeader>
         <CardTitle>
-          {label}: {result.matched} match{result.matched === 1 ? "" : "es"}
+          {t("workflows.matchCount", { label, count: result.matched })}
         </CardTitle>
-        <span className="font-mono text-[10px] text-muted-foreground">
-          {result.asOf || "n/a"} · universe {result.universe} · evaluated {result.evaluated} · no trade {result.stale} · short history {result.noHistory}
-        </span>
+        <span className="font-mono text-[10px] text-muted-foreground">{t("workflows.resultMeta", { result: result.asOf || "n/a", universe: result.universe, evaluated: result.evaluated, stale: result.stale, noHistory: result.noHistory })}</span>
       </CardHeader>
       <div className="border-b border-border px-2.5 py-1 font-mono text-[10.5px] text-muted-foreground">{result.rule}</div>
       {result.hits.length === 0 ? (
-        <EmptyState className="m-2.5 min-h-[160px] flex-1">No stock matched on {result.asOf || "the latest session"}.</EmptyState>
+        <EmptyState className="m-2.5 min-h-[160px] flex-1">{t("workflows.noMatch", { result: result.asOf || t("workflows.latestSession") })}</EmptyState>
       ) : (
         <div className="relative min-h-[320px] flex-1">
           <div className="absolute inset-0 overflow-auto">
           <table className="w-full font-mono text-[11px] tabular">
             <thead className="sticky top-0 bg-card">
               <tr className="border-b border-border text-[10px] uppercase text-muted-foreground">
-                <th className="px-2.5 py-1 text-left font-normal">Stock</th>
-                <th className="px-2 py-1 text-right font-normal">Close</th>
-                <th className="px-2 py-1 text-right font-normal">Chg</th>
-                <th className="px-2 py-1 text-right font-normal">Volume</th>
+                <th className="px-2.5 py-1 text-left font-normal">{t("workflows.stock")}</th>
+                <th className="px-2 py-1 text-right font-normal">{t("common.close")}</th>
+                <th className="px-2 py-1 text-right font-normal">{t("economics.snap.chg")}</th>
+                <th className="px-2 py-1 text-right font-normal">{t("chart.volume")}</th>
                 {cols.map((c) => (
                   <th key={c} className="px-2 py-1 text-right font-normal">
                     {c}
@@ -241,7 +223,7 @@ function ScanResultCard({ result, label, onInspectStock }: { result: ScanResult;
           </div>
         </div>
       )}
-      <Assumptions title="Notes" items={result.notes} />
+      <Assumptions title={t("common.notes")} items={result.notes} />
     </Card>
   );
 }
@@ -255,23 +237,23 @@ function RunHistory({ rule, onShow }: { rule: ScannerRule; onShow: (r: ScanResul
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Run history: {rule.name}</CardTitle>
+        <CardTitle>{t("workflows.runHistoryFor", { name: rule.name })}</CardTitle>
       </CardHeader>
       {runs.isLoading ? (
         <Skeleton className="m-2.5 h-16" />
       ) : (runs.data?.runs.length ?? 0) === 0 ? (
-        <EmptyState className="m-2.5 min-h-[60px]">No runs yet.</EmptyState>
+        <EmptyState className="m-2.5 min-h-[60px]">{t("workflows.noRuns")}</EmptyState>
       ) : (
         <div className="max-h-[200px] overflow-auto">
           <table className="w-full font-mono text-[11px] tabular">
             <thead className="sticky top-0 bg-card">
               <tr className="border-b border-border text-[10px] uppercase text-muted-foreground">
-                <th className="px-2.5 py-1 text-left font-normal">Run</th>
-                <th className="px-2 py-1 text-left font-normal">Trigger</th>
-                <th className="px-2 py-1 text-left font-normal">Session</th>
-                <th className="px-2 py-1 text-right font-normal">Matched</th>
-                <th className="px-2 py-1 text-left font-normal">New</th>
-                <th className="px-2.5 py-1 text-right font-normal">Alerted</th>
+                <th className="px-2.5 py-1 text-left font-normal">{t("workflows.run")}</th>
+                <th className="px-2 py-1 text-left font-normal">{t("workflows.trigger")}</th>
+                <th className="px-2 py-1 text-left font-normal">{t("workflows.session")}</th>
+                <th className="px-2 py-1 text-right font-normal">{t("workflows.matched")}</th>
+                <th className="px-2 py-1 text-left font-normal">{t("workflows.new")}</th>
+                <th className="px-2.5 py-1 text-right font-normal">{t("workflows.alerted")}</th>
               </tr>
             </thead>
             <tbody>
@@ -286,7 +268,7 @@ function RunHistory({ rule, onShow }: { rule: ScannerRule; onShow: (r: ScanResul
                   <td className="max-w-[16rem] truncate px-2 py-1" title={r.newSymbols.join(", ")}>
                     {r.newSymbols.length ? r.newSymbols.map(short).join(", ") : "–"}
                   </td>
-                  <td className="px-2.5 py-1 text-right">{r.alerted ? "yes" : "–"}</td>
+                  <td className="px-2.5 py-1 text-right">{r.alerted ? t("workflows.yesLower") : "–"}</td>
                 </tr>
               ))}
             </tbody>

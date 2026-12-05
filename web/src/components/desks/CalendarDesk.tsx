@@ -28,6 +28,8 @@ import {
   type ForwardEvent,
 } from "@/lib/api/events";
 import { cn } from "@/lib/utils";
+import { t, tDynamic } from "@/lib/i18n";
+import { fmtDate } from "@/lib/format";
 
 // Forward corporate events calendar (A6): confirmed dates from CSE notices and estimated results
 // dates from filing history, in a month grid or a list, filtered by type and by the user's
@@ -55,6 +57,7 @@ const SCOPES: { key: CalendarScope; label: string }[] = [
 ];
 
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const typeLabel = (k: string) => tDynamic(`calendar.type.${k}`, (TYPE_LABEL as Record<string, string>)[k] ?? k);
 
 function iso(d: Date): string {
   const y = d.getFullYear();
@@ -91,7 +94,7 @@ function monthGrid(month: Date): { start: Date; days: Date[] } {
 function TypeBadge({ e }: { e: ForwardEvent }) {
   return (
     <span className={cn("inline-flex items-center border px-1 font-mono text-[9.5px] font-semibold uppercase", TYPE_CLS[e.type])}>
-      {e.type === "results" ? "Est." : TYPE_LABEL[e.type] ?? e.type}
+      {e.type === "results" ? t("calendar.est") : typeLabel(e.type)}
     </span>
   );
 }
@@ -107,7 +110,7 @@ function EventDetail({ e, onInspectStock }: { e: ForwardEvent; onInspectStock?: 
         <TypeBadge e={e} />
         {e.estimated && (
           <Badge variant="outline" title={e.basis}>
-            Estimate, not announced
+            {t("calendar.estimate")}
           </Badge>
         )}
       </div>
@@ -124,18 +127,18 @@ function EventDetail({ e, onInspectStock }: { e: ForwardEvent; onInspectStock?: 
         </div>
       </div>
       <div className="grid grid-cols-[92px_minmax(0,1fr)] gap-x-2 gap-y-0.5 font-mono text-[10.5px]">
-        <span className="text-muted-foreground">{e.dateLabel || "Date"}</span>
+        <span className="text-muted-foreground">{e.dateLabel || t("calendar.date")}</span>
         <span className="text-foreground">
           {e.date}
           {e.time ? ` · ${e.time}` : ""}
         </span>
         {e.announcedOn && (
           <>
-            <span className="text-muted-foreground">Announced</span>
+            <span className="text-muted-foreground">{t("calendar.announced")}</span>
             <span>{e.announcedOn}</span>
           </>
         )}
-        <span className="text-muted-foreground">Source</span>
+        <span className="text-muted-foreground">{t("calendar.source")}</span>
         <span className="break-words">{e.source}</span>
         {Object.entries(e.facts || {}).map(([k, v]) => (
           <FactRow key={k} k={k} v={v} />
@@ -149,7 +152,7 @@ function EventDetail({ e, onInspectStock }: { e: ForwardEvent; onInspectStock?: 
         href={eventICSURL(e.id)}
         className="inline-flex items-center gap-1 border border-border bg-secondary px-2 py-0.5 font-mono text-[10px] text-muted-foreground hover:text-foreground"
       >
-        <Download className="h-3 w-3" /> Add to calendar (.ics)
+        <Download className="h-3 w-3" /> {t("calendar.addToCalendar")}
       </a>
     </div>
   );
@@ -171,9 +174,10 @@ function FeedPanel({ scope, types }: { scope: CalendarScope; types: EventType[] 
   return (
     <div className="space-y-1.5 border-b border-border bg-muted/30 px-3 py-2 font-mono text-[10.5px]">
       <div className="text-muted-foreground">
-        Subscribe in Google Calendar, Outlook or Apple Calendar with a private link. It follows your{" "}
-        {scope === "all" || scope === "mine" ? "portfolio and watchlist" : scope}
-        {types.length > 0 ? ` (${types.map((t) => TYPE_LABEL[t]).join(", ")})` : ""} and refreshes every few hours.
+        {t("calendar.feedIntro", {
+          scope: scope === "all" || scope === "mine" ? t("calendar.portfolioAndWatchlist") : t(`calendar.scope.${scope}`),
+          types: types.length > 0 ? ` (${types.map((ty) => typeLabel(ty)).join(", ")})` : "",
+        })}
       </div>
       <div className="flex flex-wrap items-center gap-1.5">
         {!m.data ? (
@@ -183,7 +187,7 @@ function FeedPanel({ scope, types }: { scope: CalendarScope; types: EventType[] 
             disabled={m.isPending}
             className="border border-primary bg-primary px-2 py-0.5 font-semibold text-primary-foreground disabled:opacity-50"
           >
-            {m.isPending ? "Creating…" : "Create feed link"}
+            {m.isPending ? t("calendar.creating") : t("calendar.createFeed")}
           </button>
         ) : (
           <>
@@ -195,7 +199,7 @@ function FeedPanel({ scope, types }: { scope: CalendarScope; types: EventType[] 
               }}
               className="inline-flex items-center gap-1 border border-border bg-card px-1.5 py-0.5"
             >
-              <Copy className="h-3 w-3" /> {copied ? "Copied" : "Copy"}
+              <Copy className="h-3 w-3" /> {copied ? t("calendar.copied") : t("calendar.copy")}
             </button>
             <button
               type="button"
@@ -204,9 +208,9 @@ function FeedPanel({ scope, types }: { scope: CalendarScope; types: EventType[] 
                 m.mutate(true);
               }}
               className="border border-border bg-card px-1.5 py-0.5 text-rose-500"
-              title="Issue a new link; the old one stops working"
+              title={t("calendar.rotateTitle")}
             >
-              Rotate
+              {t("calendar.rotate")}
             </button>
           </>
         )}
@@ -289,12 +293,12 @@ export function CalendarDesk({ onInspectStock }: { onInspectStock?: (sym: string
         <CardHeader>
           <div className="flex flex-wrap items-center gap-2">
             <CalendarDays className="h-3.5 w-3.5 text-primary" />
-            <CardTitle>Corporate events calendar</CardTitle>
+            <CardTitle>{t("calendar.title")}</CardTitle>
             <div className="flex items-center border border-border bg-background font-mono text-[10px]">
               {(
                 [
-                  { id: "month", label: "Month", icon: LayoutGrid },
-                  { id: "list", label: "List", icon: List },
+                  { id: "month", label: t("calendar.month"), icon: LayoutGrid },
+                  { id: "list", label: t("calendar.list"), icon: List },
                 ] as const
               ).map(({ id, label, icon: Icon }) => (
                 <button
@@ -316,18 +320,18 @@ export function CalendarDesk({ onInspectStock }: { onInspectStock?: (sym: string
                   type="button"
                   onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1))}
                   className="border border-border p-0.5 text-muted-foreground hover:text-foreground"
-                  aria-label="Previous month"
+                  aria-label={t("calendar.prevMonth")}
                 >
                   <ChevronLeft className="h-3 w-3" />
                 </button>
                 <span className="w-[86px] text-center font-semibold">
-                  {month.toLocaleString("en-GB", { month: "short", year: "numeric" })}
+                  {fmtDate(month, { month: "short", year: "numeric" })}
                 </span>
                 <button
                   type="button"
                   onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() + 1, 1))}
                   className="border border-border p-0.5 text-muted-foreground hover:text-foreground"
-                  aria-label="Next month"
+                  aria-label={t("calendar.nextMonth")}
                 >
                   <ChevronRight className="h-3 w-3" />
                 </button>
@@ -336,7 +340,7 @@ export function CalendarDesk({ onInspectStock }: { onInspectStock?: (sym: string
                   onClick={() => setMonth(parseISO(today.slice(0, 8) + "01"))}
                   className="border border-border px-1.5 text-[10px] text-muted-foreground hover:text-foreground"
                 >
-                  Today
+                  {t("calendar.today")}
                 </button>
               </div>
             ) : (
@@ -359,21 +363,21 @@ export function CalendarDesk({ onInspectStock }: { onInspectStock?: (sym: string
               value={scope}
               onChange={(e) => setScope(e.target.value as CalendarScope)}
               className="h-6 border border-border bg-background px-1 font-mono text-[10.5px]"
-              aria-label="Companies shown"
+              aria-label={t("calendar.companiesShown")}
             >
               {SCOPES.map((s) => (
                 <option key={s.key} value={s.key}>
-                  {s.label}
+                  {t(`calendar.scope.${s.key}`)}
                 </option>
               ))}
             </select>
             <div className="relative w-40">
               <Search className="pointer-events-none absolute left-2 top-1/2 h-3 w-3 -translate-y-1/2 text-muted-foreground" />
-              <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Company or event…" className="h-6 pl-7 font-mono text-[11px]" />
+              <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t("calendar.searchPlaceholder")} className="h-6 pl-7 font-mono text-[11px]" />
             </div>
             <a
               href={calendarICSURL(exportParams)}
-              title="Download the events in view as an .ics file"
+              title={t("calendar.icsTitle")}
               className="inline-flex h-6 items-center gap-1 border border-border bg-secondary px-2 font-mono text-[10px] text-muted-foreground hover:text-foreground"
             >
               <Download className="h-3 w-3" /> .ics
@@ -386,7 +390,7 @@ export function CalendarDesk({ onInspectStock }: { onInspectStock?: (sym: string
                 showFeed ? "border-primary text-primary" : "border-border bg-secondary text-muted-foreground hover:text-foreground"
               )}
             >
-              <Rss className="h-3 w-3" /> Subscribe
+              <Rss className="h-3 w-3" /> {t("calendar.subscribe")}
             </button>
           </div>
         </CardHeader>
@@ -402,19 +406,19 @@ export function CalendarDesk({ onInspectStock }: { onInspectStock?: (sym: string
               types.length === 0 ? "border-primary bg-primary font-bold text-primary-foreground" : "border-border bg-card text-muted-foreground hover:text-foreground"
             )}
           >
-            All ({data?.events.length ?? 0})
+            {t("calendar.allCount", { count: data?.events.length ?? 0 })}
           </button>
-          {TYPES.map((t) => (
+          {TYPES.map((ty) => (
             <button
-              key={t.key}
+              key={ty.key}
               type="button"
-              onClick={() => toggleType(t.key)}
+              onClick={() => toggleType(ty.key)}
               className={cn(
                 "rounded-[2px] border px-2 py-0.5 font-mono text-[10.5px] uppercase cursor-pointer",
-                types.includes(t.key) ? t.cls + " font-bold" : "border-border bg-card text-muted-foreground hover:text-foreground"
+                types.includes(ty.key) ? ty.cls + " font-bold" : "border-border bg-card text-muted-foreground hover:text-foreground"
               )}
             >
-              {t.label} ({counts[t.key] ?? 0})
+              {typeLabel(ty.key)} ({counts[ty.key] ?? 0})
             </button>
           ))}
         </div>
@@ -440,7 +444,7 @@ export function CalendarDesk({ onInspectStock }: { onInspectStock?: (sym: string
             <div className="grid grid-cols-7 border-l border-t border-border">
               {WEEKDAYS.map((d) => (
                 <div key={d} className="border-b border-r border-border bg-muted/40 px-1.5 py-0.5 font-mono text-[9.5px] uppercase text-muted-foreground">
-                  {d}
+                  {t(`calendar.wd.${d as "Mon"}`)}
                 </div>
               ))}
               {grid.days.map((d) => {
@@ -497,14 +501,14 @@ export function CalendarDesk({ onInspectStock }: { onInspectStock?: (sym: string
             </div>
           </div>
         ) : visible.length === 0 ? (
-          <div className="p-8 text-center font-mono text-xs text-muted-foreground">No events match these filters in the window.</div>
+          <div className="p-8 text-center font-mono text-xs text-muted-foreground">{t("calendar.noEvents")}</div>
         ) : (
           <div className="divide-y divide-border/60">
             {[...byDate.entries()].map(([date, evs]) => (
               <div key={date} className="grid grid-cols-[92px_minmax(0,1fr)]">
                 <div className={cn("px-3 py-1.5 font-mono text-[11px] font-semibold", date === today ? "text-amber-500" : "text-muted-foreground")}>
                   {date}
-                  <div className="text-[9.5px] font-normal">{parseISO(date).toLocaleDateString("en-GB", { weekday: "short" })}</div>
+                  <div className="text-[9.5px] font-normal">{fmtDate(parseISO(date), { weekday: "short" })}</div>
                 </div>
                 <div className="divide-y divide-border/40">
                   {evs.map((e) => (
@@ -535,7 +539,7 @@ export function CalendarDesk({ onInspectStock }: { onInspectStock?: (sym: string
 
       <Card className="min-w-0 xl:sticky xl:top-0 xl:self-start">
         <CardHeader>
-          <CardTitle>{selected ? "Event" : day ? `Events on ${day}` : "Next up"}</CardTitle>
+          <CardTitle>{selected ? t("calendar.event") : day ? t("calendar.eventsOn", { date: day }) : t("calendar.nextUp")}</CardTitle>
           {(selected || day) && (
             <button
               type="button"
@@ -543,14 +547,14 @@ export function CalendarDesk({ onInspectStock }: { onInspectStock?: (sym: string
                 if (selected) setSelected(null);
                 else setDay(null);
               }} className="font-mono text-[10px] text-muted-foreground hover:text-foreground">
-              Back to list
+              {t("calendar.back")}
             </button>
           )}
         </CardHeader>
         {selected ? (
           <EventDetail e={selected} onInspectStock={onInspectStock} />
         ) : upcoming.length === 0 ? (
-          <div className="p-4 font-mono text-[11px] text-muted-foreground">No upcoming events in this view.</div>
+          <div className="p-4 font-mono text-[11px] text-muted-foreground">{t("calendar.noUpcoming")}</div>
         ) : (
           <div className="max-h-[calc(100vh-420px)] min-h-[240px] divide-y divide-border/50 overflow-y-auto">
             {upcoming.map((e) => (
@@ -565,7 +569,7 @@ export function CalendarDesk({ onInspectStock }: { onInspectStock?: (sym: string
         )}
         <div className="space-y-1 border-t border-border px-3 py-2">
           <div className="flex items-center gap-1 font-mono text-[9.5px] uppercase text-muted-foreground">
-            <Info className="h-3 w-3" /> Sources
+            <Info className="h-3 w-3" /> {t("calendar.sources")}
           </div>
           {(data?.sources ?? []).map((s) => (
             <div key={s.source} className="font-mono text-[10px] text-muted-foreground">
@@ -575,7 +579,7 @@ export function CalendarDesk({ onInspectStock }: { onInspectStock?: (sym: string
               {s.note}
             </div>
           ))}
-          {data && <div className="font-mono text-[9px] text-muted-foreground">As of {data.asOf.slice(0, 16).replace("T", " ")} UTC</div>}
+          {data && <div className="font-mono text-[9px] text-muted-foreground">{t("calendar.asOf", { time: data.asOf.slice(0, 16).replace("T", " ") })}</div>}
         </div>
       </Card>
     </div>

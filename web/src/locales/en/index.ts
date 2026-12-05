@@ -1,5 +1,6 @@
 // English catalogue: the source of message keys (lib/i18n TKey) and the
 // fallback for every other language. Bundled with the app.
+import calendar from "./calendar.json";
 import chart from "./chart.json";
 import common from "./common.json";
 import desks from "./desks.json";
@@ -13,6 +14,6 @@ import screener from "./screener.json";
 import shell from "./shell.json";
 import tour from "./tour.json";
 
-const messages = { chart, common, desks, economics, financials, help, markets, ownership, profile, screener, shell, tour };
+const messages = { calendar, chart, common, desks, economics, financials, help, markets, ownership, profile, screener, shell, tour };
 
 export default messages;

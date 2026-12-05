@@ -37,6 +37,7 @@ func screenerTestStore(t *testing.T, sl20Err error) *MarketStore {
 		"AAA.N0000": {AsOfDate: "2026-12-04", TurnoverMedian20: fp(2e6), Beta1Y: fp(1.1), Pos52W: fp(80)},
 	}
 	s.screener.extLoaded = time.Now()
+	s.screener.filingDates = map[string]string{"BBB.N0000": "2026-11-14"}
 	s.screener.sl20Source = func(context.Context) ([]cse.IndexConstituent, error) {
 		if sl20Err != nil {
 			return nil, sl20Err
@@ -70,6 +71,9 @@ func TestScreenerRowsAssembleColumns(t *testing.T) {
 	b := by["BBB.N0000"]
 	if b.Return3M != nil || b.MACDBias != "" || b.TurnoverSurge != nil || b.SL20 {
 		t.Fatalf("BBB must show n/a: %+v", b)
+	}
+	if b.LastFinancial != "2026-11-14" || a.LastFinancial != "" {
+		t.Fatalf("last financial from stored filings: AAA %q BBB %q", a.LastFinancial, b.LastFinancial)
 	}
 	if by["CCC.N0000"].OfficialSector {
 		t.Fatal("heuristic sector is not official")

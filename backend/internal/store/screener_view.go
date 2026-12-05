@@ -48,6 +48,8 @@ type screenerState struct {
 
 	growth       map[string]*filings.Growth
 	growthLoaded time.Time
+	// filingDates is the newest stored financial-statement upload date per symbol.
+	filingDates map[string]string
 
 	sl20       map[string]bool
 	sl20AsOf   time.Time
@@ -121,10 +123,17 @@ func (s *MarketStore) loadGrowth(ctx context.Context) map[string]*filings.Growth
 	}
 	now := time.Now()
 	m := make(map[string]*filings.Growth, len(all))
+	dates := make(map[string]string, len(all))
 	for sym, facts := range all {
-		m[strings.ToUpper(sym)] = filings.DeriveGrowth(sym, facts, now)
+		key := strings.ToUpper(sym)
+		m[key] = filings.DeriveGrowth(sym, facts, now)
+		for _, f := range facts {
+			if d := isoDay(f.UploadedDate); d > dates[key] {
+				dates[key] = d
+			}
+		}
 	}
-	st.growth, st.growthLoaded = m, now
+	st.growth, st.growthLoaded, st.filingDates = m, now, dates
 	return m
 }
 
@@ -241,6 +250,12 @@ func (s *MarketStore) buildScreenerRows(ext map[string]*analytics.ExtendedTechni
 			continue
 		}
 		if d > lastFin[iss] {
+			lastFin[iss] = d
+		}
+	}
+	// Parsed filings in the database cover issuers beyond the recent-reports feed.
+	for sym, d := range s.screener.filingDates {
+		if iss := s.issuerFor(sym); iss != "" && d > lastFin[iss] {
 			lastFin[iss] = d
 		}
 	}

@@ -118,6 +118,9 @@ func (r *Repo) ReassignUserData(ctx context.Context, fromID, toID string) (Reass
 	if err := reassignAlertData(ctx, tx, fromID, toID); err != nil {
 		return res, err
 	}
+	if err := reassignQuantData(ctx, tx, fromID, toID); err != nil {
+		return res, err
+	}
 	var chats int64 // AI chat history follows the user (not reported)
 	if err := exec(&chats, `UPDATE ai_chat_threads SET user_id = $2 WHERE user_id = $1`); err != nil {
 		return res, err

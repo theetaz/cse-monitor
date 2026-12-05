@@ -19,6 +19,7 @@ import {
   ownershipApi,
   type CapitalLine,
   type Concentration,
+  type ForeignHoldingPayload,
   type ForeignPoint,
   type MatrixCell,
   type MatrixHolder,
@@ -66,6 +67,40 @@ function Hint({ text }: { text: string }) {
 
 function CapitalTiles({ c, latest }: { c: CapitalLine; latest?: Concentration }) {
   const floatEstimate = c.floatSource === "top20_estimate";
+  const daily = c.foreignSource === "cse_daily";
+  const flagged = daily && c.foreignPct === null && c.foreignQuality;
+  const foreignTile = daily
+    ? {
+        label: t("ownership.fd.tile"),
+        value: pct(c.foreignPct),
+        sub: flagged ? t("ownership.fd.flagged", { quality: c.foreignQuality ?? "" }) : t("ownership.fd.srcDaily", { date: c.foreignAsOf ?? "" }),
+        hint: `${c.foreignRule}\n\n${c.foreignNote}${
+          c.top20ForeignPct !== undefined ? `\n\n${t("ownership.fd.top20Compare", { pct: pct(c.top20ForeignPct), date: c.top20ForeignAsOf ?? "" })}` : ""
+        }`,
+        tone: "text-rose-500",
+      }
+    : {
+        label: t("ownership.foreignEst"),
+        value: pct(c.foreignPct),
+        sub: c.foreignAsOf ? t("ownership.cap.lowerBoundAsOf", { date: c.foreignAsOf }) : t("ownership.cap.lowerBound"),
+        hint: `${c.foreignNote}\n\n${c.foreignRule}`,
+        tone: "text-rose-500",
+      };
+  const foreignValueTile = daily
+    ? {
+        label: t("ownership.foreignValue"),
+        value: lkr(c.foreignValueLkr),
+        sub: c.foreignShares !== undefined ? t("ownership.fd.valueSub", { shares: formatCompact(c.foreignShares) }) : t("ownership.fd.valueSubPlain"),
+        hint: t("ownership.fd.valueHint"),
+        tone: "text-foreground",
+      }
+    : {
+        label: t("ownership.foreignValue"),
+        value: lkr(c.foreignValueLkr),
+        sub: t("ownership.cap.mcapForeign"),
+        hint: c.foreignHolders?.length ? t("ownership.cap.countedForeign", { holders: c.foreignHolders.join("; ") }) : t("ownership.cap.noForeign"),
+        tone: "text-foreground",
+      };
   const tiles = [
     {
       label: t("ownership.freeFloat"),
@@ -81,20 +116,8 @@ function CapitalTiles({ c, latest }: { c: CapitalLine; latest?: Concentration })
       hint: t("ownership.cap.mcapFloatHint", { mcap: lkr(c.marketCapLkr), pct: pct(c.floatPct) }),
       tone: "text-foreground",
     },
-    {
-      label: t("ownership.foreignEst"),
-      value: pct(c.foreignPct),
-      sub: c.foreignAsOf ? t("ownership.cap.lowerBoundAsOf", { date: c.foreignAsOf }) : t("ownership.cap.lowerBound"),
-      hint: `${c.foreignNote}\n\n${c.foreignRule}`,
-      tone: "text-rose-500",
-    },
-    {
-      label: t("ownership.foreignValue"),
-      value: lkr(c.foreignValueLkr),
-      sub: t("ownership.cap.mcapForeign"),
-      hint: c.foreignHolders?.length ? t("ownership.cap.countedForeign", { holders: c.foreignHolders.join("; ") }) : t("ownership.cap.noForeign"),
-      tone: "text-foreground",
-    },
+    foreignTile,
+    foreignValueTile,
     {
       label: t("ownership.top20Held"),
       value: pct(latest?.top20Pct),
@@ -249,57 +272,215 @@ function ConcentrationCard({ latest, history }: { latest?: Concentration; histor
 
 /* ---------- Foreign trend & public holding history ---------- */
 
-function ForeignCard({ points, note, publicHoldings }: { points: ForeignPoint[]; note: string; publicHoldings: PublicHoldingPoint[] }) {
+type ForeignView = "daily" | "top20";
+
+function ViewToggle({ value, onChange }: { value: ForeignView; onChange: (v: ForeignView) => void }) {
+  const opts: { id: ForeignView; label: string }[] = [
+    { id: "daily", label: t("ownership.fd.tabDaily") },
+    { id: "top20", label: t("ownership.fd.tabTop20") },
+  ];
+  return (
+    <div className="flex items-center border border-border bg-background normal-case">
+      {opts.map((o) => (
+        <button
+          key={o.id}
+          type="button"
+          onClick={() => onChange(o.id)}
+          className={`px-1.5 py-0.5 font-mono text-[9.5px] transition-colors ${
+            value === o.id ? "bg-amber-500 font-semibold text-black" : "text-muted-foreground hover:text-foreground"
+          }`}
+        >
+          {o.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+const signedLkr = (v: number | null | undefined) =>
+  v === null || v === undefined || Number.isNaN(v) ? "n/a" : `${v > 0 ? "+" : ""}${formatLKR(v)}`;
+const flowTone = (v: number | null | undefined) =>
+  !v ? "text-muted-foreground" : v > 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400";
+
+function dayShort(iso: string) {
+  const d = new Date(`${iso}T00:00:00Z`);
+  if (Number.isNaN(d.getTime())) return iso;
+  return d.toLocaleDateString(currentLocale(), { day: "2-digit", month: "short", timeZone: "UTC" });
+}
+
+/** CSE daily foreign holding: % line, daily net flow bars and 1D/5D/20D totals. */
+function ForeignDaily({ symbol }: { symbol: string }) {
+  const q = useQuery({
+    queryKey: ["stock-foreign-holding", symbol],
+    queryFn: () => ownershipApi.foreignHolding(symbol, 365),
+    enabled: Boolean(symbol),
+    staleTime: 10 * 60_000,
+  });
+  const v: ForeignHoldingPayload | undefined = q.data;
+  const data = useMemo(
+    () => (v?.points ?? []).map((p) => ({ ...p, label: dayShort(p.date), flow: p.netLkr ?? 0 })),
+    [v]
+  );
+  if (q.isLoading) return <Skeleton className="h-[150px] w-full" />;
+  if (q.isError || !v) {
+    return <div className="font-mono text-[11px] text-rose-500">{t("ownership.loadError", { message: (q.error as Error)?.message ?? "" })}</div>;
+  }
+  if (!v.available || !v.latest) {
+    return (
+      <div className="flex h-[150px] items-center justify-center text-center font-mono text-[11px] text-muted-foreground">
+        {t("ownership.fd.none")}
+      </div>
+    );
+  }
+  const l = v.latest;
+  const flows = [
+    { id: "1d", label: t("ownership.fd.net1d"), f: l.net1d },
+    { id: "5d", label: t("ownership.fd.net5d"), f: l.net5d },
+    { id: "20d", label: t("ownership.fd.net20d"), f: l.net20d },
+  ];
+  return (
+    <div className="space-y-2">
+      <div className="flex flex-wrap items-baseline justify-between gap-1 font-mono text-[10px] text-muted-foreground">
+        <span>{t("ownership.fd.srcDaily", { date: l.asOf })}</span>
+        {v.top20Pct !== undefined && <span>{t("ownership.fd.top20Compare", { pct: pct(v.top20Pct), date: v.top20AsOf ?? "" })}</span>}
+      </div>
+      <div className="grid grid-cols-3 gap-1 font-mono">
+        {flows.map(({ id, label, f }) => (
+          <div
+            key={id}
+            className="border border-border bg-card px-1.5 py-1"
+            title={f.shares !== null ? t("ownership.fd.flowHint", { shares: f.shares.toLocaleString(), days: f.days }) : t("ownership.fd.flowNone")}
+          >
+            <div className="text-[9px] uppercase text-muted-foreground">
+              {t("ownership.fd.net")} {label}
+            </div>
+            <div className={`text-[11.5px] font-semibold tabular ${flowTone(f.lkr)}`}>{signedLkr(f.lkr)}</div>
+          </div>
+        ))}
+      </div>
+      {data.length < 2 ? (
+        <div className="flex h-[110px] items-center justify-center text-center font-mono text-[11px] text-muted-foreground">
+          {t("ownership.fd.one", { pct: pct(l.pct) })}
+        </div>
+      ) : (
+        <div className="h-[150px] w-full">
+          <ResponsiveContainer width="100%" height="100%">
+            <ComposedChart data={data} margin={{ top: 6, right: 4, left: 0, bottom: 0 }}>
+              <CartesianGrid strokeDasharray="2 3" stroke="var(--border)" opacity={0.4} />
+              <XAxis dataKey="label" tick={{ fontSize: 10, fill: "var(--muted-foreground)" }} minTickGap={12} />
+              <YAxis yAxisId="flow" tick={{ fontSize: 10, fill: "var(--muted-foreground)" }} tickFormatter={(x) => formatCompact(Number(x))} width={58} />
+              <YAxis
+                yAxisId="pct"
+                orientation="right"
+                tick={{ fontSize: 10, fill: "var(--muted-foreground)" }}
+                tickFormatter={(x) => `${Number(x).toFixed(1)}%`}
+                width={44}
+                domain={["auto", "auto"]}
+              />
+              <Tooltip
+                contentStyle={{ backgroundColor: "var(--card)", borderColor: "var(--border)", fontSize: "10.5px", fontFamily: "var(--font-mono)" }}
+                formatter={(val, name) =>
+                  name === "pct" ? [`${Number(val).toFixed(2)}%`, t("ownership.fd.pct")] : [signedLkr(Number(val)), t("ownership.fd.net")]
+                }
+              />
+              <Bar yAxisId="flow" dataKey="flow" isAnimationActive={false}>
+                {data.map((d, i) => (
+                  <Cell key={i} fill={d.corporateAction ? "#a1a1aa" : d.flow >= 0 ? "#10b981" : "#f43f5e"} fillOpacity={0.7} />
+                ))}
+              </Bar>
+              <Line yAxisId="pct" type="monotone" dataKey="pct" stroke="#f43f5e" strokeWidth={2} dot={{ r: 2 }} connectNulls isAnimationActive={false} />
+            </ComposedChart>
+          </ResponsiveContainer>
+        </div>
+      )}
+      <div className="font-mono text-[9.5px] leading-snug text-muted-foreground" title={v.note}>
+        {t("ownership.fd.foot")} {v.collectedSince ? t("ownership.fd.since", { date: v.collectedSince }) : ""}
+      </div>
+    </div>
+  );
+}
+
+function ForeignCard({
+  symbol,
+  capital,
+  points,
+  note,
+  publicHoldings,
+}: {
+  symbol: string;
+  capital: CapitalLine;
+  points: ForeignPoint[];
+  note: string;
+  publicHoldings: PublicHoldingPoint[];
+}) {
+  const hasDaily = capital.foreignSource === "cse_daily";
+  const [pick, setPick] = useState<ForeignView | null>(null);
+  const view: ForeignView = pick ?? (hasDaily ? "daily" : "top20");
   const data = points.map((p) => ({ ...p, label: shortDate(p.asOf), flow: p.estFlowLkr ?? 0 }));
   return (
     <div className="flex h-full flex-col border border-border bg-background/50">
-      <SectionTitle icon={Globe2} right={<Hint text={note} />}>
-        {t("ownership.foreignTitle")}
+      <SectionTitle
+        icon={Globe2}
+        right={
+          <span className="inline-flex items-center gap-1.5">
+            <ViewToggle value={view} onChange={setPick} />
+            <Hint text={view === "daily" ? capital.foreignNote : note} />
+          </span>
+        }
+      >
+        {t("ownership.fd.title")}
       </SectionTitle>
       <div className="flex-1 space-y-2 p-3">
-        {data.length < 2 ? (
-          <div className="flex h-[150px] items-center justify-center text-center font-mono text-[11px] text-muted-foreground">
-            {data.length === 0
-              ? t("ownership.noTableEst")
-              : t("ownership.oneQuarter", { pct: pct(data[0].pct) })}
-          </div>
+        {view === "daily" ? (
+          <ForeignDaily symbol={symbol} />
         ) : (
-          <div className="h-[150px] w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <ComposedChart data={data} margin={{ top: 6, right: 4, left: 0, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="2 3" stroke="var(--border)" opacity={0.4} />
-                <XAxis dataKey="label" tick={{ fontSize: 10, fill: "var(--muted-foreground)" }} />
-                <YAxis
-                  yAxisId="flow"
-                  tick={{ fontSize: 10, fill: "var(--muted-foreground)" }}
-                  tickFormatter={(v) => formatCompact(Number(v))}
-                  width={58}
-                />
-                <YAxis
-                  yAxisId="pct"
-                  orientation="right"
-                  tick={{ fontSize: 10, fill: "var(--muted-foreground)" }}
-                  tickFormatter={(v) => `${Number(v).toFixed(0)}%`}
-                  width={36}
-                  domain={[0, "auto"]}
-                />
-                <Tooltip
-                  contentStyle={{ backgroundColor: "var(--card)", borderColor: "var(--border)", fontSize: "10.5px", fontFamily: "var(--font-mono)" }}
-                  formatter={(val, name) =>
-                    name === "pct" ? [`${Number(val).toFixed(2)}%`, t("ownership.fx.pct")] : [formatLKR(Number(val)), t("ownership.fx.flow")]
-                  }
-                />
-                <Bar yAxisId="flow" dataKey="flow" isAnimationActive={false}>
-                  {data.map((d, i) => (
-                    <Cell key={i} fill={d.flow >= 0 ? "#10b981" : "#f43f5e"} fillOpacity={0.7} />
-                  ))}
-                </Bar>
-                <Line yAxisId="pct" type="monotone" dataKey="pct" stroke="#f43f5e" strokeWidth={2} dot={{ r: 2 }} isAnimationActive={false} />
-              </ComposedChart>
-            </ResponsiveContainer>
-          </div>
+          <>
+            <div className="font-mono text-[10px] text-muted-foreground">{t("ownership.fd.srcTop20")}</div>
+            {data.length < 2 ? (
+              <div className="flex h-[150px] items-center justify-center text-center font-mono text-[11px] text-muted-foreground">
+                {data.length === 0
+                  ? t("ownership.noTableEst")
+                  : t("ownership.oneQuarter", { pct: pct(data[0].pct) })}
+              </div>
+            ) : (
+              <div className="h-[150px] w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <ComposedChart data={data} margin={{ top: 6, right: 4, left: 0, bottom: 0 }}>
+                    <CartesianGrid strokeDasharray="2 3" stroke="var(--border)" opacity={0.4} />
+                    <XAxis dataKey="label" tick={{ fontSize: 10, fill: "var(--muted-foreground)" }} />
+                    <YAxis
+                      yAxisId="flow"
+                      tick={{ fontSize: 10, fill: "var(--muted-foreground)" }}
+                      tickFormatter={(v) => formatCompact(Number(v))}
+                      width={58}
+                    />
+                    <YAxis
+                      yAxisId="pct"
+                      orientation="right"
+                      tick={{ fontSize: 10, fill: "var(--muted-foreground)" }}
+                      tickFormatter={(v) => `${Number(v).toFixed(0)}%`}
+                      width={36}
+                      domain={[0, "auto"]}
+                    />
+                    <Tooltip
+                      contentStyle={{ backgroundColor: "var(--card)", borderColor: "var(--border)", fontSize: "10.5px", fontFamily: "var(--font-mono)" }}
+                      formatter={(val, name) =>
+                        name === "pct" ? [`${Number(val).toFixed(2)}%`, t("ownership.fx.pct")] : [formatLKR(Number(val)), t("ownership.fx.flow")]
+                      }
+                    />
+                    <Bar yAxisId="flow" dataKey="flow" isAnimationActive={false}>
+                      {data.map((d, i) => (
+                        <Cell key={i} fill={d.flow >= 0 ? "#10b981" : "#f43f5e"} fillOpacity={0.7} />
+                      ))}
+                    </Bar>
+                    <Line yAxisId="pct" type="monotone" dataKey="pct" stroke="#f43f5e" strokeWidth={2} dot={{ r: 2 }} isAnimationActive={false} />
+                  </ComposedChart>
+                </ResponsiveContainer>
+              </div>
+            )}
+            <div className="font-mono text-[9.5px] leading-snug text-muted-foreground">{t("ownership.fx.foot")}</div>
+          </>
         )}
-        <div className="font-mono text-[9.5px] leading-snug text-muted-foreground">{t("ownership.fx.foot")}</div>
         <div className="border-t border-border/60 pt-2">
           <div className="mb-1 font-mono text-[9.5px] uppercase text-muted-foreground">{t("ownership.publicDisclosed")}</div>
           {publicHoldings.length === 0 ? (
@@ -512,7 +693,13 @@ export function OwnershipPanel({
       <CapitalTiles c={data.capital} latest={data.latest} />
       <div className="grid grid-cols-1 gap-3 @3xl:grid-cols-2">
         <ConcentrationCard latest={data.latest} history={history} />
-        <ForeignCard points={data.foreignTrend} note={data.foreignTrendNote} publicHoldings={data.publicHoldings} />
+        <ForeignCard
+          symbol={symbol}
+          capital={data.capital}
+          points={data.foreignTrend}
+          note={data.foreignTrendNote}
+          publicHoldings={data.publicHoldings}
+        />
       </div>
       <MatrixTable
         periods={data.matrix.periods}

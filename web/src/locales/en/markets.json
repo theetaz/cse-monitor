@@ -358,6 +358,27 @@
     },
     "loadError": "Could not load: {error}",
     "noData": "No data stored yet.",
-    "heuristicTitle": "Heuristic: a rule-of-thumb reading of recent market data, not a forecast or advice."
+    "heuristicTitle": "Heuristic: a rule-of-thumb reading of recent market data, not a forecast or advice.",
+    "ff": {
+      "title": "Foreign flows by stock",
+      "asOf": "CSE daily report · {date}",
+      "window": "Flow window",
+      "w1d": "1D",
+      "w5d": "5D",
+      "w20d": "20D",
+      "buyers": "Top net foreign buyers",
+      "sellers": "Top net foreign sellers",
+      "stock": "Stock",
+      "net": "Net LKR",
+      "pctListed": "% shares",
+      "pctListedTitle": "Net foreign shares as a percentage of listed shares",
+      "holding": "Foreign %",
+      "sharesTitle": "{shares} shares",
+      "none": "No net foreign flow in this window.",
+      "empty": "No CSE daily report collected yet.",
+      "total": "All covered stocks: {value} net over {days} report days ({count} stocks).",
+      "basis1": "Net foreign flow is the change in the Foreign Holding column of CSE's Daily Market Movements report, valued at each day's close. Changes in listed shares (splits, bonus and rights issues) are left out.",
+      "basis2": "Holdings move when trades settle and with off-market transfers, so totals differ from the foreign buying and selling in the market summary. History starts when collection started."
+    }
   }
 }

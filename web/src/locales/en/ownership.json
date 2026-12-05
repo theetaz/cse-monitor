@@ -199,5 +199,29 @@
     "fund": "Fund",
     "foreign": "Foreign",
     "nominee_margin": "Nominee / margin"
+  },
+  "fd": {
+    "title": "Foreign holding & public float",
+    "tile": "Foreign holding",
+    "srcDaily": "CSE daily report, as of {date}",
+    "srcTop20": "Lower-bound estimate from top-20, quarterly",
+    "flagged": "CSE figure flagged ({quality}): % withheld",
+    "valueSub": "{shares} foreign shares × price",
+    "valueSubPlain": "Foreign shares × price",
+    "valueHint": "Foreign shares from the CSE daily report valued at the latest price.",
+    "top20Compare": "Top-20 estimate: {pct} ({date})",
+    "tabDaily": "Daily (CSE)",
+    "tabTop20": "Top 20 (quarterly)",
+    "pct": "Foreign %",
+    "net": "Net foreign",
+    "net1d": "1D",
+    "net5d": "5D",
+    "net20d": "20D",
+    "flowHint": "{shares} shares over {days} report days",
+    "flowNone": "Needs two collected reports",
+    "none": "No CSE daily report row stored for this stock yet. A stock appears on days it trades or traded recently.",
+    "one": "One report stored ({pct}). A series needs two or more.",
+    "since": "Collected since {date}; there is no earlier history.",
+    "foot": "Line: foreign shares ÷ listed shares (CSE Daily Market Movements report). Bars: day-over-day change in foreign shares × close; grey bars are corporate actions, not flows."
   }
 }

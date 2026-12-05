@@ -85,6 +85,98 @@ export interface CapitalLine {
   foreignRule: string;
   foreignHolders?: string[];
   foreignNote: string;
+  /** cse_daily: CSE Daily Market Movements report; top20_estimate: lower bound from the top-20 table. */
+  foreignSource?: ForeignSource;
+  foreignShares?: number;
+  foreignListedShares?: number;
+  foreignQuality?: string;
+  foreignNet1d?: ForeignFlow;
+  foreignNet5d?: ForeignFlow;
+  foreignNet20d?: ForeignFlow;
+  top20ForeignPct?: number;
+  top20ForeignAsOf?: string;
+  reason?: string;
+}
+
+export type ForeignSource = "cse_daily" | "top20_estimate";
+
+/** Net change in foreign shares over a window, valued at each day's close. */
+export interface ForeignFlow {
+  shares: number | null;
+  lkr: number | null;
+  days: number;
+  skipped: number;
+}
+
+/** One day of the CSE daily foreign-holding series. */
+export interface ForeignDailyPoint {
+  date: string;
+  foreignShares: number;
+  listedShares: number;
+  cdsQuantity: number;
+  pct: number | null;
+  close: number;
+  valueLkr: number | null;
+  netShares: number | null;
+  netLkr: number | null;
+  corporateAction?: boolean;
+  quality: string;
+  lastTradedDate: string;
+  matchMethod: string;
+  reportName: string;
+}
+
+export interface ForeignSummary {
+  symbol: string;
+  asOf: string;
+  foreignShares: number;
+  listedShares: number;
+  pct: number | null;
+  close: number;
+  valueLkr: number | null;
+  quality: string;
+  lastTradedDate: string;
+  net1d: ForeignFlow;
+  net5d: ForeignFlow;
+  net20d: ForeignFlow;
+}
+
+export interface ForeignHoldingPayload {
+  symbol: string;
+  available: boolean;
+  source: "cse_daily";
+  latest?: ForeignSummary;
+  points: ForeignDailyPoint[];
+  top20Pct?: number;
+  top20AsOf?: string;
+  rule: string;
+  note: string;
+  reason?: string;
+  collectedSince?: string;
+}
+
+export type FlowWindow = "1d" | "5d" | "20d";
+
+export interface ForeignFlowEntry extends ForeignSummary {
+  netShares: number;
+  netLkr: number;
+  netPctOfListed: number | null;
+  name?: string;
+  sector?: string;
+}
+
+export interface ForeignFlowsPayload {
+  window: FlowWindow;
+  days: number;
+  asOf?: string;
+  dates: string[];
+  available: boolean;
+  buyers: ForeignFlowEntry[];
+  sellers: ForeignFlowEntry[];
+  netLkr: number;
+  covered: number;
+  rule: string;
+  note: string;
   reason?: string;
 }
 
@@ -274,6 +366,10 @@ export interface InvestorProfileV2 extends Omit<InvestorProfilePayload, "holding
 export const ownershipApi = {
   stockOwnership: (symbol: string) =>
     fetchJSON<StockOwnershipPayload>(`/api/v1/stocks/${encodeURIComponent(symbol)}/ownership`),
+  foreignHolding: (symbol: string, days = 365) =>
+    fetchJSON<ForeignHoldingPayload>(`/api/v1/stocks/${encodeURIComponent(symbol)}/foreign-holding?days=${days}`),
+  foreignFlows: (window: FlowWindow, limit = 10) =>
+    fetchJSON<ForeignFlowsPayload>(`/api/v1/market/foreign-flows?window=${window}&limit=${limit}`),
   searchHolders: (q: string, limit = 25) =>
     fetchJSON<HolderSearchPayload>(
       `/api/v1/ownership/holders?q=${encodeURIComponent(q)}&limit=${limit}`

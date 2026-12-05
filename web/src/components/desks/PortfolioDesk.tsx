@@ -4,7 +4,8 @@ import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { StockQuote } from "@/lib/api";
 import { portfolioApi } from "@/lib/api/portfolio";
-import { PaperTradingDeskPanel, PortfolioAIChatPanel } from "@/components/PortfolioAdvancedPanels";
+import { PortfolioAIChatPanel } from "@/components/PortfolioAdvancedPanels";
+import { PaperTradingPanel } from "@/components/portfolio/PaperTradingPanel";
 import { AlertsCard } from "@/components/portfolio/AlertsCard";
 import { AnalyticsPanel, ValueHistoryCard } from "@/components/portfolio/AnalyticsPanel";
 import { EventsPanel } from "@/components/portfolio/EventsPanel";
@@ -129,7 +130,7 @@ export function PortfolioDesk({ stocks, onInspectStock }: PortfolioDeskProps) {
         <PortfolioSwitcher data={listQuery.data} activeId={activeId} onSelect={setChosen} />
       )}
 
-      {tab === "paper" && <PaperTradingDeskPanel stocks={stocks} onInspectStock={onInspectStock} />}
+      {tab === "paper" && <PaperTradingPanel stocks={stocks} onInspectStock={onInspectStock} />}
       {tab === "ai" && <PortfolioAIChatPanel summaryText={aiSummary} topSymbol={s?.holdings[0]?.symbol || "JKH.N0000"} />}
 
       {needsBook && active && (

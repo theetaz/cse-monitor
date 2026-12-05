@@ -164,5 +164,12 @@
     "dividends": "How is the dividend record?",
     "owners": "Who owns the company?",
     "upcoming": "What events are coming up?"
+  },
+  "reply": {
+    "notConfigured": "LLM not configured: no API key is set. Add a key under BYOK LLM settings (AI desk), or ask the operator to set LLM_API_KEY on the server.",
+    "failed": "AI request failed: {msg}",
+    "noStreaming": "streaming is not supported by this browser",
+    "failedShort": "AI request failed",
+    "endedEarly": "The answer stream ended early; reload the conversation to see if it was saved."
   }
 }

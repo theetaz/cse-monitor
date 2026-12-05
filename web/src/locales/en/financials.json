@@ -111,7 +111,11 @@
     "rfAsOf": "Risk-free: {source} as of {date}.",
     "rfSource": "Risk-free: {source}.",
     "erpNote": "Equity premium is an assumption, not market data.",
-    "defaultGrowth": "Default growth: {pct}% — {basis}."
+    "defaultGrowth": "Default growth: {pct}% — {basis}.",
+    "errShares": "issued shares unknown",
+    "errYears": "years must be 1–30",
+    "errRate": "discount rate must exceed terminal growth",
+    "errRange": "rates out of range"
   },
   "div": {
     "p": {

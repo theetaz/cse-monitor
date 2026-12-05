@@ -228,5 +228,32 @@
     "historyError": "Could not load history: {message}",
     "nothingUnread": "Nothing unread.",
     "noHistory": "No notifications yet. Fired alerts, followed topics and test sends are kept here for 180 days."
+  },
+  "kindLbl": {
+    "price": "Price",
+    "level": "Level break",
+    "round_level": "Round level",
+    "pct_move": "% move",
+    "volume_spike": "Volume spike",
+    "high_52w": "52W high",
+    "low_52w": "52W low",
+    "ma_cross": "MA cross",
+    "rsi": "RSI",
+    "graham": "Graham value",
+    "pe_below": "P/E",
+    "pb_below": "P/B",
+    "pe_below_sector": "P/E vs sector",
+    "pb_below_sector": "P/B vs sector",
+    "dy_above": "Dividend yield",
+    "announcement": "Announcement",
+    "filing": "Filing",
+    "crossing": "Crossing",
+    "test": "Test",
+    "keyword": "Keyword monitor",
+    "testNotification": "Test notification",
+    "topic": "Topic · {kind}",
+    "news": "news",
+    "alert": "Alert",
+    "triggered": "{symbol} alert triggered"
   }
 }

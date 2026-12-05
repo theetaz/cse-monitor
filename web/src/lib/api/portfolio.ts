@@ -342,13 +342,13 @@ export interface ImportPreview {
 }
 
 export const IMPORT_FORMATS: { id: string; label: string }[] = [
-  { id: "auto", label: "Detect automatically" },
-  { id: "atrad_blotter", label: "ATrad order blotter (daily fills)" },
-  { id: "atrad_portfolio", label: "ATrad portfolio export (holdings sync)" },
-  { id: "cse_trades", label: "CSE trade history" },
-  { id: "jbs", label: "JBS CSV" },
-  { id: "template_trades", label: "Trades template" },
-  { id: "template_holdings", label: "Holdings template (sync)" },
+  { id: "auto", get label() { return t("portfolio.fmt.auto"); } },
+  { id: "atrad_blotter", get label() { return t("portfolio.fmt.atrad_blotter"); } },
+  { id: "atrad_portfolio", get label() { return t("portfolio.fmt.atrad_portfolio"); } },
+  { id: "cse_trades", get label() { return t("portfolio.fmt.cse_trades"); } },
+  { id: "jbs", get label() { return t("portfolio.fmt.jbs"); } },
+  { id: "template_trades", get label() { return t("portfolio.fmt.template_trades"); } },
+  { id: "template_holdings", get label() { return t("portfolio.fmt.template_holdings"); } },
 ];
 
 const json = (method: string, body: unknown): RequestInit => ({

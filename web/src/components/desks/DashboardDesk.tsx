@@ -90,7 +90,7 @@ export function DashboardDesk({ stocks, stocksLoading, overview, selectedSymbol,
   const add = () => {
     const c = WIDGET_CATALOGUE.find((x) => x.type === adding)!;
     setWidgets((list) => [...list, { id: newId(list), type: c.type, w: c.w, h: c.h, config: c.modes ? { mode: c.modes[0].id } : {} }]);
-    setAnnounce(t("dashboard.d.added", { label: c.label }));
+    setAnnounce(t("dashboard.d.added", { label: labelOf(c.type) }));
   };
   const resetToTemplate = () => {
     const role = ws.active?.role;
@@ -274,7 +274,7 @@ export function DashboardDesk({ stocks, stocksLoading, overview, selectedSymbol,
                             >
                               {cat.modes.map((m) => (
                                 <option key={m.id} value={m.id}>
-                                  {m.label}
+                                  {tDynamic(`dashboard.mode.${m.id}`, m.label)}
                                 </option>
                               ))}
                             </select>

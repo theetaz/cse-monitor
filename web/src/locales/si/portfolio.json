@@ -331,5 +331,14 @@
       "expired": "කල් ඉකුත් වූ",
       "rejected": "ප්‍රතික්ෂේප කළ"
     }
+  },
+  "fmt": {
+    "auto": "ස්වයංක්‍රීයව හඳුනා ගන්න",
+    "atrad_blotter": "ATrad ඇණවුම් සටහන (දෛනික පිරවීම්)",
+    "atrad_portfolio": "ATrad කළඹ අපනයනය (හිමිකම් සමමුහුර්තය)",
+    "cse_trades": "CSE ගනුදෙනු ඉතිහාසය",
+    "jbs": "JBS CSV",
+    "template_trades": "ගනුදෙනු අච්චුව",
+    "template_holdings": "හිමිකම් අච්චුව (සමමුහුර්තය)"
   }
 }

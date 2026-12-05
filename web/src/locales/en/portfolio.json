@@ -331,5 +331,14 @@
       "expired": "expired",
       "rejected": "rejected"
     }
+  },
+  "fmt": {
+    "auto": "Detect automatically",
+    "atrad_blotter": "ATrad order blotter (daily fills)",
+    "atrad_portfolio": "ATrad portfolio export (holdings sync)",
+    "cse_trades": "CSE trade history",
+    "jbs": "JBS CSV",
+    "template_trades": "Trades template",
+    "template_holdings": "Holdings template (sync)"
   }
 }

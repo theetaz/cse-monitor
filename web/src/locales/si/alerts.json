@@ -228,5 +228,32 @@
     "historyError": "ඉතිහාසය පූරණය කළ නොහැක: {message}",
     "nothingUnread": "නොකියවූ කිසිවක් නැත.",
     "noHistory": "තවම දැනුම්දීම් නැත. ක්‍රියාත්මක වූ ඇඟවීම්, අනුගමනය කරන මාතෘකා සහ පරීක්ෂණ යැවීම් දින 180ක් මෙහි තබා ගනී."
+  },
+  "kindLbl": {
+    "price": "මිල",
+    "level": "මට්ටම බිඳීම",
+    "round_level": "වට මට්ටම",
+    "pct_move": "% චලනය",
+    "volume_spike": "පරිමා උල්පතක්",
+    "high_52w": "සති 52 ඉහළම",
+    "low_52w": "සති 52 පහළම",
+    "ma_cross": "MA හරස්වීම",
+    "rsi": "RSI",
+    "graham": "Graham අගය",
+    "pe_below": "P/E",
+    "pb_below": "P/B",
+    "pe_below_sector": "අංශයට එරෙහිව P/E",
+    "pb_below_sector": "අංශයට එරෙහිව P/B",
+    "dy_above": "ලාභාංශ අස්වැන්න",
+    "announcement": "නිවේදනය",
+    "filing": "ගොනු කිරීම",
+    "crossing": "හරස් ගනුදෙනුව",
+    "test": "පරීක්ෂණය",
+    "keyword": "මූල පද නිරීක්ෂකය",
+    "testNotification": "පරීක්ෂණ දැනුම්දීම",
+    "topic": "මාතෘකාව · {kind}",
+    "news": "පුවත්",
+    "alert": "ඇඟවීම",
+    "triggered": "{symbol} ඇඟවීම ක්‍රියාත්මක විය"
   }
 }

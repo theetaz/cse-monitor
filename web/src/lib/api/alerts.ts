@@ -1,6 +1,7 @@
 import { fetchJSON } from "@/lib/api";
 import { apiFetch } from "@/lib/session";
 import type { ChannelName, DeliveryRecord } from "@/lib/api/channels";
+import { t } from "@/lib/i18n";
 
 // Alert rules, notification centre, public topics and Web Push devices
 // (backend: internal/api/alerts_handlers.go, internal/alerts).
@@ -214,31 +215,31 @@ export const alertKeys = {
 
 /** Short labels for toasts and the bell (the catalog has the full specs). */
 export const KIND_LABEL: Record<string, string> = {
-  price: "Price",
-  level: "Level break",
-  round_level: "Round level",
-  pct_move: "% move",
-  volume_spike: "Volume spike",
-  high_52w: "52W high",
-  low_52w: "52W low",
-  ma_cross: "MA cross",
-  rsi: "RSI",
-  graham: "Graham value",
-  pe_below: "P/E",
-  pb_below: "P/B",
-  pe_below_sector: "P/E vs sector",
-  pb_below_sector: "P/B vs sector",
-  dy_above: "Dividend yield",
-  announcement: "Announcement",
-  filing: "Filing",
-  crossing: "Crossing",
-  test: "Test",
-  keyword: "Keyword monitor",
+  get price() { return t("alerts.kindLbl.price"); },
+  get level() { return t("alerts.kindLbl.level"); },
+  get round_level() { return t("alerts.kindLbl.round_level"); },
+  get pct_move() { return t("alerts.kindLbl.pct_move"); },
+  get volume_spike() { return t("alerts.kindLbl.volume_spike"); },
+  get high_52w() { return t("alerts.kindLbl.high_52w"); },
+  get low_52w() { return t("alerts.kindLbl.low_52w"); },
+  get ma_cross() { return t("alerts.kindLbl.ma_cross"); },
+  get rsi() { return t("alerts.kindLbl.rsi"); },
+  get graham() { return t("alerts.kindLbl.graham"); },
+  get pe_below() { return t("alerts.kindLbl.pe_below"); },
+  get pb_below() { return t("alerts.kindLbl.pb_below"); },
+  get pe_below_sector() { return t("alerts.kindLbl.pe_below_sector"); },
+  get pb_below_sector() { return t("alerts.kindLbl.pb_below_sector"); },
+  get dy_above() { return t("alerts.kindLbl.dy_above"); },
+  get announcement() { return t("alerts.kindLbl.announcement"); },
+  get filing() { return t("alerts.kindLbl.filing"); },
+  get crossing() { return t("alerts.kindLbl.crossing"); },
+  get test() { return t("alerts.kindLbl.test"); },
+  get keyword() { return t("alerts.kindLbl.keyword"); },
 };
 
 export function eventLabel(ev: { source?: string; kind?: string }): string {
-  if (ev.source === "test") return "Test notification";
-  if (ev.source === "topic") return `Topic · ${KIND_LABEL[ev.kind ?? ""] ?? ev.kind ?? "news"}`;
-  if (ev.source === "monitor") return "Keyword monitor";
-  return KIND_LABEL[ev.kind ?? ""] ?? "Alert";
+  if (ev.source === "test") return t("alerts.kindLbl.testNotification");
+  if (ev.source === "topic") return t("alerts.kindLbl.topic", { kind: KIND_LABEL[ev.kind ?? ""] ?? ev.kind ?? t("alerts.kindLbl.news") });
+  if (ev.source === "monitor") return t("alerts.kindLbl.keyword");
+  return KIND_LABEL[ev.kind ?? ""] ?? t("alerts.kindLbl.alert");
 }

@@ -66,5 +66,7 @@ func newScheduler(st *store.MarketStore) *jobs.Scheduler {
 	// the session; company boards (director interlocks) are read weekly.
 	sched.MustAdd("paper-orders", jobs.MustCron("* 9-14 * * 1-5"), st.PaperOrdersJob, jobs.TradingDaysOnly(), jobs.Timeout(time.Minute))
 	sched.MustAdd("company-boards", jobs.MustCron("30 8 * * 0"), st.CompanyBoardsJob, jobs.Timeout(2*time.Hour))
+	// Calendar notices: new rights, sub-division, bonus, AGM/EGM, listing and debenture notices.
+	sched.MustAdd("calendar-notices", jobs.MustCron("30 10-18/2 * * 1-5"), st.CalendarNoticesJob, jobs.Timeout(30*time.Minute))
 	return sched
 }

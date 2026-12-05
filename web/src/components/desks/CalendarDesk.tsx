@@ -1,289 +1,582 @@
 import { useMemo, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { CalendarDays, ExternalLink, FileText, Search } from "lucide-react";
+import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
+import {
+  CalendarDays,
+  ChevronLeft,
+  ChevronRight,
+  Copy,
+  Download,
+  Info,
+  LayoutGrid,
+  List,
+  Rss,
+  Search,
+} from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TickerLink } from "@/components/TickerLink";
-import { api, type AnnouncementDetail, type CalendarEvent } from "@/lib/api";
+import {
+  calendarICSURL,
+  createCalendarFeed,
+  eventICSURL,
+  fetchCalendar,
+  type CalendarQueryParams,
+  type CalendarScope,
+  type EventType,
+  type ForwardEvent,
+} from "@/lib/api/events";
 import { cn } from "@/lib/utils";
 
-type FilterType = "all" | CalendarEvent["eventType"];
+// Forward corporate events calendar (A6): confirmed dates from CSE notices and estimated results
+// dates from filing history, in a month grid or a list, filtered by type and by the user's
+// portfolio or watchlist, with .ics downloads and a private subscription feed.
+
+const TYPES: { key: EventType; label: string; cls: string }[] = [
+  { key: "dividend", label: "Dividends", cls: "border-emerald-500/45 bg-emerald-500/12 text-emerald-700 dark:text-emerald-400" },
+  { key: "rights", label: "Rights", cls: "border-amber-500/45 bg-amber-500/12 text-amber-700 dark:text-amber-400" },
+  { key: "split", label: "Splits", cls: "border-violet-500/45 bg-violet-500/12 text-violet-700 dark:text-violet-400" },
+  { key: "bonus", label: "Bonus", cls: "border-fuchsia-500/45 bg-fuchsia-500/12 text-fuchsia-700 dark:text-fuchsia-400" },
+  { key: "agm", label: "AGM", cls: "border-sky-500/45 bg-sky-500/12 text-sky-700 dark:text-sky-400" },
+  { key: "egm", label: "EGM", cls: "border-cyan-500/45 bg-cyan-500/12 text-cyan-700 dark:text-cyan-400" },
+  { key: "ipo", label: "Listings", cls: "border-lime-500/45 bg-lime-500/12 text-lime-700 dark:text-lime-400" },
+  { key: "debenture", label: "Debentures", cls: "border-orange-500/45 bg-orange-500/12 text-orange-700 dark:text-orange-400" },
+  { key: "results", label: "Results (est.)", cls: "border-dashed border-slate-400/60 bg-slate-500/10 text-slate-600 dark:text-slate-300" },
+];
+const TYPE_CLS = Object.fromEntries(TYPES.map((t) => [t.key, t.cls])) as Record<EventType, string>;
+const TYPE_LABEL = Object.fromEntries(TYPES.map((t) => [t.key, t.label])) as Record<EventType, string>;
+
+const SCOPES: { key: CalendarScope; label: string }[] = [
+  { key: "all", label: "All companies" },
+  { key: "portfolio", label: "My portfolio" },
+  { key: "watchlist", label: "My watchlist" },
+  { key: "mine", label: "Portfolio + watchlist" },
+];
+
+const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+
+function iso(d: Date): string {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+
+function colomboToday(): string {
+  // The CSE calendar runs on Asia/Colombo dates whatever the viewer's time zone.
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Colombo" }).format(new Date());
+}
+
+function parseISO(s: string): Date {
+  const [y, m, d] = s.split("-").map(Number);
+  return new Date(y, m - 1, d);
+}
+
+function addDays(d: Date, n: number): Date {
+  const x = new Date(d);
+  x.setDate(x.getDate() + n);
+  return x;
+}
+
+function monthGrid(month: Date): { start: Date; days: Date[] } {
+  const first = new Date(month.getFullYear(), month.getMonth(), 1);
+  const offset = (first.getDay() + 6) % 7; // Monday first
+  const start = addDays(first, -offset);
+  const last = new Date(month.getFullYear(), month.getMonth() + 1, 0);
+  const cells = Math.ceil((offset + last.getDate()) / 7) * 7;
+  return { start, days: Array.from({ length: cells }, (_, i) => addDays(start, i)) };
+}
+
+function TypeBadge({ e }: { e: ForwardEvent }) {
+  return (
+    <span className={cn("inline-flex items-center border px-1 font-mono text-[9.5px] font-semibold uppercase", TYPE_CLS[e.type])}>
+      {e.type === "results" ? "Est." : TYPE_LABEL[e.type] ?? e.type}
+    </span>
+  );
+}
+
+function shortSym(e: ForwardEvent) {
+  return (e.symbol || e.companyCode || e.company).split(".")[0];
+}
+
+function EventDetail({ e, onInspectStock }: { e: ForwardEvent; onInspectStock?: (s: string) => void }) {
+  return (
+    <div className="space-y-2 p-3">
+      <div className="flex flex-wrap items-center gap-1.5">
+        <TypeBadge e={e} />
+        {e.estimated && (
+          <Badge variant="outline" title={e.basis}>
+            Estimate, not announced
+          </Badge>
+        )}
+      </div>
+      <div>
+        <div className="text-sm font-semibold text-foreground">{e.title}</div>
+        <div className="text-xs text-muted-foreground">
+          {e.symbol ? (
+            <TickerLink symbol={e.symbol} onNavigate={onInspectStock}>
+              {e.company} <span className="font-mono text-amber-500">({e.symbol})</span>
+            </TickerLink>
+          ) : (
+            e.company
+          )}
+        </div>
+      </div>
+      <div className="grid grid-cols-[92px_minmax(0,1fr)] gap-x-2 gap-y-0.5 font-mono text-[10.5px]">
+        <span className="text-muted-foreground">{e.dateLabel || "Date"}</span>
+        <span className="text-foreground">
+          {e.date}
+          {e.time ? ` · ${e.time}` : ""}
+        </span>
+        {e.announcedOn && (
+          <>
+            <span className="text-muted-foreground">Announced</span>
+            <span>{e.announcedOn}</span>
+          </>
+        )}
+        <span className="text-muted-foreground">Source</span>
+        <span className="break-words">{e.source}</span>
+        {Object.entries(e.facts || {}).map(([k, v]) => (
+          <FactRow key={k} k={k} v={v} />
+        ))}
+      </div>
+      {e.detail && <p className="text-[11px] text-muted-foreground">{e.detail}</p>}
+      {e.basis && (
+        <p className="border-l-2 border-slate-400/60 bg-muted/30 px-2 py-1 text-[10.5px] text-muted-foreground">{e.basis}</p>
+      )}
+      <a
+        href={eventICSURL(e.id)}
+        className="inline-flex items-center gap-1 border border-border bg-secondary px-2 py-0.5 font-mono text-[10px] text-muted-foreground hover:text-foreground"
+      >
+        <Download className="h-3 w-3" /> Add to calendar (.ics)
+      </a>
+    </div>
+  );
+}
+
+function FactRow({ k, v }: { k: string; v: string }) {
+  return (
+    <>
+      <span className="text-muted-foreground">{k}</span>
+      <span className="break-words text-foreground">{v}</span>
+    </>
+  );
+}
+
+function FeedPanel({ scope, types }: { scope: CalendarScope; types: EventType[] }) {
+  const [copied, setCopied] = useState(false);
+  const m = useMutation({ mutationFn: (rotate: boolean) => createCalendarFeed({ scope: scope === "all" ? "mine" : scope, types, rotate }) });
+  const url = m.data ? `${window.location.origin}${m.data.path}` : "";
+  return (
+    <div className="space-y-1.5 border-b border-border bg-muted/30 px-3 py-2 font-mono text-[10.5px]">
+      <div className="text-muted-foreground">
+        Subscribe in Google Calendar, Outlook or Apple Calendar with a private link. It follows your{" "}
+        {scope === "all" || scope === "mine" ? "portfolio and watchlist" : scope}
+        {types.length > 0 ? ` (${types.map((t) => TYPE_LABEL[t]).join(", ")})` : ""} and refreshes every few hours.
+      </div>
+      <div className="flex flex-wrap items-center gap-1.5">
+        {!m.data ? (
+          <button
+            type="button"
+            onClick={() => m.mutate(false)}
+            disabled={m.isPending}
+            className="border border-primary bg-primary px-2 py-0.5 font-semibold text-primary-foreground disabled:opacity-50"
+          >
+            {m.isPending ? "Creating…" : "Create feed link"}
+          </button>
+        ) : (
+          <>
+            <input readOnly value={url} className="min-w-0 flex-1 border border-border bg-card px-1.5 py-0.5 text-[10.5px]" onFocus={(e) => e.target.select()} />
+            <button
+              type="button"
+              onClick={() => {
+                void navigator.clipboard?.writeText(url).then(() => setCopied(true));
+              }}
+              className="inline-flex items-center gap-1 border border-border bg-card px-1.5 py-0.5"
+            >
+              <Copy className="h-3 w-3" /> {copied ? "Copied" : "Copy"}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setCopied(false);
+                m.mutate(true);
+              }}
+              className="border border-border bg-card px-1.5 py-0.5 text-rose-500"
+              title="Issue a new link; the old one stops working"
+            >
+              Rotate
+            </button>
+          </>
+        )}
+      </div>
+      {m.data && <div className="text-[9.5px] text-amber-600 dark:text-amber-400">{m.data.note}</div>}
+      {m.isError && <div className="text-rose-500">{(m.error as Error).message}</div>}
+    </div>
+  );
+}
 
 export function CalendarDesk({ onInspectStock }: { onInspectStock?: (sym: string) => void }) {
-  const calQuery = useQuery({
-    queryKey: ["wire-calendar"],
-    queryFn: api.calendar,
-    staleTime: 3 * 60_000,
-  });
+  const today = colomboToday();
+  const [view, setView] = useState<"month" | "list">("month");
+  const [month, setMonth] = useState(() => parseISO(today.slice(0, 8) + "01"));
+  const [listDays, setListDays] = useState(90);
+  const [types, setTypes] = useState<EventType[]>([]);
+  const [scope, setScope] = useState<CalendarScope>("all");
+  const [search, setSearch] = useState("");
+  const [selected, setSelected] = useState<ForwardEvent | null>(null);
+  const [showFeed, setShowFeed] = useState(false);
+  const [day, setDay] = useState<string | null>(null);
 
-  const predQuery = useQuery({
-    queryKey: ["wire-predictions"],
-    queryFn: api.eventPredictions,
+  const grid = useMemo(() => monthGrid(month), [month]);
+  const params: CalendarQueryParams = useMemo(() => {
+    if (view === "month") {
+      return { from: iso(grid.start), to: iso(grid.days[grid.days.length - 1]), scope };
+    }
+    return { from: today, to: iso(addDays(parseISO(today), listDays)), scope };
+  }, [view, grid, today, listDays, scope]);
+
+  const q = useQuery({
+    queryKey: ["forward-calendar", params],
+    queryFn: () => fetchCalendar(params),
+    placeholderData: keepPreviousData,
     staleTime: 5 * 60_000,
   });
+  const data = q.data;
 
-  const [mode, setMode] = useState<"live" | "predictions">("live");
-  const [filter, setFilter] = useState<FilterType>("all");
-  const [search, setSearch] = useState("");
-  const [expandedId, setExpandedId] = useState<number | null>(null);
-
-  const detailQuery = useQuery<AnnouncementDetail>({
-    queryKey: ["cal-annc-detail", expandedId],
-    queryFn: () => api.announcementDetail(expandedId!),
-    enabled: expandedId !== null,
-  });
-
-  const events = calQuery.data?.events || [];
-
-  const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return events.filter((e) => {
-      if (filter !== "all" && e.eventType !== filter) return false;
-      if (q) {
-        return (
-          e.company.toLowerCase().includes(q) ||
-          e.category.toLowerCase().includes(q) ||
-          (e.title || "").toLowerCase().includes(q)
-        );
-      }
-      return true;
+  const visible = useMemo(() => {
+    const s = search.trim().toLowerCase();
+    return (data?.events ?? []).filter((e) => {
+      if (types.length > 0 && !types.includes(e.type)) return false;
+      if (!s) return true;
+      return (
+        e.company.toLowerCase().includes(s) ||
+        (e.symbol || "").toLowerCase().includes(s) ||
+        e.title.toLowerCase().includes(s) ||
+        (e.detail || "").toLowerCase().includes(s)
+      );
     });
-  }, [events, filter, search]);
+  }, [data, types, search]);
+
+  const byDate = useMemo(() => {
+    const m = new Map<string, ForwardEvent[]>();
+    for (const e of visible) {
+      const list = m.get(e.date) ?? [];
+      list.push(e);
+      m.set(e.date, list);
+    }
+    return m;
+  }, [visible]);
 
   const counts = useMemo(() => {
-    const map: Record<string, number> = { all: events.length, dividend: 0, agm: 0, rights: 0, filing: 0, disclosure: 0 };
-    events.forEach((e) => {
-      map[e.eventType] = (map[e.eventType] || 0) + 1;
-    });
-    return map;
-  }, [events]);
+    const c: Partial<Record<EventType, number>> = {};
+    for (const e of data?.events ?? []) c[e.type] = (c[e.type] ?? 0) + 1;
+    return c;
+  }, [data]);
 
-  const badgeVariant = (t: CalendarEvent["eventType"]) => {
-    switch (t) {
-      case "dividend":
-        return "positive";
-      case "rights":
-        return "amber";
-      case "filing":
-        return "sky";
-      case "agm":
-        return "default";
-      default:
-        return "outline";
-    }
-  };
-
-  if (calQuery.isLoading) {
-    return (
-      <div className="space-y-2">
-        <Skeleton className="h-16 w-full" />
-        <Skeleton className="h-[420px] w-full" />
-      </div>
-    );
-  }
+  const upcoming = useMemo(
+    () => (day ? byDate.get(day) ?? [] : visible.filter((e) => e.date >= today).slice(0, 24)),
+    [visible, today, day, byDate]
+  );
+  const toggleType = (t: EventType) => setTypes((cur) => (cur.includes(t) ? cur.filter((x) => x !== t) : [...cur, t]));
+  const exportParams: CalendarQueryParams = { ...params, types };
+  const personalError = q.error && scope !== "all";
 
   return (
-    <div className="flex flex-col gap-2">
-      <Card>
+    <div className="grid min-h-0 grid-cols-1 gap-2 xl:grid-cols-[minmax(0,1fr)_330px]">
+      <Card className="min-w-0">
         <CardHeader>
           <div className="flex flex-wrap items-center gap-2">
             <CalendarDays className="h-3.5 w-3.5 text-primary" />
-            <CardTitle>CSE Corporate Events &amp; Heuristic Event Projections</CardTitle>
+            <CardTitle>Corporate events calendar</CardTitle>
             <div className="flex items-center border border-border bg-background font-mono text-[10px]">
-              <button
-                type="button"
-                onClick={() => setMode("live")}
-                className={`px-2 py-0.5 uppercase cursor-pointer ${
-                  mode === "live"
-                    ? "bg-amber-500 font-semibold text-black"
-                    : "text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                Real-Time ({filtered.length})
-              </button>
-              <button
-                type="button"
-                onClick={() => setMode("predictions")}
-                className={`px-2 py-0.5 uppercase cursor-pointer ${
-                  mode === "predictions"
-                    ? "bg-amber-500 font-semibold text-black"
-                    : "text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                Projected, heuristic ({predQuery.data?.count ?? 0})
-              </button>
+              {(
+                [
+                  { id: "month", label: "Month", icon: LayoutGrid },
+                  { id: "list", label: "List", icon: List },
+                ] as const
+              ).map(({ id, label, icon: Icon }) => (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => setView(id)}
+                  className={cn(
+                    "inline-flex items-center gap-1 px-2 py-0.5 uppercase cursor-pointer",
+                    view === id ? "bg-amber-500 font-semibold text-black" : "text-muted-foreground hover:text-foreground"
+                  )}
+                >
+                  <Icon className="h-3 w-3" /> {label}
+                </button>
+              ))}
             </div>
+            {view === "month" ? (
+              <div className="flex items-center gap-1 font-mono text-[11px]">
+                <button
+                  type="button"
+                  onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1))}
+                  className="border border-border p-0.5 text-muted-foreground hover:text-foreground"
+                  aria-label="Previous month"
+                >
+                  <ChevronLeft className="h-3 w-3" />
+                </button>
+                <span className="w-[86px] text-center font-semibold">
+                  {month.toLocaleString("en-GB", { month: "short", year: "numeric" })}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() + 1, 1))}
+                  className="border border-border p-0.5 text-muted-foreground hover:text-foreground"
+                  aria-label="Next month"
+                >
+                  <ChevronRight className="h-3 w-3" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setMonth(parseISO(today.slice(0, 8) + "01"))}
+                  className="border border-border px-1.5 text-[10px] text-muted-foreground hover:text-foreground"
+                >
+                  Today
+                </button>
+              </div>
+            ) : (
+              <div className="flex items-center border border-border bg-background font-mono text-[10px]">
+                {[30, 90, 180].map((d) => (
+                  <button
+                    key={d}
+                    type="button"
+                    onClick={() => setListDays(d)}
+                    className={cn("px-2 py-0.5", listDays === d ? "bg-secondary font-semibold text-foreground" : "text-muted-foreground")}
+                  >
+                    Next {d}d
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
-          <div className="relative w-full sm:w-64">
-            <Search className="pointer-events-none absolute left-2 top-1/2 h-3 w-3 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Filter company or event..."
-              className="h-6 pl-7 font-mono text-[11px]"
-            />
+          <div className="flex flex-wrap items-center gap-1.5">
+            <select
+              value={scope}
+              onChange={(e) => setScope(e.target.value as CalendarScope)}
+              className="h-6 border border-border bg-background px-1 font-mono text-[10.5px]"
+              aria-label="Companies shown"
+            >
+              {SCOPES.map((s) => (
+                <option key={s.key} value={s.key}>
+                  {s.label}
+                </option>
+              ))}
+            </select>
+            <div className="relative w-40">
+              <Search className="pointer-events-none absolute left-2 top-1/2 h-3 w-3 -translate-y-1/2 text-muted-foreground" />
+              <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Company or event…" className="h-6 pl-7 font-mono text-[11px]" />
+            </div>
+            <a
+              href={calendarICSURL(exportParams)}
+              title="Download the events in view as an .ics file"
+              className="inline-flex h-6 items-center gap-1 border border-border bg-secondary px-2 font-mono text-[10px] text-muted-foreground hover:text-foreground"
+            >
+              <Download className="h-3 w-3" /> .ics
+            </a>
+            <button
+              type="button"
+              onClick={() => setShowFeed((v) => !v)}
+              className={cn(
+                "inline-flex h-6 items-center gap-1 border px-2 font-mono text-[10px]",
+                showFeed ? "border-primary text-primary" : "border-border bg-secondary text-muted-foreground hover:text-foreground"
+              )}
+            >
+              <Rss className="h-3 w-3" /> Subscribe
+            </button>
           </div>
         </CardHeader>
 
+        {showFeed && <FeedPanel scope={scope} types={types} />}
+
         <div className="flex flex-wrap items-center gap-1 border-b border-border bg-secondary/40 px-2.5 py-1.5">
-          {(
-            [
-              { id: "all", label: "All Events" },
-              { id: "dividend", label: "Dividends" },
-              { id: "filing", label: "Financial Reports" },
-              { id: "rights", label: "Rights & Splits" },
-              { id: "agm", label: "AGMs / Meetings" },
-              { id: "disclosure", label: "Disclosures" },
-            ] as { id: FilterType; label: string }[]
-          ).map((t) => (
+          <button
+            type="button"
+            onClick={() => setTypes([])}
+            className={cn(
+              "rounded-[2px] border px-2 py-0.5 font-mono text-[10.5px] uppercase cursor-pointer",
+              types.length === 0 ? "border-primary bg-primary font-bold text-primary-foreground" : "border-border bg-card text-muted-foreground hover:text-foreground"
+            )}
+          >
+            All ({data?.events.length ?? 0})
+          </button>
+          {TYPES.map((t) => (
             <button
-              key={t.id}
+              key={t.key}
               type="button"
-              onClick={() => setFilter(t.id)}
+              onClick={() => toggleType(t.key)}
               className={cn(
                 "rounded-[2px] border px-2 py-0.5 font-mono text-[10.5px] uppercase cursor-pointer",
-                filter === t.id
-                  ? "border-primary bg-primary text-primary-foreground font-bold"
-                  : "border-border bg-card text-muted-foreground hover:text-foreground"
+                types.includes(t.key) ? t.cls + " font-bold" : "border-border bg-card text-muted-foreground hover:text-foreground"
               )}
             >
-              {t.label} ({counts[t.id] || 0})
+              {t.label} ({counts[t.key] ?? 0})
             </button>
           ))}
         </div>
 
-        {mode === "predictions" ? (
-          <div className="divide-y divide-border/50">
-            {(predQuery.data?.predictions || []).length === 0 ? (
-              <div className="p-8 text-center font-mono text-xs text-muted-foreground">
-                No upcoming cadence predictions available yet.
-              </div>
-            ) : (
-              (predQuery.data?.predictions || []).map((p, idx) => (
-                <div
-                  key={`${p.company}-${p.eventType}-${idx}`}
-                  className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 hover:bg-muted/30"
-                >
-                  <div className="flex flex-wrap items-center gap-2.5">
-                    <span className="w-[84px] font-mono text-[11px] font-semibold text-amber-500 tabular">
-                      {p.predictedDate}
-                    </span>
-                    <Badge
-                      variant={
-                        p.eventType === "dividend"
-                          ? "positive"
-                          : p.eventType === "earnings"
-                            ? "sky"
-                            : "outline"
-                      }
-                    >
-                      {p.eventType.toUpperCase()}
-                    </Badge>
-                    <div>
-                      <div className="text-xs font-semibold text-foreground">
-                        {p.symbol ? (
-                          <TickerLink symbol={p.symbol} onNavigate={onInspectStock}>
-                            {p.company}{" "}
-                            <span className="ml-1 font-mono text-[10.5px] text-amber-500">
-                              ({p.symbol})
-                            </span>
-                          </TickerLink>
-                        ) : (
-                          p.company
-                        )}
-                      </div>
-                      <div className="text-[11px] text-muted-foreground">{p.basis}</div>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-2 font-mono text-[10.5px] tabular">
-                    <span className="border border-border bg-background px-1.5 py-0.5 text-foreground">
-                      In {p.daysAway}d
-                    </span>
-                    <Badge
-                      variant="outline"
-                      title="Heuristic: projected from the company's last disclosure date and a typical reporting cadence. Not a confirmed date."
-                    >
-                      {p.confidence || "HEURISTIC"}
-                    </Badge>
-                  </div>
-                </div>
-              ))
-            )}
+        {(data?.notes?.length ?? 0) > 0 && (
+          <div className="border-b border-border px-3 py-1 font-mono text-[10.5px] text-amber-600 dark:text-amber-400">
+            {data!.notes!.join(" ")}
           </div>
-        ) : (
-        <div className="divide-y divide-border/60">
-          {filtered.length === 0 ? (
-            <div className="p-8 text-center font-mono text-xs text-muted-foreground">
-              No matching corporate calendar events.
-            </div>
-          ) : (
-            filtered.map((ev) => {
-              const canExpand = Boolean(ev.announcementId);
-              const isOpen = expandedId === ev.announcementId && canExpand;
-              return (
-                <div key={ev.id} className="px-3 py-2 hover:bg-accent/50">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2 min-w-0">
-                      <span className="font-mono text-[11px] font-semibold text-muted-foreground w-[86px] shrink-0">
-                        {ev.dateIso || ev.date}
-                      </span>
-                      <Badge variant={badgeVariant(ev.eventType)}>{ev.eventType}</Badge>
-                      <span className="font-semibold text-xs truncate">{ev.company}</span>
-                      <span className="hidden md:inline font-mono text-[10.5px] text-primary truncate">
-                        {ev.category}
-                      </span>
-                    </div>
+        )}
 
-                    <div className="flex items-center gap-2">
-                      {ev.pdfUrl && (
-                        <a
-                          href={ev.pdfUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 rounded-[2px] border border-cyan-500/35 bg-cyan-500/10 px-2 py-0.5 font-mono text-[10px] text-cyan-600 dark:text-cyan-400 hover:bg-cyan-500/20"
+        {q.isLoading && !data ? (
+          <div className="space-y-2 p-3">
+            <Skeleton className="h-8 w-full" />
+            <Skeleton className="h-[380px] w-full" />
+          </div>
+        ) : q.isError && !data ? (
+          <div className="p-6 text-center font-mono text-xs text-rose-500">
+            {personalError ? "Your portfolio and watchlist need a session: " : "Calendar unavailable: "}
+            {(q.error as Error).message}
+          </div>
+        ) : view === "month" ? (
+          <div className="p-2">
+            <div className="grid grid-cols-7 border-l border-t border-border">
+              {WEEKDAYS.map((d) => (
+                <div key={d} className="border-b border-r border-border bg-muted/40 px-1.5 py-0.5 font-mono text-[9.5px] uppercase text-muted-foreground">
+                  {d}
+                </div>
+              ))}
+              {grid.days.map((d) => {
+                const key = iso(d);
+                const evs = byDate.get(key) ?? [];
+                const inMonth = d.getMonth() === month.getMonth();
+                return (
+                  <div
+                    key={key}
+                    style={{ minHeight: `max(92px, calc((100vh - 300px) / ${grid.days.length / 7}))` }}
+                    className={cn(
+                      "border-b border-r border-border p-1",
+                      inMonth ? "bg-card" : "bg-muted/20 text-muted-foreground",
+                      key === today && "ring-1 ring-inset ring-amber-500"
+                    )}
+                  >
+                    <div className="mb-0.5 flex items-center justify-between font-mono text-[10px]">
+                      <span className={key === today ? "font-bold text-amber-500" : ""}>{d.getDate()}</span>
+                      {evs.length > 4 && <span className="text-[9px] text-muted-foreground">{evs.length}</span>}
+                    </div>
+                    <div className="space-y-[2px]">
+                      {evs.slice(0, 4).map((e) => (
+                        <button
+                          key={e.id}
+                          type="button"
+                          onClick={() => setSelected(e)}
+                          title={`${e.company}: ${e.title}${e.estimated ? " (estimate)" : ""}`}
+                          className={cn(
+                            "flex w-full items-center gap-1 truncate border px-1 text-left font-mono text-[9.5px] leading-[15px]",
+                            TYPE_CLS[e.type],
+                            selected?.id === e.id && "ring-1 ring-foreground"
+                          )}
                         >
-                          <FileText className="h-3 w-3" /> PDF <ExternalLink className="h-2.5 w-2.5" />
-                        </a>
-                      )}
-                      {canExpand && (
+                          <span className="font-semibold">{shortSym(e)}</span>
+                          <span className="truncate opacity-80">{e.dateLabel}</span>
+                        </button>
+                      ))}
+                      {evs.length > 4 && (
                         <button
                           type="button"
-                          onClick={() => setExpandedId(isOpen ? null : ev.announcementId!)}
-                          className="rounded-[2px] border border-border bg-secondary px-2 py-0.5 font-mono text-[10px] uppercase text-muted-foreground hover:text-foreground cursor-pointer"
+                          onClick={() => {
+                            setSelected(null);
+                            setDay(key);
+                          }}
+                          className="w-full text-left font-mono text-[9px] text-muted-foreground hover:text-foreground"
                         >
-                          {isOpen ? "Hide" : "Details"}
+                          +{evs.length - 4} more
                         </button>
                       )}
                     </div>
                   </div>
-                  {ev.title && (
-                    <div className="mt-1 pl-[94px] text-[11px] text-muted-foreground">{ev.title}</div>
-                  )}
-                  {isOpen && (
-                    <div className="mt-2 ml-[94px] rounded-[2px] border border-border bg-secondary/50 p-2 font-mono text-[11px] text-foreground">
-                      {detailQuery.isLoading ? (
-                        "Fetching official CSE disclosure record..."
-                      ) : (
-                        <div className="space-y-1">
-                          <div>{detailQuery.data?.remarks || "Official disclosure on CSE."}</div>
-                          <div className="flex flex-wrap gap-3 text-[10px] text-muted-foreground">
-                            {detailQuery.data?.xdDate && <span>XD: {detailQuery.data.xdDate}</span>}
-                            {detailQuery.data?.recordDate && <span>Record: {detailQuery.data.recordDate}</span>}
-                            {detailQuery.data?.paymentDate && <span>Pay: {detailQuery.data.paymentDate}</span>}
-                            {detailQuery.data?.agmDate && <span>AGM: {detailQuery.data.agmDate}</span>}
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  )}
+                );
+              })}
+            </div>
+          </div>
+        ) : visible.length === 0 ? (
+          <div className="p-8 text-center font-mono text-xs text-muted-foreground">No events match these filters in the window.</div>
+        ) : (
+          <div className="divide-y divide-border/60">
+            {[...byDate.entries()].map(([date, evs]) => (
+              <div key={date} className="grid grid-cols-[92px_minmax(0,1fr)]">
+                <div className={cn("px-3 py-1.5 font-mono text-[11px] font-semibold", date === today ? "text-amber-500" : "text-muted-foreground")}>
+                  {date}
+                  <div className="text-[9.5px] font-normal">{parseISO(date).toLocaleDateString("en-GB", { weekday: "short" })}</div>
                 </div>
-              );
-            })
-          )}
-        </div>
+                <div className="divide-y divide-border/40">
+                  {evs.map((e) => (
+                    <button
+                      key={e.id}
+                      type="button"
+                      onClick={() => setSelected(e)}
+                      className={cn(
+                        "flex w-full flex-wrap items-center gap-2 px-2 py-1.5 text-left hover:bg-accent/50",
+                        selected?.id === e.id && "bg-accent/60"
+                      )}
+                    >
+                      <TypeBadge e={e} />
+                      <span className="w-[74px] shrink-0 font-mono text-[11px] font-semibold text-amber-600 dark:text-amber-400">{shortSym(e)}</span>
+                      <span className="min-w-0 flex-1 truncate text-xs text-foreground">
+                        {e.title}
+                        {e.time ? <span className="ml-1 font-mono text-[10px] text-muted-foreground">{e.time}</span> : null}
+                      </span>
+                      <span className="hidden max-w-[40%] truncate text-[11px] text-muted-foreground lg:inline">{e.detail}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
         )}
+      </Card>
+
+      <Card className="min-w-0 xl:sticky xl:top-0 xl:self-start">
+        <CardHeader>
+          <CardTitle>{selected ? "Event" : day ? `Events on ${day}` : "Next up"}</CardTitle>
+          {(selected || day) && (
+            <button
+              type="button"
+              onClick={() => {
+                if (selected) setSelected(null);
+                else setDay(null);
+              }} className="font-mono text-[10px] text-muted-foreground hover:text-foreground">
+              Back to list
+            </button>
+          )}
+        </CardHeader>
+        {selected ? (
+          <EventDetail e={selected} onInspectStock={onInspectStock} />
+        ) : upcoming.length === 0 ? (
+          <div className="p-4 font-mono text-[11px] text-muted-foreground">No upcoming events in this view.</div>
+        ) : (
+          <div className="max-h-[calc(100vh-420px)] min-h-[240px] divide-y divide-border/50 overflow-y-auto">
+            {upcoming.map((e) => (
+              <button key={e.id} type="button" onClick={() => setSelected(e)} className="flex w-full items-center gap-2 px-3 py-1.5 text-left hover:bg-accent/50">
+                <span className="w-[70px] shrink-0 font-mono text-[10.5px] text-muted-foreground">{e.date.slice(5)}</span>
+                <TypeBadge e={e} />
+                <span className="font-mono text-[10.5px] font-semibold text-amber-600 dark:text-amber-400">{shortSym(e)}</span>
+                <span className="min-w-0 truncate text-[11px]">{e.dateLabel}</span>
+              </button>
+            ))}
+          </div>
+        )}
+        <div className="space-y-1 border-t border-border px-3 py-2">
+          <div className="flex items-center gap-1 font-mono text-[9.5px] uppercase text-muted-foreground">
+            <Info className="h-3 w-3" /> Sources
+          </div>
+          {(data?.sources ?? []).map((s) => (
+            <div key={s.source} className="font-mono text-[10px] text-muted-foreground">
+              <span className="font-semibold text-foreground">
+                {s.source} ({s.count})
+              </span>{" "}
+              {s.note}
+            </div>
+          ))}
+          {data && <div className="font-mono text-[9px] text-muted-foreground">As of {data.asOf.slice(0, 16).replace("T", " ")} UTC</div>}
+        </div>
       </Card>
     </div>
   );

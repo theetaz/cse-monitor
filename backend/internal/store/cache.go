@@ -79,6 +79,8 @@ type MarketStore struct {
 	// internals holds daily market statistics, external macro series and
 	// market-internals analytics (see market_internals.go).
 	internals internalsState
+	// eventsAI holds the news tagger, calendar and AI summary caches (news_tags.go, calendar.go).
+	eventsAI eventsAIHub
 }
 
 // NewMarketStore constructs a MarketStore backed by the CSE and macro clients.
@@ -566,9 +568,7 @@ func (s *MarketStore) StockExplorer(ctx context.Context, rawSymbol string, perio
 	}()
 	go func() {
 		defer wg.Done()
-		if list, err := s.macroClient.SearchCompanyNews(ctx, detail.Name, 18); err == nil {
-			newsItems = list
-		}
+		newsItems = s.CompanyNewsItems(ctx, resolved, 18)
 	}()
 	wg.Wait()
 

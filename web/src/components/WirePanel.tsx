@@ -6,6 +6,7 @@ import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { TickerLink } from "@/components/TickerLink";
 import { api, type Announcement, type FinancialReport, type NewsItem, type StockQuote } from "@/lib/api";
 import { cn } from "@/lib/utils";
+import { TaggedNewsList } from "@/components/news/TaggedNewsList";
 
 interface WirePanelProps {
   announcements: Announcement[];
@@ -148,32 +149,13 @@ export function WirePanel({
             ))}
           </div>
         )}
-        {tab === "news" && news.length === 0 && (
-          <div className="px-3 py-6 text-center text-xs text-muted-foreground">
-            No news items available. {sources.length > 0 && sourcesUp === 0 ? "All news sources are failing." : ""}
-          </div>
+        {tab === "news" && (
+          <TaggedNewsList
+            fallback={news}
+            onOpenProfile={onOpenProfile}
+            emptyNote={sources.length > 0 && sourcesUp === 0 ? "All news sources are failing." : ""}
+          />
         )}
-        {tab === "news" &&
-          news.map((n, idx) => (
-            <a
-              key={idx}
-              href={n.link}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="block px-3 py-2 hover:bg-accent/50"
-            >
-              <div className="flex items-center justify-between gap-2 font-mono text-[10px]">
-                <span className="text-sky-600 dark:text-sky-400">
-                  {n.source} · {n.category || "Market"}
-                </span>
-                <span className="text-muted-foreground">{n.dateIso || n.date}</span>
-              </div>
-              <div className="mt-0.5 flex items-start justify-between gap-2 text-xs font-medium">
-                <span>{n.title}</span>
-                <ExternalLink className="mt-0.5 h-3 w-3 shrink-0 text-muted-foreground" />
-              </div>
-            </a>
-          ))}
       </div>
     </Card>
   );

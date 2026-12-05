@@ -12,8 +12,8 @@ Built with a **Go** backend, **PostgreSQL / TimescaleDB** time-series storage, *
 
 - **Desktop-Terminal Web Workspace (Dark & Light Themes):** Viewport-locked multi-desk interface (`Markets`, `Equity`, `Investors`, `Multi-View`, `Geopolitics`, `Economics`, `Calendar`, `Portfolio`, `AI Chat`, `Backtest`, `Nodes`) with a live Colombo IST clock, zero-CLS layout, full-height rails, Market Pulse panel, and universal `Cmd+K` / `Ctrl+K` / `/` search across all listed CSE equities and sectors, plus the shareholders, recent disclosures and PDF filings the backend has indexed so far.
 - **3-Pane Individual Stock Profile Workstation (`/?stock=JKH.N0000`):**
-  - **Left Collapsible Rail:** Quarterly, Annual, and Other CSE PDF filings with YoY growth badges (`R`, `PBTx`, `NP`, `EPS`) from text extraction of parsed filings, and on-demand PDF extraction. Extracted figures can be wrong; check the source PDF.
-  - **Center Workspace:** Ticker switcher, 6 headline KPI cards (`EPS`, `P/E`, `NAV`, `P/B`, `ROE`, `DY`; EPS is from the latest parsed filing, not trailing twelve months, and DY is trailing-twelve-month DPS, shown as `n/a` until the dividends backfill has covered the company), a heuristic Smart Score badge, and 6 visualized tabs:
+  - **Left Collapsible Rail:** Quarterly, Annual, and Other CSE PDF filings with YoY growth badges (`R`, `PBTx`, `NP`, `EPS`) from filings parsed by a batch job (`cmd/backfill filings` and the nightly `filings` job). Every figure keeps its source PDF, period and check status; figures that fail sanity checks are flagged for review instead of shown as correct.
+  - **Center Workspace:** Ticker switcher, 6 headline KPI cards (`EPS`, `P/E`, `NAV`, `P/B`, `ROE`, `DY`; EPS is trailing twelve months, ROE is annualised and NAV is the latest reported figure, each with a `basis` shown on hover; DY is trailing-twelve-month DPS, shown as `n/a` until the dividends backfill has covered the company), a heuristic Smart Score badge, and 6 visualized tabs:
     - **AI Summary:** Template research brief (one paragraph is LLM-written when an LLM key is configured), shareholder and P&L flow diagram (placeholders until filings are parsed), 1Y sparkchart, 52W range & sector valuation gauges, catalysts/risks, and Board of Directors.
     - **Charts:** Interactive **TradingView `lightweight-charts` v5** canvas (Area/Candles/Line, `SMA20`, `SMA50`, `Bollinger Bands`, Volume histogram, event markers, and a `%` comparison against today's intraday ASPI) with a separate RSI-14 sub-chart. Candle opens are synthesised from the previous close, and analytics run on downsampled points.
     - **Signals:** Heuristic 5-factor radar (`Momentum`, `Trend`, `Valuation`, `Liquidity`, `Catalysts`) built from a few clamped inputs, factor bars, and technical/fundamental signal cards. These are rules of thumb, not recommendations.
@@ -167,12 +167,18 @@ cse-monitor/
    make backend
    ```
 
-   The backend connects to PostgreSQL + Redis, applies the SQL migrations, warms the live CSE snapshot, starts the CBSL and news syncs in the background (the yield curve needs Poppler's `pdftotext`), runs one-shot candle backfill and fundamentals/shareholder workers for the most active stocks, and listens on `http://localhost:8090`.
+   The backend connects to PostgreSQL + Redis, applies the SQL migrations, warms the live CSE snapshot, starts the CBSL and news syncs in the background (the yield curve needs Poppler's `pdftotext`), loads stored candles and technicals, starts the job scheduler (`GET /api/v1/jobs`), and listens on `http://localhost:8090`. The scheduler runs on Asia/Colombo time with the CSE trading calendar: daily candles, index closes and technicals after the close, the security master and dividends at 18:00, filings at 19:00, and weekly reconcile runs.
 
-   Dividend yields need the dividend history backfill, which reads CSE announcement details (paced to stay within CSE's limits, so a full run takes a while):
+   On a new database, populate history once with the backfill command. Every subcommand shares one CSE rate limit (`CSE_RATE_LIMIT_RPS`, default 1 request per second), so a full run takes a couple of hours:
 
    ```bash
-   cd backend && go run ./cmd/backfill secmaster && go run ./cmd/backfill dividends -all
+   cd backend
+   go run ./cmd/backfill secmaster                      # ~11 min: official sectors, share classes, shares in issue
+   go run ./cmd/backfill candles --symbols=ALL --days=365  # ~6 min: one year of daily bars for every stock
+   go run ./cmd/backfill indices                        # ~1 min: ASPI, S&P SL20 and sector index history
+   go run ./cmd/backfill technicals                     # no upstream requests
+   go run ./cmd/backfill dividends -all -since 2021-01-01  # ~45 min: dividend history and TTM yields
+   go run ./cmd/backfill filings                        # ~45-90 min: statements and top-20 shareholders
    ```
 
 3. **Start the Web Terminal (`:5180`):**
@@ -229,6 +235,9 @@ Copy `.env.example` to `.env` (never commit `.env`):
 | `LLM_ALLOW_PRIVATE_BASE_URL` | `false` | Allow BYOK base URLs on localhost or private networks; set `true` for local Ollama |
 | `ALERT_WEBHOOK_ALLOW_PRIVATE` | `false` | Allow alert webhooks to loopback/private hosts (webhooks must otherwise be public HTTPS) |
 | `RATE_LIMIT_WRITE_PER_MIN` | `60` | Per-IP limit on write routes (see `.env.example` for the other session and rate-limit settings) |
+| `CSE_RATE_LIMIT_RPS` | `1` | Requests per second to cse.lk and cdn.cse.lk, shared by every job and backfill |
+| `CSE_EXTRA_HOLIDAYS` | *(empty)* | Extra market closures (comma-separated dates) on top of the built-in calendar |
+| `ADMIN_TOKEN` | *(empty)* | Enables admin-only routes such as `POST /api/v1/candles/import` (send it as `X-Admin-Token`) |
 | `CBSL_SYNC_INTERVAL` | `6h` | How often the backend refreshes CBSL policy rates, USD/LKR and the Weekly Economic Indicators |
 | `NEWS_SYNC_INTERVAL` | `10m` | How often the news feeds are refreshed |
 | `MACRO_AUTO_SYNC` | `true` | Set `false` to stop the server starting CBSL and news syncs on its own (for an external scheduler) |
@@ -246,7 +255,13 @@ Copy `.env.example` to `.env` (never commit `.env`):
 | `GET /api/v1/market/{overview,stocks,sectors,movers}` | Live CSE overview, enriched equities, sectors, and daily movers |
 | `GET /api/v1/market/coverage` | Per-column coverage counts (for example P/E 22/288) and source dates |
 | `GET /api/v1/stocks/{symbol}/profile?period=1Y` | Full 3-pane ticker profile (KPIs, PDFs, financials, signals, Top 20 shareholders, peers, brief) |
-| `POST /api/v1/stocks/{symbol}/parse-filings?limit=4` | Parse official `cdn.cse.lk` PDFs for quarterly financials & Top 20 shareholders |
+| `POST /api/v1/stocks/{symbol}/parse-filings` | Run the filings sync job for one symbol (statements and Top 20 shareholders) |
+| `GET /api/v1/stocks/{symbol}/filing-facts` | Every stored filing figure with its source PDF, period and check status |
+| `GET /api/v1/stocks/{symbol}/dividends` | Dividend history and trailing-twelve-month DPS |
+| `GET /api/v1/filings/review` | Filings that were not stored as clean (needs review, rejected, unsupported) |
+| `GET /api/v1/indices` and `GET /api/v1/indices/{code}/history?days=N` | Stored index closes (ASPI, S&P SL20, sector indices) |
+| `GET /api/v1/refdata/{securities,resolve?name=}` | Security master and company-name to symbol resolver |
+| `GET /api/v1/jobs` | Scheduler status, last runs and the CSE trading calendar |
 | `GET /api/v1/investors/leaderboard` | Major shareholders ranked by estimated LKR wealth across parsed companies |
 | `GET /api/v1/investors/profile?name=...` | Deep investor profile (wealth, daily P&L, 365D curve, sector mix, co-investors) |
 | `GET /api/v1/insights/{market,shareholders}` | Smart Sort, Turnover Surge, Crossings History, Media Sentiment & Shareholder Search |

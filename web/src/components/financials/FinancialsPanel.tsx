@@ -7,6 +7,7 @@ import { DuPontSection } from "./DuPontSection";
 import { RatiosSection } from "./RatiosSection";
 import { presentSections, SeriesTable, type MetricSection, type SeriesMode } from "./SeriesTable";
 import { EmptyBlock, ErrorBlock, LoadingBlock, Notes, SegmentedControl, type MetricDef } from "./shared";
+import { t, useLang } from "@/lib/i18n";
 
 type SubTab = "quarterly" | "annual" | "cashflow" | "ratios" | "dupont" | "dividends";
 
@@ -84,18 +85,19 @@ export function FinancialsPanel({ symbol }: { symbol: string }) {
   });
 
   const v = q.data;
+  const lang = useLang();
   const sections = useMemo(() => {
     if (!v) return { income: [] as MetricSection[], cash: [] as MetricSection[] };
     return {
       income: [
-        { title: "Income statement", metrics: incomeMetrics(v) },
-        { title: "Per share (LKR)", metrics: PER_SHARE },
-        { title: "Margins & returns", metrics: RETURNS },
-        { title: "Balance sheet (period end)", metrics: BALANCE },
+        { title: t("financials.section.income"), metrics: incomeMetrics(v) },
+        { title: t("financials.section.perShare"), metrics: PER_SHARE },
+        { title: t("financials.section.margins"), metrics: RETURNS },
+        { title: t("financials.section.balance"), metrics: BALANCE },
       ],
-      cash: [{ title: "Cash flow", metrics: CASH_FLOW }],
+      cash: [{ title: t("financials.section.cash"), metrics: CASH_FLOW }],
     };
-  }, [v]);
+  }, [v, lang]);
 
   if (q.isLoading) return <LoadingBlock />;
   if (q.isError) return <ErrorBlock error={q.error} what="financial statements" />;
@@ -110,24 +112,30 @@ export function FinancialsPanel({ symbol }: { symbol: string }) {
     <div className="@container space-y-2.5">
       <div className="flex flex-wrap items-center justify-between gap-2 border border-border bg-muted/20 px-2.5 py-1.5">
         <div className="flex flex-wrap items-center gap-1.5 font-mono text-[10px] text-muted-foreground">
-          <Badge variant="amber">{s.entity === "company" ? "company" : "group"} figures</Badge>
-          <Badge variant="outline">{s.layout || "corporate"} layout</Badge>
+          <Badge variant="amber">{t("financials.figures", { entity: s.entity })}</Badge>
+          <Badge variant="outline">{t("financials.layout", { layout: s.layout || "corporate" })}</Badge>
           <span>
-            FY ends {MONTHS[s.fyeMonth] || "n/a"} · {cov.quarters} quarters ({cov.firstPeriod ?? "n/a"} → {cov.lastPeriod ?? "n/a"}) ·
-            years: {cov.years.length > 0 ? cov.years.join(", ") : "none"} · cash flow years: {cov.cashFlowYears} · {cov.documents}{" "}
-            filings
+            {t("financials.coverage", {
+              fye: MONTHS[s.fyeMonth] || "n/a",
+              quarters: cov.quarters,
+              first: cov.firstPeriod ?? "n/a",
+              last: cov.lastPeriod ?? "n/a",
+              years: cov.years.length > 0 ? cov.years.join(", ") : t("financials.none"),
+              cashYears: cov.cashFlowYears,
+              docs: cov.documents,
+            })}
           </span>
         </div>
         <SegmentedControl<SubTab>
           value={sub}
           onChange={setSub}
           options={[
-            { id: "quarterly", label: "Quarterly / TTM" },
-            { id: "annual", label: "Annual" },
-            { id: "cashflow", label: "Cash flow" },
-            { id: "ratios", label: "Ratios" },
-            { id: "dupont", label: "DuPont" },
-            { id: "dividends", label: "Dividends" },
+            { id: "quarterly", label: t("financials.sub.quarterly") },
+            { id: "annual", label: t("financials.sub.annual") },
+            { id: "cashflow", label: t("financials.section.cash") },
+            { id: "ratios", label: t("financials.sub.ratios") },
+            { id: "dupont", label: t("financials.sub.dupont") },
+            { id: "dividends", label: t("financials.sub.dividends") },
           ]}
         />
       </div>
@@ -136,8 +144,7 @@ export function FinancialsPanel({ symbol }: { symbol: string }) {
 
       {noData && sub !== "dividends" ? (
         <EmptyBlock>
-          No parsed filings for {symbol}: quarterly, annual and ratio figures are unavailable until the filings sync parses
-          its interim reports.
+          {t("financials.emptyAll", { symbol })}
         </EmptyBlock>
       ) : (
         <>
@@ -153,14 +160,14 @@ export function FinancialsPanel({ symbol }: { symbol: string }) {
                   onChange={setQMode}
                   options={[
                     { id: "value", label: "3M" },
-                    { id: "ttm", label: "TTM", title: "trailing twelve months ending each quarter" },
+                    { id: "ttm", label: "TTM", title: t("financials.mode.ttmTitle") },
                     { id: "yoy", label: "YoY %" },
                     { id: "qoq", label: "QoQ %" },
                   ]}
                 />
               </div>
               {s.quarters.length === 0 ? (
-                <EmptyBlock>No discrete quarters could be aligned from the parsed filings.</EmptyBlock>
+                <EmptyBlock>{t("financials.emptyQuarters")}</EmptyBlock>
               ) : (
                 <SeriesTable
                   rows={s.quarters}
@@ -183,13 +190,13 @@ export function FinancialsPanel({ symbol }: { symbol: string }) {
                   value={aMode}
                   onChange={setAMode}
                   options={[
-                    { id: "value", label: "Values" },
+                    { id: "value", label: t("financials.mode.values") },
                     { id: "yoy", label: "YoY %" },
                   ]}
                 />
               </div>
               {s.annual.length === 0 ? (
-                <EmptyBlock>No complete fiscal year in the parsed filings yet.</EmptyBlock>
+                <EmptyBlock>{t("financials.emptyYears")}</EmptyBlock>
               ) : (
                 <SeriesTable
                   rows={s.annual}
@@ -248,14 +255,14 @@ function CashFlowView({
           value={mode}
           onChange={setMode}
           options={[
-            { id: "annual", label: "TTM + years" },
-            { id: "quarterly", label: "Quarters" },
+            { id: "annual", label: t("financials.mode.ttmYears") },
+            { id: "quarterly", label: t("financials.mode.quarters") },
           ]}
         />
       </div>
       {present.length === 0 ? (
         <EmptyBlock>
-          No cash flow statement parsed yet. Filings parsed before parser version 6 are re-read by the next filings sync.
+          {t("financials.emptyCash")}
         </EmptyBlock>
       ) : (
         <SeriesTable rows={list} mode="value" sections={present} />

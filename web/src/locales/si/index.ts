@@ -2,6 +2,7 @@
 import type { Catalogue } from "@/lib/i18n";
 import common from "./common.json";
 import desks from "./desks.json";
+import financials from "./financials.json";
 import help from "./help.json";
 import markets from "./markets.json";
 import profile from "./profile.json";
@@ -10,7 +11,7 @@ import shell from "./shell.json";
 import tour from "./tour.json";
 import glossary from "./glossary.json";
 
-export const messages = { common, desks, help, markets, profile, screener, shell, tour };
+export const messages = { common, desks, financials, help, markets, profile, screener, shell, tour };
 
 const catalogue: Catalogue = { messages, glossary };
 

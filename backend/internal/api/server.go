@@ -136,6 +136,7 @@ func (s *Server) registerRoutes() {
 	s.registerOwnershipRoutes()
 	s.registerChartRoutes(s.mux)
 	s.registerPortfolioRoutes()
+	s.registerAnalyticsRoutes()
 }
 
 func (s *Server) handleHealth(w http.ResponseWriter, _ *http.Request) {

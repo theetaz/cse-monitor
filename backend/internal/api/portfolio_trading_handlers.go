@@ -1,15 +1,10 @@
 package api
 
 import (
-	"bufio"
 	"context"
-	"crypto/sha256"
-	"encoding/csv"
-	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"math"
 	"net/http"
 	"sort"
@@ -18,10 +13,13 @@ import (
 	"time"
 
 	"github.com/theetaz/cse-monitor/backend/internal/db"
+	"github.com/theetaz/cse-monitor/backend/internal/portfolio"
 	"github.com/theetaz/cse-monitor/backend/internal/tz"
 )
 
-const cseStatutoryFeeRate = 0.0112 // 1.12% standard CSE equity transaction fee (brokerage + SEC + CSE + CDS + STL)
+// cseStatutoryFeeRate is the standard CSE equity transaction cost (brokerage
+// plus SEC, CSE, CDS and STL levies), 1.12% of consideration.
+const cseStatutoryFeeRate = portfolio.FeeRate
 
 // PortfolioHistoryPoint is one daily point on the 400-day portfolio valuation curve.
 type PortfolioHistoryPoint struct {
@@ -75,48 +73,50 @@ func (s *Server) handleListTransactions(w http.ResponseWriter, r *http.Request) 
 	writeJSON(w, http.StatusOK, map[string]any{"transactions": items})
 }
 
+// handleAddTransaction records a trade. Real trades go to the user's default
+// portfolio (see /api/v1/portfolios for named portfolios); paper trades use
+// /api/v1/paper/orders.
 func (s *Server) handleAddTransaction(w http.ResponseWriter, r *http.Request) {
-	repo := s.store.Repo()
-	if repo == nil {
-		writeError(w, http.StatusServiceUnavailable, "PostgreSQL is required")
+	repo, uid, ok := s.userRepo(w, r)
+	if !ok {
 		return
 	}
-	var body db.PortfolioTransaction
-	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+	var body struct {
+		tradeBody
+		TradeDate string   `json:"tradeDate"`
+		FeesLKR   *float64 `json:"feesLkr"`
+	}
+	if err := decodeJSON(r, &body); err != nil {
 		writeError(w, http.StatusBadRequest, "invalid JSON")
 		return
 	}
-	body.Symbol = normalizeCSESymbol(body.Symbol)
-	body.Side = strings.ToUpper(strings.TrimSpace(body.Side))
-	if body.Symbol == "" || (body.Side != "BUY" && body.Side != "SELL") || body.Shares <= 0 || body.Price <= 0 {
-		writeError(w, http.StatusBadRequest, "valid symbol, side (BUY/SELL), shares, and price are required")
+	tb := body.tradeBody
+	if tb.Date == "" {
+		tb.Date = body.TradeDate
+	}
+	if tb.Fees == nil && body.FeesLKR != nil && *body.FeesLKR > 0 {
+		tb.Fees = body.FeesLKR
+	}
+	t, err := validTrade(tb, tz.Today())
+	if err != nil {
+		writeError(w, http.StatusBadRequest, err.Error())
 		return
-	}
-	if body.FeesLKR <= 0 {
-		body.FeesLKR = math.Round(body.Shares*body.Price*cseStatutoryFeeRate*100) / 100
-	}
-	if body.TradeDate != "" {
-		d, ok := parseFlexibleDate(body.TradeDate)
-		if !ok {
-			writeError(w, http.StatusBadRequest, "tradeDate must be a date such as 2026-12-04")
-			return
-		}
-		body.TradeDate = d
-	} else {
-		body.TradeDate = tz.Today()
-	}
-	body.UserID = s.currentUserID(r)
-	if body.AccountType != "paper" {
-		body.AccountType = "real"
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), 8*time.Second)
 	defer cancel()
-	created, err := repo.AddTransaction(ctx, body)
+	p, err := repo.EnsureDefaultPortfolio(ctx, uid)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, err.Error())
+		writeRepoErr(w, err)
 		return
 	}
-	writeJSON(w, http.StatusCreated, created)
+	created, err := repo.AddPortfolioTrade(ctx, uid, p.ID, t)
+	if err != nil {
+		writeRepoErr(w, err)
+		return
+	}
+	writeJSON(w, http.StatusCreated, db.PortfolioTransaction{ID: created.ID, UserID: uid, AccountType: "real", TradeDate: created.Date,
+		Symbol: created.Symbol, Side: created.Side, Shares: created.Shares, Price: created.Price, FeesLKR: created.Fees,
+		Source: created.Source, Note: created.Note})
 }
 
 func (s *Server) handleDeleteTransaction(w http.ResponseWriter, r *http.Request) {
@@ -139,47 +139,75 @@ func (s *Server) handleDeleteTransaction(w http.ResponseWriter, r *http.Request)
 	writeJSON(w, http.StatusOK, map[string]any{"deleted": id})
 }
 
-// handleImportATrad parses ATrad CSV/TSV transaction exports into portfolio_transactions & holdings.
+// handleImportATrad imports a broker trade file (ATrad blotter, CSE trade
+// history, JBS trades or the template) into the default portfolio. Kept for
+// older clients; the portfolio desk uses /portfolios/{id}/import/preview and
+// /apply, which also handle holdings snapshots.
 func (s *Server) handleImportATrad(w http.ResponseWriter, r *http.Request) {
-	repo := s.store.Repo()
-	if repo == nil {
-		writeError(w, http.StatusServiceUnavailable, "PostgreSQL is required for ATrad import")
+	repo, uid, ok := s.userRepo(w, r)
+	if !ok {
 		return
 	}
-	rawBytes, err := io.ReadAll(io.LimitReader(r.Body, 4<<20))
-	if err != nil || len(rawBytes) == 0 {
-		writeError(w, http.StatusBadRequest, "empty ATrad import payload")
+	data, ok := readUpload(w, r)
+	if !ok {
 		return
 	}
-	parsed, skipped := parseATradText(string(rawBytes))
-	if len(parsed) == 0 {
-		writeJSON(w, http.StatusBadRequest, map[string]any{
-			"error":       "no valid ATrad rows found (expected columns: Date, Symbol, Side/Buy/Sell, Quantity, Price)",
-			"skippedRows": skipped,
-		})
-		return
-	}
-
 	ctx, cancel := context.WithTimeout(r.Context(), 20*time.Second)
 	defer cancel()
-	res, err := repo.ImportBrokerTransactions(ctx, s.currentUserID(r), "atrad", parsed)
+	p, err := repo.EnsureDefaultPortfolio(ctx, uid)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, err.Error())
+		writeRepoErr(w, err)
+		return
+	}
+	bk, err := s.loadBook(ctx, repo, uid, p, false)
+	if err != nil {
+		writeRepoErr(w, err)
+		return
+	}
+	plan, err := s.planImport(ctx, repo, uid, bk, data, portfolio.FormatAuto)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	if plan.parsed.Kind != portfolio.KindTrades {
+		writeError(w, http.StatusBadRequest, "this is a holdings file; use the portfolio desk's sync import to preview and apply it")
+		return
+	}
+	var rows []portfolio.ImportedTrade
+	for _, t := range plan.trades {
+		if t.Status != "duplicate" {
+			rows = append(rows, t.ImportedTrade)
+		}
+	}
+	if len(plan.trades) == 0 {
+		writeJSON(w, http.StatusBadRequest, map[string]any{"error": "no valid trade rows found", "skippedRows": len(plan.parsed.Skipped), "skipped": plan.parsed.Skipped})
+		return
+	}
+	out, err := repo.ApplyImportedTrades(ctx, uid, p.ID, importSource(plan.parsed.Format), rows)
+	if err != nil {
+		writeRepoErr(w, err)
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{
-		"importedTransactions":  res.Inserted,
-		"duplicateTransactions": res.Duplicates,
-		"syncedHoldings":        res.SyncedHoldings,
-		"skippedRows":           skipped,
+		"portfolioId":           p.ID,
+		"format":                plan.parsed.Format,
+		"importedTransactions":  out.Inserted,
+		"updatedTransactions":   out.Updated,
+		"duplicateTransactions": out.Duplicates + len(plan.trades) - len(rows),
+		"skippedRows":           len(plan.parsed.Skipped),
+		"skipped":               plan.parsed.Skipped,
+		"warnings":              plan.parsed.Warnings,
 	})
 }
 
-// handlePortfolioHistory builds up to a 400-day actual historical portfolio valuation series.
+// handlePortfolioHistory returns the daily valuation of the default real
+// portfolio or the paper account. History exists only from the first
+// recorded trade: with no ledger the series is empty and the response says
+// why (it is never back-projected from current holdings).
 func (s *Server) handlePortfolioHistory(w http.ResponseWriter, r *http.Request) {
 	repo := s.store.Repo()
 	if repo == nil {
-		writeJSON(w, http.StatusOK, map[string]any{"days": 400, "series": []PortfolioHistoryPoint{}})
+		writeJSON(w, http.StatusOK, map[string]any{"days": 400, "series": []PortfolioHistoryPoint{}, "empty": true, "reason": "PostgreSQL is not configured"})
 		return
 	}
 	acct := strings.ToLower(strings.TrimSpace(r.URL.Query().Get("account")))
@@ -195,34 +223,48 @@ func (s *Server) handlePortfolioHistory(w http.ResponseWriter, r *http.Request) 
 
 	userID := s.currentUserID(r)
 	if userID == "" {
-		writeJSON(w, http.StatusOK, map[string]any{"account": acct, "days": days, "series": []PortfolioHistoryPoint{}, "personal": false})
+		writeJSON(w, http.StatusOK, map[string]any{"account": acct, "days": days, "series": []PortfolioHistoryPoint{}, "personal": false,
+			"empty": true, "reason": "No session: start a guest session or sign in to record trades."})
 		return
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), 15*time.Second)
 	defer cancel()
 
-	txs, _ := repo.ListTransactions(ctx, userID, acct)
-
-	// If real account has no transaction ledger yet, synthesize positions from current portfolio_holdings
-	// so users immediately see a real 400-day historical valuation curve of their current holdings!
-	syntheticStatic := false
-	if acct == "real" && len(txs) == 0 {
-		holdings, _ := repo.ListHoldings(ctx, userID)
-		if len(holdings) == 0 {
-			writeJSON(w, http.StatusOK, map[string]any{"days": days, "series": []PortfolioHistoryPoint{}})
+	if acct == "real" {
+		p, err := repo.EnsureDefaultPortfolio(ctx, userID)
+		if err != nil {
+			writeRepoErr(w, err)
 			return
 		}
-		syntheticStatic = true
-		startDate := tz.AddDays(-days)
-		for _, h := range holdings {
-			txs = append(txs, db.PortfolioTransaction{
-				TradeDate: startDate,
-				Symbol:    strings.ToUpper(h.Symbol),
-				Side:      "BUY",
-				Shares:    h.Shares,
-				Price:     h.AvgCost,
-			})
+		bk, err := s.loadBook(ctx, repo, userID, p, true)
+		if err != nil {
+			writeRepoErr(w, err)
+			return
 		}
+		hd, err := s.bookHistory(ctx, repo, bk, days)
+		if err != nil {
+			writeRepoErr(w, err)
+			return
+		}
+		series := make([]PortfolioHistoryPoint, 0, len(hd.points))
+		for _, pt := range hd.points {
+			series = append(series, PortfolioHistoryPoint{Date: pt.Date, EquityValue: pt.MarketValue, TotalValue: pt.MarketValue,
+				CostBasis: pt.Cost, ReturnPct: pt.ReturnPct})
+		}
+		resp := map[string]any{"account": acct, "days": days, "portfolioId": p.ID, "series": series}
+		if len(bk.trades) == 0 {
+			resp["empty"] = true
+			resp["reason"] = "No trades recorded yet. Value history starts at the first recorded trade; it is never back-projected from current holdings."
+		}
+		writeJSON(w, http.StatusOK, resp)
+		return
+	}
+
+	txs, _ := repo.ListTransactions(ctx, userID, acct)
+	if len(txs) == 0 {
+		writeJSON(w, http.StatusOK, map[string]any{"account": acct, "days": days, "series": []PortfolioHistoryPoint{},
+			"empty": true, "reason": "No paper trades yet."})
+		return
 	}
 
 	symSet := make(map[string]bool)
@@ -328,9 +370,6 @@ func (s *Server) handlePortfolioHistory(w http.ResponseWriter, r *http.Request) 
 		if acct == "paper" {
 			totalVal += cash
 		}
-		if totalVal <= 0 && !syntheticStatic && acct == "real" {
-			continue
-		}
 
 		retPct := 0.0
 		if acct == "paper" && initialCash > 0 {
@@ -350,10 +389,9 @@ func (s *Server) handlePortfolioHistory(w http.ResponseWriter, r *http.Request) 
 	}
 
 	writeJSON(w, http.StatusOK, map[string]any{
-		"account":         acct,
-		"days":            days,
-		"syntheticStatic": syntheticStatic,
-		"series":          series,
+		"account": acct,
+		"days":    days,
+		"series":  series,
 	})
 }
 
@@ -587,156 +625,4 @@ func normalizeCSESymbol(raw string) string {
 		s += ".N0000"
 	}
 	return s
-}
-
-// parseATradText parses CSV or tab-separated ATrad transaction history
-// exports. Rows whose date, quantity or price cannot be parsed are skipped
-// (never guessed) and counted. Each row gets a fingerprint so that importing
-// the same file again is a no-op; identical rows within one file are kept
-// apart by their occurrence number.
-func parseATradText(raw string) ([]db.ImportedTransaction, int) {
-	raw = strings.TrimSpace(raw)
-	if raw == "" {
-		return nil, 0
-	}
-	// Auto-detect delimiter (tab vs comma).
-	firstLine := strings.SplitN(raw, "\n", 2)[0]
-	comma := ','
-	if strings.Count(firstLine, "\t") > strings.Count(firstLine, ",") {
-		comma = '\t'
-	}
-
-	reader := csv.NewReader(bufio.NewReader(strings.NewReader(raw)))
-	reader.Comma = comma
-	reader.FieldsPerRecord = -1
-	reader.LazyQuotes = true
-
-	rows, err := reader.ReadAll()
-	if err != nil || len(rows) == 0 {
-		return nil, 0
-	}
-
-	// Default column mapping: Date, Symbol, Side, Qty, Price, Fees
-	idxDate, idxSym, idxSide, idxQty, idxPrice, idxFees := 0, 1, 2, 3, 4, 5
-	startRow := 0
-
-	// Detect header row automatically.
-	head := rows[0]
-	hasHeader := false
-	for i, h := range head {
-		low := strings.ToLower(strings.TrimSpace(h))
-		switch {
-		case strings.Contains(low, "date"):
-			idxDate = i
-			hasHeader = true
-		case strings.Contains(low, "symbol") || strings.Contains(low, "security") || strings.Contains(low, "stock") || strings.Contains(low, "code"):
-			idxSym = i
-			hasHeader = true
-		case strings.Contains(low, "side") || strings.Contains(low, "type") || strings.Contains(low, "action") || strings.Contains(low, "b/s"):
-			idxSide = i
-			hasHeader = true
-		case strings.Contains(low, "qty") || strings.Contains(low, "quant") || strings.Contains(low, "shares") || strings.Contains(low, "vol"):
-			idxQty = i
-			hasHeader = true
-		case strings.Contains(low, "price") || strings.Contains(low, "rate"):
-			idxPrice = i
-			hasHeader = true
-		case strings.Contains(low, "fee") || strings.Contains(low, "comm") || strings.Contains(low, "brok"):
-			idxFees = i
-			hasHeader = true
-		}
-	}
-	if hasHeader {
-		startRow = 1
-	}
-
-	get := func(r []string, i int) string {
-		if i < 0 || i >= len(r) {
-			return ""
-		}
-		return strings.TrimSpace(r[i])
-	}
-
-	var out []db.ImportedTransaction
-	skipped := 0
-	seen := map[string]int{}
-	for _, r := range rows[startRow:] {
-		if len(r) < 4 {
-			if strings.TrimSpace(strings.Join(r, "")) != "" {
-				skipped++
-			}
-			continue
-		}
-		sym := normalizeCSESymbol(get(r, idxSym))
-		if sym == "" {
-			skipped++
-			continue
-		}
-		sideRaw := strings.ToUpper(get(r, idxSide))
-		side := "BUY"
-		if strings.HasPrefix(sideRaw, "S") || strings.Contains(sideRaw, "SELL") {
-			side = "SELL"
-		}
-		qty, err1 := parseLooseFloat(get(r, idxQty))
-		price, err2 := parseLooseFloat(get(r, idxPrice))
-		if err1 != nil || err2 != nil || qty <= 0 || price <= 0 {
-			skipped++
-			continue
-		}
-		dateISO, ok := parseFlexibleDate(get(r, idxDate))
-		if !ok {
-			skipped++
-			continue
-		}
-		fees, _ := parseLooseFloat(get(r, idxFees))
-		if fees <= 0 {
-			fees = math.Round(qty*price*cseStatutoryFeeRate*100) / 100
-		}
-		key := fmt.Sprintf("%s|%s|%s|%.4f|%.4f|%.2f", dateISO, sym, side, qty, price, fees)
-		seen[key]++
-		sum := sha256.Sum256([]byte(fmt.Sprintf("%s|%d", key, seen[key])))
-		out = append(out, db.ImportedTransaction{
-			PortfolioTransaction: db.PortfolioTransaction{
-				TradeDate: dateISO,
-				Symbol:    sym,
-				Side:      side,
-				Shares:    qty,
-				Price:     price,
-				FeesLKR:   fees,
-				Source:    "atrad",
-				Note:      "ATrad import",
-			},
-			ExternalRef: "atrad:" + hex.EncodeToString(sum[:16]),
-		})
-	}
-	return out, skipped
-}
-
-func parseLooseFloat(s string) (float64, error) {
-	cleaned := strings.ReplaceAll(strings.TrimSpace(s), ",", "")
-	cleaned = strings.TrimPrefix(cleaned, "LKR")
-	cleaned = strings.TrimPrefix(cleaned, "Rs.")
-	cleaned = strings.TrimSpace(cleaned)
-	return strconv.ParseFloat(cleaned, 64)
-}
-
-// parseFlexibleDate parses the date formats seen in broker exports
-// (day-first for slash and dash forms, as used in Sri Lanka). It reports
-// false instead of guessing when the value cannot be parsed.
-func parseFlexibleDate(s string) (string, bool) {
-	s = strings.TrimSpace(s)
-	if i := strings.IndexAny(s, " T"); i == 10 {
-		// "2026-12-04 10:31:00" / "2026-12-04T10:31:00": keep the date part.
-		s = s[:10]
-	}
-	layouts := []string{"2006-01-02", "02/01/2006", "2/1/2006", "02-01-2006", "2-1-2006", "2006/01/02", "02 Jan 2006", "2 Jan 2006", "02-Jan-2006", "Jan 02, 2006", "Jan 2, 2006"}
-	for _, l := range layouts {
-		if t, err := time.Parse(l, s); err == nil {
-			if t.Year() < 1990 || t.After(tz.Now().AddDate(0, 0, 1)) {
-				return "", false
-			}
-			return t.Format(tz.DateLayout), true
-		}
-	}
-	return "", false
 }

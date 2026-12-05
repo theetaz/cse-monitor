@@ -2,6 +2,7 @@ package research
 
 import (
 	"math"
+	"strings"
 	"testing"
 	"time"
 )
@@ -314,7 +315,8 @@ func TestPolicyBetaThroughOrigin(t *testing.T) {
 	days := sessions(60)
 	var aspi []Point
 	v := 1000.0
-	jumps := map[int]float64{20: -0.02, 40: 0.01} // hike +100bp → −2%; cut −50bp → +1%
+	// hike +100bp → −2%; cut −50bp → +1%; hike +50bp → −1%; cut −100bp → +2%
+	jumps := map[int]float64{10: -0.02, 20: 0.01, 30: -0.01, 40: 0.02}
 	for i, d := range days {
 		if j, ok := jumps[i]; ok {
 			v *= 1 + j
@@ -322,19 +324,38 @@ func TestPolicyBetaThroughOrigin(t *testing.T) {
 		aspi = append(aspi, Point{d, v})
 	}
 	e := BuildEngine(EngineInput{ASPI: aspi, Policy: []PolicyChange{
-		{Date: days[20], DeltaBP: 100}, {Date: days[40], DeltaBP: -50}, {Date: days[58], DeltaBP: 25}}})
+		{Date: days[10], DeltaBP: 100}, {Date: days[20], DeltaBP: -50}, {Date: days[30], DeltaBP: 50},
+		{Date: days[40], DeltaBP: -100}, {Date: days[58], DeltaBP: 25}}})
 	s := e.aspi.betas[FactorOPR]
-	// Responses −2% per +1.00 and +1% per −0.50 → slope −2% per 100 bp exactly.
+	// Every response is exactly −2% per +100 bp, so the slope through the
+	// origin is −2 and the residuals are zero.
 	near(t, "policy beta", s.Beta, -2)
-	if s.N != 2 || !s.LowConf {
+	if s.N != 4 || s.SE == nil || *s.SE != 0 {
 		t.Fatalf("policy sensitivity = %+v", s)
 	}
-	if e.Factors[3].Obs != 2 || !e.Factors[3].Measured {
+	if e.Factors[3].Obs != 4 || !e.Factors[3].Measured {
 		t.Fatalf("policy factor = %+v", e.Factors[3])
+	}
+	// A +300 bp shock is three times the largest change in the sample (100 bp).
+	res := e.Run([]Shock{{Factor: FactorOPR, Size: 300}})
+	near(t, "aspi impact", res.ASPI.Impact, -6)
+	if len(res.Notes) != 1 || !strings.Contains(res.Notes[0], "3.0×") {
+		t.Fatalf("extrapolation note = %q", res.Notes)
+	}
+	if res = e.Run([]Shock{{Factor: FactorOPR, Size: 100}}); len(res.Notes) != 0 {
+		t.Fatalf("unexpected notes %q", res.Notes)
+	}
+	// Two changes are not enough: the factor is reported as not measured.
+	e2 := BuildEngine(EngineInput{ASPI: aspi, Policy: []PolicyChange{{Date: days[10], DeltaBP: 100}, {Date: days[20], DeltaBP: -50}}})
+	if e2.Factors[3].Measured || e2.aspi.betas[FactorOPR].Beta != nil || e2.Factors[3].Reason == "" {
+		t.Fatalf("two policy changes should not be measured: %+v %+v", e2.Factors[3], e2.aspi.betas[FactorOPR])
 	}
 }
 
 func TestParseShock(t *testing.T) {
+	if _, err := ParseShock("gold:5"); err == nil {
+		t.Fatal("unknown factor accepted")
+	}
 	s, err := ParseShock("opr:100")
 	if err != nil || s.Factor != FactorOPR || s.Size != 100 {
 		t.Fatalf("%+v %v", s, err)

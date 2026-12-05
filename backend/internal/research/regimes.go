@@ -25,14 +25,20 @@ const (
 	RegimeMinCoverage    = 50.0 // per cent of sector market cap with both TTM EPS values
 )
 
+// RegimePEMax is the largest aggregate P/E treated as meaningful in the rule
+// text (callers pass the same limit to ClassifyRegimes).
+const RegimePEMax = 100.0
+
 // RegimeRule is shown with the labels.
 var RegimeRule = fmt.Sprintf("Heuristic, not advice. Earnings growth = combined trailing-twelve-month earnings of the sector's "+
 	"ordinary lines against the TTM ending twelve months earlier (same shares in issue), over issuers with both values. "+
 	"Rule, applied in order: (1) growth below 0%% → %s; (2) growth ≥ %.0f%% and P/E ÷ growth ≤ %.1f → %s; "+
 	"(3) P/E below %.0f%% of the market P/E → %s; (4) P/E above %.0f%% of the market P/E → %s; otherwise %s. "+
-	"Sectors whose growth covers less than %.0f%% of their market cap, or with no meaningful aggregate P/E, are %s.",
+	"Sectors whose growth covers less than %.0f%% of their market cap are %s; so are sectors that pass (1) without a "+
+	"meaningful aggregate P/E (positive and at most %.0f). The market P/E combines the sectors with a meaningful P/E. "+
+	"Growth above 100%% usually reflects a low base a year earlier.",
 	RegimeDecline, RegimeGARPMinGrowth, RegimeGARPMaxPEG, RegimeGARP, RegimeValueRelPE*100, RegimeValue,
-	RegimeExpensiveRelPE*100, RegimeExpensive, RegimeInLine, RegimeMinCoverage, RegimeNoData)
+	RegimeExpensiveRelPE*100, RegimeExpensive, RegimeInLine, RegimeMinCoverage, RegimeNoData, RegimePEMax)
 
 // EarningsLine is one share line's trailing earnings now and a year earlier.
 type EarningsLine struct {
@@ -133,7 +139,7 @@ type SectorInput struct {
 func ClassifyRegimes(in []SectorInput, growth map[string]SectorGrowth, peMeaningfulMax float64) (out []SectorRegime, marketPE *float64) {
 	var cap, earn float64
 	for _, s := range in {
-		if s.PE != nil && *s.PE > 0 {
+		if s.PE != nil && *s.PE > 0 && *s.PE <= peMeaningfulMax {
 			cap += s.MarketCap
 			earn += s.MarketCap / *s.PE
 		}
@@ -180,7 +186,11 @@ func classify(s SectorInput, g SectorGrowth, marketPE *float64, peMax float64) (
 	pe := *s.PE
 	rel := pe / *marketPE
 	if growth >= RegimeGARPMinGrowth && pe/growth <= RegimeGARPMaxPEG {
-		return RegimeGARP, fmt.Sprintf("growth %.1f%% with P/E %.1f (P/E ÷ growth %.2f)", growth, pe, pe/growth)
+		why := fmt.Sprintf("growth %.1f%% with P/E %.1f (P/E ÷ growth %.2f)", growth, pe, pe/growth)
+		if growth > 100 {
+			why += "; growth above 100% is likely a low-base effect"
+		}
+		return RegimeGARP, why
 	}
 	if rel < RegimeValueRelPE {
 		return RegimeValue, fmt.Sprintf("P/E %.1f is %.0f%% of the market P/E", pe, rel*100)

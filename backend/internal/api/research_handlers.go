@@ -33,7 +33,7 @@ func researchErr(w http.ResponseWriter, err error) {
 	switch {
 	case strings.HasPrefix(msg, "no stored daily candles"):
 		writeError(w, http.StatusNotFound, msg)
-	case strings.Contains(msg, "needs PostgreSQL"), strings.Contains(msg, "needs a database"), strings.HasPrefix(msg, "no stored ASPI"):
+	case strings.Contains(msg, "PostgreSQL"), strings.Contains(msg, " a database"), strings.HasPrefix(msg, "no stored ASPI"):
 		writeError(w, http.StatusServiceUnavailable, msg)
 	default:
 		writeError(w, http.StatusInternalServerError, msg)

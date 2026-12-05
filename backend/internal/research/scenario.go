@@ -19,7 +19,7 @@ const (
 // Minimum sample before a sensitivity is used.
 const (
 	MinWeeklyObs       = 26 // overlapping ISO weeks with a non-zero stock or index return
-	MinPolicyEvents    = 2  // policy-rate changes inside the stored price history
+	MinPolicyEvents    = 4  // policy-rate changes inside the stored price history
 	PolicyPreSessions  = 2  // window starts at the close two sessions before the effective date
 	PolicyPostSessions = 5  // and ends five sessions after it
 )
@@ -46,6 +46,26 @@ type FactorInfo struct {
 	Obs       int    `json:"obs"` // weekly returns, or policy changes for opr
 	Measured  bool   `json:"measured"`
 	Reason    string `json:"reason,omitempty"`
+	// MaxMove is the largest absolute weekly move in the sample (per cent),
+	// or the largest policy-rate change (basis points) for opr.
+	MaxMove *float64 `json:"maxMove,omitempty"`
+}
+
+// ExtrapolationRatio flags shocks larger than this multiple of the largest
+// move in the sample: the linear sensitivities are then extrapolated.
+const ExtrapolationRatio = 2.0
+
+func maxAbsPct(w map[string]float64, keys []string) *float64 {
+	m := 0.0
+	for _, k := range keys {
+		if v := math.Abs(w[k]) * 100; v > m {
+			m = v
+		}
+	}
+	if m == 0 {
+		return nil
+	}
+	return ptr(round(m, 2))
 }
 
 // PolicyChange is one change of the policy rate.
@@ -163,11 +183,17 @@ func BuildEngine(in EngineInput) *Engine {
 		}
 		_, _, keys := Align(e.aspi.weekly, weekly)
 		fi.Obs = len(keys)
+		fi.MaxMove = maxAbsPct(weekly, keys)
 		fi.Measured = fi.Obs >= MinWeeklyObs
 		if !fi.Measured {
 			fi.Reason = fmt.Sprintf("%d weeks overlap the stored price history; %d are needed", fi.Obs, MinWeeklyObs)
 		}
 	}
+	aspiKeys := make([]string, 0, len(e.aspi.weekly))
+	for k := range e.aspi.weekly {
+		aspiKeys = append(aspiKeys, k)
+	}
+	aspiInfo.MaxMove = maxAbsPct(e.aspi.weekly, aspiKeys)
 	aspiInfo.Measured = aspiInfo.Obs >= MinWeeklyObs
 	if !aspiInfo.Measured {
 		aspiInfo.Reason = fmt.Sprintf("%d weeks of ASPI history; %d are needed", aspiInfo.Obs, MinWeeklyObs)
@@ -176,6 +202,11 @@ func BuildEngine(in EngineInput) *Engine {
 	fill(&brInfo, in.Brent, brW)
 	events := e.policyEvents(in.Policy)
 	polInfo.Obs = len(events)
+	for _, ev := range events {
+		if d := math.Abs(ev.deltaBP); polInfo.MaxMove == nil || d > *polInfo.MaxMove {
+			polInfo.MaxMove = ptr(d)
+		}
+	}
 	polInfo.Measured = len(events) >= MinPolicyEvents
 	if !polInfo.Measured {
 		polInfo.Reason = fmt.Sprintf("%d policy-rate changes inside the stored price history; %d are needed", len(events), MinPolicyEvents)
@@ -573,8 +604,21 @@ func (e *Engine) Run(shocks []Shock) Result {
 	sort.Slice(res.Stocks, func(i, j int) bool { return res.Stocks[i].MarketCap > res.Stocks[j].MarketCap })
 	for _, f := range e.Factors {
 		for _, sh := range shocks {
-			if sh.Factor == f.ID && !f.Measured {
+			if sh.Factor != f.ID {
+				continue
+			}
+			if !f.Measured {
 				res.Notes = append(res.Notes, fmt.Sprintf("%s is not measured yet: %s.", f.Label, f.Reason))
+				continue
+			}
+			if f.MaxMove != nil && *f.MaxMove > 0 && math.Abs(sh.Size) > ExtrapolationRatio**f.MaxMove {
+				unit, what := "%", "weekly move"
+				if f.Unit == "bp" {
+					unit, what = " bp", "policy-rate change"
+				}
+				res.Notes = append(res.Notes, fmt.Sprintf("The %s shock (%+g%s) is %.1f× the largest %s in the sample (%g%s); "+
+					"the sensitivities are linear and measured on smaller moves, so treat the size of the impact as indicative.",
+					f.Label, sh.Size, unit, math.Abs(sh.Size)/(*f.MaxMove), what, *f.MaxMove, unit))
 			}
 		}
 	}
@@ -719,6 +763,11 @@ func ParseShock(raw string) (Shock, error) {
 	switch {
 	case len(parts) == 2:
 		sh.Factor, num = strings.ToLower(parts[0]), parts[1]
+		switch sh.Factor {
+		case FactorASPI, FactorUSDLKR, FactorBrent, FactorOPR:
+		default:
+			return sh, fmt.Errorf("shock %q: unknown factor %q (aspi, usdlkr, brent, opr or sector:CODE)", raw, parts[0])
+		}
 	case len(parts) == 3 && strings.EqualFold(parts[0], FactorSector):
 		sh.Factor, sh.Sector, num = FactorSector, strings.ToUpper(parts[1]), parts[2]
 	default:

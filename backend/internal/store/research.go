@@ -769,7 +769,7 @@ func (s *MarketStore) EngineScenarios(ctx context.Context) []intel.ShockScenario
 				break
 			}
 			sc.Sectors = append(sc.Sectors, intel.ImpactSector{Name: x.Name, Code: x.Code, Direction: direction(x.Impact),
-				Mechanism: mechanism(x), Impact: x.Impact, LowConfidence: x.LowConf})
+				Mechanism: mechanism(x, res.Labels), Impact: x.Impact, LowConfidence: x.LowConf})
 		}
 		stocks := make([]research.Impact, 0, len(res.Stocks))
 		for _, x := range res.Stocks {
@@ -788,7 +788,7 @@ func (s *MarketStore) EngineScenarios(ctx context.Context) []intel.ShockScenario
 				break
 			}
 			sc.Stocks = append(sc.Stocks, intel.ImpactStock{Symbol: x.Code, Short: companyOf(x.Code), Name: x.Name,
-				Direction: direction(x.Impact), Reason: mechanism(x), Impact: x.Impact, LowConfidence: x.LowConf})
+				Direction: direction(x.Impact), Reason: mechanism(x, res.Labels), Impact: x.Impact, LowConfidence: x.LowConf})
 		}
 		out = append(out, sc)
 	}
@@ -802,14 +802,18 @@ func absImpact(v *float64) float64 {
 	return math.Abs(*v)
 }
 
-func mechanism(x research.Impact) string {
+func mechanism(x research.Impact, labels []string) string {
 	var parts []string
 	for _, c := range x.Components {
+		name := ""
+		if c.Shock >= 0 && c.Shock < len(labels) {
+			name = labels[c.Shock] + ": "
+		}
 		if c.Sens.Beta == nil {
-			parts = append(parts, "not measured")
+			parts = append(parts, name+"not measured")
 			continue
 		}
-		p := fmt.Sprintf("β %.2f", *c.Sens.Beta)
+		p := name + fmt.Sprintf("β %.2f", *c.Sens.Beta)
 		if c.Sens.TStat != nil {
 			p += fmt.Sprintf(" (t %.1f, n %d)", *c.Sens.TStat, c.Sens.N)
 		} else {

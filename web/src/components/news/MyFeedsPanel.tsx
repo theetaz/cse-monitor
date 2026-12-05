@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { StoryList } from "@/components/news/StoryList";
 import { newsStoreApi, type FeedPreview, type UserFeed } from "@/lib/api/newsStore";
 import { cn } from "@/lib/utils";
+import { t } from "@/lib/i18n";
 
 function when(iso?: string): string {
   if (!iso) return "never";
@@ -38,10 +39,10 @@ function FeedRow({ f, busy, onPause, onRefresh, onDelete }: {
           <Button size="xs" variant="ghost" disabled={busy} onClick={onPause} title={f.paused ? "Resume fetching" : "Pause fetching"}>
             {f.paused ? <Play className="h-3 w-3" /> : <Pause className="h-3 w-3" />}
           </Button>
-          <Button size="xs" variant="ghost" disabled={busy || f.paused} onClick={onRefresh} title="Fetch now">
+          <Button size="xs" variant="ghost" disabled={busy || f.paused} onClick={onRefresh} title={t("news.feeds.fetch")}>
             <RefreshCw className={cn("h-3 w-3", busy && "animate-spin")} />
           </Button>
-          <Button size="xs" variant="ghost" disabled={busy} onClick={onDelete} title="Remove this feed and its items">
+          <Button size="xs" variant="ghost" disabled={busy} onClick={onDelete} title={t("news.feeds.remove")}>
             <Trash2 className="h-3 w-3" />
           </Button>
         </span>
@@ -126,12 +127,12 @@ export function MyFeedsPanel({ onOpenProfile }: { onOpenProfile?: (symbol: strin
       <CardHeader>
         <div className="flex flex-wrap items-center gap-2">
           <Rss className="h-3.5 w-3.5 text-primary" />
-          <CardTitle>My feeds</CardTitle>
+          <CardTitle>{t("news.feeds.title")}</CardTitle>
           <Badge variant="outline">{feeds.length}/20</Badge>
         </div>
       </CardHeader>
       {!stored ? (
-        <div className="px-3 py-4 text-[11px] text-muted-foreground">Personal feeds need the PostgreSQL store, which this server does not have.</div>
+        <div className="px-3 py-4 text-[11px] text-muted-foreground">{t("news.feeds.noStore")}</div>
       ) : (
         <>
           <form
@@ -149,7 +150,7 @@ export function MyFeedsPanel({ onOpenProfile }: { onOpenProfile?: (symbol: strin
               }}
               placeholder="https://example.com/feed.xml"
               className="h-7 font-mono text-[11px]"
-              aria-label="RSS or Atom feed URL"
+              aria-label={t("news.feeds.urlLabel")}
             />
             <Button type="submit" size="sm" disabled={!trimmed || validate.isPending}>
               {validate.isPending ? "Checking…" : "Check"}
@@ -177,14 +178,14 @@ export function MyFeedsPanel({ onOpenProfile }: { onOpenProfile?: (symbol: strin
             </div>
           )}
           <p className="px-3 pt-1 text-[10px] leading-snug text-muted-foreground">
-            Feeds are fetched by the server every 30 minutes (public addresses only, 2 MB cap) and clustered, tagged and scored like the main wire. Only you see them.
+            {t("news.feeds.note")}
           </p>
           {feedsQ.isLoading ? (
-            <div className="px-3 py-3 font-mono text-[11px] text-muted-foreground">Loading feeds…</div>
+            <div className="px-3 py-3 font-mono text-[11px] text-muted-foreground">{t("news.feeds.loading")}</div>
           ) : feedsQ.isError ? (
             <div className="px-3 py-3 font-mono text-[11px] text-amber-600 dark:text-amber-400">Feeds unavailable: {(feedsQ.error as Error).message}</div>
           ) : feeds.length === 0 ? (
-            <div className="px-3 py-3 text-[11px] text-muted-foreground">No feeds yet. Paste an RSS or Atom URL above.</div>
+            <div className="px-3 py-3 text-[11px] text-muted-foreground">{t("news.feeds.empty")}</div>
           ) : (
             <ul className="mt-1 divide-y divide-border/60 border-t border-border">
               {feeds.map((f) => (
@@ -203,7 +204,7 @@ export function MyFeedsPanel({ onOpenProfile }: { onOpenProfile?: (symbol: strin
           )}
           {feeds.length > 0 && (
             <div className="border-t border-border">
-              <div className="px-3 pt-2 font-mono text-[9.5px] uppercase text-muted-foreground">My wire · last 7 days</div>
+              <div className="px-3 pt-2 font-mono text-[9.5px] uppercase text-muted-foreground">{t("news.feeds.wire")}</div>
               <div className="divide-y divide-border/60">
                 <StoryList
                   stories={myQ.data?.stories}

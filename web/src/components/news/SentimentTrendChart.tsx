@@ -6,6 +6,7 @@ import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { newsStoreApi, type SentimentTrend } from "@/lib/api/newsStore";
 import { SERIES_COLORS, axisTick, chartTooltipStyle } from "@/lib/chartPalette";
 import { cn } from "@/lib/utils";
+import { t } from "@/lib/i18n";
 
 const MAX_LINES = 6;
 
@@ -86,12 +87,12 @@ export function SentimentTrendChart({ chartHeight = 210, tableRows = 10 }: { cha
       <CardHeader>
         <div className="flex flex-wrap items-center gap-2">
           <Badge variant="amber">SENT · TREND</Badge>
-          <CardTitle>News sentiment trend</CardTitle>
-          <Badge variant="outline" title={data?.method}>heuristic</Badge>
+          <CardTitle>{t("news.trend.title")}</CardTitle>
+          <Badge variant="outline" title={data?.method}>{t("news.heuristic")}</Badge>
         </div>
         <div className="flex flex-wrap items-center gap-1">
-          <Seg value={by} onChange={setBy} options={[{ id: "category", label: "Topic" }, { id: "sector", label: "Sector" }]} />
-          <Seg value={bucket} onChange={setBucket} options={[{ id: "day", label: "Day" }, { id: "week", label: "Week" }]} />
+          <Seg value={by} onChange={setBy} options={[{ id: "category", label: t("news.trend.topic") }, { id: "sector", label: t("news.trend.sector") }]} />
+          <Seg value={bucket} onChange={setBucket} options={[{ id: "day", label: t("news.trend.day") }, { id: "week", label: t("news.trend.week") }]} />
           <Seg value={days} onChange={setDays} options={[{ id: 30, label: "30D" }, { id: 90, label: "90D" }, { id: 180, label: "180D" }]} />
         </div>
       </CardHeader>
@@ -103,7 +104,7 @@ export function SentimentTrendChart({ chartHeight = 210, tableRows = 10 }: { cha
         </div>
       ) : !data || top.length === 0 ? (
         <div className="px-3 py-6 text-center text-xs text-muted-foreground">
-          No stored stories in this window yet. The trend fills in as the news sync stores items.
+          {t("news.trend.empty")}
         </div>
       ) : (
         <>
@@ -168,8 +169,8 @@ export function SentimentTrendChart({ chartHeight = 210, tableRows = 10 }: { cha
           </div>
           <div className="grid grid-cols-[minmax(0,1fr)_56px_56px] gap-x-2 border-t border-border px-3 py-1.5 font-mono text-[10px]">
             <span className="text-muted-foreground">{by === "sector" ? "Sector" : "Topic"}</span>
-            <span className="text-right text-muted-foreground">Stories</span>
-            <span className="text-right text-muted-foreground">Mean</span>
+            <span className="text-right text-muted-foreground">{t("news.trend.stories")}</span>
+            <span className="text-right text-muted-foreground">{t("news.trend.mean")}</span>
             {data.series.slice(0, tableRows).map((s) => (
               <div key={s.group} className="contents">
                 <span className="truncate">{s.group}</span>

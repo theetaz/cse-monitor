@@ -4,6 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { TickerLink } from "@/components/TickerLink";
 import { newsStoreApi } from "@/lib/api/newsStore";
+import { t } from "@/lib/i18n";
 
 /** N9: velocity spikes (per ticker and topic) and triangulated stories from the stored wire. */
 export function NewsSignalsPanel({ onOpenProfile }: { onOpenProfile?: (symbol: string) => void }) {
@@ -19,11 +20,11 @@ export function NewsSignalsPanel({ onOpenProfile }: { onOpenProfile?: (symbol: s
       <CardHeader>
         <div className="flex flex-wrap items-center gap-2">
           <Radar className="h-3.5 w-3.5 text-primary" />
-          <CardTitle>Feed signals</CardTitle>
-          <Badge variant="outline" title={d?.method}>heuristic</Badge>
+          <CardTitle>{t("news.signals.title")}</CardTitle>
+          <Badge variant="outline" title={d?.method}>{t("news.heuristic")}</Badge>
         </div>
         {d && (
-          <span className="font-mono text-[10px] text-muted-foreground" title="Days of stored history used as the baseline">
+          <span className="font-mono text-[10px] text-muted-foreground" title={t("news.signals.baselineTitle")}>
             base {d.baselineDays.toFixed(1)}d
           </span>
         )}
@@ -37,7 +38,7 @@ export function NewsSignalsPanel({ onOpenProfile }: { onOpenProfile?: (symbol: s
       ) : (
         <div className="divide-y divide-border/60">
           <section className="px-3 py-2">
-            <div className="mb-1 font-mono text-[9.5px] uppercase text-muted-foreground">Velocity spikes · last 24h</div>
+            <div className="mb-1 font-mono text-[9.5px] uppercase text-muted-foreground">{t("news.signals.spikes")}</div>
             {d.spikes.length === 0 ? (
               <div className="text-[11px] text-muted-foreground">{d.note || "No ticker or topic is running far above its usual story rate."}</div>
             ) : (
@@ -72,9 +73,9 @@ export function NewsSignalsPanel({ onOpenProfile }: { onOpenProfile?: (symbol: s
             )}
           </section>
           <section className="px-3 py-2">
-            <div className="mb-1 font-mono text-[9.5px] uppercase text-muted-foreground">Triangulated · 3+ independent outlets</div>
+            <div className="mb-1 font-mono text-[9.5px] uppercase text-muted-foreground">{t("news.signals.triangulated")}</div>
             {d.triangulated.length === 0 ? (
-              <div className="text-[11px] text-muted-foreground">No story has been confirmed by three independent outlets in the last 72 hours.</div>
+              <div className="text-[11px] text-muted-foreground">{t("news.signals.noTri")}</div>
             ) : (
               <ul className="space-y-1.5">
                 {d.triangulated.slice(0, 8).map((t) => (

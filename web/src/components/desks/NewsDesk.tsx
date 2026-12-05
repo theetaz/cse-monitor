@@ -9,6 +9,7 @@ import { SentimentTrendChart } from "@/components/news/SentimentTrendChart";
 import { StoryList } from "@/components/news/StoryList";
 import { newsStoreApi } from "@/lib/api/newsStore";
 import { cn } from "@/lib/utils";
+import { useT } from "@/lib/i18n";
 
 const WINDOWS = [
   { h: 24, label: "24H" },
@@ -25,6 +26,7 @@ const KINDS = [
 
 /** News desk: clustered stories, feed signals, sentiment trend and the user's own feeds. */
 export function NewsDesk({ onInspectStock }: { onInspectStock?: (symbol: string) => void }) {
+  const t = useT();
   const [hours, setHours] = useState<number>(72);
   const [kind, setKind] = useState<"" | "wire" | "policy">("");
   const [topic, setTopic] = useState<string | null>(null);
@@ -45,9 +47,9 @@ export function NewsDesk({ onInspectStock }: { onInspectStock?: (symbol: string)
         <CardHeader>
           <div className="flex flex-wrap items-center gap-2">
             <Newspaper className="h-3.5 w-3.5 text-primary" />
-            <CardTitle>Top stories</CardTitle>
+            <CardTitle>{t("news.title")}</CardTitle>
             <Badge variant="amber" title={d?.clusterMethod}>
-              Clustered
+              {t("news.clustered")}
             </Badge>
           </div>
           <div className="flex flex-wrap items-center gap-1">
@@ -59,7 +61,7 @@ export function NewsDesk({ onInspectStock }: { onInspectStock?: (symbol: string)
                   onClick={() => setKind(k.id)}
                   className={cn("px-1.5 py-0.5", kind === k.id ? "bg-secondary text-foreground" : "text-muted-foreground hover:text-foreground")}
                 >
-                  {k.label}
+                  {t(`news.kind.${k.id || "all"}`)}
                 </button>
               ))}
             </div>
@@ -78,7 +80,7 @@ export function NewsDesk({ onInspectStock }: { onInspectStock?: (symbol: string)
           </div>
         </CardHeader>
         <div className="flex flex-wrap items-center gap-1 border-b border-border px-3 py-1.5">
-          <span className="font-mono text-[9.5px] uppercase text-muted-foreground">Topics</span>
+          <span className="font-mono text-[9.5px] uppercase text-muted-foreground">{t("news.topics")}</span>
           {topic && (
             <button
               type="button"
@@ -89,22 +91,22 @@ export function NewsDesk({ onInspectStock }: { onInspectStock?: (symbol: string)
             </button>
           )}
           {(d?.topics ?? [])
-            .filter((t) => t.name !== topic)
-            .map((t) => (
+            .filter((tp) => tp.name !== topic)
+            .map((tp) => (
               <button
-                key={t.name}
+                key={tp.name}
                 type="button"
-                onClick={() => setTopic(t.name)}
+                onClick={() => setTopic(tp.name)}
                 className="border border-border bg-card px-1 font-mono text-[9.5px] text-muted-foreground hover:text-foreground"
               >
-                {t.name}
-                <span className="ml-0.5 opacity-60">{t.count}</span>
+                {tp.name}
+                <span className="ml-0.5 opacity-60">{tp.count}</span>
               </button>
             ))}
         </div>
         <div className="px-3 py-1 font-mono text-[9.5px] text-muted-foreground" title={d?.sentimentNote}>
           {d
-            ? `${d.count} stories from ${d.items} reports · sentiment is a lexicon heuristic unless marked AI${d.stored ? "" : " · live feeds only (no database)"}`
+            ? t("news.summary", { count: d.count, items: d.items, live: d.stored ? "" : t("news.liveOnly") })
             : " "}
         </div>
         <div className="divide-y divide-border/60 lg:max-h-[calc(100vh-220px)] lg:overflow-y-auto">
@@ -112,7 +114,7 @@ export function NewsDesk({ onInspectStock }: { onInspectStock?: (symbol: string)
             stories={d?.stories}
             loading={q.isLoading}
             error={q.isError ? (q.error as Error).message : undefined}
-            emptyText={symbol ? `No stories name ${symbol} in this window.` : "No stories in this window."}
+            emptyText={symbol ? t("news.noneFor", { symbol }) : t("news.none")}
             onOpenProfile={onInspectStock}
             symbol={symbol}
             onSymbolChange={setSymbol}

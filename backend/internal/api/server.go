@@ -146,6 +146,7 @@ func (s *Server) registerRoutes() {
 	s.registerPersonaRoutes()
 	s.registerExtrasRoutes()
 	s.registerPreferenceRoutes()
+	s.registerStorageRoutes()
 }
 
 func (s *Server) handleHealth(w http.ResponseWriter, _ *http.Request) {

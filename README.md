@@ -213,7 +213,7 @@ flowchart LR
 
 Every request to cse.lk and cdn.cse.lk, from the server, the scheduler and every backfill, goes through one shared rate limiter (`CSE_RATE_LIMIT_RPS`, default one request per second) with exponential backoff. Other hosts have their own per-host spacing. Browser code never calls cse.lk (CSE answers cross-origin browser requests with HTTP 403); the backend proxies, normalises and caches everything. `backend/internal/cse` has no HTTP-server dependencies, so the TUI and tools reuse the same domain models.
 
-More detail: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/TECH_STACK.md](docs/TECH_STACK.md).
+More detail: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/STORAGE.md](docs/STORAGE.md), [docs/TECH_STACK.md](docs/TECH_STACK.md).
 
 | Layer | Technologies |
 |---|---|
@@ -307,6 +307,9 @@ go run ./cmd/backfill world                                # FX board, commoditi
 | `research-factors` | USD/LKR, policy-rate history and Brent for the scenario engine (`-days` default 800) | 3 (CBSL and FRED, no CSE) |
 | `econ-calendar` | CBSL, DCS and PDMO release schedules | About 9 (no CSE) |
 | `world` | CBSL TT rates, FRED indices, World Bank commodities, WFP food prices, CBSL WEI tourism, UN Comtrade (`-only`) | About 25 (no cse.lk) |
+| `storage` | Database and table sizes, hypertable chunks, compression ratio and policies (`--json`, `--top`) | 0 |
+
+Price history is stored in TimescaleDB hypertables with yearly chunks and compression; per-minute intraday samples are kept for 14 days by a retention policy. The layout, policies, growth estimate and how to check them are in [docs/STORAGE.md](docs/STORAGE.md).
 
 When the filings parser version changes, the nightly `filings` job re-parses every stored filing (about 1,700 requests, 30+ minutes); run `go run ./cmd/backfill filings` off-hours to control when that happens. Scanned filings are read by OCR (`FILINGS_OCR=off` disables it), and values read by OCR are always flagged for review. A filing marked `no_text` is a scan OCR could not read, or OCR is not installed on that host.
 
@@ -366,7 +369,7 @@ Copy `.env.example` to `.env` (never commit `.env`). `docker-compose.yml` passes
 | `DATABASE_URL` | *(empty: memory-only)* | PostgreSQL/TimescaleDB URL. `.env.example` and `make backend` use `postgres://cse:cse_local_dev@localhost:5432/cse_monitor?sslmode=disable` |
 | `REDIS_URL` | *(empty: in-memory cache)* | Optional Redis cache, e.g. `redis://localhost:6379/0` |
 | `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`, `POSTGRES_PORT`, `REDIS_PORT` | `cse`, `cse_local_dev`, `cse_monitor`, `5432`, `6379` | Compose only: database credentials and host ports |
-| `ADMIN_TOKEN` | *(empty: admin routes off)* | 16+ characters; enables routes that change shared data, such as `POST /api/v1/candles/import` (send as `X-Admin-Token`) |
+| `ADMIN_TOKEN` | *(empty: admin routes off)* | 16+ characters; enables routes that change shared data, such as `POST /api/v1/candles/import`, and the operator storage report `GET /api/v1/admin/storage` (send as `X-Admin-Token`) |
 
 ### Sessions, sign-in and access
 
@@ -441,7 +444,7 @@ Each channel stays off until its settings are present. Secrets stay on the serve
 | `USER_FEEDS_ALLOW_PRIVATE` | `false` | Allow user feeds on loopback/private hosts |
 | `MACRO_EXTERNAL_MIN_INTERVAL_MS` | `2000` | Spacing for FRED and DCS |
 | `WORLDMKT_MIN_REQUEST_INTERVAL_MS` | `2000` | Spacing for the world-markets, food, tourism and trade sources |
-| `NEWS_RETENTION_DAYS` | `365` | Days of stored news kept (minimum 30) |
+| `NEWS_RETENTION_DAYS` | `365` | Days of stored news kept (minimum 30), including the legacy wire table |
 
 ### Public pages
 
@@ -572,7 +575,7 @@ cse-monitor/
 │       └── hostlimit/ netguard/ tz/
 ├── web/                 # React + Vite web terminal (:5180); Dockerfile and nginx.conf
 ├── tui/                 # Bubble Tea terminal client
-├── docs/                # architecture, tech stack, MCP, gap analysis, data notes
+├── docs/                # architecture, storage, tech stack, MCP, gap analysis, data notes
 ├── docker-compose.yml   # infra by default; backend and web with --profile full
 ├── .env.example
 └── Makefile

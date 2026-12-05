@@ -225,8 +225,13 @@ func (r *Repo) UpdateNewsDerived(ctx context.Context, items []StoredNewsItem) er
 }
 
 // PruneNewsItems deletes items older than before and returns how many were removed. Each user
-// feed also keeps at most perUserFeed items.
+// feed also keeps at most perUserFeed items. The legacy wire table (news_articles) is pruned
+// with the same window: 023_news_store.sql copies it into news_items on every start, so rows
+// left there would bring pruned items back after each restart.
 func (r *Repo) PruneNewsItems(ctx context.Context, before time.Time, perUserFeed int) (int64, error) {
+	if _, err := r.pool.Exec(ctx, `DELETE FROM news_articles WHERE COALESCE(published_at, fetched_at) < $1`, before); err != nil {
+		return 0, err
+	}
 	tag, err := r.pool.Exec(ctx, `DELETE FROM news_items WHERE COALESCE(published_at, first_seen_at) < $1`, before)
 	if err != nil {
 		return 0, err

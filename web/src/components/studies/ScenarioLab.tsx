@@ -271,6 +271,13 @@ export function ScenarioLab({ onInspectStock, className, initialPreset = "market
                           <td className="px-2 py-1 text-[9.5px] text-muted-foreground">{p.reason || (p.sectorLevel ? "sector-level" : p.lowConfidence ? "low confidence" : "measured")}</td>
                         </tr>
                       ))}
+                      {v.portfolio.positions.length === 0 && (
+                        <tr>
+                          <td colSpan={5} className="px-2 py-2 text-center text-muted-foreground">
+                            This portfolio has no open holdings.
+                          </td>
+                        </tr>
+                      )}
                     </tbody>
                   </table>
                 </div>

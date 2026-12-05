@@ -1,10 +1,12 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { Anchor, Compass, Layers, Radio, RotateCcw } from "lucide-react";
 import type { ShockScenario, StockQuote } from "@/lib/api";
 import { TickerLink } from "@/components/TickerLink";
 import { formatPct, formatPrice } from "@/lib/format";
+import { studiesApi, type Impact } from "@/lib/api/studies";
 
 interface SriLankaGeoMapProps {
   activeScenario?: ShockScenario;
@@ -23,10 +25,20 @@ interface CorridorHub {
   role: string;
   transmissionChannel: string;
   fxSensitivity: string;
+  /**
+   * Editorial mapping of listed companies with operations tied to the hub
+   * (not sourced from data). Companies whose registered office is in the
+   * hub's districts come from the CSE company profiles instead.
+   */
   tickers: string[];
-  // Keys are scenario ids from backend/internal/intel/impact.go
-  // (political-imf, cbsl-rate-cut, lkr-depreciation, oil-maritime-shock, tourism-boom).
-  directionByScenario: Record<string, "positive" | "negative" | "mixed">;
+}
+
+interface HubTone {
+  hex: string;
+  bg: string;
+  label: string;
+  impact: number | null;
+  basis: string;
 }
 
 const SRI_LANKA_CENTER: [number, number] = [7.8731, 80.7718];
@@ -41,17 +53,10 @@ const CORRIDORS: CorridorHub[] = [
     lat: 6.9344,
     lng: 79.8428,
     category: "Sovereign & Financial Core",
-    role: "South Asia's primary deep-water transshipment port (7M+ TEU), CSE banking core, and Port City SEZ.",
+    role: "South Asia's primary deep-water transshipment port, CSE banking core, and Port City SEZ.",
     transmissionChannel: "IMF EFF reviews, CBSL OPR/T-Bill yields, foreign portfolio flows, and container throughput.",
     fxSensitivity: "High (USD port tariffs + sovereign Eurobond spreads)",
     tickers: ["JKH.N0000", "COMB.N0000", "HNB.N0000", "SAMP.N0000", "DIAL.N0000"],
-    directionByScenario: {
-      "political-imf": "negative",
-      "lkr-depreciation": "mixed",
-      "cbsl-rate-cut": "positive",
-      "oil-maritime-shock": "negative",
-      "tourism-boom": "positive",
-    },
   },
   {
     id: "katunayake",
@@ -65,13 +70,6 @@ const CORRIDORS: CorridorHub[] = [
     transmissionChannel: "US/EU retail demand, GSP+ tariff policy, USD/LKR conversion gains, and freight costs.",
     fxSensitivity: "Net USD Earner (LKR depreciation tailwind)",
     tickers: ["TJL.N0000", "MGT.N0000", "HAYL.N0000", "DIPD.N0000", "HEXP.N0000"],
-    directionByScenario: {
-      "political-imf": "mixed",
-      "lkr-depreciation": "positive",
-      "cbsl-rate-cut": "positive",
-      "oil-maritime-shock": "negative",
-      "tourism-boom": "positive",
-    },
   },
   {
     id: "hambantota",
@@ -85,13 +83,6 @@ const CORRIDORS: CorridorHub[] = [
     transmissionChannel: "Red Sea / Middle East rerouting, RoRo vessel volumes, and bunkering fuel margins.",
     fxSensitivity: "USD Maritime Services & Logistics",
     tickers: ["JKH.N0000", "LLUB.N0000", "CINS.N0000", "EXPO.N0000"],
-    directionByScenario: {
-      "political-imf": "negative",
-      "lkr-depreciation": "positive",
-      "cbsl-rate-cut": "positive",
-      "oil-maritime-shock": "mixed",
-      "tourism-boom": "positive",
-    },
   },
   {
     id: "trincomalee",
@@ -105,13 +96,6 @@ const CORRIDORS: CorridorHub[] = [
     transmissionChannel: "Brent crude oil spikes, CEB/CPC import bills, retail fuel pricing formula, and power tariffs.",
     fxSensitivity: "USD Energy Import Exposure",
     tickers: ["LIOC.N0000", "LGL.N0000", "VPEL.N0000", "PAP.N0000"],
-    directionByScenario: {
-      "political-imf": "mixed",
-      "lkr-depreciation": "negative",
-      "cbsl-rate-cut": "positive",
-      "oil-maritime-shock": "negative",
-      "tourism-boom": "positive",
-    },
   },
   {
     id: "highlands",
@@ -125,13 +109,6 @@ const CORRIDORS: CorridorHub[] = [
     transmissionChannel: "Colombo tea auction USD prices, monsoon rainfall levels, fertilizer costs, and estate wages.",
     fxSensitivity: "Net USD Exporter (Auction prices in USD)",
     tickers: ["ELPL.N0000", "KVAL.N0000", "WATA.N0000", "NAMU.N0000", "WIND.N0000"],
-    directionByScenario: {
-      "political-imf": "mixed",
-      "lkr-depreciation": "positive",
-      "cbsl-rate-cut": "positive",
-      "oil-maritime-shock": "mixed",
-      "tourism-boom": "positive",
-    },
   },
   {
     id: "galle",
@@ -145,13 +122,6 @@ const CORRIDORS: CorridorHub[] = [
     transmissionChannel: "Monthly SLTDA arrivals, ADR room rates in USD, aviation seat capacity, and travel advisories.",
     fxSensitivity: "High USD Revenue Inflow",
     tickers: ["AHUN.N0000", "KHL.N0000", "AHPL.N0000", "SERV.N0000", "JETW.N0000"],
-    directionByScenario: {
-      "political-imf": "negative",
-      "lkr-depreciation": "positive",
-      "cbsl-rate-cut": "positive",
-      "oil-maritime-shock": "negative",
-      "tourism-boom": "positive",
-    },
   },
   {
     id: "mannar",
@@ -165,13 +135,6 @@ const CORRIDORS: CorridorHub[] = [
     transmissionChannel: "CEB renewable PPA settlement speed, domestic interest rates, and thermal fuel substitution.",
     fxSensitivity: "Domestic LKR PPA / Lower Oil Import Need",
     tickers: ["WIND.N0000", "VPEL.N0000", "PAP.N0000", "AEL.N0000"],
-    directionByScenario: {
-      "political-imf": "mixed",
-      "lkr-depreciation": "mixed",
-      "cbsl-rate-cut": "positive",
-      "oil-maritime-shock": "positive",
-      "tourism-boom": "positive",
-    },
   },
   {
     id: "jaffna",
@@ -185,13 +148,6 @@ const CORRIDORS: CorridorHub[] = [
     transmissionChannel: "Remittance inflows, public capex budgets, cement/steel demand, and regional retail credit.",
     fxSensitivity: "Diaspora FX Remittances",
     tickers: ["AEL.N0000", "TKYO.N0000", "COMB.N0000", "HNB.N0000"],
-    directionByScenario: {
-      "political-imf": "negative",
-      "lkr-depreciation": "positive",
-      "cbsl-rate-cut": "positive",
-      "oil-maritime-shock": "negative",
-      "tourism-boom": "positive",
-    },
   },
 ];
 
@@ -224,7 +180,31 @@ export function SriLankaGeoMap({
     typeof document !== "undefined" ? document.documentElement.classList.contains("dark") : true
   );
 
-  const scenarioId = activeScenario?.id || "political-imf";
+  // Pop-out and multi-view maps have no scenario picker: use the drawdown preset.
+  const scenarioId = activeScenario?.id || "market-drawdown";
+  // Engine impacts for every stock under the active preset (MA16) and
+  // registered offices by hub (MA17).
+  const scenarioQuery = useQuery({
+    queryKey: ["scenario", scenarioId, undefined],
+    queryFn: () => studiesApi.scenario({ preset: scenarioId }),
+    enabled: scenarioId !== "",
+    staleTime: 10 * 60_000,
+    retry: false,
+  });
+  const locationsQuery = useQuery({ queryKey: ["company-locations"], queryFn: studiesApi.companyLocations, staleTime: 30 * 60_000, retry: false });
+  const impactBySymbol = useMemo(() => {
+    const m = new Map<string, Impact>();
+    for (const x of scenarioQuery.data?.stocks ?? []) m.set(x.code.toUpperCase(), x);
+    return m;
+  }, [scenarioQuery.data]);
+  const officeTickers = useMemo(() => {
+    const m = new Map<string, string[]>();
+    for (const c of locationsQuery.data?.companies ?? []) {
+      if (!c.hub || !c.symbol) continue;
+      m.set(c.hub, [...(m.get(c.hub) ?? []), c.symbol]);
+    }
+    return m;
+  }, [locationsQuery.data]);
 
   const activeHub = useMemo(
     () => CORRIDORS.find((c) => c.id === selectedId) || CORRIDORS[0],
@@ -248,12 +228,30 @@ export function SriLankaGeoMap({
     return () => obs.disconnect();
   }, []);
 
-  const toneFor = (hub: CorridorHub) => {
-    const dir = hub.directionByScenario[scenarioId] || "mixed";
-    if (dir === "positive") return { hex: "#10b981", bg: "rgba(16,185,129,0.16)", label: "TAILWIND" };
-    if (dir === "negative") return { hex: "#f43f5e", bg: "rgba(244,63,94,0.16)", label: "STRESS" };
-    return { hex: "#f59e0b", bg: "rgba(245,158,11,0.16)", label: "EXPOSED" };
-  };
+  // Hub tone = average modelled impact of its linked companies: those with a
+  // registered office in the hub when at least three are measured, else the
+  // editorial list. Grey when nothing is measured.
+  const toneFor = useCallback(
+    (hub: CorridorHub): HubTone => {
+      const avg = (syms: string[]) => {
+        const vals = syms.map((x) => impactBySymbol.get(x.toUpperCase())?.impact).filter((v): v is number => typeof v === "number");
+        return { n: vals.length, mean: vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : null };
+      };
+      const office = avg(officeTickers.get(hub.id) ?? []);
+      const edit = avg(hub.tickers);
+      const use = office.n >= 3 ? office : edit;
+      const basis =
+        use.n === 0
+          ? "no linked company has a modelled impact"
+          : `average modelled impact of ${use.n} ${use === office ? "companies with a registered office here" : "editorially mapped companies"}`;
+      const v = use.mean;
+      if (v === null) return { hex: "#94a3b8", bg: "rgba(148,163,184,0.16)", label: "NOT MEASURED", impact: null, basis };
+      if (v >= 0.25) return { hex: "#10b981", bg: "rgba(16,185,129,0.16)", label: "TAILWIND", impact: v, basis };
+      if (v <= -0.25) return { hex: "#f43f5e", bg: "rgba(244,63,94,0.16)", label: "STRESS", impact: v, basis };
+      return { hex: "#f59e0b", bg: "rgba(245,158,11,0.16)", label: "EXPOSED", impact: v, basis };
+    },
+    [impactBySymbol, officeTickers],
+  );
 
   // Initialize real Leaflet map once
   useEffect(() => {
@@ -378,7 +376,7 @@ export function SriLankaGeoMap({
         fillOpacity: 0.95,
       })
         .bindTooltip(
-          `<div style="font-family:monospace;font-size:11px"><strong>${hub.code} · ${hub.name}</strong><br/><span style="color:${t.hex}">${t.label}</span> · ${hub.tickers.map((x) => x.split(".")[0]).join(", ")}</div>`,
+          `<div style="font-family:monospace;font-size:11px"><strong>${hub.code} · ${hub.name}</strong><br/><span style="color:${t.hex}">${t.label}${t.impact !== null ? ` ${t.impact >= 0 ? "+" : ""}${t.impact.toFixed(2)}%` : ""}</span><br/><span style="opacity:.75">${t.basis}</span></div>`,
           { direction: "top", offset: [0, -8] }
         )
         .on("click", () => setSelectedId(hub.id))
@@ -388,7 +386,7 @@ export function SriLankaGeoMap({
         marker.bringToFront();
       }
     });
-  }, [scenarioId, selectedId, showLanes, showLinks, isDark]);
+  }, [toneFor, selectedId, showLanes, showLinks, isDark]);
 
   const handleFocusHub = (hub: CorridorHub) => {
     setSelectedId(hub.id);
@@ -450,8 +448,8 @@ export function SriLankaGeoMap({
           </div>
         </div>
 
-        {/* Fixed-height Leaflet container prevents layout shift */}
-        <div className="relative h-[375px] w-full">
+        {/* Minimum height prevents layout shift; it grows with the hub panel */}
+        <div className="relative min-h-[375px] w-full flex-1">
           <div ref={mapElRef} className="z-0 h-full w-full" />
 
           {/* Crisp overlay legend */}
@@ -464,6 +462,9 @@ export function SriLankaGeoMap({
             </span>
             <span className="inline-flex items-center gap-1 text-rose-500">
               <span className="h-2 w-2 rounded-full bg-rose-500" /> Stress
+            </span>
+            <span className="inline-flex items-center gap-1 text-slate-400">
+              <span className="h-2 w-2 rounded-full bg-slate-400" /> Not measured
             </span>
             <span className="inline-flex items-center gap-1 text-sky-400">
               <span className="h-[2px] w-3 bg-sky-400" /> Maritime Lane
@@ -495,20 +496,25 @@ export function SriLankaGeoMap({
               }}
             >
               {activeTone.label}
+              {activeTone.impact !== null && ` ${activeTone.impact >= 0 ? "+" : ""}${activeTone.impact.toFixed(2)}%`}
             </span>
+          </div>
+          <div className="-mt-1.5 font-mono text-[9.5px] text-muted-foreground">
+            {activeScenario?.title || scenarioQuery.data?.preset?.title ? `${activeScenario?.title || scenarioQuery.data?.preset?.title}: ` : ""}
+            {activeTone.basis}
           </div>
 
           {/* Strategic Role & Transmission Matrix */}
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             <div className="border border-border bg-card p-2">
               <div className="font-mono text-[9px] uppercase tracking-wider text-muted-foreground">
-                Strategic Physical Asset
+                Strategic Physical Asset · editorial
               </div>
               <p className="mt-1 text-[11.5px] leading-snug text-foreground/90">{activeHub.role}</p>
             </div>
             <div className="border border-border bg-card p-2">
               <div className="font-mono text-[9px] uppercase tracking-wider text-amber-500">
-                Market Transmission Channel
+                Market Transmission Channel · editorial
               </div>
               <p className="mt-1 text-[11.5px] leading-snug text-foreground/90">
                 {activeHub.transmissionChannel}
@@ -548,7 +554,9 @@ export function SriLankaGeoMap({
                       />
                       <span className="truncate">{hub.code}</span>
                     </span>
-                    <span className="text-[8.5px] opacity-75">{hub.tickers.length}</span>
+                    <span className="text-[8.5px] opacity-75" title="Companies with a registered office here (CSE profiles)">
+                      {officeTickers.get(hub.id)?.length ?? 0}
+                    </span>
                   </button>
                 );
               })}
@@ -556,46 +564,74 @@ export function SriLankaGeoMap({
           </div>
         </div>
 
-        {/* Live Exposed CSE Equities Table */}
-        <div className="border-t border-border pt-2">
-          <div className="mb-1.5 flex items-center justify-between font-mono text-[9.5px] uppercase tracking-wider text-muted-foreground">
-            <span>Directly Exposed CSE Equities ({activeHub.tickers.length})</span>
-            <span>Click ticker → 3-Pane Profile</span>
-          </div>
-          <div className="grid grid-cols-1 gap-1 sm:grid-cols-2">
-            {activeHub.tickers.map((sym) => {
-              const q = stockMap.get(sym.toUpperCase());
-              return (
-                <TickerLink
-                  key={sym}
-                  symbol={sym}
-                  onNavigate={onInspectStock}
-                  className="flex items-center justify-between border border-border bg-card px-2 py-1.5 hover:border-amber-500/60 hover:no-underline"
-                >
-                  <div className="min-w-0 pr-2">
-                    <div className="font-mono text-[11px] font-bold text-amber-600 dark:text-amber-400">
-                      {sym.split(".")[0]}
-                    </div>
-                    <div className="truncate text-[10px] text-muted-foreground">
-                      {q?.name || sym}
-                    </div>
-                  </div>
-                  <div className="shrink-0 text-right font-mono tabular">
-                    <div className="text-[11px] font-semibold text-foreground">
-                      {q ? formatPrice(q.price) : "—"}
-                    </div>
-                    <div
-                      className={`text-[10px] font-semibold ${
-                        (q?.pct ?? 0) >= 0 ? "text-emerald-500" : "text-rose-500"
-                      }`}
-                    >
-                      {q ? formatPct(q.pct) : "→"}
-                    </div>
-                  </div>
-                </TickerLink>
-              );
-            })}
-          </div>
+        {/* Linked CSE equities: registered office (data) and operations (editorial) */}
+        <div className="space-y-2 border-t border-border pt-2">
+          {(
+            [
+              {
+                key: "office",
+                title: `Registered office in this hub (${officeTickers.get(activeHub.id)?.length ?? 0})`,
+                note: locationsQuery.data
+                  ? `CSE company profiles · ${locationsQuery.data.located} of ${locationsQuery.data.listed} listed companies located`
+                  : "CSE company profiles",
+                syms: (officeTickers.get(activeHub.id) ?? []).slice(0, 8),
+                empty: locationsQuery.data && locationsQuery.data.located === 0
+                  ? "No registered offices stored yet (run the offices backfill)."
+                  : "No listed company has its registered office in this hub's districts.",
+              },
+              {
+                key: "ops",
+                title: `Operations exposure (${activeHub.tickers.length})`,
+                note: "editorial mapping, not sourced",
+                syms: activeHub.tickers,
+                empty: "",
+              },
+            ] as const
+          ).map((sec) => (
+            <div key={sec.key}>
+              <div className="mb-1 flex items-center justify-between font-mono text-[9.5px] uppercase tracking-wider text-muted-foreground">
+                <span>{sec.title}</span>
+                <span className="normal-case tracking-normal">{sec.note}</span>
+              </div>
+              {sec.syms.length === 0 ? (
+                <div className="border border-dashed border-border px-2 py-1.5 text-[10.5px] text-muted-foreground">{sec.empty}</div>
+              ) : (
+                <div className="grid grid-cols-1 gap-1 sm:grid-cols-2">
+                  {sec.syms.map((sym) => {
+                    const q = stockMap.get(sym.toUpperCase());
+                    const imp = impactBySymbol.get(sym.toUpperCase());
+                    return (
+                      <TickerLink
+                        key={sym}
+                        symbol={sym}
+                        onNavigate={onInspectStock}
+                        className="flex items-center justify-between border border-border bg-card px-2 py-1.5 hover:border-amber-500/60 hover:no-underline"
+                      >
+                        <div className="min-w-0 pr-2">
+                          <div className="font-mono text-[11px] font-bold text-amber-600 dark:text-amber-400">{sym.split(".")[0]}</div>
+                          <div className="truncate text-[10px] text-muted-foreground">{q?.name || sym}</div>
+                        </div>
+                        <div className="shrink-0 text-right font-mono tabular">
+                          <div className="text-[11px] font-semibold text-foreground">
+                            {q ? formatPrice(q.price) : "—"}{" "}
+                            <span className={`text-[10px] ${(q?.pct ?? 0) >= 0 ? "text-emerald-500" : "text-rose-500"}`}>{q ? formatPct(q.pct) : ""}</span>
+                          </div>
+                          <div
+                            className={`text-[9.5px] ${typeof imp?.impact === "number" ? (imp.impact >= 0 ? "text-emerald-500" : "text-rose-500") : "text-muted-foreground"}`}
+                            title={imp?.sectorLevel ? "Modelled via the sector fallback" : imp?.lowConfidence ? "Modelled, low confidence" : "Modelled impact under the active scenario"}
+                          >
+                            {typeof imp?.impact === "number"
+                              ? `model ${imp.impact >= 0 ? "+" : ""}${imp.impact.toFixed(2)}%${imp.sectorLevel || imp.lowConfidence ? "*" : ""}`
+                              : "model n/a"}
+                          </div>
+                        </div>
+                      </TickerLink>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          ))}
         </div>
       </div>
     </div>

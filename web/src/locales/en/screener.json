@@ -218,5 +218,31 @@
     "lowerBetter": "Lower is ranked better",
     "higherBetter": "Higher is ranked better",
     "ignored": "Ignored: {keys}."
+  },
+  "sections": {
+    "all": "All ({count})",
+    "builtin-value": "Deep Value (P/B ≤ 1.2)",
+    "builtin-dividend": "Dividend Income (DY ≥ 4%)",
+    "builtin-oversold": "Oversold Bounce (RSI ≤ 40)",
+    "builtin-momentum": "1Y Momentum Leaders (≥ 15%)",
+    "delete": "Delete saved section",
+    "save": "Save Section",
+    "saveLabel": "SAVE CURRENT SCREEN (FILTERS, SORT, VIEW) AS CUSTOM SECTION:",
+    "placeholder": "e.g. Banks Under 1x Book",
+    "saveBtn": "Save",
+    "localOnly": "Screener layout saved on this device only: {error}"
+  },
+  "peers": {
+    "unavailable": "Peers unavailable: {error}",
+    "none": "No official sector peers",
+    "masterLabel": "Security-master label: {sector}",
+    "official": "official CSE industry group",
+    "summary": "{lines} lines · {issuers} issuers · medians count each issuer once",
+    "peProfitable": " · P/E median uses {count} profitable issuers",
+    "median": "Median {metric}",
+    "fewIssuers": "fewer than 3 issuers",
+    "active": "ACTIVE",
+    "dividendYield": "Dividend yield",
+    "noResponse": "no response"
   }
 }

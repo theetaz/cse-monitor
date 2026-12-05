@@ -81,5 +81,52 @@
     "waiting": "Waiting for live quotes…",
     "noneYet": "No stock has a positive {metric} yet today.",
     "groupTitle": "{sector}: {count} stocks, {share}% of total, weighted change {change}"
+  },
+  "insights": {
+    "tab": {
+      "smart": "Smart Sort",
+      "surge": "Turnover Surge",
+      "crossings": "Crossings History",
+      "shareholders": "Shareholder Search",
+      "sentiment": "Media Sentiment",
+      "internals": "Internals",
+      "flows": "Turnover & Flows",
+      "sectors": "Sector Fundamentals"
+    },
+    "free": "Unlimited Market Intelligence · Free",
+    "col": {
+      "score": "Score",
+      "tickerCompany": "Ticker / Company",
+      "price": "Price",
+      "chg": "Chg %",
+      "turnover": "Turnover",
+      "drivers": "Key Drivers",
+      "surge": "Surge Ratio",
+      "todayTo": "Today T/O",
+      "avgTo": "20D Avg T/O",
+      "date": "Date",
+      "crossVol": "Crossing Vol",
+      "blocks": "Blocks",
+      "valueLkr": "Value (LKR)",
+      "shareholder": "Shareholder",
+      "company": "CSE Company",
+      "rank": "Rank",
+      "shares": "Shares Held",
+      "stake": "Stake %"
+    },
+    "noSurge": "No abnormal turnover surges (≥ 1.5x 20-day average) detected in this session.",
+    "crossingsNote": "Negotiated (crossing) trades only, on-board volume excluded. Values marked EXACT are summed from the CSE trade tape; values marked EST. are crossing volume × last price.",
+    "noCrossings": "No negotiated crossings recorded yet.",
+    "exactTitle": "Summed from the CSE trade tape (price × quantity of each crossing trade)",
+    "estTitle": "Estimate: crossing volume × last traded price",
+    "exact": "EXACT",
+    "est": "EST.",
+    "shPlaceholder": "Search major Sri Lankan shareholders across CSE (e.g. EPF, HWIC, Melstacorp, Bank of Ceylon)...",
+    "shSearch": "Search Graph",
+    "shEmpty": "No matching shareholders found yet. Open any stock’s 3-pane profile and click “Parse PDFs” to index its Top 20 shareholders into the graph.",
+    "sentimentNote": "Headline sentiment is a heuristic finance lexicon with negation handling (not AI, not a forecast).",
+    "positive": "Positive Press",
+    "neutral": "Neutral Press",
+    "negative": "Negative Press"
   }
 }

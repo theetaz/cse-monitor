@@ -16,6 +16,7 @@ import { api } from "@/lib/api";
 import { formatCompact, formatLKR, formatPct, formatPrice } from "@/lib/format";
 import { InvestorLink } from "@/components/InvestorLink";
 import { TickerLink } from "@/components/TickerLink";
+import { useT } from "@/lib/i18n";
 import { Skeleton } from "@/components/ui/skeleton";
 import { MarketInternalsView, TurnoverFlowsView } from "@/components/internals/MarketInternalsView";
 import { SectorFundamentalsTable } from "@/components/internals/SectorFundamentalsTable";
@@ -42,6 +43,7 @@ export function MarketInsightsView({
   onSelectStock,
   onSelectInvestor,
 }: MarketInsightsViewProps) {
+  const t = useT();
   const [tab, setTab] = useState<InsightTab>("smart");
   const [shInput, setShInput] = useState("");
   const [shQuery, setShQuery] = useState("");
@@ -68,14 +70,14 @@ export function MarketInsightsView({
         <div className="flex flex-wrap items-center gap-1">
           {(
             [
-              { id: "smart", label: "Smart Sort", icon: Sparkles },
-              { id: "surge", label: "Turnover Surge", icon: Flame },
-              { id: "crossings", label: "Crossings History", icon: ArrowLeftRight },
-              { id: "shareholders", label: "Shareholder Search", icon: Users },
-              { id: "sentiment", label: "Media Sentiment", icon: Newspaper },
-              { id: "internals", label: "Internals", icon: Activity },
-              { id: "flows", label: "Turnover & Flows", icon: BarChart3 },
-              { id: "sectors", label: "Sector Fundamentals", icon: Layers },
+              { id: "smart", label: t("markets.insights.tab.smart"), icon: Sparkles },
+              { id: "surge", label: t("markets.insights.tab.surge"), icon: Flame },
+              { id: "crossings", label: t("markets.insights.tab.crossings"), icon: ArrowLeftRight },
+              { id: "shareholders", label: t("markets.insights.tab.shareholders"), icon: Users },
+              { id: "sentiment", label: t("markets.insights.tab.sentiment"), icon: Newspaper },
+              { id: "internals", label: t("markets.insights.tab.internals"), icon: Activity },
+              { id: "flows", label: t("markets.insights.tab.flows"), icon: BarChart3 },
+              { id: "sectors", label: t("markets.insights.tab.sectors"), icon: Layers },
             ] as const
           ).map(({ id, label, icon: Icon }) => (
             <button
@@ -95,7 +97,7 @@ export function MarketInsightsView({
         </div>
 
         <span className="font-mono text-[9.5px] uppercase text-muted-foreground">
-          Unlimited Market Intelligence · Free
+          {t("markets.insights.free")}
         </span>
       </div>
 
@@ -114,12 +116,12 @@ export function MarketInsightsView({
           <table className="w-full text-left font-mono text-[11px] tabular">
             <thead className="sticky top-0 border-b border-border bg-card text-[9.5px] uppercase text-muted-foreground">
               <tr>
-                <th className="px-2 py-1.5">Score</th>
-                <th className="px-2 py-1.5">Ticker / Company</th>
-                <th className="px-2 py-1.5 text-right">Price</th>
-                <th className="px-2 py-1.5 text-right">Chg %</th>
-                <th className="px-2 py-1.5 text-right">Turnover</th>
-                <th className="px-2 py-1.5">Key Drivers</th>
+                <th className="px-2 py-1.5">{t("markets.insights.col.score")}</th>
+                <th className="px-2 py-1.5">{t("markets.insights.col.tickerCompany")}</th>
+                <th className="px-2 py-1.5 text-right">{t("markets.insights.col.price")}</th>
+                <th className="px-2 py-1.5 text-right">{t("markets.insights.col.chg")}</th>
+                <th className="px-2 py-1.5 text-right">{t("markets.insights.col.turnover")}</th>
+                <th className="px-2 py-1.5">{t("markets.insights.col.drivers")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border/40">
@@ -180,19 +182,19 @@ export function MarketInsightsView({
           <table className="w-full text-left font-mono text-[11px] tabular">
             <thead className="sticky top-0 border-b border-border bg-card text-[9.5px] uppercase text-muted-foreground">
               <tr>
-                <th className="px-2 py-1.5">Ticker / Company</th>
-                <th className="px-2 py-1.5 text-right">Surge Ratio</th>
-                <th className="px-2 py-1.5 text-right">Today T/O</th>
-                <th className="px-2 py-1.5 text-right">20D Avg T/O</th>
-                <th className="px-2 py-1.5 text-right">Price</th>
-                <th className="px-2 py-1.5 text-right">Chg %</th>
+                <th className="px-2 py-1.5">{t("markets.insights.col.tickerCompany")}</th>
+                <th className="px-2 py-1.5 text-right">{t("markets.insights.col.surge")}</th>
+                <th className="px-2 py-1.5 text-right">{t("markets.insights.col.todayTo")}</th>
+                <th className="px-2 py-1.5 text-right">{t("markets.insights.col.avgTo")}</th>
+                <th className="px-2 py-1.5 text-right">{t("markets.insights.col.price")}</th>
+                <th className="px-2 py-1.5 text-right">{t("markets.insights.col.chg")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border/40">
               {data.turnoverSurge.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="px-3 py-8 text-center text-xs text-muted-foreground">
-                    No abnormal turnover surges (&ge; 1.5x 20-day average) detected in this session.
+                    {t("markets.insights.noSurge")}
                   </td>
                 </tr>
               ) : (
@@ -238,25 +240,24 @@ export function MarketInsightsView({
         {tab === "crossings" && data && (
           <>
           <div className="border-b border-border px-2 py-1.5 font-sans text-[10.5px] text-muted-foreground">
-            Negotiated (crossing) trades only, on-board volume excluded. Values marked EXACT are summed from the
-            CSE trade tape; values marked EST. are crossing volume × last price.
+            {t("markets.insights.crossingsNote")}
           </div>
           <table className="w-full text-left font-mono text-[11px] tabular">
             <thead className="sticky top-0 border-b border-border bg-card text-[9.5px] uppercase text-muted-foreground">
               <tr>
-                <th className="px-2 py-1.5">Date</th>
-                <th className="px-2 py-1.5">Ticker / Company</th>
-                <th className="px-2 py-1.5 text-right">Crossing Vol</th>
-                <th className="px-2 py-1.5 text-right">Blocks</th>
-                <th className="px-2 py-1.5 text-right">Price</th>
-                <th className="px-2 py-1.5 text-right">Value (LKR)</th>
+                <th className="px-2 py-1.5">{t("markets.insights.col.date")}</th>
+                <th className="px-2 py-1.5">{t("markets.insights.col.tickerCompany")}</th>
+                <th className="px-2 py-1.5 text-right">{t("markets.insights.col.crossVol")}</th>
+                <th className="px-2 py-1.5 text-right">{t("markets.insights.col.blocks")}</th>
+                <th className="px-2 py-1.5 text-right">{t("markets.insights.col.price")}</th>
+                <th className="px-2 py-1.5 text-right">{t("markets.insights.col.valueLkr")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border/40">
               {data.crossings.length === 0 && (
                 <tr>
                   <td colSpan={6} className="px-2 py-6 text-center font-sans text-xs text-muted-foreground">
-                    No negotiated crossings recorded yet.
+                    {t("markets.insights.noCrossings")}
                   </td>
                 </tr>
               )}
@@ -282,11 +283,11 @@ export function MarketInsightsView({
                       className="ml-1 text-[9px] font-normal text-muted-foreground"
                       title={
                         c.valueSource === "detailedTrades"
-                          ? "Summed from the CSE trade tape (price × quantity of each crossing trade)"
-                          : "Estimate: crossing volume × last traded price"
+                          ? t("markets.insights.exactTitle")
+                          : t("markets.insights.estTitle")
                       }
                     >
-                      {c.valueSource === "detailedTrades" ? "EXACT" : "EST."}
+                      {c.valueSource === "detailedTrades" ? t("markets.insights.exact") : t("markets.insights.est")}
                     </span>
                   </td>
                 </tr>
@@ -311,7 +312,7 @@ export function MarketInsightsView({
                 <input
                   value={shInput}
                   onChange={(e) => setShInput(e.target.value)}
-                  placeholder="Search major Sri Lankan shareholders across CSE (e.g. EPF, HWIC, Melstacorp, Bank of Ceylon)..."
+                  placeholder={t("markets.insights.shPlaceholder")}
                   className="w-full bg-transparent font-mono text-xs text-foreground outline-none"
                 />
               </div>
@@ -319,7 +320,7 @@ export function MarketInsightsView({
                 type="submit"
                 className="bg-amber-500 px-3 py-1.5 font-mono text-xs font-bold text-black"
               >
-                Search Graph
+                {t("markets.insights.shSearch")}
               </button>
               {["EPF", "HWIC", "Melstacorp", "Bank of Ceylon"].map((preset) => (
                 <button
@@ -339,19 +340,18 @@ export function MarketInsightsView({
             <table className="w-full text-left font-mono text-[11px] tabular">
               <thead className="border-b border-border bg-muted/40 text-[9.5px] uppercase text-muted-foreground">
                 <tr>
-                  <th className="px-2 py-1.5">Shareholder</th>
-                  <th className="px-2 py-1.5">CSE Company</th>
-                  <th className="px-2 py-1.5 text-right">Rank</th>
-                  <th className="px-2 py-1.5 text-right">Shares Held</th>
-                  <th className="px-2 py-1.5 text-right">Stake %</th>
+                  <th className="px-2 py-1.5">{t("markets.insights.col.shareholder")}</th>
+                  <th className="px-2 py-1.5">{t("markets.insights.col.company")}</th>
+                  <th className="px-2 py-1.5 text-right">{t("markets.insights.col.rank")}</th>
+                  <th className="px-2 py-1.5 text-right">{t("markets.insights.col.shares")}</th>
+                  <th className="px-2 py-1.5 text-right">{t("markets.insights.col.stake")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border/40">
                 {(shSearchQuery.data?.results || []).length === 0 ? (
                   <tr>
                     <td colSpan={5} className="px-3 py-8 text-center text-xs text-muted-foreground">
-                      No matching shareholders found yet. Open any stock&rsquo;s 3-pane profile and
-                      click &ldquo;Parse PDFs&rdquo; to index its Top 20 shareholders into the graph.
+                      {t("markets.insights.shEmpty")}
                     </td>
                   </tr>
                 ) : (
@@ -395,23 +395,23 @@ export function MarketInsightsView({
         {tab === "sentiment" && data && (
           <div className="space-y-3">
             <p className="font-mono text-[10px] text-muted-foreground">
-              Headline sentiment is a heuristic finance lexicon with negation handling (not AI, not a forecast).
+              {t("markets.insights.sentimentNote")}
             </p>
             <div className="grid grid-cols-3 gap-2 font-mono">
               <div className="border border-emerald-500/35 bg-emerald-500/8 p-2.5">
-                <div className="text-[9.5px] uppercase text-emerald-500">Positive Press</div>
+                <div className="text-[9.5px] uppercase text-emerald-500">{t("markets.insights.positive")}</div>
                 <div className="text-lg font-bold text-foreground tabular">
                   {data.sentimentDist.positive}
                 </div>
               </div>
               <div className="border border-border bg-muted/30 p-2.5">
-                <div className="text-[9.5px] uppercase text-muted-foreground">Neutral Press</div>
+                <div className="text-[9.5px] uppercase text-muted-foreground">{t("markets.insights.neutral")}</div>
                 <div className="text-lg font-bold text-foreground tabular">
                   {data.sentimentDist.neutral}
                 </div>
               </div>
               <div className="border border-rose-500/35 bg-rose-500/8 p-2.5">
-                <div className="text-[9.5px] uppercase text-rose-500">Negative Press</div>
+                <div className="text-[9.5px] uppercase text-rose-500">{t("markets.insights.negative")}</div>
                 <div className="text-lg font-bold text-foreground tabular">
                   {data.sentimentDist.negative}
                 </div>

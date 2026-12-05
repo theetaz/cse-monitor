@@ -133,7 +133,7 @@ export function WatchlistAnalytics({ list, persisted, onOpen, isWatched, onToggl
   const heatHi = Math.max(...heatVals);
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col border border-border bg-card">
+    <div data-testid="watchlist-analytics" className="flex min-h-[320px] flex-1 flex-col border border-border bg-card">
       <div className="flex flex-wrap items-center gap-1 border-b border-border bg-muted/30 px-2 py-1 font-mono text-[10px]">
         {tabs.map((t) => (
           <button

@@ -2,6 +2,7 @@ package portfolio
 
 import (
 	"math"
+	"strings"
 	"testing"
 
 	"github.com/theetaz/cse-monitor/backend/internal/cse"
@@ -138,15 +139,23 @@ func TestNewEntitledActions(t *testing.T) {
 
 func TestSplitActionsDates(t *testing.T) {
 	splits := []cse.ShareSplit{
-		{AnnouncementID: 1, AnnouncedOn: "2025-10-09", VotingFactor: 3, Proportion: "1:3"},
+		{AnnouncementID: 1, AnnouncedOn: "2026-02-12", VotingFactor: 3, Proportion: "1:3"},
 		{AnnouncementID: 2, AnnouncedOn: "2025-01-01", EffectiveOn: "2025-02-01", VotingFactor: 2},
 	}
-	acts := SplitActions("ACL.N0000", splits, "2025-12-31")
-	if len(acts) != 2 || acts[0].ExDate != "2025-10-09" || acts[1].ExDate != "2025-02-01" {
+	// JINS-like series: announced 12 Feb, traded on the new basis from 9 Apr.
+	bars := []Bar{{"2026-02-11", 135.75}, {"2026-02-13", 148.5}, {"2026-03-03", 133.5}, {"2026-04-08", 127.75}, {"2026-04-09", 46.3}, {"2026-04-10", 45}}
+	acts := SplitActions("JINS.N0000", splits, "2026-12-31", bars)
+	if len(acts) != 2 || acts[0].ExDate != "2026-04-09" || acts[1].ExDate != "2025-02-01" {
 		t.Fatalf("split actions = %+v", acts)
 	}
-	if acts[0].Note == acts[1].Note {
-		t.Error("announcement-date fallback should be noted")
+	// Announced but not yet effective: closes exist, no break yet.
+	if acts := SplitActions("JINS.N0000", splits[:1], "2026-12-31", bars[:4]); len(acts) != 0 {
+		t.Fatalf("pending split applied: %+v", acts)
+	}
+	// No closes stored at all: announcement date, flagged in the note.
+	acts = SplitActions("JINS.N0000", splits[:1], "2026-12-31", nil)
+	if len(acts) != 1 || acts[0].ExDate != "2026-02-12" || !strings.Contains(acts[0].Note, "announcement date used") {
+		t.Fatalf("fallback = %+v", acts)
 	}
 }
 

@@ -303,7 +303,25 @@ func (s *Server) corporateActionCandidates(ctx context.Context, repo *db.Repo, t
 			events[code] = evs
 		}
 		out = append(out, portfolio.DividendActions(sym, evs, today)...)
-		out = append(out, portfolio.SplitActions(sym, splits[code], today)...)
+		if sp := splits[code]; len(sp) > 0 {
+			from := sp[0].AnnouncedOn
+			for _, x := range sp {
+				if x.AnnouncedOn < from {
+					from = x.AnnouncedOn
+				}
+			}
+			var bars []portfolio.Bar
+			if from != "" {
+				pts, err := repo.GetCandlesSince(ctx, sym, from)
+				if err != nil {
+					return nil, err
+				}
+				for _, p := range pts {
+					bars = append(bars, portfolio.Bar{Date: p.Date, Close: p.Price})
+				}
+			}
+			out = append(out, portfolio.SplitActions(sym, sp, today, bars)...)
+		}
 	}
 	return out, nil
 }

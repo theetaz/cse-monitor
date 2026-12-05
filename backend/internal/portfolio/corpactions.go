@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"sort"
 	"strings"
+	"time"
 
 	"github.com/theetaz/cse-monitor/backend/internal/cse"
 )
@@ -102,11 +103,56 @@ func dividendNote(ev cse.DividendEvent) string {
 	return strings.TrimSpace(label) + " (CSE announcement)"
 }
 
+// Bar is one daily close.
+type Bar struct {
+	Date  string
+	Close float64
+}
+
+// SplitEffectiveDate finds the first session after the announcement whose
+// close fell by about the split factor (previous close / close within 25%
+// of the factor), which is when trading resumed on the new basis. CSE split
+// notices rarely carry the date, and stored closes are as traded (not
+// adjusted), so the break in the price series is the reliable marker.
+// found is false when no such break exists within 180 days; covered reports
+// whether closes exist after the announcement at all.
+func SplitEffectiveDate(bars []Bar, announced string, factor float64) (date string, found, covered bool) {
+	if factor <= 0 || factor == 1 {
+		return "", false, false
+	}
+	limit := announced
+	if t, err := time.Parse("2006-01-02", announced); err == nil {
+		limit = t.AddDate(0, 0, 180).Format("2006-01-02")
+	}
+	prev := 0.0
+	for _, b := range bars {
+		if b.Close <= 0 {
+			continue
+		}
+		if b.Date > announced {
+			covered = true
+			if b.Date > limit {
+				break
+			}
+			if prev > 0 {
+				r := prev / b.Close
+				if r >= factor*0.75 && r <= factor*1.33 {
+					return b.Date, true, true
+				}
+			}
+		}
+		prev = b.Close
+	}
+	return "", false, covered
+}
+
 // SplitActions turns share sub-divisions into split actions for one held
-// symbol. The effective date is the date trading resumed on the new basis
-// when CSE gives it; otherwise the announcement date is used and the note
-// says so, because a trade between the two dates would be misread.
-func SplitActions(symbol string, splits []cse.ShareSplit, today string) []Action {
+// symbol. The effective date is CSE's when given; otherwise it is inferred
+// from the price break in the stored closes (see SplitEffectiveDate). A
+// split with closes after its announcement but no break yet is not applied
+// (it has not taken effect); with no closes at all the announcement date is
+// used and the note says so.
+func SplitActions(symbol string, splits []cse.ShareSplit, today string, bars []Bar) []Action {
 	class := ShareClass(symbol)
 	var out []Action
 	for _, sp := range splits {
@@ -117,8 +163,17 @@ func SplitActions(symbol string, splits []cse.ShareSplit, today string) []Action
 		date := sp.EffectiveOn
 		note := "Sub-division " + sp.Proportion + " (CSE announcement)"
 		if date == "" {
-			date = sp.AnnouncedOn
-			note += "; effective date not published, announcement date used"
+			d, found, covered := SplitEffectiveDate(bars, sp.AnnouncedOn, f)
+			switch {
+			case found:
+				date = d
+				note += "; effective date taken from the price break on " + d
+			case covered:
+				continue
+			default:
+				date = sp.AnnouncedOn
+				note += "; effective date not published and no prices stored, announcement date used"
+			}
 		}
 		if date == "" || date > today {
 			continue

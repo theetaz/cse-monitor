@@ -8,6 +8,7 @@ import { shortDate } from "@/lib/coverage";
 import { cn } from "@/lib/utils";
 import { Basis, PanelState, isNum, lkr, num, signed, toneOf } from "./shared";
 import { t } from "@/lib/i18n";
+import { sectorLabel } from "@/lib/i18n/serverLabels";
 
 type SortKey = "sector" | "marketCap" | "turnover" | "pe" | "pb" | "dy" | "roe" | "profitablePct" | "return1M" | "return1Y";
 
@@ -120,7 +121,7 @@ export function SectorFundamentalsTable({ className, onSelectSector }: { classNa
                   <td className="max-w-[210px] px-2 py-1">
                     <div className="truncate font-semibold text-foreground" title={r.sector}>
                       {r.indexCode && <span className="mr-1 text-muted-foreground">{r.indexCode}</span>}
-                      {r.sector}
+                      {sectorLabel(r.sector)}
                     </div>
                     <div className="text-[9.5px] text-muted-foreground">{t("markets.int.sf.issuers", { issuers: r.issuers, lines: r.lines })}</div>
                   </td>

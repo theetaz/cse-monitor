@@ -10,6 +10,7 @@ import { downloadUrl, reportsApi, type ReportValue } from "@/lib/api/reports";
 import { deltaTone, fmtCompact, fmtNum, fmtSign } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { t } from "@/lib/i18n";
+import { sectorLabel } from "@/lib/i18n/serverLabels";
 
 interface ReportsDeskProps {
   stocks: StockQuote[];
@@ -137,7 +138,7 @@ function TearSheetCard({ stocks, selectedSymbol, onSelectStock }: ReportsDeskPro
                   <div className="text-[14px] font-semibold text-foreground hover:text-primary">{ts.name}</div>
                   <div className="font-mono text-[10.5px] text-muted-foreground">
                     {ts.symbol}
-                    {ts.sector && ` · ${ts.sector}`}
+                    {ts.sector && ` · ${sectorLabel(ts.sector)}`}
                   </div>
                 </button>
                 <div className="text-right font-mono">

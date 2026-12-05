@@ -62,6 +62,7 @@ import { FilingSummaryButton } from "@/components/ai/FilingSummaryButton";
 import { StockNewsPanel } from "@/components/news/StockNewsPanel";
 import { StockStudiesTab } from "@/components/studies/StockStudiesTab";
 import { t } from "@/lib/i18n";
+import { sectorLabel } from "@/lib/i18n/serverLabels";
 
 interface StockProfileDeskProps {
   symbol: string;
@@ -493,7 +494,7 @@ export function StockProfileDesk({
                 <div className="hidden flex-col gap-0.5 xl:flex">
                   {quote?.sector && (
                     <span className="inline-flex w-fit border border-border bg-background px-1.5 py-0.5 font-mono text-[9.5px] uppercase text-muted-foreground">
-                      {quote.sector}
+                      {sectorLabel(quote.sector)}
                     </span>
                   )}
                   <span

@@ -5,6 +5,7 @@ import { deltaTone, fmtCompact, fmtNum, fmtSign } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { currentLang, t, tDynamic } from "@/lib/i18n";
 import { RangeBar, SignalChips, Sparkline, VerdictChip } from "./cells";
+import { sectorLabel } from "@/lib/i18n/serverLabels";
 
 export type ColumnGroup = "market" | "technical" | "fundamental" | "dividend" | "liquidity" | "events";
 
@@ -73,7 +74,7 @@ export const COLUMNS: ScreenerColumn[] = [
     cell: (r) =>
       r.officialSector ? (
         <span className="block max-w-[130px] truncate font-sans text-[10px]" title={r.sectorLabel ?? r.sector}>
-          {r.sector}
+          {sectorLabel(r.sector)}
         </span>
       ) : (
         <span

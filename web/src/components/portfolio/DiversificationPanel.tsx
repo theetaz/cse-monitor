@@ -12,6 +12,7 @@ import { fmtNum } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { Basis, EmptyState, lkr, short } from "./common";
 import { t } from "@/lib/i18n";
+import { sectorLabel } from "@/lib/i18n/serverLabels";
 
 // AI portfolio diversification (roadmap 4.5, matrix I11): the structured report is computed
 // without a model; the narrative is an optional, labelled AI summary of the same facts.
@@ -262,7 +263,7 @@ function Segments({ r }: { r: DiversificationReport }) {
           <div key={l.symbol} className="min-w-0 border-l-2 border-border pl-2 font-mono text-[10.5px]">
             <div className="flex items-baseline justify-between gap-2">
               <span className="truncate font-semibold">
-                {short(l.symbol)} <span className="font-normal text-muted-foreground">{l.sector}</span>
+                {short(l.symbol)} <span className="font-normal text-muted-foreground">{sectorLabel(l.sector)}</span>
               </span>
               <span className="shrink-0 tabular-nums text-muted-foreground">{pct(l.weight)}</span>
             </div>

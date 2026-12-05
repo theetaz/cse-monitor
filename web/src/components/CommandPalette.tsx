@@ -19,6 +19,7 @@ import { useT } from "@/lib/i18n";
 import { chooseLanguage } from "@/lib/i18n/sync";
 import type { ScreenerPreset } from "./FilterSidebar";
 import type { DeskId } from "./DeskRail";
+import { sectorLabel } from "@/lib/i18n/serverLabels";
 
 interface CommandPaletteProps {
   open: boolean;
@@ -361,7 +362,7 @@ export function CommandPalette({
                             <span className="truncate font-medium text-foreground">{s.name}</span>
                             {s.sector && (
                               <span className="hidden shrink-0 border border-border bg-background px-1.5 py-0.5 font-mono text-[9px] text-muted-foreground sm:inline">
-                                {s.sector}
+                                {sectorLabel(s.sector)}
                               </span>
                             )}
                           </div>
@@ -402,7 +403,7 @@ export function CommandPalette({
                         >
                           <span className="flex items-center gap-2">
                             <Badge variant="sky">{sec.symbol}</Badge>
-                            <span className="font-medium text-foreground">{sec.name}</span>
+                            <span className="font-medium text-foreground">{sectorLabel(sec.name)}</span>
                           </span>
                           <span className={cn("font-mono text-[11px] tabular", deltaTone(sec.pct))}>
                             {fmtSign(sec.pct)}% · {t("shell.turnoverShort")} {lkrSymbol()} {fmtCompact(sec.turnover)}

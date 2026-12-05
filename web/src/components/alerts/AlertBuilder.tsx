@@ -19,6 +19,7 @@ import { fmtNum } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { ChannelPicker } from "./ChannelsPanel";
 import { t } from "@/lib/i18n";
+import { alertBasis, alertConditionLabel, alertKindDescription, alertKindLabel, alertRepeatLabel, alertScopeLabel, alertThresholdLabel } from "@/lib/i18n/serverLabels";
 
 const GROUPS: { key: AlertKindSpec["group"]; label: string }[] = [
   { key: "price", get label() { return t("common.price"); } },
@@ -149,13 +150,13 @@ export function AlertBuilder({ catalog, stocks, defaultSymbol, preset, ruleCount
                 .filter((k) => k.group === g.key)
                 .map((k) => (
                   <option key={k.kind} value={k.kind}>
-                    {k.label}
+                    {alertKindLabel(k)}
                   </option>
                 ))}
             </optgroup>
           ))}
         </select>
-        <p className="mt-1 text-[11px] leading-snug text-muted-foreground">{spec.description}</p>
+        <p className="mt-1 text-[11px] leading-snug text-muted-foreground">{alertKindDescription(spec)}</p>
       </div>
 
       {spec.scopes.length > 1 && (
@@ -174,7 +175,7 @@ export function AlertBuilder({ catalog, stocks, defaultSymbol, preset, ruleCount
                     : "border-border text-muted-foreground hover:text-foreground"
                 )}
               >
-                {catalog.scopes.find((o) => o.value === s)?.label ?? s}
+                {(() => { const o = catalog.scopes.find((x) => x.value === s); return o ? alertScopeLabel(o) : s; })()}
               </button>
             ))}
           </div>
@@ -215,7 +216,7 @@ export function AlertBuilder({ catalog, stocks, defaultSymbol, preset, ruleCount
             <select id="al-cond" className={selectCls} value={condition} onChange={(e) => setCondition(e.target.value)}>
               {spec.conditions.map((c) => (
                 <option key={c.value} value={c.value}>
-                  {c.label}
+                  {alertConditionLabel(kind, c)}
                 </option>
               ))}
             </select>
@@ -224,7 +225,7 @@ export function AlertBuilder({ catalog, stocks, defaultSymbol, preset, ruleCount
         {(needsThreshold || kind === "crossing") && (
           <div className={cn(!spec.conditions?.length && "col-span-2")}>
             <label className={fieldLabel} htmlFor="al-threshold">
-              {spec.thresholdLabel ?? (kind === "crossing" ? t("alerts.ab.minValue") : t("alerts.ab.threshold"))}
+              {(spec.thresholdLabel ? alertThresholdLabel(spec) : undefined) ?? (kind === "crossing" ? t("alerts.ab.minValue") : t("alerts.ab.threshold"))}
               {unit && spec.thresholdLabel ? ` (${unit})` : ""}
             </label>
             <Input
@@ -257,7 +258,7 @@ export function AlertBuilder({ catalog, stocks, defaultSymbol, preset, ruleCount
           <select id="al-repeat" className={selectCls} value={repeat} onChange={(e) => setRepeat(e.target.value as AlertRepeat)}>
             {catalog.repeatModes.map((m) => (
               <option key={m.value} value={m.value}>
-                {m.label}
+                {alertRepeatLabel(m)}
               </option>
             ))}
           </select>
@@ -303,7 +304,7 @@ export function AlertBuilder({ catalog, stocks, defaultSymbol, preset, ruleCount
       )}
 
       <p className="border-l-2 border-border pl-2 text-[10.5px] leading-snug text-muted-foreground">
-        <span className="font-semibold text-foreground/80">{t("alerts.ab.basis")}</span> {spec.basis}
+        <span className="font-semibold text-foreground/80">{t("alerts.ab.basis")}</span> {alertBasis(spec)}
       </p>
 
       {create.isError && <p className="text-[11px] text-rose-500">{(create.error as Error).message}</p>}

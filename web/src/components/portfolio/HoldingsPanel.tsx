@@ -9,6 +9,7 @@ import { deltaBg, deltaTone, fmtNum, fmtSign } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { Basis, EmptyState, Kpi, invalidateBooks, lkr, pctOrNA, short } from "./common";
 import { t } from "@/lib/i18n";
+import { sectorLabel } from "@/lib/i18n/serverLabels";
 
 export function PortfolioKpis({ s }: { s: PortfolioSummary }) {
   const tot = s.totals;
@@ -108,7 +109,7 @@ export function HoldingsPanel({
                     <div className="font-mono font-bold text-amber-600 dark:text-amber-400">{short(h.symbol)}</div>
                     <div className="max-w-[190px] truncate text-[10.5px] text-muted-foreground">
                       {h.name || h.symbol}
-                      {h.sector ? ` · ${h.sector}` : ""}
+                      {h.sector ? ` · ${sectorLabel(h.sector)}` : ""}
                     </div>
                   </td>
                   <td className="px-2 py-1.5 text-right tabular">{fmtNum(h.shares, 0)}</td>

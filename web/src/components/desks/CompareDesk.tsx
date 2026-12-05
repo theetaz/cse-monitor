@@ -10,6 +10,7 @@ import { researchApi, type CompareSide } from "@/lib/api/research";
 import { fmtCompact, fmtNum } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { t, useLang } from "@/lib/i18n";
+import { sectorLabel } from "@/lib/i18n/serverLabels";
 
 const COLOR_A = "#f59e0b";
 const COLOR_B = "#38bdf8";
@@ -153,7 +154,7 @@ export function CompareDesk({
         </button>
         <div className="truncate text-[11px] text-muted-foreground">{s?.name || "—"}</div>
         <div className="truncate font-mono text-[10px] text-muted-foreground">
-          {s?.sector || t("desks.cmp.sectorNa")}
+          {sectorLabel(s?.sector) || t("desks.cmp.sectorNa")}
           {s?.sectorSource && s.sectorSource !== "cse_company_profile" ? ` (${t("desks.cmp.unofficial")})` : ""}
         </div>
       </div>

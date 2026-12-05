@@ -12,6 +12,7 @@ import { KIND_LABEL, alertKeys, alertsApi, type AlertEventRecord, type AlertRule
 import type { ChannelName, KeywordMonitor } from "@/lib/api/channels";
 import { cn } from "@/lib/utils";
 import { t } from "@/lib/i18n";
+import { alertEvaluationNote, alertTopicDescription, alertTopicLabel } from "@/lib/i18n/serverLabels";
 
 function Panel({
   title,
@@ -149,8 +150,8 @@ function TopicsList() {
             className="mt-0.5 accent-primary"
           />
           <label htmlFor={`topic-${tp.key}`} className="min-w-0 flex-1 cursor-pointer">
-            <div className="text-[11.5px] text-foreground">{tp.label}</div>
-            <div className="text-[10.5px] text-muted-foreground">{tp.description}</div>
+            <div className="text-[11.5px] text-foreground">{alertTopicLabel(tp)}</div>
+            <div className="text-[10.5px] text-muted-foreground">{alertTopicDescription(tp)}</div>
           </label>
         </li>
       ))}
@@ -398,7 +399,7 @@ export function AlertsDesk({ stocks, selectedSymbol, onInspectStock }: AlertsDes
               </ul>
             )}
             {catalog.data?.evaluation && (
-              <p className="border-t border-border px-2.5 py-1.5 text-[10px] leading-snug text-muted-foreground">{catalog.data.evaluation}</p>
+              <p className="border-t border-border px-2.5 py-1.5 text-[10px] leading-snug text-muted-foreground">{alertEvaluationNote(catalog.data.evaluation)}</p>
             )}
           </Panel>
 

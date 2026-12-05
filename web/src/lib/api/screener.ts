@@ -18,6 +18,8 @@ export interface ScreenerSignal {
   label: string;
   detail: string;
   tone: "up" | "down" | "neutral";
+  /** Values in label and detail, for rebuilding them in another language. */
+  params?: Record<string, string>;
 }
 
 export interface ScreenerRow {

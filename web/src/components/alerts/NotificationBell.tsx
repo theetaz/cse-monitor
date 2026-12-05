@@ -7,6 +7,7 @@ import { openAppLink } from "@/lib/pwa";
 import { DeliveryBadges, Highlighted, monitorSpans } from "./DeliveryBadges";
 import { cn } from "@/lib/utils";
 import { t, currentLocale } from "@/lib/i18n";
+import { notificationTitle } from "@/lib/i18n/serverLabels";
 
 export function timeAgo(iso: string | undefined): string {
   if (!iso) return "";
@@ -61,7 +62,7 @@ export function NotificationRow({
           }}
           className="block w-full text-left text-[11.5px] font-semibold text-foreground hover:text-primary"
         >
-          {ev.title}
+          {notificationTitle(ev)}
         </button>
         {ev.message && ev.message !== ev.title && (
           <p className="break-words text-[11px] text-muted-foreground">

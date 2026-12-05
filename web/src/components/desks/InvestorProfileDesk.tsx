@@ -38,6 +38,7 @@ import { TickerLink } from "@/components/TickerLink";
 import { InvestorLink } from "@/components/InvestorLink";
 import { Skeleton, TopProgressBar } from "@/components/ui/skeleton";
 import { t, currentLocale } from "@/lib/i18n";
+import { sectorLabel } from "@/lib/i18n/serverLabels";
 
 interface InvestorProfileDeskProps {
   selectedInvestor: string;
@@ -764,7 +765,7 @@ export function InvestorProfileDesk({
                                 className="h-2.5 w-2.5 shrink-0"
                                 style={{ backgroundColor: SECTOR_COLORS[i % SECTOR_COLORS.length] }}
                               />
-                              <span className="truncate font-sans text-foreground">{s.sector}</span>
+                              <span className="truncate font-sans text-foreground">{sectorLabel(s.sector)}</span>
                             </span>
                             <span className="shrink-0 font-bold tabular text-foreground">
                               {s.weightPct.toFixed(1)}%

@@ -7,6 +7,7 @@ import { Basis, HeuristicBadge, PanelState, axisTick, isNum, lkr, num, signed, t
 import { studiesApi, type SectorRegime } from "@/lib/api/studies";
 import { cn } from "@/lib/utils";
 import { t } from "@/lib/i18n";
+import { sectorLabel } from "@/lib/i18n/serverLabels";
 
 export const REGIME_COLORS: Record<string, string> = {
   "Growth at reasonable price": "#10b981",
@@ -35,7 +36,7 @@ function RegimeTooltip({ active, payload }: { active?: boolean; payload?: { payl
   const r = p.r;
   return (
     <div style={tooltipStyle} className="max-w-[280px] px-2 py-1.5">
-      <div className="font-semibold">{r.sector}</div>
+      <div className="font-semibold">{sectorLabel(r.sector)}</div>
       <div style={{ color: REGIME_COLORS[r.regime] }}>{r.regime}</div>
       <div>{t("research.reg.peGrowth", { pe: num(r.pe, 1), growth: signed(r.growth.growthPct, 1, "%") })}{p.clipped ? t("research.reg.clipped") : ""}</div>
       <div>{t("research.reg.peg", { peg: num(r.peg, 2), rel: num(r.relPe, 2) })}</div>
@@ -135,7 +136,7 @@ export function SectorRegimesPanel({ className }: { className?: string }) {
                     <td className="max-w-[170px] px-2 py-1">
                       <div className="truncate font-semibold text-foreground">
                         {r.indexCode && <span className="mr-1 text-muted-foreground">{r.indexCode}</span>}
-                        {r.sector}
+                        {sectorLabel(r.sector)}
                       </div>
                       <div className="text-[9.5px] text-muted-foreground">{lkr(r.marketCap)}</div>
                     </td>

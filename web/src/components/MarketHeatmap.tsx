@@ -6,6 +6,7 @@ import { sectorKey } from "@/lib/sectors";
 import { squarify, type Rect } from "@/lib/treemap";
 import { cn } from "@/lib/utils";
 import { useT } from "@/lib/i18n";
+import { sectorLabel } from "@/lib/i18n/serverLabels";
 
 interface MarketHeatmapProps {
   stocks: StockQuote[];
@@ -241,13 +242,13 @@ export function MarketHeatmap({ stocks, onSelectStock }: MarketHeatmapProps) {
                 key={g.key}
                 className="absolute overflow-hidden border border-border bg-background/70"
                 style={{ left: rect.x, top: rect.y, width: rect.w, height: rect.h }}
-                title={t("markets.heatmap.groupTitle", { sector: g.sector, count: g.items.length, share: share.toFixed(1), change: formatPct(g.avgPct) })}
+                title={t("markets.heatmap.groupTitle", { sector: sectorLabel(g.sector), count: g.items.length, share: share.toFixed(1), change: formatPct(g.avgPct) })}
               >
                 <div
                   className="flex items-center justify-between gap-1 overflow-hidden px-1 font-mono text-[9px] leading-none"
                   style={{ height: HEADER_H }}
                 >
-                  <span className="truncate font-semibold uppercase tracking-wider text-foreground">{g.sector}</span>
+                  <span className="truncate font-semibold uppercase tracking-wider text-foreground">{sectorLabel(g.sector)}</span>
                   {rect.w > 110 && (
                     <span className={cn("shrink-0 font-semibold tabular", g.avgPct >= 0 ? "text-emerald-500" : "text-rose-500")}>
                       {formatPct(g.avgPct)} · {share.toFixed(1)}%

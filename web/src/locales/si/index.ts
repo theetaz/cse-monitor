@@ -22,6 +22,7 @@ import quant from "./quant.json";
 import reports from "./reports.json";
 import research from "./research.json";
 import screener from "./screener.json";
+import server from "./server.json";
 import share from "./share.json";
 import shell from "./shell.json";
 import tape from "./tape.json";
@@ -31,7 +32,7 @@ import world from "./world.json";
 import glossary from "./glossary.json";
 import type { Catalogue } from "@/lib/i18n";
 
-export const messages = { ai, alerts, audio, backtest, calendar, chart, common, dashboard, desks, economics, financials, geo, help, investors, markets, news, ownership, portfolio, profile, quant, reports, research, screener, share, shell, tape, tour, workflows, world };
+export const messages = { ai, alerts, audio, backtest, calendar, chart, common, dashboard, desks, economics, financials, geo, help, investors, markets, news, ownership, portfolio, profile, quant, reports, research, screener, server, share, shell, tape, tour, workflows, world };
 
 const catalogue: Catalogue = { messages, glossary };
 

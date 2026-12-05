@@ -20,6 +20,7 @@ import { shortDate } from "@/lib/coverage";
 import { cn } from "@/lib/utils";
 import { Basis, HeuristicBadge, PanelState, Stat, axisTick, dayLabel, isNum, lkr, num, signed, toneOf, tooltipStyle } from "./shared";
 import { t } from "@/lib/i18n";
+import { sectorLabel } from "@/lib/i18n/serverLabels";
 
 function useInternals() {
   return useQuery({ queryKey: ["market-internals"], queryFn: macroApi.internals, staleTime: 10 * 60_000 });
@@ -85,7 +86,7 @@ function RotationTooltip({ active, payload }: { active?: boolean; payload?: { pa
   const r = payload[0].payload;
   return (
     <div style={tooltipStyle} className="px-2 py-1">
-      <div className="font-semibold">{r.sector}</div>
+      <div className="font-semibold">{sectorLabel(r.sector)}</div>
       <div>{t("markets.int.rsMom", { rs: signed(r.rs3M, 2, "pp"), mom: signed(r.rsMomentum, 2, "pp") })}</div>
       <div>3M {signed(r.return3M, 2, "%")} · 1M {signed(r.return1M, 2, "%")}</div>
     </div>
@@ -152,7 +153,7 @@ export function RotationPanel({ className }: { className?: string }) {
                   <tr key={r.code} className="hover:bg-muted/30">
                     <td className="max-w-[170px] truncate px-2 py-1" title={`${r.sector} (${r.code})`}>
                       <span className="mr-1 text-muted-foreground">{r.code}</span>
-                      {r.sector}
+                      {sectorLabel(r.sector)}
                     </td>
                     <td className={cn("px-1.5 py-1 text-right", toneOf(r.return1W))}>{signed(r.return1W, 1)}</td>
                     <td className={cn("px-1.5 py-1 text-right", toneOf(r.return1M))}>{signed(r.return1M, 1)}</td>
@@ -230,7 +231,7 @@ export function LiquidityPanel({ className }: { className?: string }) {
                 impact.map((s) => (
                   <div key={s.sector} className="flex items-center gap-2 py-0.5 font-mono text-[10px]">
                     <span className="w-[42%] truncate" title={s.sector}>
-                      {s.sector}
+                      {sectorLabel(s.sector)}
                     </span>
                     <span className="flex h-1.5 flex-1 bg-muted">
                       <span className="bg-amber-500/80" style={{ width: `${((s.medianImpactPerMn ?? 0) / maxImpact) * 100}%` }} />

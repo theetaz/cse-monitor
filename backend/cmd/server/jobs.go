@@ -2,9 +2,11 @@ package main
 
 import (
 	"context"
+	"fmt"
 	"time"
 
 	"github.com/theetaz/cse-monitor/backend/internal/cse"
+	"github.com/theetaz/cse-monitor/backend/internal/filings"
 	"github.com/theetaz/cse-monitor/backend/internal/jobs"
 	"github.com/theetaz/cse-monitor/backend/internal/marketcal"
 	"github.com/theetaz/cse-monitor/backend/internal/prices"
@@ -45,5 +47,16 @@ func newScheduler(st *store.MarketStore) *jobs.Scheduler {
 		sched.MustAdd("dividends-full", jobs.MustCron("0 8 * * 0"), ref.SyncAllDividends,
 			jobs.Timeout(4*time.Hour))
 	}
+
+	// Filings: parse new interim filings (statements and top-20 shareholders)
+	// for every listed symbol after the reference-data jobs. Filings already
+	// parsed with the current parser version are skipped.
+	sched.MustAdd("filings", jobs.MustCron("0 19 * * 1-5"), func(ctx context.Context) error {
+		rep := st.SyncFilings(ctx, nil, filings.Options{})
+		if rep.Symbols == 0 && len(rep.Errors) > 0 {
+			return fmt.Errorf("filings sync: %s", rep.Errors[0])
+		}
+		return nil
+	}, jobs.Timeout(4*time.Hour))
 	return sched
 }

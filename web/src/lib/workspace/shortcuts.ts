@@ -41,6 +41,7 @@ export const SHORTCUT_ACTIONS: ShortcutAction[] = [
   { id: "alert.create", label: "Create an alert for the stock", group: "Stock", defaultCombo: "a" },
   { id: "report.tearsheet", label: "Download the stock's tear-sheet PDF", group: "Stock", defaultCombo: "Shift+r" },
   { id: "panes.toggle", label: "Show or hide the side panels (Markets desk)", group: "Panes and layouts", defaultCombo: "\\" },
+  { id: "ticker.toggle", label: "Show or hide the scrolling ticker tape", group: "Panes and layouts", defaultCombo: "Shift+t" },
   { id: "multiview.cycle", label: "Next multi-view grid", group: "Panes and layouts", defaultCombo: "m" },
   { id: "layout.menu", label: "Open the layouts menu", group: "Panes and layouts", defaultCombo: "l" },
   { id: "layout.saveAs", label: "Save the workspace as a new layout", group: "Panes and layouts", defaultCombo: "Shift+s" },

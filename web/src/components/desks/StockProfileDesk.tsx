@@ -52,6 +52,9 @@ import { HolderSearchResults } from "@/components/ownership/HolderSearchResults"
 import { AnnouncementLabelChip, sentimentOf } from "@/components/ownership/AnnouncementLabelChip";
 import type { AnnouncementLabel } from "@/lib/ownership";
 import { StockResearchActions } from "@/components/research/StockNotes";
+import { ShareMenu } from "@/components/share/ShareMenu";
+import { BrokerCallsPanel } from "@/components/research/BrokerCallsPanel";
+import { publicPagesAvailable, stockAppLink, stockPublicLink } from "@/lib/share";
 import { AISummaryPanel } from "@/components/ai/AISummaryPanel";
 import { StockChatPanel } from "@/components/ai/StockChatPanel";
 import { FilingSummaryButton } from "@/components/ai/FilingSummaryButton";
@@ -458,6 +461,16 @@ export function StockProfileDesk({
                 <Star className={`h-3.5 w-3.5 ${starred ? "fill-amber-500" : ""}`} />
               </button>
               <StockResearchActions symbol={symbol} />
+              <ShareMenu
+                title={`Share ${symbol}`}
+                label=""
+                resolve={async () => ({
+                  url: (await publicPagesAvailable()) ? stockPublicLink(symbol) : stockAppLink(symbol),
+                  text: quote
+                    ? `${quote.name} (${symbol}) LKR ${quote.price.toFixed(2)} (${quote.pct >= 0 ? "+" : ""}${quote.pct.toFixed(2)}%) on the CSE`
+                    : `${symbol} on the Colombo Stock Exchange`,
+                })}
+              />
 
               <div className="min-w-[125px]">
                 <div className="font-mono text-lg font-bold leading-none text-foreground tabular">
@@ -803,11 +816,25 @@ export function StockProfileDesk({
                         </div>
                       </div>
                     )}
+
+                    {/* The user's private notes on brokers' calls (X8) */}
+                    <BrokerCallsPanel symbol={symbol} lastPrice={quote?.price} />
                   </div>
                 )}
 
                 {/* TAB 2: TRADINGVIEW CHARTS & EVENT OVERLAY */}
-                {tab === "charts" && <ChartWorkspace symbol={symbol} height={400} />}
+                {tab === "charts" && (
+                  <div className="flex flex-col gap-1">
+                    <div className="flex justify-end">
+                      <ShareMenu
+                        title={`Share ${symbol} chart`}
+                        label="Share chart"
+                        resolve={() => ({ url: stockAppLink(symbol, "charts"), text: `${symbol} chart on CSE Monitor` })}
+                      />
+                    </div>
+                    <ChartWorkspace symbol={symbol} height={400} />
+                  </div>
+                )}
 
                 {/* TAB 3: SIGNALS */}
                 {tab === "signals" && (

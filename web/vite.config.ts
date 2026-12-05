@@ -37,6 +37,9 @@ export default defineConfig({
         target: process.env.VITE_API_TARGET || "http://localhost:8090",
         changeOrigin: true,
       },
+      "/c/": { target: process.env.VITE_API_TARGET || "http://localhost:8090", changeOrigin: true },
+      "/sitemap.xml": { target: process.env.VITE_API_TARGET || "http://localhost:8090", changeOrigin: true },
+      "/robots.txt": { target: process.env.VITE_API_TARGET || "http://localhost:8090", changeOrigin: true },
     },
   },
 });

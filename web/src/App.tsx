@@ -10,6 +10,7 @@ import { countBySector, industryGroups } from "@/lib/sectors";
 import { MarketHeatmap } from "@/components/MarketHeatmap";
 import { MarketInsightsView } from "@/components/MarketInsightsView";
 import { MacroTickerStrip } from "@/components/macro/MacroTickerStrip";
+import { TickerTape } from "@/components/ticker/TickerTape";
 import { MarketPulsePanel } from "@/components/MarketPulsePanel";
 import { MarketTable } from "@/components/MarketTable";
 import { StatusBar } from "@/components/StatusBar";
@@ -82,6 +83,7 @@ const AlertsDesk = lazy(() =>
   import("@/components/desks/AlertsDesk").then((m) => ({ default: m.AlertsDesk }))
 );
 const MARKET_VIEWS = ["tape", "heatmap", "screener", "insights"] as const;
+const SHARED_PROFILE_TABS: ProfileTab[] = ["summary", "charts", "signals", "financials", "valuation", "shareholders", "peers"];
 type MarketView = (typeof MARKET_VIEWS)[number];
 const isDeskId = (v: string | null | undefined): v is DeskId => Boolean(v && DESKS.some((d) => d.id === v));
 const WorkflowsDesk = lazy(() =>
@@ -158,6 +160,7 @@ export function App() {
     }
     url.searchParams.delete("desk");
     url.searchParams.delete("view");
+    url.searchParams.delete("tab");
     window.history.replaceState({}, "", url.toString());
   }, [desk, selectedSymbol, selectedInvestor, popoutModule]);
   const [preset, setPreset] = useState<ScreenerPreset>("all");
@@ -173,7 +176,14 @@ export function App() {
   const ws = useWorkspace();
   // Read once: the URL params are removed after the first render.
   const [deepLinked] = useState(() => Boolean(initialStockParam || initialInvestorParam || initialDeskParam || initialViewParam));
-  const [profileTabReq, setProfileTabReq] = useState<{ tab: ProfileTab; nonce: number } | undefined>(undefined);
+  // ?tab= (with ?stock=) opens a profile tab, e.g. a shared chart link.
+  const [sharedTab] = useState<ProfileTab | null>(() => {
+    const t = urlParams?.get("tab");
+    return t && SHARED_PROFILE_TABS.includes(t as ProfileTab) && initialStockParam ? (t as ProfileTab) : null;
+  });
+  const [profileTabReq, setProfileTabReq] = useState<{ tab: ProfileTab; nonce: number } | undefined>(
+    sharedTab ? { tab: sharedTab, nonce: 1 } : undefined
+  );
   const requestProfileTab = useCallback((tab: ProfileTab) => setProfileTabReq((r) => ({ tab, nonce: (r?.nonce ?? 0) + 1 })), []);
   const [goOpen, setGoOpen] = useState(false);
   const prevDesk = useRef<DeskId>(desk);
@@ -192,7 +202,7 @@ export function App() {
       if (firstApply.current && st.symbol) setSelectedSymbol(st.symbol);
     }
     setLinkGroup(st.linkGroup);
-    setProfileTabReq((r) => ({ tab: st.profileTab, nonce: (r?.nonce ?? 0) + 1 }));
+    setProfileTabReq((r) => ({ tab: skipNav && sharedTab ? sharedTab : st.profileTab, nonce: (r?.nonce ?? 0) + 1 }));
     firstApply.current = false;
     syncReady.current = true;
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -364,8 +374,9 @@ export function App() {
     "panes.toggle": () =>
       ws.update((st) => {
         const anyShown = st.panels.sidebar || st.panels.aside;
-        return { ...st, panels: { sidebar: !anyShown, aside: !anyShown } };
+        return { ...st, panels: { ...st.panels, sidebar: !anyShown, aside: !anyShown } };
       }),
+    "ticker.toggle": () => ws.update((st) => ({ ...st, panels: { ...st.panels, ticker: !st.panels.ticker } })),
     "multiview.cycle": () => {
       changeDesk("multiview");
       ws.update((st) => {
@@ -547,6 +558,14 @@ export function App() {
         }}
       />
       <MacroTickerStrip />
+      {ws.state.panels.ticker && (
+        <TickerTape
+          overview={overviewQuery.data}
+          stocks={stocks}
+          onSelectStock={(sym) => handleSelectStock(sym, true)}
+          onClose={() => ws.update((st) => ({ ...st, panels: { ...st.panels, ticker: false } }))}
+        />
+      )}
 
       {/* Desktop viewport-locked multi-pane grid (zero empty voids); mobile scrolls naturally */}
       <main className="flex-1 min-h-0 overflow-y-auto lg:overflow-hidden p-1.5">
@@ -824,6 +843,8 @@ export function App() {
         sseConnected={sseConnected}
         activeDesk={desk}
         selectedSymbol={selectedSymbol}
+        tickerOn={Boolean(ws.state.panels.ticker)}
+        onToggleTicker={() => ws.update((st) => ({ ...st, panels: { ...st.panels, ticker: !st.panels.ticker } }))}
       />
 
       <CommandPalette

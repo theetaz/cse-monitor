@@ -97,10 +97,12 @@ type Dashboard struct {
 	Widgets []Widget `json:"widgets"`
 }
 
-// Panels records which side panels of the markets desk are shown.
+// Panels records which side panels of the markets desk are shown, and
+// whether the scrolling ticker tape is on.
 type Panels struct {
 	Sidebar bool `json:"sidebar"`
 	Aside   bool `json:"aside"`
+	Ticker  bool `json:"ticker"`
 }
 
 // State is the stored layout document.

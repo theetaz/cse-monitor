@@ -7,6 +7,8 @@ import { aiErrorText, aiReplyText } from "@/lib/aiReply";
 import { ScreenerWorkspace } from "@/components/screener/ScreenerWorkspace";
 import { saveSection, sectionSpec } from "@/components/screener/sections";
 import { useScreenerPrefs } from "@/components/screener/useScreenerPrefs";
+import { ShareMenu } from "@/components/share/ShareMenu";
+import { screenerLink, takeSharedScreen } from "@/lib/share";
 
 interface CustomScreenerViewProps {
   stocks: StockQuote[];
@@ -64,7 +66,9 @@ export function CustomScreenerView({
   const qc = useQueryClient();
   const { prefs, update: updatePrefs, saveError } = useScreenerPrefs();
 
-  const [spec, setSpec] = useState<ScreenerSpec>(DEFAULT_SPEC);
+  // A screen shared by link (?screen=) opens with its filters applied.
+  const [sharedSpec] = useState<ScreenerSpec | null>(() => takeSharedScreen());
+  const [spec, setSpec] = useState<ScreenerSpec>(sharedSpec ?? DEFAULT_SPEC);
   const [result, setResult] = useState<ScreenerResult | undefined>();
   const onResult = useCallback((r: ScreenerResult | undefined) => setResult(r), []);
   // Editing a loaded section's filters leaves it unhighlighted until saved again.
@@ -72,7 +76,7 @@ export function CustomScreenerView({
     setSpec(next);
     setActiveSectionKey((k) => (k === "all" ? k : "modified"));
   }, []);
-  const [activeSectionKey, setActiveSectionKey] = useState<string>("all");
+  const [activeSectionKey, setActiveSectionKey] = useState<string>(sharedSpec ? "modified" : "all");
   const [saveOpen, setSaveOpen] = useState(false);
   const [newName, setNewName] = useState("");
 
@@ -219,6 +223,16 @@ export function CustomScreenerView({
         </div>
 
         <div className="flex items-center gap-1.5">
+          <ShareMenu
+            title="Share this screen"
+            label=""
+            resolve={() => ({
+              url: screenerLink(spec),
+              text: `CSE screen: ${matchedCount} matches${
+                matchedRows.length ? `, top ${matchedRows.slice(0, 5).map((r) => r.shortSymbol).join(", ")}` : ""
+              }`,
+            })}
+          />
           <button
             type="button"
             onClick={() => setSaveOpen((v) => !v)}

@@ -84,6 +84,8 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith("/api/")) return; // live data: network only
+  // Server-rendered public pages must never be cached as the app shell.
+  if (url.pathname.startsWith("/c/") || url.pathname === "/sitemap.xml" || url.pathname === "/robots.txt") return;
   if (req.mode === "navigate") {
     event.respondWith(networkFirstShell(req));
     return;

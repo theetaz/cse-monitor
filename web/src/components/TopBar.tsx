@@ -122,7 +122,7 @@ export function TopBar({
           type="button"
           onClick={onOpenCommand}
           data-tour="search"
-          className="ml-1 flex h-6 flex-1 max-w-md items-center justify-between gap-2 rounded-[2px] border border-input bg-secondary/70 px-2 text-left font-mono text-[11px] text-muted-foreground hover:border-primary/60 hover:text-foreground cursor-pointer"
+          className="ml-1 flex h-6 min-w-7 flex-1 max-w-md items-center justify-between gap-2 rounded-[2px] border border-input bg-secondary/70 px-2 text-left font-mono text-[11px] text-muted-foreground hover:border-primary/60 hover:text-foreground cursor-pointer"
         >
           <span className="flex items-center gap-1.5 truncate">
             <Search className="h-3 w-3 text-primary shrink-0" />

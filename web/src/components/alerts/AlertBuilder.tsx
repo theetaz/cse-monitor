@@ -236,7 +236,7 @@ export function AlertBuilder({ catalog, stocks, defaultSymbol, preset, ruleCount
               value={threshold}
               onChange={(e) => setThreshold(e.target.value)}
               placeholder={kind === "crossing" ? (scope === "market" ? String(catalog.minMarketCrossingValue) : "any") : ""}
-              className={cn("h-7 font-mono tabular", !thresholdValid && "border-rose-500")}
+              className={cn("h-7 font-mono tabular", !thresholdValid && threshold.trim() !== "" && "border-rose-500")}
             />
           </div>
         )}

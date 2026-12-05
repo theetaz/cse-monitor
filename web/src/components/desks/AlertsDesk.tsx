@@ -68,7 +68,7 @@ function RuleRow({ rule, onInspect }: { rule: AlertRule; onInspect: (sym: string
               {rule.symbol}
             </button>
           )}
-          <span>· {REPEAT_LABEL[rule.repeat] ?? rule.repeat}</span>
+          <span>· {rule.kind === "announcement" || rule.kind === "filing" ? "Each new item" : REPEAT_LABEL[rule.repeat] ?? rule.repeat}</span>
           {rule.webhookUrl && <span title={rule.webhookStatus || "Webhook"}>· webhook</span>}
         </div>
         <div className="text-[11.5px] text-foreground">
@@ -262,7 +262,7 @@ export function AlertsDesk({ stocks, selectedSymbol, onInspectStock }: AlertsDes
     <div className="grid grid-cols-1 gap-1.5 md:grid-cols-[minmax(0,340px)_minmax(0,1fr)] xl:h-full xl:min-h-0 xl:grid-cols-[340px_minmax(0,1fr)_minmax(340px,400px)]">
       {/* Left: builder + topics */}
       <div className="flex min-h-0 flex-col gap-1.5 xl:overflow-y-auto">
-        <Panel title="New alert" bodyClassName="p-2.5">
+        <Panel title="New alert" className="shrink-0" bodyClassName="p-2.5">
           {catalog.isLoading ? (
             <p className="text-[11px] text-muted-foreground">Loading alert types…</p>
           ) : catalog.isError || !catalog.data ? (
@@ -273,7 +273,7 @@ export function AlertsDesk({ stocks, selectedSymbol, onInspectStock }: AlertsDes
             <AlertBuilder catalog={catalog.data} stocks={stocks} defaultSymbol={selectedSymbol} ruleCount={total} />
           )}
         </Panel>
-        <Panel title="Follow topics (all stocks)">
+        <Panel title="Follow topics (all stocks)" className="shrink-0 xl:flex-1">
           <TopicsList />
         </Panel>
       </div>
@@ -281,7 +281,7 @@ export function AlertsDesk({ stocks, selectedSymbol, onInspectStock }: AlertsDes
       {/* Middle: rules */}
       <Panel
         title={`My alerts · ${activeCount} active / ${total}${catalog.data ? ` (max ${catalog.data.limit})` : ""}`}
-        className="min-h-[320px] xl:min-h-0"
+        className="min-h-[200px] max-md:order-first md:min-h-[320px] xl:min-h-0"
         bodyClassName="overflow-y-auto"
         right={
           <div className="flex gap-0.5">

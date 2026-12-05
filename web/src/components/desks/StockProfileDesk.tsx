@@ -609,7 +609,7 @@ export function StockProfileDesk({
                     className="min-w-[46px] text-center"
                     title={k.basis || (profile?.kpis.reasons || []).join("\n") || undefined}
                   >
-                    <div className="inline-flex items-center gap-0.5 font-mono text-[9px] uppercase tracking-wider text-muted-foreground">
+                    <div className="inline-flex items-center gap-0.5 whitespace-nowrap font-mono text-[9px] uppercase tracking-wider text-muted-foreground">
                       {k.label}
                       <MetricInfo metric={k.label === "EPS TTM" ? "eps" : k.label.replace("/", "")} />
                     </div>

@@ -50,6 +50,9 @@ type AlertRule struct {
 	Summary string `json:"summary,omitempty"`
 	// TargetPrice mirrors Threshold for clients of the Phase 1 API.
 	TargetPrice float64 `json:"targetPrice"`
+	// Channels lists the external channels (telegram, email, whatsapp,
+	// webhook) the rule delivers to, besides in-app and Web Push.
+	Channels []string `json:"channels"`
 }
 
 // Rule converts a stored row to the evaluator's model.
@@ -59,16 +62,19 @@ func (a AlertRule) Rule() alerts.Rule {
 }
 
 const alertRuleColumns = `id, user_id, kind, scope, symbol, condition, target_price, params, repeat_mode, active, push,
-	note, webhook_url, webhook_status, trigger_msg, triggered, triggered_at, fire_count, last_fired_at, created_at`
+	note, webhook_url, webhook_status, trigger_msg, triggered, triggered_at, fire_count, last_fired_at, created_at, channels`
 
 func scanAlertRule(row pgx.Row) (AlertRule, error) {
 	var a AlertRule
 	var params []byte
 	err := row.Scan(&a.ID, &a.UserID, &a.Kind, &a.Scope, &a.Symbol, &a.Condition, &a.Threshold, &params, &a.Repeat,
 		&a.Active, &a.Push, &a.Note, &a.WebhookURL, &a.WebhookStatus, &a.TriggerMsg, &a.Triggered, &a.TriggeredAt,
-		&a.FireCount, &a.LastFiredAt, &a.CreatedAt)
+		&a.FireCount, &a.LastFiredAt, &a.CreatedAt, &a.Channels)
 	if err != nil {
 		return a, err
+	}
+	if a.Channels == nil {
+		a.Channels = []string{}
 	}
 	if len(params) > 0 {
 		_ = json.Unmarshal(params, &a.Params)
@@ -121,11 +127,11 @@ func (r *Repo) CreateAlertRule(ctx context.Context, userID string, a AlertRule) 
 	}
 	params, _ := json.Marshal(a.Params)
 	return scanAlertRule(r.pool.QueryRow(ctx, `
-		INSERT INTO price_alerts (user_id, kind, scope, symbol, condition, target_price, params, repeat_mode, active, push, note, webhook_url)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, TRUE, $9, $10, $11)
+		INSERT INTO price_alerts (user_id, kind, scope, symbol, condition, target_price, params, repeat_mode, active, push, note, webhook_url, channels)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, TRUE, $9, $10, $11, $12)
 		RETURNING `+alertRuleColumns,
 		userID, a.Kind, a.Scope, normSymbol(a.Symbol), a.Condition, a.Threshold, params, a.Repeat, a.Push,
-		strings.TrimSpace(a.Note), strings.TrimSpace(a.WebhookURL)))
+		strings.TrimSpace(a.Note), strings.TrimSpace(a.WebhookURL), nonNil(a.Channels)))
 }
 
 // AlertRulePatch changes a rule's switches. Re-activating a one-shot rule
@@ -135,6 +141,8 @@ type AlertRulePatch struct {
 	Push   *bool   `json:"push,omitempty"`
 	Note   *string `json:"note,omitempty"`
 	Repeat *string `json:"repeat,omitempty"`
+	// Channels replaces the rule's external channels when set (validated by the caller).
+	Channels *[]string `json:"channels,omitempty"`
 }
 
 // UpdateAlertRule applies a patch to one of the user's rules.
@@ -160,6 +168,9 @@ func (r *Repo) UpdateAlertRule(ctx context.Context, userID string, id int64, p A
 	if p.Repeat != nil {
 		cur.Repeat = *p.Repeat
 	}
+	if p.Channels != nil {
+		cur.Channels = nonNil(*p.Channels)
+	}
 	rearm := false
 	if p.Active != nil {
 		if *p.Active && !cur.Active {
@@ -174,9 +185,9 @@ func (r *Repo) UpdateAlertRule(ctx context.Context, userID string, id int64, p A
 		}
 	}
 	out, err := scanAlertRule(tx.QueryRow(ctx, `
-		UPDATE price_alerts SET active = $3, push = $4, note = $5, repeat_mode = $6, triggered = $7
+		UPDATE price_alerts SET active = $3, push = $4, note = $5, repeat_mode = $6, triggered = $7, channels = $8
 		WHERE id = $1 AND user_id = $2
-		RETURNING `+alertRuleColumns, id, userID, cur.Active, cur.Push, cur.Note, cur.Repeat, cur.Triggered))
+		RETURNING `+alertRuleColumns, id, userID, cur.Active, cur.Push, cur.Note, cur.Repeat, cur.Triggered, nonNil(cur.Channels)))
 	if err != nil {
 		return out, err
 	}
@@ -275,6 +286,10 @@ type AlertEvent struct {
 	Note       string `json:"note,omitempty"`
 	WebhookURL string `json:"-"`
 	Push       bool   `json:"-"`
+	// Channels are the external channels to deliver to (from the rule or monitor).
+	Channels []string `json:"-"`
+	// Deliveries are the external delivery records, filled by the API.
+	Deliveries []Delivery `json:"deliveries,omitempty"`
 }
 
 const alertEventColumns = `id, user_id, alert_id, source, kind, symbol, title, message, value, link, dedupe_key, data, created_at, read_at`
@@ -679,5 +694,5 @@ func reassignAlertData(ctx context.Context, tx pgx.Tx, fromID, toID string) erro
 			return fmt.Errorf("reassign alert data: %w", err)
 		}
 	}
-	return nil
+	return reassignChannelData(ctx, tx, fromID, toID)
 }

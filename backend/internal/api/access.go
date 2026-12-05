@@ -53,6 +53,10 @@ func classifyRoute(r *http.Request) routeClass {
 	case http.MethodPost, http.MethodPut, http.MethodPatch, http.MethodDelete:
 		c.write = true
 	}
+	// Telegram bot updates authenticate with a secret header, not a session.
+	if p == "/api/v1/channels/telegram/webhook" {
+		c.exempt = true
+	}
 	if strings.HasPrefix(p, "/api/v1/auth/") {
 		c.exempt = true
 		c.session = r.Method == http.MethodPost && p == "/api/v1/auth/guest"

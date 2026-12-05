@@ -13,6 +13,7 @@ import {
   YAxis,
 } from "recharts";
 import {
+  BarChart3,
   Building2,
   CalendarRange,
   Download,
@@ -31,6 +32,7 @@ import { HolderSearchResults } from "@/components/ownership/HolderSearchResults"
 import { DirectorDealingsFeed } from "@/components/ownership/DirectorDealings";
 import { InvestorLeaderboard } from "@/components/ownership/InvestorLeaderboard";
 import { OwnershipGraph } from "@/components/ownership/OwnershipGraph";
+import { MarketConcentration } from "@/components/ownership/MarketConcentration";
 import { formatCompact, formatLKR, formatPct, formatPrice } from "@/lib/format";
 import { TickerLink } from "@/components/TickerLink";
 import { InvestorLink } from "@/components/InvestorLink";
@@ -249,7 +251,7 @@ export function InvestorProfileDesk({
   const qc = useQueryClient();
   const [filterText, setFilterText] = useState("");
   const [typeFilter, setTypeFilter] = useState<string>("ALL");
-  const [view, setView] = useState<"profile" | "dealings" | "ranking" | "graph">("profile");
+  const [view, setView] = useState<"profile" | "dealings" | "ranking" | "graph" | "concentration">("profile");
   const [fuzzyQuery, setFuzzyQuery] = useState("");
 
   const boardQuery = useQuery({
@@ -439,6 +441,7 @@ export function InvestorProfileDesk({
               ["ranking", "Leaderboard", Trophy],
               ["graph", "Ownership graph", Network],
               ["dealings", "Director dealings", UserCheck],
+              ["concentration", "Concentration", BarChart3],
             ] as const).map(([id, label, Icon]) => (
               <button
                 key={id}
@@ -474,6 +477,10 @@ export function InvestorProfileDesk({
                   setView("profile");
                 }}
               />
+            </div>
+          ) : view === "concentration" ? (
+            <div className="min-h-0 flex-1 overflow-y-auto">
+              <MarketConcentration />
             </div>
           ) : view === "dealings" ? (
             <DirectorDealingsFeed onSelectSymbol={onInspectStock} />

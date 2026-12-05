@@ -71,6 +71,7 @@ func classifyRoute(r *http.Request) routeClass {
 		switch {
 		case p == "/api/v1/ai/chat",
 			p == "/api/v1/investors/crawl",
+			r.Method == http.MethodPost && strings.HasPrefix(p, "/api/v1/news/feeds"), // fetches a user's feed URL
 			p == "/api/v1/fundamentals/sync",
 			strings.HasPrefix(p, "/api/v1/stocks/") && (strings.HasSuffix(p, "/summary") ||
 				strings.HasSuffix(p, "/analyze-pdf") || strings.HasSuffix(p, "/parse-filings")),

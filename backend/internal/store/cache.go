@@ -81,6 +81,8 @@ type MarketStore struct {
 	internals internalsState
 	// eventsAI holds the news tagger, calendar and AI summary caches (news_tags.go, calendar.go).
 	eventsAI eventsAIHub
+	// newsHub holds the news store, user feeds and story views (news_store.go).
+	newsHub newsHub
 }
 
 // NewMarketStore constructs a MarketStore backed by the CSE and macro clients.
@@ -673,6 +675,9 @@ func (s *MarketStore) Economics(ctx context.Context) *intel.EconomicsPayload {
 // Geopolitics returns live Sri Lanka political/policy events and Shock -> CSE Sector -> Stock
 // scenarios hydrated with live CSE stock and sector prices.
 func (s *MarketStore) Geopolitics(ctx context.Context) *intel.GeopoliticsPayload {
+	if p := s.storedGeopolitics(ctx); p != nil {
+		return p
+	}
 	s.intelMu.RLock()
 	var events []intel.GeoEvent
 	hasCached := len(s.geoEvents.value) > 0 && time.Now().Before(s.geoEvents.expiresAt)

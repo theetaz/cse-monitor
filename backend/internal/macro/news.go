@@ -241,8 +241,9 @@ func ParseFeed(r io.Reader, src NewsSource, limit int) ([]cse.NewsItem, error) {
 			continue
 		}
 		source := src.Name
-		if pub := cleanText(it.Source); pub != "" && src.ID == "googlenews" {
-			source = pub + " (via Google News)"
+		// An RSS <source> element marks a relay of another publisher's story (Google News).
+		if pub := cleanText(it.Source); pub != "" && !strings.EqualFold(pub, src.Name) {
+			source = pub + " (via " + src.Name + ")"
 			title = strings.TrimSuffix(title, " - "+pub)
 		}
 		cat := ""

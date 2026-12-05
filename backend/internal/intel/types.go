@@ -1,6 +1,10 @@
 package intel
 
-import "time"
+import (
+	"time"
+
+	"github.com/theetaz/cse-monitor/backend/internal/newsintel"
+)
 
 // MacroPoint is a single annual or dated macroeconomic observation.
 type MacroPoint struct {
@@ -45,6 +49,10 @@ type GeoEvent struct {
 	Tone      string   `json:"tone"`      // Risk-Off | Neutral | Constructive
 	ToneScore float64  `json:"toneScore"` // -1.0 to +1.0
 	Sectors   []string `json:"sectors"`
+	// Outlets, StoryKey and ToneMethod are set when the event is a stored, clustered story.
+	Outlets    int    `json:"outlets,omitempty"`
+	StoryKey   string `json:"storyKey,omitempty"`
+	ToneMethod string `json:"toneMethod,omitempty"`
 }
 
 // ImpactStock is a CSE equity linked to a macro/geopolitical shock, enriched with live prices.
@@ -102,4 +110,6 @@ type GeopoliticsPayload struct {
 	HeadlineSummary string          `json:"headlineSummary"`
 	Events          []GeoEvent      `json:"events"`
 	Scenarios       []ShockScenario `json:"scenarios"`
+	// RiskModel is the component risk index built from stored stories (nil on the live fallback).
+	RiskModel *newsintel.RiskIndex `json:"riskModel,omitempty"`
 }

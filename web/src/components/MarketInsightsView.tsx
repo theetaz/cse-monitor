@@ -394,6 +394,9 @@ export function MarketInsightsView({
         {/* 5. MEDIA SENTIMENT */}
         {tab === "sentiment" && data && (
           <div className="space-y-3">
+            <p className="font-mono text-[10px] text-muted-foreground">
+              Headline sentiment is a heuristic finance lexicon with negation handling (not AI, not a forecast).
+            </p>
             <div className="grid grid-cols-3 gap-2 font-mono">
               <div className="border border-emerald-500/35 bg-emerald-500/8 p-2.5">
                 <div className="text-[9.5px] uppercase text-emerald-500">Positive Press</div>

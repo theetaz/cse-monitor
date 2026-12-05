@@ -326,6 +326,10 @@ export interface GeoEvent {
   tone: "Risk-Off" | "Neutral" | "Constructive";
   toneScore: number;
   sectors: string[];
+  /** Set when the event is a stored, clustered story. */
+  outlets?: number;
+  storyKey?: string;
+  toneMethod?: string;
 }
 
 export interface ImpactStock {
@@ -376,6 +380,8 @@ export interface GeopoliticsPayload {
   headlineSummary: string;
   events: GeoEvent[];
   scenarios: ShockScenario[];
+  /** Component risk index from stored stories (absent on the live-search fallback). */
+  riskModel?: import("@/lib/api/newsStore").RiskModel;
 }
 
 export interface BacktestRequest {

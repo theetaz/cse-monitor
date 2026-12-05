@@ -7,6 +7,7 @@ import { TickerLink } from "@/components/TickerLink";
 import { api, type Announcement, type FinancialReport, type NewsItem, type StockQuote } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { TaggedNewsList } from "@/components/news/TaggedNewsList";
+import { WireStories } from "@/components/news/WireStories";
 
 interface WirePanelProps {
   announcements: Announcement[];
@@ -23,7 +24,7 @@ export function WirePanel({
   stocks = [],
   onOpenProfile,
 }: WirePanelProps) {
-  const [tab, setTab] = useState<"announcements" | "financials" | "news">("announcements");
+  const [tab, setTab] = useState<"announcements" | "financials" | "news" | "stories">("announcements");
   // Same query key as the App-level wire query, so this reuses its cache and
   // only adds the per-source health that the news list itself does not carry.
   const newsQuery = useQuery({ queryKey: ["wire-news"], queryFn: api.wireNews, refetchInterval: 300_000 });
@@ -57,6 +58,7 @@ export function WirePanel({
               { id: "announcements", label: "Filings" },
               { id: "financials", label: "PDFs" },
               { id: "news", label: "News" },
+              { id: "stories", label: "Stories" },
             ] as const
           ).map((t) => (
             <button
@@ -156,6 +158,7 @@ export function WirePanel({
             emptyNote={sources.length > 0 && sourcesUp === 0 ? "All news sources are failing." : ""}
           />
         )}
+        {tab === "stories" && <WireStories onOpenProfile={onOpenProfile} />}
       </div>
     </Card>
   );

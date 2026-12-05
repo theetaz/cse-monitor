@@ -41,7 +41,7 @@ func invalid(format string, a ...any) error {
 // Enumerations shared with the web app (web/src/lib/workspace).
 var (
 	Desks = []string{"markets", "explorer", "compare", "investors", "multiview", "geopolitics", "economics",
-		"calendar", "portfolio", "alerts", "ai", "backtest", "workflows", "dashboard", "reports"}
+		"calendar", "portfolio", "alerts", "ai", "backtest", "workflows", "dashboard", "reports", "research", "news"}
 	MarketViews = []string{"tape", "heatmap", "screener", "insights"}
 	Presets     = []string{"all", "watchlist", "gainers", "losers", "active", "crossings", "dividend", "best_pe", "best_pb"}
 	PaneModules = []string{"chart", "tape", "heatmap", "geomap", "profile", "investors", "pulse", "wire", "insights"}

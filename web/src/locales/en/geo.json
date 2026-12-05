@@ -1,0 +1,105 @@
+{
+  "cmb": {
+    "name": "Colombo Port, Port City & Financial CBD",
+    "cat": "Sovereign & Financial Core",
+    "role": "South Asia's primary deep-water transshipment port, CSE banking core, and Port City SEZ.",
+    "tx": "IMF EFF reviews, CBSL OPR/T-Bill yields, foreign portfolio flows, and container throughput.",
+    "fx": "High (USD port tariffs + sovereign Eurobond spreads)"
+  },
+  "prov": {
+    "western": "Western Province",
+    "westernGampaha": "Western / Gampaha",
+    "southern": "Southern Province",
+    "eastern": "Eastern Province",
+    "centralUva": "Central / Uva",
+    "northern": "Northern Province"
+  },
+  "ftz": {
+    "name": "Katunayake & Biyagama Export Belt",
+    "cat": "USD Export Manufacturing",
+    "role": "Apparel, industrial rubber gloves, tyres, and electronics export processing zones.",
+    "tx": "US/EU retail demand, GSP+ tariff policy, USD/LKR conversion gains, and freight costs.",
+    "fx": "Net USD Earner (LKR depreciation tailwind)"
+  },
+  "hri": {
+    "name": "Hambantota Deep-Sea Port & Maritime Lane",
+    "cat": "Indian Ocean Chokepoint",
+    "role": "10 nautical miles from the main Suez–Malacca shipping lane; RoRo transshipment & marine bunkering.",
+    "tx": "Red Sea / Middle East rerouting, RoRo vessel volumes, and bunkering fuel margins.",
+    "fx": "USD Maritime Services & Logistics"
+  },
+  "trr": {
+    "name": "Trincomalee Energy & Oil Tank Farm",
+    "cat": "Energy & Fuel Security",
+    "role": "Strategic natural deep-water harbour, 99-tank oil storage complex, and India–Sri Lanka energy link.",
+    "tx": "Brent crude oil spikes, CEB/CPC import bills, retail fuel pricing formula, and power tariffs.",
+    "fx": "USD Energy Import Exposure"
+  },
+  "tea": {
+    "name": "Central Highlands Plantations & Hydro Grid",
+    "cat": "Agro-Exports & Hydro Power",
+    "role": "Ceylon high-grown tea estates, rubber plantations, and Mahaweli/Laxapana hydro reservoirs.",
+    "tx": "Colombo tea auction USD prices, monsoon rainfall levels, fertilizer costs, and estate wages.",
+    "fx": "Net USD Exporter (Auction prices in USD)"
+  },
+  "gls": {
+    "name": "Galle & South Coast Tourism Belt",
+    "cat": "Inbound Tourism & FX",
+    "role": "Flagship beach resorts, heritage hospitality, and peak European/Indian winter tourist inflows.",
+    "tx": "Monthly SLTDA arrivals, ADR room rates in USD, aviation seat capacity, and travel advisories.",
+    "fx": "High USD Revenue Inflow"
+  },
+  "mnr": {
+    "name": "Mannar Wind Power & Palk Strait",
+    "cat": "Renewables & Grid",
+    "role": "Sri Lanka's highest wind-density corridor (~100MW+ utility wind farms) and India-LKA HVDC link.",
+    "tx": "CEB renewable PPA settlement speed, domestic interest rates, and thermal fuel substitution.",
+    "fx": "Domestic LKR PPA / Lower Oil Import Need"
+  },
+  "jaf": {
+    "name": "Jaffna & Northern Infrastructure Corridor",
+    "cat": "Regional Credit & Construction",
+    "role": "Diaspora remittance hub, northern highway/port connectivity, and regional SME banking growth.",
+    "tx": "Remittance inflows, public capex budgets, cement/steel demand, and regional retail credit.",
+    "fx": "Diaspora FX Remittances"
+  },
+  "basisNone": "no linked company has a modelled impact",
+  "tone": {
+    "none": "NOT MEASURED",
+    "tail": "TAILWIND",
+    "stress": "STRESS",
+    "exposed": "EXPOSED"
+  },
+  "lane": "Indian Ocean East–West Maritime Lane (Suez ↔ Colombo/Hambantota ↔ Malacca)",
+  "title": "Sri Lanka Live Geo-Economic Map (Leaflet)",
+  "hubs": "· {count} Strategic Hubs",
+  "shipping": "Shipping Lane",
+  "transmission": "Transmission",
+  "resetTitle": "Reset zoom to full Sri Lanka view",
+  "legend": {
+    "tail": "Tailwind",
+    "exposed": "Exposed",
+    "stress": "Stress",
+    "none": "Not measured",
+    "lane": "Maritime Lane"
+  },
+  "asset": "Strategic Physical Asset · editorial",
+  "channel": "Market Transmission Channel · editorial",
+  "fxSens": "FX / MACRO SENSITIVITY",
+  "jump": "Jump to Sri Lanka Corridor Hub",
+  "officeTitle": "Companies with a registered office here (CSE profiles)",
+  "officeHead": "Registered office in this hub ({count})",
+  "profilesOf": "CSE company profiles · {located} of {listed} listed companies located",
+  "profiles": "CSE company profiles",
+  "noOffices": "No registered offices stored yet (run the offices backfill).",
+  "noneInHub": "No listed company has its registered office in this hub's districts.",
+  "opsExposure": "Operations exposure ({count})",
+  "editorial": "editorial mapping, not sourced",
+  "modelSector": "Modelled via the sector fallback",
+  "modelLow": "Modelled, low confidence",
+  "modelActive": "Modelled impact under the active scenario",
+  "modelPct": "model {sign}{impact}%{star}",
+  "modelNa": "model n/a",
+  "basisOffice": "average modelled impact of {n} companies with a registered office here",
+  "basisEditorial": "average modelled impact of {n} editorially mapped companies"
+}

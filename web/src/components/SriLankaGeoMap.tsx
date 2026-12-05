@@ -7,6 +7,7 @@ import type { ShockScenario, StockQuote } from "@/lib/api";
 import { TickerLink } from "@/components/TickerLink";
 import { formatPct, formatPrice } from "@/lib/format";
 import { studiesApi, type Impact } from "@/lib/api/studies";
+import { t, useLang } from "@/lib/i18n";
 
 interface SriLankaGeoMapProps {
   activeScenario?: ShockScenario;
@@ -48,105 +49,105 @@ const CORRIDORS: CorridorHub[] = [
   {
     id: "colombo",
     code: "CMB",
-    name: "Colombo Port, Port City & Financial CBD",
-    province: "Western Province",
+    get name() { return t("geo.cmb.name"); },
+    get province() { return t("geo.prov.western"); },
     lat: 6.9344,
     lng: 79.8428,
-    category: "Sovereign & Financial Core",
-    role: "South Asia's primary deep-water transshipment port, CSE banking core, and Port City SEZ.",
-    transmissionChannel: "IMF EFF reviews, CBSL OPR/T-Bill yields, foreign portfolio flows, and container throughput.",
-    fxSensitivity: "High (USD port tariffs + sovereign Eurobond spreads)",
+    get category() { return t("geo.cmb.cat"); },
+    get role() { return t("geo.cmb.role"); },
+    get transmissionChannel() { return t("geo.cmb.tx"); },
+    get fxSensitivity() { return t("geo.cmb.fx"); },
     tickers: ["JKH.N0000", "COMB.N0000", "HNB.N0000", "SAMP.N0000", "DIAL.N0000"],
   },
   {
     id: "katunayake",
     code: "FTZ",
-    name: "Katunayake & Biyagama Export Belt",
-    province: "Western / Gampaha",
+    get name() { return t("geo.ftz.name"); },
+    get province() { return t("geo.prov.westernGampaha"); },
     lat: 7.1699,
     lng: 79.8883,
-    category: "USD Export Manufacturing",
-    role: "Apparel, industrial rubber gloves, tyres, and electronics export processing zones.",
-    transmissionChannel: "US/EU retail demand, GSP+ tariff policy, USD/LKR conversion gains, and freight costs.",
-    fxSensitivity: "Net USD Earner (LKR depreciation tailwind)",
+    get category() { return t("geo.ftz.cat"); },
+    get role() { return t("geo.ftz.role"); },
+    get transmissionChannel() { return t("geo.ftz.tx"); },
+    get fxSensitivity() { return t("geo.ftz.fx"); },
     tickers: ["TJL.N0000", "MGT.N0000", "HAYL.N0000", "DIPD.N0000", "HEXP.N0000"],
   },
   {
     id: "hambantota",
     code: "HRI",
-    name: "Hambantota Deep-Sea Port & Maritime Lane",
-    province: "Southern Province",
+    get name() { return t("geo.hri.name"); },
+    get province() { return t("geo.prov.southern"); },
     lat: 6.1246,
     lng: 81.1185,
-    category: "Indian Ocean Chokepoint",
-    role: "10 nautical miles from the main Suez–Malacca shipping lane; RoRo transshipment & marine bunkering.",
-    transmissionChannel: "Red Sea / Middle East rerouting, RoRo vessel volumes, and bunkering fuel margins.",
-    fxSensitivity: "USD Maritime Services & Logistics",
+    get category() { return t("geo.hri.cat"); },
+    get role() { return t("geo.hri.role"); },
+    get transmissionChannel() { return t("geo.hri.tx"); },
+    get fxSensitivity() { return t("geo.hri.fx"); },
     tickers: ["JKH.N0000", "LLUB.N0000", "CINS.N0000", "EXPO.N0000"],
   },
   {
     id: "trincomalee",
     code: "TRR",
-    name: "Trincomalee Energy & Oil Tank Farm",
-    province: "Eastern Province",
+    get name() { return t("geo.trr.name"); },
+    get province() { return t("geo.prov.eastern"); },
     lat: 8.5874,
     lng: 81.2152,
-    category: "Energy & Fuel Security",
-    role: "Strategic natural deep-water harbour, 99-tank oil storage complex, and India–Sri Lanka energy link.",
-    transmissionChannel: "Brent crude oil spikes, CEB/CPC import bills, retail fuel pricing formula, and power tariffs.",
-    fxSensitivity: "USD Energy Import Exposure",
+    get category() { return t("geo.trr.cat"); },
+    get role() { return t("geo.trr.role"); },
+    get transmissionChannel() { return t("geo.trr.tx"); },
+    get fxSensitivity() { return t("geo.trr.fx"); },
     tickers: ["LIOC.N0000", "LGL.N0000", "VPEL.N0000", "PAP.N0000"],
   },
   {
     id: "highlands",
     code: "TEA",
-    name: "Central Highlands Plantations & Hydro Grid",
-    province: "Central / Uva",
+    get name() { return t("geo.tea.name"); },
+    get province() { return t("geo.prov.centralUva"); },
     lat: 6.9708,
     lng: 80.7829,
-    category: "Agro-Exports & Hydro Power",
-    role: "Ceylon high-grown tea estates, rubber plantations, and Mahaweli/Laxapana hydro reservoirs.",
-    transmissionChannel: "Colombo tea auction USD prices, monsoon rainfall levels, fertilizer costs, and estate wages.",
-    fxSensitivity: "Net USD Exporter (Auction prices in USD)",
+    get category() { return t("geo.tea.cat"); },
+    get role() { return t("geo.tea.role"); },
+    get transmissionChannel() { return t("geo.tea.tx"); },
+    get fxSensitivity() { return t("geo.tea.fx"); },
     tickers: ["ELPL.N0000", "KVAL.N0000", "WATA.N0000", "NAMU.N0000", "WIND.N0000"],
   },
   {
     id: "galle",
     code: "GLS",
-    name: "Galle & South Coast Tourism Belt",
-    province: "Southern Province",
+    get name() { return t("geo.gls.name"); },
+    get province() { return t("geo.prov.southern"); },
     lat: 6.0329,
     lng: 80.2168,
-    category: "Inbound Tourism & FX",
-    role: "Flagship beach resorts, heritage hospitality, and peak European/Indian winter tourist inflows.",
-    transmissionChannel: "Monthly SLTDA arrivals, ADR room rates in USD, aviation seat capacity, and travel advisories.",
-    fxSensitivity: "High USD Revenue Inflow",
+    get category() { return t("geo.gls.cat"); },
+    get role() { return t("geo.gls.role"); },
+    get transmissionChannel() { return t("geo.gls.tx"); },
+    get fxSensitivity() { return t("geo.gls.fx"); },
     tickers: ["AHUN.N0000", "KHL.N0000", "AHPL.N0000", "SERV.N0000", "JETW.N0000"],
   },
   {
     id: "mannar",
     code: "MNR",
-    name: "Mannar Wind Power & Palk Strait",
-    province: "Northern Province",
+    get name() { return t("geo.mnr.name"); },
+    get province() { return t("geo.prov.northern"); },
     lat: 8.981,
     lng: 79.9044,
-    category: "Renewables & Grid",
-    role: "Sri Lanka's highest wind-density corridor (~100MW+ utility wind farms) and India-LKA HVDC link.",
-    transmissionChannel: "CEB renewable PPA settlement speed, domestic interest rates, and thermal fuel substitution.",
-    fxSensitivity: "Domestic LKR PPA / Lower Oil Import Need",
+    get category() { return t("geo.mnr.cat"); },
+    get role() { return t("geo.mnr.role"); },
+    get transmissionChannel() { return t("geo.mnr.tx"); },
+    get fxSensitivity() { return t("geo.mnr.fx"); },
     tickers: ["WIND.N0000", "VPEL.N0000", "PAP.N0000", "AEL.N0000"],
   },
   {
     id: "jaffna",
     code: "JAF",
-    name: "Jaffna & Northern Infrastructure Corridor",
-    province: "Northern Province",
+    get name() { return t("geo.jaf.name"); },
+    get province() { return t("geo.prov.northern"); },
     lat: 9.6615,
     lng: 80.0255,
-    category: "Regional Credit & Construction",
-    role: "Diaspora remittance hub, northern highway/port connectivity, and regional SME banking growth.",
-    transmissionChannel: "Remittance inflows, public capex budgets, cement/steel demand, and regional retail credit.",
-    fxSensitivity: "Diaspora FX Remittances",
+    get category() { return t("geo.jaf.cat"); },
+    get role() { return t("geo.jaf.role"); },
+    get transmissionChannel() { return t("geo.jaf.tx"); },
+    get fxSensitivity() { return t("geo.jaf.fx"); },
     tickers: ["AEL.N0000", "TKYO.N0000", "COMB.N0000", "HNB.N0000"],
   },
 ];
@@ -231,6 +232,7 @@ export function SriLankaGeoMap({
   // Hub tone = average modelled impact of its linked companies: those with a
   // registered office in the hub when at least three are measured, else the
   // editorial list. Grey when nothing is measured.
+  const lang = useLang();
   const toneFor = useCallback(
     (hub: CorridorHub): HubTone => {
       const avg = (syms: string[]) => {
@@ -242,15 +244,19 @@ export function SriLankaGeoMap({
       const use = office.n >= 3 ? office : edit;
       const basis =
         use.n === 0
-          ? "no linked company has a modelled impact"
-          : `average modelled impact of ${use.n} ${use === office ? "companies with a registered office here" : "editorially mapped companies"}`;
+          ? t("geo.basisNone")
+          : use === office
+            ? t("geo.basisOffice", { n: use.n })
+            : t("geo.basisEditorial", { n: use.n });
       const v = use.mean;
-      if (v === null) return { hex: "#94a3b8", bg: "rgba(148,163,184,0.16)", label: "NOT MEASURED", impact: null, basis };
-      if (v >= 0.25) return { hex: "#10b981", bg: "rgba(16,185,129,0.16)", label: "TAILWIND", impact: v, basis };
-      if (v <= -0.25) return { hex: "#f43f5e", bg: "rgba(244,63,94,0.16)", label: "STRESS", impact: v, basis };
-      return { hex: "#f59e0b", bg: "rgba(245,158,11,0.16)", label: "EXPOSED", impact: v, basis };
+      if (v === null) return { hex: "#94a3b8", bg: "rgba(148,163,184,0.16)", label: t("geo.tone.none"), impact: null, basis };
+      if (v >= 0.25) return { hex: "#10b981", bg: "rgba(16,185,129,0.16)", label: t("geo.tone.tail"), impact: v, basis };
+      if (v <= -0.25) return { hex: "#f43f5e", bg: "rgba(244,63,94,0.16)", label: t("geo.tone.stress"), impact: v, basis };
+      return { hex: "#f59e0b", bg: "rgba(245,158,11,0.16)", label: t("geo.tone.exposed"), impact: v, basis };
     },
-    [impactBySymbol, officeTickers],
+    // lang: tone labels are translated, so markers rebuild on a language switch.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [impactBySymbol, officeTickers, lang],
   );
 
   // Initialize real Leaflet map once
@@ -325,7 +331,7 @@ export function SriLankaGeoMap({
         opacity: 0.65,
         dashArray: "6 6",
       })
-        .bindTooltip("Indian Ocean East–West Maritime Lane (Suez ↔ Colombo/Hambantota ↔ Malacca)", {
+        .bindTooltip(t("geo.lane"), {
           sticky: true,
         })
         .addTo(group);
@@ -407,12 +413,8 @@ export function SriLankaGeoMap({
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-muted/40 px-2.5 py-1.5 font-mono text-[10px]">
           <div className="flex items-center gap-1.5">
             <Compass className="h-3.5 w-3.5 text-amber-500" />
-            <span className="font-semibold uppercase tracking-wider text-foreground">
-              Sri Lanka Live Geo-Economic Map (Leaflet)
-            </span>
-            <span className="hidden text-muted-foreground sm:inline">
-              · {CORRIDORS.length} Strategic Hubs
-            </span>
+            <span className="font-semibold uppercase tracking-wider text-foreground">{t("geo.title")}</span>
+            <span className="hidden text-muted-foreground sm:inline">{t("geo.hubs", { count: CORRIDORS.length })}</span>
           </div>
           <div className="flex items-center gap-1">
             <button
@@ -424,8 +426,7 @@ export function SriLankaGeoMap({
                   : "border-border text-muted-foreground"
               }`}
             >
-              <Anchor className="h-2.5 w-2.5" /> Shipping Lane
-            </button>
+              <Anchor className="h-2.5 w-2.5" />{" "}{t("geo.shipping")}</button>
             <button
               type="button"
               onClick={() => setShowLinks((v) => !v)}
@@ -435,16 +436,14 @@ export function SriLankaGeoMap({
                   : "border-border text-muted-foreground"
               }`}
             >
-              <Layers className="h-2.5 w-2.5" /> Transmission
-            </button>
+              <Layers className="h-2.5 w-2.5" />{" "}{t("geo.transmission")}</button>
             <button
               type="button"
               onClick={handleResetView}
-              title="Reset zoom to full Sri Lanka view"
+              title={t("geo.resetTitle")}
               className="inline-flex items-center gap-1 border border-border px-1.5 py-0.5 text-[9.5px] text-muted-foreground hover:text-foreground cursor-pointer"
             >
-              <RotateCcw className="h-2.5 w-2.5" /> Reset
-            </button>
+              <RotateCcw className="h-2.5 w-2.5" />{" "}{t("common.reset")}</button>
           </div>
         </div>
 
@@ -455,20 +454,15 @@ export function SriLankaGeoMap({
           {/* Crisp overlay legend */}
           <div className="pointer-events-none absolute bottom-2 left-2 z-[400] flex items-center gap-3 border border-border/80 bg-card/90 px-2.5 py-1 font-mono text-[9.5px] backdrop-blur-xs">
             <span className="inline-flex items-center gap-1 text-emerald-500">
-              <span className="h-2 w-2 rounded-full bg-emerald-500" /> Tailwind
-            </span>
+              <span className="h-2 w-2 rounded-full bg-emerald-500" />{" "}{t("geo.legend.tail")}</span>
             <span className="inline-flex items-center gap-1 text-amber-500">
-              <span className="h-2 w-2 rounded-full bg-amber-500" /> Exposed
-            </span>
+              <span className="h-2 w-2 rounded-full bg-amber-500" />{" "}{t("geo.legend.exposed")}</span>
             <span className="inline-flex items-center gap-1 text-rose-500">
-              <span className="h-2 w-2 rounded-full bg-rose-500" /> Stress
-            </span>
+              <span className="h-2 w-2 rounded-full bg-rose-500" />{" "}{t("geo.legend.stress")}</span>
             <span className="inline-flex items-center gap-1 text-slate-400">
-              <span className="h-2 w-2 rounded-full bg-slate-400" /> Not measured
-            </span>
+              <span className="h-2 w-2 rounded-full bg-slate-400" />{" "}{t("geo.legend.none")}</span>
             <span className="inline-flex items-center gap-1 text-sky-400">
-              <span className="h-[2px] w-3 bg-sky-400" /> Maritime Lane
-            </span>
+              <span className="h-[2px] w-3 bg-sky-400" />{" "}{t("geo.legend.lane")}</span>
           </div>
         </div>
       </div>
@@ -507,15 +501,11 @@ export function SriLankaGeoMap({
           {/* Strategic Role & Transmission Matrix */}
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             <div className="border border-border bg-card p-2">
-              <div className="font-mono text-[9px] uppercase tracking-wider text-muted-foreground">
-                Strategic Physical Asset · editorial
-              </div>
+              <div className="font-mono text-[9px] uppercase tracking-wider text-muted-foreground">{t("geo.asset")}</div>
               <p className="mt-1 text-[11.5px] leading-snug text-foreground/90">{activeHub.role}</p>
             </div>
             <div className="border border-border bg-card p-2">
-              <div className="font-mono text-[9px] uppercase tracking-wider text-amber-500">
-                Market Transmission Channel · editorial
-              </div>
+              <div className="font-mono text-[9px] uppercase tracking-wider text-amber-500">{t("geo.channel")}</div>
               <p className="mt-1 text-[11.5px] leading-snug text-foreground/90">
                 {activeHub.transmissionChannel}
               </p>
@@ -523,15 +513,13 @@ export function SriLankaGeoMap({
           </div>
 
           <div className="flex items-center justify-between border border-border bg-muted/30 px-2.5 py-1.5 font-mono text-[10px]">
-            <span className="text-muted-foreground">FX / MACRO SENSITIVITY</span>
+            <span className="text-muted-foreground">{t("geo.fxSens")}</span>
             <span className="font-semibold text-foreground">{activeHub.fxSensitivity}</span>
           </div>
 
           {/* Interactive 8-Hub Selector Grid */}
           <div>
-            <div className="mb-1 font-mono text-[9.5px] uppercase tracking-wider text-muted-foreground">
-              Jump to Sri Lanka Corridor Hub
-            </div>
+            <div className="mb-1 font-mono text-[9.5px] uppercase tracking-wider text-muted-foreground">{t("geo.jump")}</div>
             <div className="grid grid-cols-2 gap-1 sm:grid-cols-4">
               {CORRIDORS.map((hub) => {
                 const tx = toneFor(hub);
@@ -554,7 +542,7 @@ export function SriLankaGeoMap({
                       />
                       <span className="truncate">{hub.code}</span>
                     </span>
-                    <span className="text-[8.5px] opacity-75" title="Companies with a registered office here (CSE profiles)">
+                    <span className="text-[8.5px] opacity-75" title={t("geo.officeTitle")}>
                       {officeTickers.get(hub.id)?.length ?? 0}
                     </span>
                   </button>
@@ -570,19 +558,19 @@ export function SriLankaGeoMap({
             [
               {
                 key: "office",
-                title: `Registered office in this hub (${officeTickers.get(activeHub.id)?.length ?? 0})`,
+                title: t("geo.officeHead", { count: officeTickers.get(activeHub.id)?.length ?? 0 }),
                 note: locationsQuery.data
-                  ? `CSE company profiles · ${locationsQuery.data.located} of ${locationsQuery.data.listed} listed companies located`
-                  : "CSE company profiles",
+                  ? t("geo.profilesOf", { located: locationsQuery.data.located, listed: locationsQuery.data.listed })
+                  : t("geo.profiles"),
                 syms: (officeTickers.get(activeHub.id) ?? []).slice(0, 8),
                 empty: locationsQuery.data && locationsQuery.data.located === 0
-                  ? "No registered offices stored yet (run the offices backfill)."
-                  : "No listed company has its registered office in this hub's districts.",
+                  ? t("geo.noOffices")
+                  : t("geo.noneInHub"),
               },
               {
                 key: "ops",
-                title: `Operations exposure (${activeHub.tickers.length})`,
-                note: "editorial mapping, not sourced",
+                title: t("geo.opsExposure", { count: activeHub.tickers.length }),
+                note: t("geo.editorial"),
                 syms: activeHub.tickers,
                 empty: "",
               },
@@ -618,11 +606,11 @@ export function SriLankaGeoMap({
                           </div>
                           <div
                             className={`text-[9.5px] ${typeof imp?.impact === "number" ? (imp.impact >= 0 ? "text-emerald-500" : "text-rose-500") : "text-muted-foreground"}`}
-                            title={imp?.sectorLevel ? "Modelled via the sector fallback" : imp?.lowConfidence ? "Modelled, low confidence" : "Modelled impact under the active scenario"}
+                            title={imp?.sectorLevel ? t("geo.modelSector") : imp?.lowConfidence ? t("geo.modelLow") : t("geo.modelActive")}
                           >
                             {typeof imp?.impact === "number"
-                              ? `model ${imp.impact >= 0 ? "+" : ""}${imp.impact.toFixed(2)}%${imp.sectorLevel || imp.lowConfidence ? "*" : ""}`
-                              : "model n/a"}
+                              ? t("geo.modelPct", { sign: imp.impact >= 0 ? "+" : "", impact: imp.impact.toFixed(2), star: imp.sectorLevel || imp.lowConfidence ? "*" : "" })
+                              : t("geo.modelNa")}
                           </div>
                         </div>
                       </TickerLink>

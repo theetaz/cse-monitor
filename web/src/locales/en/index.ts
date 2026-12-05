@@ -11,6 +11,7 @@ import dashboard from "./dashboard.json";
 import desks from "./desks.json";
 import economics from "./economics.json";
 import financials from "./financials.json";
+import geo from "./geo.json";
 import help from "./help.json";
 import investors from "./investors.json";
 import markets from "./markets.json";
@@ -29,6 +30,6 @@ import tour from "./tour.json";
 import workflows from "./workflows.json";
 import world from "./world.json";
 
-const messages = { ai, alerts, audio, backtest, calendar, chart, common, dashboard, desks, economics, financials, help, investors, markets, news, ownership, portfolio, profile, quant, reports, research, screener, share, shell, tape, tour, workflows, world };
+const messages = { ai, alerts, audio, backtest, calendar, chart, common, dashboard, desks, economics, financials, geo, help, investors, markets, news, ownership, portfolio, profile, quant, reports, research, screener, share, shell, tape, tour, workflows, world };
 
 export default messages;

@@ -25,6 +25,7 @@ import type {
   StockProfilePayload,
 } from "@/lib/api";
 import { formatLKR, formatPct, formatPrice } from "@/lib/format";
+import { t, useLang } from "@/lib/i18n";
 
 const PIE_COLORS = ["#f59e0b", "#10b981", "#38bdf8", "#a855f7", "#f43f5e", "#64748b", "#334155"];
 
@@ -50,62 +51,62 @@ export function CompanyCapitalFlowDiagram({
           ...topSh.map((s) => ({
             title: s.shareholderName.length > 22 ? s.shareholderName.slice(0, 21) + "…" : s.shareholderName,
             fullName: s.shareholderName,
-            sub: `${s.pctHolding.toFixed(1)}% stake`,
+            sub: t("profile.pv.stake", { pct: s.pctHolding.toFixed(1) }),
             color: "#f59e0b",
           })),
           {
-            title: "Other & Public Float",
+            title: t("profile.pv.otherFloat"),
             fullName: "",
             sub: `${Math.max(0, 100 - topSh.reduce((a, b) => a + b.pctHolding, 0)).toFixed(1)}%`,
             color: "#64748b",
           },
         ]
       : [
-          { title: "Strategic Holders", fullName: "", sub: "Parse PDFs to view", color: "#f59e0b" },
-          { title: "Institutional Float", fullName: "", sub: `${profile.peers.sector || "CSE Listed"}`, color: "#38bdf8" },
-          { title: "Public Float", fullName: "", sub: "CSE Retail & Funds", color: "#64748b" },
+          { title: t("profile.pv.strategic"), fullName: "", sub: t("profile.pv.parsePdfs"), color: "#f59e0b" },
+          { title: t("profile.pv.instFloat"), fullName: "", sub: `${profile.peers.sector || t("profile.pv.cseListed")}`, color: "#38bdf8" },
+          { title: t("profile.pv.publicFloat"), fullName: "", sub: t("profile.pv.retailFunds"), color: "#64748b" },
         ];
 
   const rightNodes = [
     {
-      title: "REVENUE",
+      title: t("profile.pv.revenue"),
       val: latest?.revenueLkr ? formatLKR(latest.revenueLkr) : "n/a",
-      sub: latest?.revYoyPct !== undefined ? `${formatPct(latest.revYoyPct)} YoY` : "Latest filing",
+      sub: latest?.revYoyPct !== undefined ? t("profile.pv.yoy", { pct: formatPct(latest.revYoyPct) }) : t("profile.pv.latestFiling"),
       color: "#38bdf8",
     },
     {
-      title: "GROSS PROFIT",
+      title: t("profile.pv.grossProfit"),
       val: latest?.grossProfitLkr
         ? formatLKR(latest.grossProfitLkr)
         : latest?.gpMarginPct !== undefined
-          ? `${latest.gpMarginPct.toFixed(1)}% GP`
+          ? t("profile.pv.gp", { pct: latest.gpMarginPct.toFixed(1) })
           : "—",
-      sub: latest?.gpMarginPct !== undefined ? `${latest.gpMarginPct.toFixed(1)}% margin` : "Operating spread",
+      sub: latest?.gpMarginPct !== undefined ? t("profile.pv.margin", { pct: latest.gpMarginPct.toFixed(1) }) : t("profile.pv.opSpread"),
       color: "#a855f7",
     },
     {
-      title: "NET PROFIT",
+      title: t("profile.pv.netProfit"),
       val: latest?.netProfitLkr ? formatLKR(latest.netProfitLkr) : "—",
       sub:
         latest?.npMarginPct !== undefined
-          ? `${latest.npMarginPct.toFixed(1)}% NP margin`
+          ? t("profile.pv.npMargin", { pct: latest.npMarginPct.toFixed(1) })
           : latest?.npYoyPct !== undefined
-            ? `${formatPct(latest.npYoyPct)} YoY`
-            : "Bottom line",
+            ? t("profile.pv.yoy", { pct: formatPct(latest.npYoyPct) })
+            : t("profile.pv.bottomLine"),
       color: "#10b981",
     },
     {
-      title: "SHAREHOLDER VALUE",
+      title: t("profile.pv.shValue"),
       val:
         profile.kpis.pb !== undefined
           ? `P/B ${profile.kpis.pb.toFixed(2)}x`
           : `LKR ${formatPrice(profile.quote.price)}`,
       sub:
         profile.kpis.dy !== undefined
-          ? `DY ${profile.kpis.dy.toFixed(2)}%`
+          ? t("profile.pv.dy", { dy: profile.kpis.dy.toFixed(2) })
           : profile.kpis.nav !== undefined
             ? `NAV LKR ${profile.kpis.nav.toFixed(2)}`
-            : `Float ~${publicFloat.toFixed(0)}%`,
+            : t("profile.pv.float", { pct: publicFloat.toFixed(0) }),
       color: "#f59e0b",
     },
   ];
@@ -116,12 +117,8 @@ export function CompanyCapitalFlowDiagram({
   return (
     <div className="border border-border bg-background/60 p-3">
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-        <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-amber-600 dark:text-amber-400">
-          Capital Structure &amp; Value-Chain Flow Diagram
-        </span>
-        <span className="font-mono text-[9.5px] text-muted-foreground">
-          Ownership → {profile.symbol} Core → Income &amp; Valuation Waterfall
-        </span>
+        <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-amber-600 dark:text-amber-400">{t("profile.pv.flowTitle")}</span>
+        <span className="font-mono text-[9.5px] text-muted-foreground">{t("profile.pv.flowSub", { symbol: profile.symbol })}</span>
       </div>
 
       <div className="overflow-x-auto">
@@ -221,9 +218,7 @@ export function CompanyCapitalFlowDiagram({
               y={128}
               textAnchor="middle"
               className="fill-muted-foreground font-mono text-[9.5px]"
-            >
-              MCap {formatLKR(profile.quote.marketCap)}
-            </text>
+            >{t("profile.pv.mcap", { v: formatLKR(profile.quote.marketCap) })}</text>
             <rect
               x={345}
               y={140}
@@ -240,9 +235,7 @@ export function CompanyCapitalFlowDiagram({
               textAnchor="middle"
               fill={profile.smartScore >= 65 ? "#10b981" : "#f59e0b"}
               className="font-mono text-[9.5px] font-bold"
-            >
-              SMART {profile.smartScore}/100
-            </text>
+            >{t("profile.pv.smart", { score: profile.smartScore })}</text>
           </g>
 
           {/* Right Financial Output Nodes */}
@@ -304,7 +297,7 @@ export function OverviewVisualStrip({ profile }: { profile: StockProfilePayload 
       {/* Mini 1Y Sparkchart */}
       <div className="border border-border bg-background/60 p-3">
         <div className="mb-1 flex items-center justify-between font-mono text-[10px]">
-          <span className="font-semibold uppercase text-muted-foreground">1Y Price Trajectory</span>
+          <span className="font-semibold uppercase text-muted-foreground">{t("profile.pv.trajectory")}</span>
           <span className={isUp ? "font-semibold text-emerald-500" : "font-semibold text-rose-500"}>
             {profile.technicals ? `1Y ${formatPct(profile.technicals.return1Y)}` : ""}
           </span>
@@ -327,7 +320,7 @@ export function OverviewVisualStrip({ profile }: { profile: StockProfilePayload 
                   fontSize: "10.5px",
                   fontFamily: "var(--font-mono)",
                 }}
-                formatter={(v) => [`LKR ${formatPrice(Number(v))}`, "Close"]}
+                formatter={(v) => [`LKR ${formatPrice(Number(v))}`, t("common.close")]}
               />
               <Area
                 type="monotone"
@@ -346,8 +339,8 @@ export function OverviewVisualStrip({ profile }: { profile: StockProfilePayload 
       <div className="flex flex-col justify-between gap-2.5 border border-border bg-background/60 p-3 font-mono text-[10.5px]">
         <div>
           <div className="flex items-center justify-between text-[10px] text-muted-foreground">
-            <span>52-WEEK PRICE RANGE</span>
-            <span className="font-semibold text-foreground">{pos52.toFixed(0)}% of range</span>
+            <span>{t("profile.pv.range52")}</span>
+            <span className="font-semibold text-foreground">{t("profile.pv.ofRange", { pct: pos52.toFixed(0) })}</span>
           </div>
           <div className="relative mt-2 h-2.5 w-full bg-muted">
             <div
@@ -360,21 +353,21 @@ export function OverviewVisualStrip({ profile }: { profile: StockProfilePayload 
             />
           </div>
           <div className="mt-1 flex justify-between text-[10px] text-muted-foreground tabular">
-            <span>Low {lo52 > 0 ? formatPrice(lo52) : "—"}</span>
-            <span className="font-semibold text-amber-500">Now {formatPrice(px)}</span>
-            <span>High {hi52 > 0 ? formatPrice(hi52) : "—"}</span>
+            <span>{t("profile.pv.low", { v: lo52 > 0 ? formatPrice(lo52) : "—" })}</span>
+            <span className="font-semibold text-amber-500">{t("profile.pv.now", { v: formatPrice(px) })}</span>
+            <span>{t("profile.pv.high", { v: hi52 > 0 ? formatPrice(hi52) : "—" })}</span>
           </div>
         </div>
 
         {/* Relative P/B vs Sector Median bar */}
         <div className="space-y-1.5 border-t border-border/60 pt-2">
           <div className="flex justify-between text-[10px]">
-            <span className="text-muted-foreground">VALUATION VS SECTOR MEDIAN</span>
+            <span className="text-muted-foreground">{t("profile.pv.valVsSector")}</span>
             <span className="text-sky-500">{profile.peers.sector || "CSE"}</span>
           </div>
           <div className="grid grid-cols-2 gap-2 text-[10px] tabular">
             <div className="border border-border/70 bg-card px-2 py-1">
-              <div className="text-muted-foreground">P/B vs Median</div>
+              <div className="text-muted-foreground">{t("profile.pv.pbVsMedian")}</div>
               <div className="font-bold text-foreground">
                 {profile.kpis.pb !== undefined ? `${profile.kpis.pb.toFixed(2)}x` : "—"}{" "}
                 <span className="font-normal text-muted-foreground">
@@ -383,7 +376,7 @@ export function OverviewVisualStrip({ profile }: { profile: StockProfilePayload 
               </div>
             </div>
             <div className="border border-border/70 bg-card px-2 py-1">
-              <div className="text-muted-foreground">Beta (ASPI / SL20)</div>
+              <div className="text-muted-foreground">{t("profile.pv.beta")}</div>
               <div className="font-bold text-foreground">
                 {profile.company
                   ? `${profile.company.betaAspi.toFixed(2)} / ${profile.company.betaSl20.toFixed(2)}`
@@ -423,9 +416,7 @@ export function FinancialsVisualCharts({ financials }: { financials: QuarterlyFi
       {/* Revenue & Net Profit ComposedChart */}
       <div className="border border-border bg-background/60 p-3">
         <div className="mb-1.5 flex items-center justify-between font-mono text-[10px]">
-          <span className="font-semibold uppercase text-muted-foreground">
-            Revenue vs Net Profit (LKR M) &amp; NP Margin %
-          </span>
+          <span className="font-semibold uppercase text-muted-foreground">{t("profile.pv.revVsNp")}</span>
         </div>
         <div className="h-[210px] w-full">
           <ResponsiveContainer width="100%" height="100%">
@@ -467,9 +458,7 @@ export function FinancialsVisualCharts({ financials }: { financials: QuarterlyFi
       {/* NAV & EPS Per Share Progression */}
       <div className="border border-border bg-background/60 p-3">
         <div className="mb-1.5 flex items-center justify-between font-mono text-[10px]">
-          <span className="font-semibold uppercase text-muted-foreground">
-            Per-Share Value Progression (NAV &amp; EPS in LKR)
-          </span>
+          <span className="font-semibold uppercase text-muted-foreground">{t("profile.pv.perShare")}</span>
         </div>
         <div className="h-[210px] w-full">
           <ResponsiveContainer width="100%" height="100%">
@@ -514,6 +503,7 @@ export function ShareholdersOwnershipVisual({
   shareholders: ShareholderRecord[];
   onSearchInvestor: (name: string) => void;
 }) {
+  const lang = useLang();
   const pieData = useMemo(() => {
     if (shareholders.length === 0) return [];
     const top5 = shareholders.slice(0, 5).map((s) => ({
@@ -526,10 +516,11 @@ export function ShareholdersOwnershipVisual({
     const totalTop20 = shareholders.reduce((acc, s) => acc + s.pctHolding, 0);
     const pubFloat = Math.max(0, 100 - totalTop20);
     const out = [...top5];
-    if (restTop20 > 0) out.push({ name: "Ranks 6–20", value: Number(restTop20.toFixed(2)) });
-    if (pubFloat > 0) out.push({ name: "Public / Retail Float", value: Number(pubFloat.toFixed(2)) });
+    if (restTop20 > 0) out.push({ name: t("profile.pv.ranks"), value: Number(restTop20.toFixed(2)) });
+    if (pubFloat > 0) out.push({ name: t("profile.pv.retailFloat"), value: Number(pubFloat.toFixed(2)) });
     return out;
-  }, [shareholders]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [shareholders, lang]);
 
   if (pieData.length === 0) return null;
 
@@ -561,7 +552,7 @@ export function ShareholdersOwnershipVisual({
                 fontSize: "10.5px",
                 fontFamily: "var(--font-mono)",
               }}
-              formatter={(v) => [`${Number(v).toFixed(2)}%`, "Stake"]}
+              formatter={(v) => [`${Number(v).toFixed(2)}%`, t("investors.col.stakeShort")]}
             />
           </PieChart>
         </ResponsiveContainer>
@@ -569,13 +560,8 @@ export function ShareholdersOwnershipVisual({
 
       <div className="flex flex-col justify-between gap-2">
         <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[10px]">
-          <span className="font-semibold uppercase text-muted-foreground">
-            Ownership Concentration &amp; Control Breakdown
-          </span>
-          <span className="text-amber-500 tabular">
-            Top 5: {top5Sum.toFixed(1)}% · Top 20: {top20Sum.toFixed(1)}% · Float:{" "}
-            {Math.max(0, 100 - top20Sum).toFixed(1)}%
-          </span>
+          <span className="font-semibold uppercase text-muted-foreground">{t("profile.pv.concTitle")}</span>
+          <span className="text-amber-500 tabular">{t("profile.pv.conc", { top5: top5Sum.toFixed(1), top20: top20Sum.toFixed(1), float: Math.max(0, 100 - top20Sum).toFixed(1) })}</span>
         </div>
         <div className="grid grid-cols-1 gap-1 sm:grid-cols-2">
           {pieData.map((d, i) => (
@@ -638,10 +624,8 @@ export function PeersScatterChart({
   return (
     <div className="border border-border bg-background/60 p-3">
       <div className="mb-1 flex items-center justify-between font-mono text-[10px]">
-        <span className="font-semibold uppercase text-muted-foreground">
-          {peers.sector} Peer Positioning — Market Cap (LKR B) vs Return (%)
-        </span>
-        <span className="text-amber-500">Click any bubble to jump to peer profile</span>
+        <span className="font-semibold uppercase text-muted-foreground">{t("profile.pv.peerTitle", { sector: peers.sector })}</span>
+        <span className="text-amber-500">{t("profile.pv.peerHint")}</span>
       </div>
       <div className="h-[200px] w-full">
         <ResponsiveContainer width="100%" height="100%">

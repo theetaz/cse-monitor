@@ -226,18 +226,58 @@ type book struct {
 	applied []portfolio.Action // applied automatically during this load
 	today   string
 	res     portfolio.Result
+	quotes  func(string) portfolio.Quote
 }
 
+// summary values the book at live prices, falling back to the latest
+// stored daily close (labelled with its date) for symbols the live feed
+// does not carry.
 func (b *book) summary(s *Server) portfolio.Summary {
-	return portfolio.Valuate(b.res, s.quoteFor)
+	return portfolio.Valuate(b.res, b.quotes)
 }
 
-func (s *Server) quoteFor(sym string) portfolio.Quote {
-	q, ok := s.store.StockBySymbol(sym)
-	if !ok {
-		return portfolio.Quote{}
+func (s *Server) quoteSource(ctx context.Context, repo *db.Repo, res portfolio.Result) func(string) portfolio.Quote {
+	var missing []string
+	for sym, p := range res.Positions {
+		if p.Shares > 0 && !s.quoteFor(sym).OK {
+			missing = append(missing, sym)
+		}
 	}
-	return portfolio.Quote{OK: q.Price > 0, Price: q.Price, Change: q.Change, Name: q.Name, Sector: q.Sector, SectorSource: q.SectorSource}
+	last := map[string]db.LastClose{}
+	if len(missing) > 0 && repo != nil {
+		if lc, err := repo.LatestCloses(ctx, missing); err == nil {
+			last = lc
+		}
+	}
+	return func(sym string) portfolio.Quote {
+		q := s.quoteFor(sym)
+		if !q.OK {
+			if c, ok := last[sym]; ok && c.Close > 0 {
+				q.OK, q.Price, q.Change, q.Source = true, c.Close, 0, "close "+c.Date
+			}
+		}
+		return q
+	}
+}
+
+// quoteFor returns the live quote of a symbol. Name and official sector
+// come from the security master when the live feed does not carry them.
+func (s *Server) quoteFor(sym string) portfolio.Quote {
+	var out portfolio.Quote
+	if q, ok := s.store.StockBySymbol(sym); ok {
+		out = portfolio.Quote{OK: q.Price > 0, Price: q.Price, Change: q.Change, Name: q.Name, Sector: q.Sector, SectorSource: q.SectorSource}
+	}
+	if ref := s.store.RefData(); ref != nil && (out.Sector == "" || out.Name == "" || out.SectorSource != cse.SectorSourceCSE) {
+		if sec, ok := ref.Security(sym); ok {
+			if out.Name == "" {
+				out.Name = sec.CompanyName
+			}
+			if sec.Sector != "" && (out.Sector == "" || sec.SectorSource == cse.SectorSourceCSE) {
+				out.Sector, out.SectorSource = sec.Sector, sec.SectorSource
+			}
+		}
+	}
+	return out
 }
 
 // loadBook reads a portfolio's ledger and, when sync is set, applies any
@@ -270,6 +310,7 @@ func (s *Server) loadBook(ctx context.Context, repo *db.Repo, uid string, p db.P
 		}
 	}
 	b.res = portfolio.Replay(b.trades, b.actions, b.today, p.EffectiveWHT())
+	b.quotes = s.quoteSource(ctx, repo, b.res)
 	return b, nil
 }
 
@@ -375,7 +416,7 @@ func (s *Server) handlePortfolioSummary(w http.ResponseWriter, r *http.Request) 
 		"defaultWhtPct":  portfolio.DefaultWHTPct,
 		"whtSource":      portfolio.DefaultWHTSource,
 		"feeRatePct":     portfolio.FeeRate * 100,
-		"priceBasis":     "Last traded price from the CSE feed; positions without a price are valued at cost and flagged.",
+		"priceBasis":     "Last traded price from the CSE feed, or the latest stored daily close (dated) when the feed has none; positions with neither are valued at cost and flagged.",
 		"costBasis":      "Average cost, fees included in purchases.",
 		"ledgerCount":    len(bk.trades),
 		"corporateBasis": "Cash and scrip dividends and share sub-divisions are applied from CSE announcements in the dividend history; bonus issues and rights are recorded by hand.",

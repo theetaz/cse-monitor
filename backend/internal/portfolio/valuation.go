@@ -12,6 +12,9 @@ type Quote struct {
 	Name         string
 	Sector       string
 	SectorSource string
+	// Source describes the price when it is not the live last traded price,
+	// for example "close 2026-12-04".
+	Source string
 }
 
 // Holding is one valued position.
@@ -39,6 +42,7 @@ type Holding struct {
 	Weight           *float64 `json:"weight"` // share of portfolio market value, per cent
 	FirstDate        string   `json:"firstDate"`
 	PriceMissing     bool     `json:"priceMissing,omitempty"`
+	PriceSource      string   `json:"priceSource,omitempty"`
 }
 
 // Totals sums a portfolio.
@@ -96,6 +100,7 @@ func Valuate(res Result, quote func(symbol string) Quote) Summary {
 			if q.OK && q.Price > 0 {
 				price := q.Price
 				h.Price = &price
+				h.PriceSource = q.Source
 				h.MarketValue = Round2(p.Shares * price)
 				h.DayChange = Round2(p.Shares * q.Change)
 			} else {

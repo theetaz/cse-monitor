@@ -542,6 +542,39 @@ func (r *Repo) ClosesSince(ctx context.Context, symbols []string, from string) (
 	return out, rows.Err()
 }
 
+// LastClose is a symbol's latest stored daily close.
+type LastClose struct {
+	Date  string
+	Close float64
+}
+
+// LatestCloses returns the latest stored daily close of each symbol.
+func (r *Repo) LatestCloses(ctx context.Context, symbols []string) (map[string]LastClose, error) {
+	out := map[string]LastClose{}
+	up := make([]string, len(symbols))
+	for i, s := range symbols {
+		up[i] = normSymbol(s)
+	}
+	rows, err := r.pool.Query(ctx, `
+		SELECT DISTINCT ON (symbol) symbol, TO_CHAR(trade_date, 'YYYY-MM-DD'), close
+		FROM daily_candles WHERE symbol = ANY($1) AND close > 0
+		ORDER BY symbol, trade_date DESC
+	`, up)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var sym string
+		var c LastClose
+		if err := rows.Scan(&sym, &c.Date, &c.Close); err != nil {
+			return nil, err
+		}
+		out[sym] = c
+	}
+	return out, rows.Err()
+}
+
 // RiskFreeRate is the annual rate used for Sharpe ratios, with provenance.
 type RiskFreeRate struct {
 	RatePct float64 `json:"ratePct"`

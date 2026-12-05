@@ -64,7 +64,7 @@ export function AlertsCard({ stocks, onInspectStock }: { stocks: StockQuote[]; o
                 Evaluated automatically by Go on every CSE sync
               </span>
             </CardHeader>
-            <div className="divide-y divide-border/60">
+            <div className="flex-1 divide-y divide-border/60">
               {alerts.length === 0 ? (
                 <div className="p-4 text-xs text-muted-foreground">
                   No price alerts set. Create an alert on the right to monitor breakouts or dips automatically.

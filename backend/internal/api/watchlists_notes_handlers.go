@@ -279,8 +279,9 @@ type CompareSide struct {
 	Sector       string              `json:"sector,omitempty"`
 	SectorSource string              `json:"sectorSource,omitempty"`
 	Price        *float64            `json:"price"`
-	Change       float64             `json:"change"`
-	Pct          float64             `json:"pct"`
+	PriceSource  string              `json:"priceSource,omitempty"`
+	Change       *float64            `json:"change"`
+	Pct          *float64            `json:"pct"`
 	MarketCap    *float64            `json:"marketCap"`
 	Turnover     float64             `json:"turnover"`
 	Valuation    map[string]any      `json:"valuation"`
@@ -322,6 +323,9 @@ func priceReturns(bars []cse.ChartPoint) map[string]*float64 {
 	if err != nil {
 		return out
 	}
+	// The base is the last close on or before the cut; when history starts
+	// up to 7 days after the cut (a holiday or the first stored session),
+	// the first close is used instead.
 	base := func(cut string) (float64, bool) {
 		var px float64
 		found := false
@@ -330,6 +334,11 @@ func priceReturns(bars []cse.ChartPoint) map[string]*float64 {
 				break
 			}
 			px, found = b.Price, true
+		}
+		if !found {
+			if ct, err := time.Parse("2006-01-02", cut); err == nil && bars[0].Date <= ct.AddDate(0, 0, 7).Format("2006-01-02") {
+				px, found = bars[0].Price, true
+			}
 		}
 		return px, found && px > 0
 	}
@@ -354,7 +363,10 @@ func (s *Server) compareSide(ctx context.Context, repo *db.Repo, sym string, fro
 	if ok {
 		cs.Name, cs.Sector, cs.SectorSource = q.Name, q.Sector, q.SectorSource
 		cs.Price = optF(q.Price, q.Price > 0)
-		cs.Change, cs.Pct, cs.Turnover = q.Change, q.Pct, q.Turnover
+		if q.Price > 0 {
+			cs.Change, cs.Pct = optF(q.Change, true), optF(q.Pct, true)
+		}
+		cs.Turnover = q.Turnover
 		cs.MarketCap = optF(q.MarketCap, q.MarketCap > 0)
 		cs.Valuation["pe"], cs.Valuation["peBasis"] = q.PE, q.PEBasis
 		cs.Valuation["pb"], cs.Valuation["pbBasis"] = q.PB, q.PBBasis
@@ -363,6 +375,15 @@ func (s *Server) compareSide(ctx context.Context, repo *db.Repo, sym string, fro
 		cs.Valuation["unverified"] = q.FundamentalsUnverified
 		cs.Technicals["rsi14"] = q.RSI14
 		cs.Technicals["sma50DiffPct"] = q.SMA50DiffPct
+	}
+	if cs.Name == "" || cs.Sector == "" {
+		pq := s.quoteFor(sym)
+		if cs.Name == "" {
+			cs.Name = pq.Name
+		}
+		if cs.Sector == "" {
+			cs.Sector, cs.SectorSource = pq.Sector, pq.SectorSource
+		}
 	}
 	if v := s.store.Valuation(sym); v != nil {
 		cs.Fundamentals["epsTtm"] = v.EPSTTM
@@ -390,6 +411,10 @@ func (s *Server) compareSide(ctx context.Context, repo *db.Repo, sym string, fro
 	cs.Bars = len(bars)
 	if len(bars) > 0 {
 		cs.LastBar = bars[len(bars)-1].Date
+		if cs.Price == nil {
+			cs.Price = optF(bars[len(bars)-1].Price, bars[len(bars)-1].Price > 0)
+			cs.PriceSource = "close " + cs.LastBar
+		}
 		cs.Returns = priceReturns(bars)
 		hi, lo := 0.0, math.Inf(1)
 		cut := time.Now().AddDate(-1, 0, 0).Format("2006-01-02")

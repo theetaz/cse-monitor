@@ -56,6 +56,8 @@ export interface PortfolioHolding {
   weight: number | null;
   firstDate: string;
   priceMissing?: boolean;
+  /** Set when the price is not the live last traded price, e.g. "close 2026-12-04". */
+  priceSource?: string;
 }
 
 export type ActionKind = "cash_dividend" | "scrip_dividend" | "split" | "bonus" | "rights";

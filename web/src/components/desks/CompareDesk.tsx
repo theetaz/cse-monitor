@@ -17,6 +17,7 @@ type Fmt = (v: number | null | undefined) => string;
 const na = (v: unknown) => v === null || v === undefined || (typeof v === "number" && Number.isNaN(v));
 const num: Fmt = (v) => (na(v) ? "n/a" : fmtNum(v as number, 2));
 const pct: Fmt = (v) => (na(v) ? "n/a" : `${(v as number) > 0 ? "+" : ""}${fmtNum(v as number, 2)}%`);
+const plainPct: Fmt = (v) => (na(v) ? "n/a" : `${fmtNum(v as number, 2)}%`);
 const big: Fmt = (v) => (na(v) ? "n/a" : `LKR ${fmtCompact(v as number)}`);
 
 interface Row {
@@ -90,7 +91,7 @@ export function CompareDesk({
       {
         title: "Price performance",
         rows: [
-          { label: "Last price (LKR)", a: A.price, b: B.price, fmt: num },
+          { label: A.priceSource || B.priceSource ? "Price (LKR, latest stored close)" : "Last price (LKR)", a: A.price, b: B.price, fmt: num },
           { label: "Today", a: A.pct, b: B.pct, fmt: pct, better: "high" },
           { label: "1 month", a: A.returns["1M"], b: B.returns["1M"], fmt: pct, better: "high" },
           { label: "3 months", a: A.returns["3M"], b: B.returns["3M"], fmt: pct, better: "high" },
@@ -99,7 +100,7 @@ export function CompareDesk({
           { label: "1 year", a: A.returns["1Y"], b: B.returns["1Y"], fmt: pct, better: "high" },
           { label: "52-week high", a: A.high52w, b: B.high52w, fmt: num },
           { label: "52-week low", a: A.low52w, b: B.low52w, fmt: num },
-          { label: "Volatility (1Y, annualised)", a: A.volatility1y, b: B.volatility1y, fmt: pct, better: "low" },
+          { label: "Volatility (1Y, annualised)", a: A.volatility1y, b: B.volatility1y, fmt: plainPct, better: "low" },
         ],
       },
       {
@@ -108,7 +109,7 @@ export function CompareDesk({
           { label: "Market cap", a: A.marketCap, b: B.marketCap, fmt: big },
           { label: "P/E (TTM)", a: A.valuation.pe, b: B.valuation.pe, fmt: num, better: "low" },
           { label: "P/B", a: A.valuation.pb, b: B.valuation.pb, fmt: num, better: "low" },
-          { label: "Dividend yield (TTM)", a: A.valuation.dividendYield, b: B.valuation.dividendYield, fmt: pct, better: "high" },
+          { label: "Dividend yield (TTM)", a: A.valuation.dividendYield, b: B.valuation.dividendYield, fmt: plainPct, better: "high" },
           { label: "Dividend per share (TTM)", a: A.valuation.dpsTtm, b: B.valuation.dpsTtm, fmt: num },
         ],
       },
@@ -118,7 +119,7 @@ export function CompareDesk({
           { label: "EPS (TTM, LKR)", a: A.fundamentals.epsTtm, b: B.fundamentals.epsTtm, fmt: num, better: "high" },
           { label: "Profit (TTM)", a: A.fundamentals.profitTtm, b: B.fundamentals.profitTtm, fmt: big, better: "high" },
           { label: "NAV per share (LKR)", a: A.fundamentals.navPerShare, b: B.fundamentals.navPerShare, fmt: num },
-          { label: "ROE", a: A.fundamentals.roe, b: B.fundamentals.roe, fmt: pct, better: "high" },
+          { label: "ROE", a: A.fundamentals.roe, b: B.fundamentals.roe, fmt: plainPct, better: "high" },
         ],
       },
       {
@@ -223,8 +224,8 @@ export function CompareDesk({
                     <YAxis tick={{ fontSize: 10 }} domain={["auto", "auto"]} width={40} />
                     <Tooltip contentStyle={{ fontSize: 11 }} formatter={(v) => fmtNum(Number(v), 2)} />
                     <Legend wrapperStyle={{ fontSize: 11 }} />
-                    <Line type="monotone" dataKey="a" name={a.replace(/\.N0000$/, "")} stroke={COLOR_A} dot={false} strokeWidth={1.6} connectNulls />
-                    <Line type="monotone" dataKey="b" name={b.replace(/\.N0000$/, "")} stroke={COLOR_B} dot={false} strokeWidth={1.6} connectNulls />
+                    <Line type="monotone" dataKey="a" name={a.replace(/\.N0000$/, "")} stroke={COLOR_A} dot={false} strokeWidth={1.6} connectNulls isAnimationActive={false} />
+                    <Line type="monotone" dataKey="b" name={b.replace(/\.N0000$/, "")} stroke={COLOR_B} dot={false} strokeWidth={1.6} connectNulls isAnimationActive={false} />
                   </LineChart>
                 </ResponsiveContainer>
                 </div>

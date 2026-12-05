@@ -26,8 +26,10 @@ export interface CompareSide {
   sector?: string;
   sectorSource?: string;
   price: number | null;
-  change: number;
-  pct: number;
+  /** Set when the price is a stored close rather than the live quote. */
+  priceSource?: string;
+  change: number | null;
+  pct: number | null;
   marketCap: number | null;
   turnover: number;
   valuation: {

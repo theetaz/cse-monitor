@@ -118,6 +118,7 @@ export function HoldingsPanel({
                   <td className="px-2 py-1.5 text-right tabular">{fmtNum(h.avgCost)}</td>
                   <td className="px-2 py-1.5 text-right tabular font-semibold">
                     {h.price === null ? <span className="text-muted-foreground" title="No market price; valued at cost">n/a</span> : fmtNum(h.price)}
+                    {h.priceSource && <div className="font-mono text-[9.5px] font-normal text-muted-foreground">{h.priceSource}</div>}
                   </td>
                   <td className="px-2 py-1.5 text-right tabular">{fmtNum(h.marketValue, 0)}</td>
                   <td className="px-2 py-1.5 text-right tabular text-muted-foreground">{h.weight === null ? "n/a" : `${fmtNum(h.weight, 1)}%`}</td>

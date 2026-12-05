@@ -68,8 +68,8 @@ export function useWatchlist() {
 
   useEffect(() => {
     // Forget a remembered list that no longer exists.
-    if (activeId && lists.length > 0 && !lists.some((l) => l.id === activeId)) writeActive(null);
-  }, [lists, activeId]);
+    if (activeId && !query.isFetching && lists.length > 0 && !lists.some((l) => l.id === activeId)) writeActive(null);
+  }, [lists, activeId, query.isFetching]);
 
   const setActive = useCallback((id: number | null) => writeActive(id), []);
 
@@ -112,6 +112,7 @@ export function useWatchlist() {
   const createMut = useMutation({
     mutationFn: ({ name, symbols }: { name: string; symbols?: string[] }) => researchApi.createWatchlist(name, symbols),
     onSuccess: (wl) => {
+      patch((ls) => [...ls, { ...wl, symbols: wl.symbols ?? [] }]);
       setActive(wl.id);
       invalidate();
     },

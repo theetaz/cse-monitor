@@ -88,8 +88,8 @@ export function ValueHistoryCard({ portfolioId, className }: { portfolioId: numb
                   contentStyle={{ fontSize: 11 }}
                   formatter={(v, n) => [fmtNum(Number(v), 0), n === "marketValue" ? "Market value" : "Cost basis"]}
                 />
-                <Area type="monotone" dataKey="marketValue" stroke="#f59e0b" fill="url(#pfv)" strokeWidth={1.6} />
-                <Area type="stepAfter" dataKey="cost" stroke="#94a3b8" fill="none" strokeDasharray="3 3" strokeWidth={1} />
+                <Area type="monotone" dataKey="marketValue" stroke="#f59e0b" fill="url(#pfv)" strokeWidth={1.6} isAnimationActive={false} />
+                <Area type="stepAfter" dataKey="cost" stroke="#94a3b8" fill="none" strokeDasharray="3 3" strokeWidth={1} isAnimationActive={false} />
               </AreaChart>
             </ResponsiveContainer>
           </div>
@@ -172,9 +172,9 @@ export function AnalyticsPanel({ portfolioId }: { portfolioId: number }) {
                   <YAxis tick={{ fontSize: 10 }} width={40} domain={["auto", "auto"]} />
                   <Tooltip contentStyle={{ fontSize: 11 }} formatter={(v) => fmtNum(Number(v), 2)} />
                   <Legend wrapperStyle={{ fontSize: 11 }} />
-                  <Line type="monotone" dataKey="portfolio" name="Portfolio (time-weighted)" stroke="#f59e0b" dot={false} strokeWidth={1.8} connectNulls />
-                  <Line type="monotone" dataKey="aspi" name="ASPI" stroke="#38bdf8" dot={false} strokeWidth={1.2} connectNulls />
-                  <Line type="monotone" dataKey="sl20" name="S&P SL20" stroke="#a78bfa" dot={false} strokeWidth={1.2} connectNulls />
+                  <Line type="monotone" dataKey="portfolio" name="Portfolio (time-weighted)" stroke="#f59e0b" dot={false} strokeWidth={1.8} connectNulls isAnimationActive={false} />
+                  <Line type="monotone" dataKey="aspi" name="ASPI" stroke="#38bdf8" dot={false} strokeWidth={1.2} connectNulls isAnimationActive={false} />
+                  <Line type="monotone" dataKey="sl20" name="S&P SL20" stroke="#a78bfa" dot={false} strokeWidth={1.2} connectNulls isAnimationActive={false} />
                 </LineChart>
               </ResponsiveContainer>
             </div>
@@ -218,37 +218,50 @@ export function AnalyticsPanel({ portfolioId }: { portfolioId: number }) {
             <Bars slices={d.byStock} empty="No open positions." />
           </div>
         </Card>
-        <Card className="flex-1">
+        <Card>
           <CardHeader>
             <CardTitle>Allocation by sector</CardTitle>
             <span className="font-mono text-[10px] text-muted-foreground">{fmtNum(d.officialSectorPct, 0)}% on official CSE sectors</span>
           </CardHeader>
-          <div className="flex-1 p-2.5">
+          <div className="p-2.5">
             <Bars slices={d.bySector} empty="No open positions." />
           </div>
-          {d.ranked.length > 1 && (
-            <div className="grid grid-cols-2 gap-2 border-t border-border p-2.5 text-xs">
-              <div>
-                <div className="font-mono text-[10px] uppercase text-muted-foreground">Best (unrealised)</div>
-                {d.ranked.slice(0, 3).map((h) => (
-                  <div key={h.symbol} className="flex justify-between font-mono">
-                    <span>{short(h.symbol)}</span>
-                    <span className="text-emerald-600 dark:text-emerald-400">{pctOrNA(h.unrealisedPct)}</span>
-                  </div>
-                ))}
-              </div>
-              <div>
-                <div className="font-mono text-[10px] uppercase text-muted-foreground">Worst (unrealised)</div>
-                {d.ranked.slice(-3).reverse().map((h) => (
-                  <div key={h.symbol} className="flex justify-between font-mono">
-                    <span>{short(h.symbol)}</span>
-                    <span className="text-rose-600 dark:text-rose-400">{pctOrNA(h.unrealisedPct)}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
           <Basis>{d.sectorBasis}</Basis>
+        </Card>
+        <Card className="flex-1">
+          <CardHeader>
+            <CardTitle>Holdings by unrealised return</CardTitle>
+          </CardHeader>
+          <div className="flex-1 overflow-y-auto">
+            {d.ranked.length === 0 ? (
+              <div className="p-2.5">
+                <EmptyState>No open positions.</EmptyState>
+              </div>
+            ) : (
+              <table className="w-full border-collapse text-xs">
+                <thead>
+                  <tr className="bg-secondary/50 font-mono text-[10px] uppercase text-muted-foreground">
+                    <th className="px-2.5 py-1 text-left">Stock</th>
+                    <th className="px-2 py-1 text-right">Weight</th>
+                    <th className="px-2 py-1 text-right">Unrealised</th>
+                    <th className="px-2 py-1 text-right">Total return</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {d.ranked.map((h) => (
+                    <tr key={h.symbol} className="border-t border-border/50">
+                      <td className="px-2.5 py-1 font-mono font-semibold">{short(h.symbol)}</td>
+                      <td className="px-2 py-1 text-right tabular text-muted-foreground">{h.weight === null ? "n/a" : `${fmtNum(h.weight, 1)}%`}</td>
+                      <td className={cn("px-2 py-1 text-right tabular", (h.unrealisedPct ?? 0) >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400")}>
+                        {pctOrNA(h.unrealisedPct)}
+                      </td>
+                      <td className="px-2 py-1 text-right tabular">{lkr(h.totalReturn)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </div>
         </Card>
       </div>
     </div>

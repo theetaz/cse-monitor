@@ -159,7 +159,7 @@ func parseShareholderLine(line string) (ShareholderRow, bool) {
 	if !hasLetter(name) || len(name) < 3 {
 		return ShareholderRow{}, false
 	}
-	shares, err := strconv.ParseInt(strings.ReplaceAll(fs[sharesIdx].Text, ",", ""), 10, 64)
+	shares, err := strconv.ParseInt(shareDecimalsRe.ReplaceAllString(strings.ReplaceAll(fs[sharesIdx].Text, ",", ""), ""), 10, 64)
 	if err != nil || shares <= 0 {
 		return ShareholderRow{}, false
 	}
@@ -170,7 +170,11 @@ func parseShareholderLine(line string) (ShareholderRow, bool) {
 	return ShareholderRow{Name: name, Shares: shares, Pct: math.Round(pv.Value*10000) / 10000}, true
 }
 
-var shareCountRe = regexp.MustCompile(`^\d{1,3}(?:,\d{3})+$|^\d{4,}$`)
+// Share counts are whole numbers; some filings print them with ".00".
+var (
+	shareCountRe    = regexp.MustCompile(`^(?:\d{1,3}(?:,\d{3})+|\d{4,})(?:\.0+)?$`)
+	shareDecimalsRe = regexp.MustCompile(`\.0+$`)
+)
 
 func isShareCount(s string) bool { return shareCountRe.MatchString(s) }
 

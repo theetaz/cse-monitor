@@ -114,4 +114,38 @@ approved and signed for and on behalf of the Board.
 M.M.M. Amsath                                                                               B.A.N.N.K Perera
 Director                                                                                    Director
 27/05/2026
+Share Holders Information
+Share Price Movements during the period
+                                      Price Rs.
+High                                    42.50
+Lowest                                  31.20
+Closing                                 33.50
+
+
+20 Major shareholders of the Company as at 31st March 2026
+
+No              Name of the Shareholder           No. of Shares    Shareholding (%)
+ 1 Mr. K L Yeoh                                    12,938,371.00        64.69
+ 2 Mr. I J A Karunarathna                           1,665,980.00         8.33
+ 3 Mr. P D Panagoda                                 1,382,675.00         6.91
+ 4 Mrs. L D H Sigera                                  751,425.00         3.76
+ 5 Ms. L D N Sigera                                   751,425.00         3.76
+ 6 Mr. L S Sigera                                     741,427.00         3.71
+ 7 Mr. P T Karunarathne                               251,944.00         1.26
+  8 Mrs.H P Gin                                       190,130.00         0.95
+  9 Mr. A A P S K Karunarathne                        119,373.00         0.6
+ 10 Mr.T Igarashi                                     100,000.00         0.5
+ 11 Mr.S D N G Hewabaranige                            54,757.00         0.27
+ 12 Mr.H A S Appuhami                                  48,536.00         0.24
+ 13 Ms. R M I P Ranasinghe                             30,692.00         0.15
+ 14 Mr. G C Goonetileke                                30,500.00         0.15
+ 15 Global Stanford Campus Pvt Ltd                     30,233.00         0.15
+ 16 Mr. H U SHASANKA                                   27,016.00         0.14
+ 17 Mr. N A Withana                                    26,200.00         0.13
+ 18 Mr. P N C Gomes                                    25,000.00         0.13
+ 19 Hettigoda City Pvt Ltd                             25,000.00         0.13
+ 20 Mr. N H Talgaswatte                                25,000.00         0.13
+                                                   19,215,684.00        96.09
+     Others                                           784,316.00         3.91
+     Total                                         20,000,000.00         100
 

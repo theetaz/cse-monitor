@@ -40,3 +40,16 @@ func TestParseShareholderTables(t *testing.T) {
 		t.Errorf("RFL row 3 = %+v", rfl.Rows[2])
 	}
 }
+
+// Share counts printed with ".00" and a "20 Major shareholders" title (RFL Q4).
+func TestParseShareholderTablesDecimalCounts(t *testing.T) {
+	tabs := ParseShareholderTables(loadFixture(t, "rfl_q4.txt"), d(2026, 3, 31))
+	tb, ok := PickShareholderTable(tabs, "RFL.N0000")
+	if !ok || len(tb.Rows) != 20 || !tb.AsOf.Equal(d(2026, 3, 31)) {
+		t.Fatalf("tables %+v", tabs)
+	}
+	if tb.Rows[0] != (ShareholderRow{1, "Mr. K L Yeoh", 12_938_371, 64.69}) ||
+		tb.Rows[19] != (ShareholderRow{20, "Mr. N H Talgaswatte", 25_000, 0.13}) {
+		t.Fatalf("first %+v last %+v", tb.Rows[0], tb.Rows[19])
+	}
+}

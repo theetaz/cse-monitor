@@ -11,8 +11,9 @@ import (
 )
 
 // StatementParserVersion identifies the column-aware statement parser. Documents parsed by an
-// older version are re-parsed by the filings sync job. Version 1 was the legacy regex parser.
-const StatementParserVersion = 2
+// older version are re-parsed by the filings sync job. Version 1 was the legacy regex parser;
+// version 3 skips segment notes, reads Q4 fiscal year ends and ".00" share counts.
+const StatementParserVersion = 3
 
 // Entity values for facts.
 const (

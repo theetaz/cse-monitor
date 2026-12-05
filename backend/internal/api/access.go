@@ -318,6 +318,9 @@ func (s *Server) adoptOnGoogleLogin(ctx context.Context, r *http.Request, user d
 		if _, err := repo.ReassignUserData(ctx, prev.ID, user.ID); err != nil {
 			log.Printf("merge guest %s into %s: %v", prev.ID, user.ID, err)
 		} else {
+			if err := repo.ReassignChartData(ctx, prev.ID, user.ID); err != nil {
+				log.Printf("merge guest chart data %s into %s: %v", prev.ID, user.ID, err)
+			}
 			_ = repo.DeleteGuestUser(ctx, prev.ID)
 		}
 	}

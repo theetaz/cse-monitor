@@ -205,13 +205,6 @@ export function App() {
   };
 
   // Multi-Monitor Standalone Pop-Out Window Mode (`/?popout=<module>&symbol=<sym>&group=A`)
-  const popoutChartQuery = useQuery({
-    queryKey: ["explorer", selectedSymbol, "1Y"],
-    queryFn: () => api.explorer(selectedSymbol, "1Y"),
-    enabled: popoutModule === "chart",
-    staleTime: 60_000,
-  });
-
   if (popoutModule) {
     return (
       <div className="h-screen w-screen overflow-hidden flex flex-col bg-background text-foreground">
@@ -301,15 +294,7 @@ export function App() {
               />
             )}
             {popoutModule === "chart" && (
-              <TradingChart
-                symbol={selectedSymbol}
-                points={popoutChartQuery.data?.chart || []}
-                events={popoutChartQuery.data?.events || []}
-                benchmarkPoints={popoutChartQuery.data?.benchmark}
-                benchmarkLabel={popoutChartQuery.data?.benchmarkLabel || "^ASPI"}
-                chartMeta={popoutChartQuery.data?.chartMeta}
-                height={620}
-              />
+              <TradingChart symbol={selectedSymbol} height={560} />
             )}
             {popoutModule === "pulse" && (
               <MarketPulsePanel

@@ -33,7 +33,7 @@ import {
   type MarketOverview,
   type PDFAnalysisResult,
 } from "@/lib/api";
-import { loadLLMConfig } from "@/lib/llmConfig";
+import { requestLLMConfig } from "@/lib/llmConfig";
 import {
   deltaBg,
   deltaTone,
@@ -91,7 +91,7 @@ export function StockExplorer({
 
   const analyzePdfMut = useMutation({
     mutationFn: (item: { title: string; pdfUrl: string }) =>
-      api.analyzePdf(symbol, { ...item, llm: loadLLMConfig() }),
+      api.analyzePdf(symbol, { ...item, llm: requestLLMConfig() }),
     onSuccess: (res) => {
       setPdfAnalysis(res);
       void queryClient.invalidateQueries({ queryKey: ["fundamentals", symbol] });

@@ -42,3 +42,19 @@ export function saveLLMConfig(cfg: LLMConfig) {
     // ignore storage errors
   }
 }
+
+/** Whether the browser holds its own model settings (a key, or a local endpoint such as Ollama). */
+export function hasBYOK(cfg: LLMConfig = loadLLMConfig()): boolean {
+  return Boolean(cfg.apiKey.trim()) || /\/\/(localhost|127\.0\.0\.1)[:/]/.test(cfg.baseUrl);
+}
+
+/**
+ * The model settings to send with any AI request: the browser's own (BYOK) when set, otherwise an
+ * empty config so the server's configured model (LLM_BASE_URL, LLM_API_KEY, LLM_MODEL) applies,
+ * instead of the browser's default OpenAI URL and model without a key overriding it. The server
+ * applies the same rule (llm.ResolveConfig), so older clients are safe too.
+ */
+export function requestLLMConfig(): LLMConfig {
+  const cfg = loadLLMConfig();
+  return hasBYOK(cfg) ? cfg : { baseUrl: "", model: "", apiKey: "" };
+}

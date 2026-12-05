@@ -4,6 +4,7 @@ import { Bot, Plus, Save, Send, SlidersHorizontal, Trash2, X } from "lucide-reac
 import { api, type StockQuote } from "@/lib/api";
 import type { ScreenerResult, ScreenerSpec } from "@/lib/api/screener";
 import { aiErrorText, aiReplyText } from "@/lib/aiReply";
+import { requestLLMConfig } from "@/lib/llmConfig";
 import { ScreenerWorkspace } from "@/components/screener/ScreenerWorkspace";
 import { saveSection, sectionSpec } from "@/components/screener/sections";
 import { useScreenerPrefs } from "@/components/screener/useScreenerPrefs";
@@ -46,15 +47,8 @@ const BUILTIN_SECTIONS: { id: string; name: string; spec: ScreenerSpec }[] = [
   },
 ];
 
-function loadBYOKConfig() {
-  try {
-    const raw = localStorage.getItem("cse-monitor-llm-cfg");
-    if (raw) return JSON.parse(raw);
-  } catch {
-    // ignore
-  }
-  return undefined;
-}
+// The same model settings as every other AI caller: BYOK when set, else the server's model.
+const loadBYOKConfig = requestLLMConfig;
 
 export function CustomScreenerView({
   stocks,

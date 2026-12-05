@@ -4,7 +4,7 @@ import { AlertTriangle, ListChecks, RefreshCw, Sparkles } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { aiApi, type AISummary } from "@/lib/api/ai";
-import { loadLLMConfig } from "@/lib/llmConfig";
+import { hasBYOK, requestLLMConfig } from "@/lib/llmConfig";
 import { FactList, GroundedText } from "@/components/ai/GroundedText";
 
 /** Header strip shared by stock, compare and filing summaries. */
@@ -78,11 +78,11 @@ export function AISummaryPanel({ symbol }: { symbol: string }) {
     staleTime: 5 * 60_000,
   });
   const gen = useMutation({
-    mutationFn: (refresh: boolean) => aiApi.generateStockSummary(symbol, loadLLMConfig(), refresh),
+    mutationFn: (refresh: boolean) => aiApi.generateStockSummary(symbol, requestLLMConfig(), refresh),
     onSuccess: (s) => qc.setQueryData(["ai-summary", symbol], s),
   });
   const s = gen.data && gen.data.subject === symbol ? gen.data : query.data;
-  const hasKey = Boolean(loadLLMConfig().apiKey);
+  const hasKey = hasBYOK();
 
   return (
     <div className="border border-border bg-background/60">
@@ -101,7 +101,7 @@ export function AISummaryPanel({ symbol }: { symbol: string }) {
             title={
               hasKey
                 ? "Ask the configured model to write the brief from the cited facts"
-                : "No API key in BYOK settings: the server key is used if set, otherwise the structured summary is returned"
+                : "No model of your own in BYOK settings: the server model is used if one is configured, otherwise the structured summary is returned"
             }
             className="inline-flex items-center gap-1.5 border border-amber-500/50 bg-amber-500/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-amber-600 hover:bg-amber-500/20 disabled:opacity-50 dark:text-amber-400"
           >

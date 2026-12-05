@@ -33,16 +33,26 @@ type Message struct {
 
 // ResolveConfig merges per-request BYOK overrides with server environment defaults.
 //
-// A caller-supplied base URL that differs from the server's LLM_BASE_URL never
-// inherits the server's LLM_API_KEY, so the operator's key cannot be sent to a
-// host chosen by a browser user. Such URLs are also checked against the
-// allowlist in Complete (see ValidateUserBaseURL).
+// The browser always sends its stored settings, and its defaults (the OpenAI base URL and model
+// with no key) are not a choice the user made. So the override is used only when the user
+// actually configured a model of their own: an API key, or a local endpoint such as Ollama on
+// localhost. Otherwise the server's LLM_BASE_URL, LLM_API_KEY and LLM_MODEL apply in full, so a
+// server configured for another provider is never overridden by the browser defaults. This is
+// the same rule as agentLLMConfig() in the web app; every AI caller goes through here.
+//
+// A caller-supplied base URL that differs from the server's LLM_BASE_URL never inherits the
+// server's LLM_API_KEY, so the operator's key cannot be sent to a host chosen by a browser user.
+// Such URLs are also checked against the allowlist in Complete (see ValidateUserBaseURL).
 func ResolveConfig(override Config) Config {
-	cfg := Config{
+	user := Config{
 		BaseURL: strings.TrimSpace(override.BaseURL),
 		APIKey:  strings.TrimSpace(override.APIKey),
 		Model:   strings.TrimSpace(override.Model),
 	}
+	if !UserConfigured(user) {
+		user = Config{}
+	}
+	cfg := user
 	serverBase := strings.TrimSpace(os.Getenv("LLM_BASE_URL"))
 	if serverBase == "" {
 		serverBase = "https://api.openai.com/v1"
@@ -62,6 +72,20 @@ func ResolveConfig(override Config) Config {
 		cfg.Model = "gpt-4o-mini"
 	}
 	return cfg
+}
+
+// UserConfigured reports whether request settings name a model the user set up: an API key, or a
+// local endpoint (localhost or 127.0.0.1) that needs none.
+func UserConfigured(c Config) bool {
+	if strings.TrimSpace(c.APIKey) != "" {
+		return true
+	}
+	return isLocalURL(c.BaseURL)
+}
+
+func isLocalURL(raw string) bool {
+	lower := strings.ToLower(strings.TrimSpace(raw))
+	return strings.Contains(lower, "//localhost") || strings.Contains(lower, "//127.0.0.1")
 }
 
 func sameBaseURL(a, b string) bool {

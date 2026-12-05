@@ -1,6 +1,6 @@
 import { apiFetch, apiErrorMessage } from "@/lib/session";
 import { fetchJSON } from "@/lib/api";
-import { loadLLMConfig, type LLMConfig } from "@/lib/llmConfig";
+import { hasBYOK, requestLLMConfig, type LLMConfig } from "@/lib/llmConfig";
 import type { AIFact, AISummary, ChatMessage, ChatThread } from "@/lib/api/ai";
 
 // AI agents (roadmap 3.1, 3.2, 3.5 and C8; backend internal/api/ai_agents_handlers.go):
@@ -243,20 +243,10 @@ async function streamChat(
   return turn;
 }
 
-/** Whether the browser holds its own model settings (a key, or a local endpoint such as Ollama). */
-export function hasBYOK(cfg: LLMConfig = loadLLMConfig()): boolean {
-  return Boolean(cfg.apiKey.trim()) || /\/\/(localhost|127\.0\.0\.1)[:/]/.test(cfg.baseUrl);
-}
+export { hasBYOK };
 
-/**
- * The model settings to send with an AI request: the browser's own (BYOK) when set, otherwise an
- * empty config so the server's configured model (LLM_BASE_URL, LLM_API_KEY, LLM_MODEL) applies,
- * instead of the browser's default OpenAI URL without a key overriding it.
- */
-export function agentLLMConfig(): LLMConfig {
-  const cfg = loadLLMConfig();
-  return hasBYOK(cfg) ? cfg : { baseUrl: "", model: "", apiKey: "" };
-}
+/** The model settings for agent requests (see requestLLMConfig). */
+export const agentLLMConfig = requestLLMConfig;
 
 /** The MCP endpoint to give clients: PUBLIC_API_URL when configured, else this app's origin. */
 export function mcpEndpoint(info?: MCPInfo): string {

@@ -16,7 +16,7 @@ flowchart LR
         Sched["Market-Hours Poller<br/>(Asia/Colombo 09:30-14:30)"]
         Norm["Adapters & Normalizer<br/>(Schema + Diff Engine)"]
         Cache["In-Memory Snapshot Store"]
-        DB["SQLite (local data/)<br/>Watchlists + History"]
+        DB["PostgreSQL 16 + TimescaleDB<br/>History, users, filings"]
         API["REST API (/api/v1/*)<br/>+ Agent Context (/api/v1/context)"]
         SSE["SSE Stream Hub<br/>(/api/v1/stream)"]
     end
@@ -98,7 +98,11 @@ Direct verification against `https://www.cse.lk/api/*` established three critica
 3. **Phase 2 (Persistence & Alerts):** Embedded SQLite history recorder, persistent watchlists, price/volume alerts, and multi-stock comparison overlays.
 4. **Phase 3 (TUI & Agentic Layer):** Go Bubble Tea TUI sharing `backend/internal/*` packages, plus optional LLM chat/brief integration over `/api/v1/context`.
 
-## 7. Reference Products
+## 7. Storage
+
+The backend stores everything in PostgreSQL 16, with TimescaleDB when the extension is installed (the Docker image pins `timescale/timescaledb:2.32.2-pg16`). Schema migrations are embedded SQL files in `backend/internal/db/migrations/`, applied idempotently and in order on every start; the app also runs on plain PostgreSQL. Time series are hypertables: `daily_candles` and `index_daily` (52-week chunks, compressed per symbol or index after 60 and 400 days), `index_snapshots` (13-week chunks) and `stock_intraday` (daily chunks, kept for 14 days by a retention policy). Disposable logs are pruned by the backend (`job_runs` after 90 days, news after `NEWS_RETENTION_DAYS`). Design, policies, growth estimate and how to check them: [STORAGE.md](STORAGE.md).
+
+## 8. Reference Products
 
 CSE Monitor draws on two reference products when deciding what to build and how the workspace should look.
 

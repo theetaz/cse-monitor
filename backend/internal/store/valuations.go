@@ -26,7 +26,29 @@ type filingsHub struct {
 
 // FilingQuoteRef returns the market data used to sanity-check a filing's values.
 func (s *MarketStore) FilingQuoteRef(sym string) filings.QuoteRef {
-	return filings.QuoteRefFrom(s.rawStocks(), sym)
+	q := filings.QuoteRefFrom(s.rawStocks(), sym)
+	if n := s.sharesInIssue()[filings.IssuerPrefix(sym)]; n > 0 {
+		q.Shares = n
+	}
+	return q
+}
+
+// sharesInIssue returns ordinary shares in issue by issuer from the security master (empty when
+// it is not loaded).
+func (s *MarketStore) sharesInIssue() map[string]float64 {
+	if s.ref == nil {
+		return nil
+	}
+	return filings.SharesInIssueByIssuer(s.ref.Securities())
+}
+
+// issuedShares prefers the security master's shares in issue and falls back to market cap /
+// price over the issuer's traded ordinary lines.
+func issuedShares(bySecMaster map[string]float64, stocks []cse.StockQuote, sym string) float64 {
+	if n := bySecMaster[filings.IssuerPrefix(sym)]; n > 0 {
+		return n
+	}
+	return filings.IssuedShares(stocks, sym)
 }
 
 // rawStocks returns the latest quotes without fundamentals enrichment.
@@ -83,10 +105,15 @@ func (s *MarketStore) SyncShareholders(ctx context.Context, symbols []string, op
 	return rep
 }
 
+// allSymbols lists the ordinary share lines (filings of rights, warrants and other lines repeat
+// the issuer's and would only cost upstream requests).
 func (s *MarketStore) allSymbols() []string {
 	stocks := s.rawStocks()
 	out := make([]string, 0, len(stocks))
 	for _, st := range stocks {
+		if !filings.OrdinaryClass(st.ShareClass, st.Symbol) {
+			continue
+		}
 		out = append(out, st.Symbol)
 	}
 	sort.Strings(out)
@@ -105,10 +132,11 @@ func (s *MarketStore) ReloadValuations(ctx context.Context) {
 		return
 	}
 	stocks := s.rawStocks()
+	secShares := s.sharesInIssue()
 	now := time.Now()
 	vals := make(map[string]*filings.Valuation, len(all))
 	for sym, facts := range all {
-		vals[sym] = filings.Derive(sym, facts, filings.IssuedShares(stocks, sym), now)
+		vals[sym] = filings.Derive(sym, facts, issuedShares(secShares, stocks, sym), now)
 	}
 	s.filings.mu.Lock()
 	s.filings.vals = vals
@@ -123,6 +151,7 @@ func (s *MarketStore) refreshValuations(ctx context.Context, symbols []string) {
 		return
 	}
 	stocks := s.rawStocks()
+	secShares := s.sharesInIssue()
 	now := time.Now()
 	for _, sym := range symbols {
 		sym = strings.ToUpper(strings.TrimSpace(sym))
@@ -130,7 +159,7 @@ func (s *MarketStore) refreshValuations(ctx context.Context, symbols []string) {
 		if err != nil {
 			continue
 		}
-		v := filings.Derive(sym, facts, filings.IssuedShares(stocks, sym), now)
+		v := filings.Derive(sym, facts, issuedShares(secShares, stocks, sym), now)
 		s.filings.mu.Lock()
 		if s.filings.vals == nil {
 			s.filings.vals = map[string]*filings.Valuation{}
@@ -140,11 +169,19 @@ func (s *MarketStore) refreshValuations(ctx context.Context, symbols []string) {
 	}
 }
 
-// Valuation returns the derived valuation for a symbol, or nil when no filing has been parsed.
+// Valuation returns the derived valuation for a symbol as it may be shown beside the current
+// quote (per-share values withheld for non-ordinary lines and implausible multiples), or nil
+// when no filing has been parsed.
 func (s *MarketStore) Valuation(sym string) *filings.Valuation {
+	sym = strings.ToUpper(strings.TrimSpace(sym))
 	s.filings.mu.RLock()
-	defer s.filings.mu.RUnlock()
-	return s.filings.vals[strings.ToUpper(strings.TrimSpace(sym))]
+	v := s.filings.vals[sym]
+	s.filings.mu.RUnlock()
+	if v == nil {
+		return nil
+	}
+	q, _ := s.FindStock(sym)
+	return v.ForQuote(sym, q.ShareClass, q.Price)
 }
 
 // applyValuations sets EPS (TTM), NAV per share, P/E and P/B on quotes from derived valuations.
@@ -158,6 +195,7 @@ func (s *MarketStore) applyValuations(out []cse.StockQuote) {
 		if v == nil {
 			continue
 		}
+		v = v.ForQuote(out[i].Symbol, out[i].ShareClass, out[i].Price)
 		out[i].EPSTTM = v.EPSTTM
 		out[i].NAVPerShare = v.NAVPS
 		if pe, basis := v.PE(out[i].Price); pe != nil {

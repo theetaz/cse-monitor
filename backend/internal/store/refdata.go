@@ -4,6 +4,7 @@ import (
 	"time"
 
 	"github.com/theetaz/cse-monitor/backend/internal/cse"
+	"github.com/theetaz/cse-monitor/backend/internal/filings"
 	"github.com/theetaz/cse-monitor/backend/internal/refdata"
 )
 
@@ -70,6 +71,9 @@ func (s *MarketStore) applyDividendMetrics(out []cse.StockQuote) {
 		out[i].DividendYield = nil
 		if s.ref == nil {
 			continue
+		}
+		if !filings.OrdinaryClass(out[i].ShareClass, out[i].Symbol) {
+			continue // rights, warrants, units and other lines: no dividend yield
 		}
 		m, ok := s.ref.DividendMetrics(out[i].Symbol)
 		if !ok {

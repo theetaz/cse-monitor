@@ -11,8 +11,6 @@ import (
 	"github.com/theetaz/cse-monitor/backend/internal/macro"
 )
 
-func i64(v int64) *int64 { return &v }
-
 func TestBuildMacroTickerNullsWithReasons(t *testing.T) {
 	v := BuildMacroTicker(nil, nil, nil, nil, nil, nil, nil, nil, nil)
 	if len(v.Items) != 13 {

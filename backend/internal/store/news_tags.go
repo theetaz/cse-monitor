@@ -18,13 +18,12 @@ import (
 
 // eventsAIHub holds state for the news tagger, the calendar and the AI summaries.
 type eventsAIHub struct {
-	mu        sync.Mutex
-	tagger    *macro.Tagger
-	taggerN   int
-	taggerAt  time.Time
-	archive   ttlEntry[[]TaggedNewsItem]
-	search    map[string]ttlEntry[searchResult]
-	summaryMu sync.Map // symbol -> *sync.Mutex, one summary build at a time per stock
+	mu       sync.Mutex
+	tagger   *macro.Tagger
+	taggerN  int
+	taggerAt time.Time
+	archive  ttlEntry[[]TaggedNewsItem]
+	search   map[string]ttlEntry[searchResult]
 }
 
 type searchResult struct {

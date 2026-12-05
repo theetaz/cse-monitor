@@ -139,5 +139,3 @@ func classRank(sym string) int {
 
 // ordinaryLine reports whether a symbol is a voting (N) or non-voting (X) ordinary line.
 func ordinaryLine(sym string) bool { return classRank(sym) <= 1 }
-
-func ptr(v float64) *float64 { return &v }

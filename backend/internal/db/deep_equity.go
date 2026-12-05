@@ -116,18 +116,6 @@ type PaperAccount struct {
 	UpdatedAt      time.Time `json:"updatedAt"`
 }
 
-// SavedWorkflow persists a visual node-editor research pipeline.
-type SavedWorkflow struct {
-	ID          int64           `json:"id"`
-	UserID      string          `json:"userId"`
-	Name        string          `json:"name"`
-	Description string          `json:"description,omitempty"`
-	GraphJSON   json.RawMessage `json:"graph"`
-	LastRunAt   *time.Time      `json:"lastRunAt,omitempty"`
-	CreatedAt   time.Time       `json:"createdAt"`
-	UpdatedAt   time.Time       `json:"updatedAt"`
-}
-
 // User represents an authenticated terminal user (e.g., via Google OAuth).
 type User struct {
 	ID          string    `json:"id"`
@@ -583,67 +571,6 @@ func (r *Repo) ResetPaperAccount(ctx context.Context, userID string, initialCash
 		return PaperAccount{}, err
 	}
 	return acct, tx.Commit(ctx)
-}
-
-// ListSavedWorkflows returns visual workflows saved by a user.
-func (r *Repo) ListSavedWorkflows(ctx context.Context, userID string) ([]SavedWorkflow, error) {
-	if userID == "" {
-		userID = "default"
-	}
-	rows, err := r.pool.Query(ctx, `
-		SELECT id, user_id, name, description, graph_json, last_run_at, created_at, updated_at
-		FROM saved_workflows
-		WHERE user_id = $1
-		ORDER BY updated_at DESC
-	`, userID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-
-	var out []SavedWorkflow
-	for rows.Next() {
-		var w SavedWorkflow
-		if err := rows.Scan(&w.ID, &w.UserID, &w.Name, &w.Description, &w.GraphJSON, &w.LastRunAt, &w.CreatedAt, &w.UpdatedAt); err != nil {
-			return nil, err
-		}
-		out = append(out, w)
-	}
-	return out, rows.Err()
-}
-
-// SaveWorkflow inserts or updates a visual workflow graph.
-func (r *Repo) SaveWorkflow(ctx context.Context, w SavedWorkflow) (SavedWorkflow, error) {
-	if w.UserID == "" {
-		w.UserID = "default"
-	}
-	if len(w.GraphJSON) == 0 {
-		w.GraphJSON = json.RawMessage(`{"nodes":[],"edges":[]}`)
-	}
-	if w.ID > 0 {
-		err := r.pool.QueryRow(ctx, `
-			UPDATE saved_workflows
-			SET name = $3, description = $4, graph_json = $5, updated_at = NOW()
-			WHERE id = $1 AND user_id = $2
-			RETURNING created_at, updated_at
-		`, w.ID, w.UserID, w.Name, w.Description, w.GraphJSON).Scan(&w.CreatedAt, &w.UpdatedAt)
-		return w, err
-	}
-	err := r.pool.QueryRow(ctx, `
-		INSERT INTO saved_workflows (user_id, name, description, graph_json)
-		VALUES ($1, $2, $3, $4)
-		RETURNING id, created_at, updated_at
-	`, w.UserID, w.Name, w.Description, w.GraphJSON).Scan(&w.ID, &w.CreatedAt, &w.UpdatedAt)
-	return w, err
-}
-
-// DeleteWorkflow removes a saved workflow by ID.
-func (r *Repo) DeleteWorkflow(ctx context.Context, userID string, id int64) error {
-	if userID == "" {
-		userID = "default"
-	}
-	_, err := r.pool.Exec(ctx, `DELETE FROM saved_workflows WHERE id = $1 AND user_id = $2`, id, userID)
-	return err
 }
 
 // UpsertGoogleUser creates or updates a user authenticated via Google OAuth 2.0.

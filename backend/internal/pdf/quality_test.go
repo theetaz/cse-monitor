@@ -60,3 +60,40 @@ func TestWrappedMonthPhrases(t *testing.T) {
 		t.Fatalf("%+v", ps)
 	}
 }
+
+func TestOCIHeadingInsideIncomeStatement(t *testing.T) {
+	// WATA Q2 2026/27 prints "Consolidated Statement of other Comprehensive Income" between
+	// "Profit for the period" and the attributable profit and EPS rows, under the same columns.
+	res := ParseStatements(q2026Sep, loadFixture(t, "wata_q2_oci_heading.txt"))
+	checkFacts(t, res, []wantFact{
+		{FieldProfit, EntityGroup, 3, d(2026, 9, 30), 867_178_000},
+		{FieldProfitParent, EntityGroup, 3, d(2026, 9, 30), 868_292_000},
+		{FieldProfitParent, EntityGroup, 6, d(2026, 9, 30), 1_758_899_000},
+		{FieldEPSBasic, EntityGroup, 3, d(2026, 9, 30), 0.85},
+		{FieldEPSBasic, EntityGroup, 6, d(2026, 9, 30), 1.73},
+		{FieldEPSBasic, EntityGroup, 6, d(2025, 9, 30), 1.71},
+	})
+}
+
+func TestLenderWithInsuranceArmIsBankLayout(t *testing.T) {
+	// PLC (a leasing company) prints its insurance subsidiary's net earned premium in the group
+	// income statement; interest income is ten times larger, so it is not an insurer.
+	res := ParseStatements(q2026Sep, loadFixture(t, "plc_q2_insurance_arm.txt"))
+	if res.Layout != "bank" {
+		t.Fatalf("layout %s", res.Layout)
+	}
+	checkFacts(t, res, []wantFact{
+		{FieldInterestIncome, EntityGroup, 3, d(2026, 9, 30), 16_006_000_000},
+		{FieldNetEarnedPremium, EntityGroup, 3, d(2026, 9, 30), 1_594_000_000},
+	})
+}
+
+func TestRevenuePreferredOverGrossTurnover(t *testing.T) {
+	// CTC prints "Turnover" (with excise duty and levies) above "Revenue": revenue is the
+	// IFRS line below it.
+	res := ParseStatements("Interim Financial Statements for the nine months ended 30th September 2026", loadFixture(t, "ctc_q3_turnover.txt"))
+	checkFacts(t, res, []wantFact{
+		{FieldRevenue, EntityCompany, 3, d(2026, 9, 30), 17_546_000_000},
+		{FieldRevenue, EntityCompany, 9, d(2026, 9, 30), 50_181_000_000},
+	})
+}

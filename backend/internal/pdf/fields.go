@@ -150,9 +150,13 @@ var statementFields = []statementField{
 	{FieldRevenue, "income", rules(
 		`^total revenue$`, 0,
 		`^(?:net )?revenue$`, 0,
-		`^(?:net )?turnover$`, 0,
+		`^net turnover$`, 0,
 		`^revenue from operations$`, 0,
-		`^gross revenue$`, 0,
+		// Gross turnover includes excise duty and other levies (CTC "Turnover" 56,623 million
+		// against "Revenue" 17,546 million; DIST and RCL "Gross revenue" above "Net revenue"):
+		// the IFRS revenue line below it wins when both are printed.
+		`^turnover$`, 1,
+		`^gross revenue$`, 1,
 		`^(?:revenue ?/ ?turnover|turnover ?/ ?revenue)$`, 0,
 		`^(?:net )?sales$`, 1,
 		`^revenue from contracts? with customers$`, 2,

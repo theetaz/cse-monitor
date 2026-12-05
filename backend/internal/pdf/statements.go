@@ -25,8 +25,10 @@ import (
 // finance cost, and the bank lines: interest income and expense, total operating income, operating
 // expenses, loans to customers and deposits); version 7 reads period headers wrapped over two
 // lines ("for the six" / "months ended"), skips "Annualised EPS" rows, treats a leading item
-// number as part of the row label and reads a net-assets-per-share label whose figures sit on
-// the next line.
+// number as part of the row label, reads a net-assets-per-share label whose figures sit on
+// the next line, keeps an "other comprehensive income" heading printed under the income
+// statement's columns inside that statement, prefers the IFRS revenue line over gross turnover
+// that includes excise duty and levies, and reads lenders with an insurance arm as banks.
 const StatementParserVersion = 7
 
 // Entity values for facts.
@@ -260,7 +262,7 @@ func findSegments(page int, lines []string) []segment {
 				segs[cur].firstData = i
 			}
 			dataRows++
-		} else if isStatementHeading(line) && dataRows > 0 {
+		} else if isStatementHeading(line) && dataRows > 0 && !continuesWithOCI(lines, i) {
 			// A new statement heading ends the current segment even before the next year header.
 			segs[cur].end = i
 			prevEnd = i
@@ -275,6 +277,61 @@ func findSegments(page int, lines []string) []segment {
 		}
 	}
 	return out
+}
+
+// lendingDominates reports whether a filing that prints premium lines is a lender with an
+// insurance arm (PLC: net earned premium 1,594 million against interest income 16,006 million):
+// its interest lines are larger than its premiums, so it is read as a bank or finance company.
+func lendingDominates(facts []Fact) bool {
+	var lend, prem float64
+	for _, f := range facts {
+		if f.Comparative {
+			continue
+		}
+		v := math.Abs(f.Value)
+		switch f.Field {
+		case FieldGrossIncome, FieldNetInterest, FieldInterestIncome:
+			if v > lend {
+				lend = v
+			}
+		case FieldGWP, FieldNetEarnedPremium:
+			if v > prem {
+				prem = v
+			}
+		}
+	}
+	return lend > 0 && (has(facts, FieldNetInterest) || has(facts, FieldGrossIncome)) && lend > 2*prem
+}
+
+func has(facts []Fact, field string) bool {
+	for _, f := range facts {
+		if f.Field == field {
+			return true
+		}
+	}
+	return false
+}
+
+// ociHeadingRe is a statement of other comprehensive income heading.
+var ociHeadingRe = regexp.MustCompile(`(?i)\bcomprehensive\s+income\b`)
+
+// continuesWithOCI reports whether the heading at line i is an "other comprehensive income"
+// statement printed under the income statement's own columns (WATA: "Consolidated Statement of
+// other Comprehensive Income" between "Profit for the period" and the attributable profit and
+// EPS rows, with no column header of its own). Its rows then belong to the same table.
+func continuesWithOCI(lines []string, i int) bool {
+	if !ociHeadingRe.MatchString(lines[i]) || strings.Contains(strings.ToLower(lines[i]), "financial position") {
+		return false
+	}
+	for j := i + 1; j < len(lines) && j <= i+4; j++ {
+		if isYearHeaderLine(lines[j]) {
+			return false
+		}
+		if rc := splitRow(lines[j]); len(rc.Values) > 0 && isDataRow(rc) {
+			return true
+		}
+	}
+	return false
 }
 
 func lastDataLine(lines []string, s segment) int {
@@ -761,7 +818,7 @@ func ParseStatements(title string, text string) *StatementParse {
 		has[f.Field] = true
 	}
 	switch {
-	case has[FieldGWP] || has[FieldNetEarnedPremium]:
+	case (has[FieldGWP] || has[FieldNetEarnedPremium]) && !lendingDominates(res.Facts):
 		res.Layout = "insurance"
 	case has[FieldGrossIncome] || has[FieldNetInterest]:
 		res.Layout = "bank"

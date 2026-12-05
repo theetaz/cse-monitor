@@ -124,7 +124,14 @@ func TestQuantAndAutomationEndToEnd(t *testing.T) {
 	}
 
 	// Without a session the per-user endpoints refuse.
-	call(http.MethodGet, "/api/v1/baskets", nil, http.StatusUnauthorized, nil)
+	var none struct {
+		Baskets  []db.Basket `json:"baskets"`
+		Personal bool        `json:"personal"`
+	}
+	call(http.MethodGet, "/api/v1/baskets", nil, http.StatusOK, &none)
+	if none.Personal || len(none.Baskets) != 0 {
+		t.Fatalf("baskets without a session = %+v", none)
+	}
 	if rec := c.do(http.MethodPost, "/api/v1/auth/guest", "", nil); rec.Code != http.StatusOK && rec.Code != http.StatusCreated {
 		t.Fatalf("guest = %d %s", rec.Code, rec.Body.String())
 	}

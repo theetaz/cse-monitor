@@ -356,8 +356,10 @@ func (s *Server) cleanBasket(b *db.Basket) error {
 }
 
 func (s *Server) handleListBaskets(w http.ResponseWriter, r *http.Request) {
-	repo, uid, ok := s.userRepo(w, r)
-	if !ok {
+	repo := s.store.Repo()
+	uid := s.currentUserID(r)
+	if repo == nil || uid == "" {
+		writeJSON(w, http.StatusOK, map[string]any{"baskets": []any{}, "personal": false})
 		return
 	}
 	list, err := repo.ListBaskets(r.Context(), uid)
@@ -365,7 +367,7 @@ func (s *Server) handleListBaskets(w http.ResponseWriter, r *http.Request) {
 		writeRepoErr(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"baskets": list})
+	writeJSON(w, http.StatusOK, map[string]any{"baskets": list, "personal": true})
 }
 
 func (s *Server) handleSaveBasket(w http.ResponseWriter, r *http.Request) {
@@ -551,8 +553,10 @@ func (s *Server) handleAdhocScan(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleListScannerRules(w http.ResponseWriter, r *http.Request) {
-	repo, uid, ok := s.userRepo(w, r)
-	if !ok {
+	repo := s.store.Repo()
+	uid := s.currentUserID(r)
+	if repo == nil || uid == "" {
+		writeJSON(w, http.StatusOK, map[string]any{"rules": []any{}, "personal": false})
 		return
 	}
 	list, err := repo.ListScannerRules(r.Context(), uid)
@@ -560,7 +564,7 @@ func (s *Server) handleListScannerRules(w http.ResponseWriter, r *http.Request) 
 		writeRepoErr(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"rules": list})
+	writeJSON(w, http.StatusOK, map[string]any{"rules": list, "personal": true})
 }
 
 func (s *Server) handleSaveScannerRule(w http.ResponseWriter, r *http.Request) {

@@ -136,20 +136,29 @@ export function PriceChart({
         // Bars without a real open are high-low-close bars coloured by the
         // close-to-close change; the open tick is hidden, never invented.
         const ohlcBars = style === "bars" && allOpen;
+        const lastHasOpen = bars[bars.length - 1].o !== null;
         main = chart.addSeries(BarSeries, { upColor: th.up, downColor: th.down, openVisible: ohlcBars, thinBars: false });
+        // Every bar stays on this series (so its last-value label and the
+        // crosshair read the latest close); bars that have a real open are
+        // made transparent here and drawn by the candle series below.
         main.setData(
-          bars.map((b, i) =>
-            style === "candles" && b.o !== null
-              ? { time: b.t as Time }
-              : { time: b.t as Time, open: ohlcBars ? (b.o as number) : b.c, high: b.h, low: b.l, close: b.c, color: ohlcBars ? undefined : colorFor(i) }
-          )
+          bars.map((b, i) => ({
+            time: b.t as Time,
+            open: ohlcBars ? (b.o as number) : b.c,
+            high: b.h,
+            low: b.l,
+            close: b.c,
+            color: style === "candles" && b.o !== null ? "rgba(0,0,0,0)" : ohlcBars ? undefined : colorFor(i),
+          }))
         );
         if (style === "candles" && anyOpen) {
           // Sessions with a real open (captured live) are drawn as true candles.
           const candles = chart.addSeries(CandlestickSeries, {
             upColor: th.up, downColor: th.down, borderUpColor: th.up, borderDownColor: th.down, wickUpColor: th.up, wickDownColor: th.down,
-            lastValueVisible: false, priceLineVisible: false,
+            lastValueVisible: lastHasOpen, priceLineVisible: lastHasOpen,
           });
+          // The transparent bar would otherwise colour the last-value label.
+          if (lastHasOpen) main.applyOptions({ lastValueVisible: false, priceLineVisible: false });
           candles.setData(
             bars.map((b) => (b.o !== null ? { time: b.t as Time, open: b.o, high: b.h, low: b.l, close: b.c } : { time: b.t as Time }))
           );

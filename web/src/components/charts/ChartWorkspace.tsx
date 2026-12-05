@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ChartArea,
@@ -85,6 +85,7 @@ export function ChartWorkspace({ symbol, height = 380, compact = false, classNam
   const [handle, setHandle] = useState<ChartHandle | null>(null);
   const [hover, setHover] = useState<HoverInfo | null>(null);
   const [evHover, setEvHover] = useState<{ events: ChartEvent[]; x: number; pinned: boolean } | null>(null);
+  const bodyRef = useRef<HTMLDivElement | null>(null);
 
   const catalogQ = useQuery({ queryKey: ["chart-catalog"], queryFn: chartsApi.catalog, staleTime: Infinity });
   const chartQ = useQuery({
@@ -211,6 +212,7 @@ export function ChartWorkspace({ symbol, height = 380, compact = false, classNam
 
   const body = (
     <div
+      ref={bodyRef}
       className={cn(
         "flex flex-col border border-border bg-card",
         fullscreen ? "fixed inset-0 z-50 h-screen w-screen" : "",
@@ -547,11 +549,17 @@ export function ChartWorkspace({ symbol, height = 380, compact = false, classNam
               opens: {meta.openCoverage === "all" ? "all real" : meta.openCoverage === "partial" ? `${meta.barsWithOpen} real (others drawn as HLC)` : "none published (HLC bars)"}
             </span>
             <span>source: {meta.source}</span>
-            {(meta.notes ?? []).map((n) => (
-              <span key={n} className="basis-full">
-                {n}
-              </span>
-            ))}
+            {compact
+              ? (meta.notes ?? []).length > 0 && (
+                  <span className="cursor-help underline decoration-dotted" title={(meta.notes ?? []).join("\n\n")}>
+                    data notes
+                  </span>
+                )
+              : (meta.notes ?? []).map((n) => (
+                  <span key={n} className="basis-full">
+                    {n}
+                  </span>
+                ))}
           </>
         ) : null}
         {drawingsQ.data && !drawingsQ.data.personal && drawings.length === 0 && !compact && (
@@ -576,7 +584,10 @@ export function ChartWorkspace({ symbol, height = 380, compact = false, classNam
           loading={eventsQ.isLoading}
           error={eventsQ.isError}
           notes={eventsQ.data?.notes}
-          onSelect={(ev) => setEvHover({ events: [ev], x: 8, pinned: true })}
+          onSelect={(ev) => {
+            setEvHover({ events: [ev], x: 8, pinned: true });
+            bodyRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+          }}
         />
       )}
     </div>

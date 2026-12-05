@@ -204,11 +204,11 @@ function ReadingCard({ r }: { r: SignalReading }) {
         </div>
       )}
       {r.facts && r.facts.length > 0 && (
-        <dl className="mt-1.5 grid grid-cols-2 gap-x-3 gap-y-0.5 font-mono text-[10.5px] sm:grid-cols-3">
+        <dl className="mt-1.5 grid grid-cols-1 gap-x-4 font-mono text-[10.5px] 2xl:grid-cols-2">
           {r.facts.map((f) => (
-            <div key={f.label} className="flex justify-between gap-2 border-b border-border/30">
-              <dt className="text-muted-foreground">{f.label}</dt>
-              <dd className="tabular-nums text-foreground">{f.value}</dd>
+            <div key={f.label} className="flex items-baseline justify-between gap-3 border-b border-border/30 py-0.5">
+              <dt className="shrink-0 whitespace-nowrap text-muted-foreground">{f.label}</dt>
+              <dd className="text-right tabular-nums text-foreground">{f.value}</dd>
             </div>
           ))}
         </dl>

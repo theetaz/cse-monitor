@@ -6,7 +6,7 @@ import type { DeskId } from "@/components/DeskRail";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { FilterSidebar, type ScreenerPreset } from "@/components/FilterSidebar";
 import { CustomScreenerView } from "@/components/CustomScreenerView";
-import { countBySector } from "@/lib/sectors";
+import { countBySector, industryGroups } from "@/lib/sectors";
 import { MarketHeatmap } from "@/components/MarketHeatmap";
 import { MarketInsightsView } from "@/components/MarketInsightsView";
 import { MacroTickerStrip } from "@/components/macro/MacroTickerStrip";
@@ -168,7 +168,7 @@ export function App() {
   });
 
   const stocks = stocksQuery.data?.stocks || [];
-  const sectors = sectorsQuery.data?.sectors || [];
+  const sectors = useMemo(() => industryGroups(sectorsQuery.data?.sectors || []), [sectorsQuery.data]);
 
   const counts = useMemo(() => {
     return {

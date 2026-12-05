@@ -41,3 +41,18 @@ export function countBySector(
   }
   return out;
 }
+
+// CSE's allSectors feed also carries the two broad market indices; they are
+// not industry groups and must not appear in sector lists or counts.
+const BROAD_INDEX_KEYS = new Set([sectorKey("ALL SHARE PRICE INDEX"), sectorKey("S&P SL20")]);
+const BROAD_INDEX_SYMBOLS = new Set(["ASI", "ASPI", "S&P SL20", "SL20", "SNP", "SPSL20"]);
+
+/** Whether an allSectors row is a broad market index rather than an industry group. */
+export function isBroadMarketIndex(s: { name?: string | null; symbol?: string | null }): boolean {
+  return BROAD_INDEX_KEYS.has(sectorKey(s.name)) || BROAD_INDEX_SYMBOLS.has((s.symbol || "").trim().toUpperCase());
+}
+
+/** The official industry groups of an allSectors list, without the broad indices. */
+export function industryGroups<T extends { name?: string | null; symbol?: string | null }>(rows: T[]): T[] {
+  return rows.filter((r) => !isBroadMarketIndex(r));
+}

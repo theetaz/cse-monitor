@@ -275,6 +275,11 @@ func looksLikeYear(f pdf.Fact) bool {
 // CheckFacts can run again on stored data without downloading the PDF, and a previous unit
 // inference is undone so it runs afresh.
 func RestoreParserState(value, scale float64, checkNotes string) (float64, float64, []string, string) {
+	// A cross-period correction ran after unit inference: undo it first.
+	value, scale, crossNote, crossed := restoreCrossPeriod(value, scale, checkNotes)
+	if crossed && crossNote != "" && !strings.Contains(checkNotes, noteInferredPrefix) && !strings.Contains(checkNotes, noteConfirmedMarker) {
+		return value, scale, []string{crossNote}, pdf.StatusNeedsReview
+	}
 	from, note := 0.0, ""
 	switch {
 	case strings.Contains(checkNotes, wasAssumed) || strings.Contains(checkNotes, "unit not stated, rupees"+noteConfirmedMarker):

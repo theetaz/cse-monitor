@@ -72,6 +72,8 @@ func CheckFacts(facts []pdf.Fact, q QuoteRef, history []db.FilingFact) (string, 
 	}
 	// Resolve an unstated unit first, so the checks below see correctly scaled values.
 	inf := InferScale(facts, q)
+	// A unit still a power of 1,000 away from the company's other filings is corrected or flagged.
+	cross := CheckCrossPeriod(facts, q, history)
 	// Then put per-share figures printed before a share sub-division on today's share basis.
 	split := AdjustPreSplit(facts, q, history)
 	idx := map[string]int{}
@@ -230,9 +232,9 @@ func CheckFacts(facts []pdf.Fact, q QuoteRef, history []db.FilingFact) (string, 
 		var prev *db.FilingFact
 		for j := range history {
 			h := &history[j]
-			// Compare only with values that were the current period of their own filing:
-			// comparative columns of older filings are less reliable reference points.
-			if h.Field != f.Field || h.Entity != f.Entity || h.Months != f.Months || h.Status == pdf.StatusRejected || h.Value <= 0 || h.Comparative {
+			// Compare only with values that were the current period of their own filing and passed
+			// its checks: comparative columns and doubtful values are poor reference points.
+			if h.Field != f.Field || h.Entity != f.Entity || h.Months != f.Months || h.Status != pdf.StatusOK || h.Value <= 0 || h.Comparative {
 				continue
 			}
 			if !h.PeriodEnd.Before(f.PeriodEnd) {
@@ -252,6 +254,11 @@ func CheckFacts(facts []pdf.Fact, q QuoteRef, history []db.FilingFact) (string, 
 	}
 
 	st, reason := docStatus(facts)
+	for _, c := range cross {
+		if c.Factor != 0 {
+			reason = strings.TrimSuffix(c.Note()+"; "+reason, "; ")
+		}
+	}
 	if split.Factor > 0 {
 		reason = strings.TrimSuffix(fmt.Sprintf("per-share figures restated for the %s share sub-division announced %s; %s",
 			split.Event.Label, split.Event.Announced.Format("2006-01-02"), reason), "; ")

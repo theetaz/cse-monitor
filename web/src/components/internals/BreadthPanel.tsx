@@ -7,6 +7,7 @@ import { macroApi } from "@/lib/api/macro";
 import { shortDate } from "@/lib/coverage";
 import { cn } from "@/lib/utils";
 import { Basis, PanelState, Stat, axisTick, dayLabel, num, tooltipStyle } from "./shared";
+import { t } from "@/lib/i18n";
 
 type View = "sma" | "ad" | "hl";
 
@@ -32,14 +33,14 @@ export function BreadthPanel({ className }: { className?: string }) {
       <CardHeader>
         <div className="flex items-center gap-2">
           <Badge variant="amber">M5</Badge>
-          <CardTitle>Market Breadth</CardTitle>
+          <CardTitle>{t("markets.int.breadth")}</CardTitle>
         </div>
         <div className="flex items-center border border-border bg-background">
           {(
             [
-              { id: "sma", label: "% > SMA" },
-              { id: "ad", label: "Adv / Dec" },
-              { id: "hl", label: "52W Hi / Lo" },
+              { id: "sma", label: t("markets.int.pctAboveSma") },
+              { id: "ad", label: t("markets.int.advDec") },
+              { id: "hl", label: t("markets.int.hiLo52") },
             ] as const
           ).map((o) => (
             <button
@@ -60,14 +61,14 @@ export function BreadthPanel({ className }: { className?: string }) {
         loading={q.isLoading}
         error={q.error}
         empty={!l}
-        emptyText={v?.reason || "Breadth is computed from stored daily candles; none are stored yet."}
+        emptyText={v?.reason || t("markets.int.breadthNone")}
         rows={6}
       >
         {l && (
           <>
             <div className="grid grid-cols-2 gap-1 p-2 @sm:grid-cols-3 @3xl:grid-cols-6">
               <Stat
-                label="Adv / Dec"
+                label={t("markets.int.advDec")}
                 value={
                   <>
                     <span className="text-emerald-600 dark:text-emerald-400">{l.advancers}</span>
@@ -75,11 +76,11 @@ export function BreadthPanel({ className }: { className?: string }) {
                     <span className="text-rose-600 dark:text-rose-400">{l.decliners}</span>
                   </>
                 }
-                sub={`${l.unchanged} unch · ${shortDate(l.date)}`}
-                title="Stocks that traded in the session against their previous traded close (stored candles)."
+                sub={t("markets.int.unch", { n: l.unchanged, date: shortDate(l.date) })}
+                title={t("markets.int.liveTitle")}
               />
               <Stat
-                label="Live today"
+                label={t("markets.int.liveToday")}
                 value={
                   v?.live ? (
                     <>
@@ -91,13 +92,13 @@ export function BreadthPanel({ className }: { className?: string }) {
                     "n/a"
                   )
                 }
-                sub="CSE trade summary"
+                sub={t("markets.int.tradeSummary")}
               />
               <Stat label="> SMA20" value={num(l.pctAboveSma20, 1, "%")} sub={`${l.aboveSma20}/${l.sma20N}`} />
               <Stat label="> SMA50" value={num(l.pctAboveSma50, 1, "%")} sub={`${l.aboveSma50}/${l.sma50N}`} />
               <Stat label="> SMA200" value={num(l.pctAboveSma200, 1, "%")} sub={`${l.aboveSma200}/${l.sma200N}`} />
               <Stat
-                label="52W highs / lows"
+                label={t("markets.int.hiLoLabel")}
                 value={
                   l.newHighs52w === null ? (
                     "n/a"
@@ -109,7 +110,7 @@ export function BreadthPanel({ className }: { className?: string }) {
                     </>
                   )
                 }
-                sub={l.newHighs52w === null ? "needs a full year of candles" : `of ${l.highsLowsN} with a year`}
+                sub={l.newHighs52w === null ? t("markets.int.needYear") : t("markets.int.ofWithYear", { n: l.highsLowsN })}
               />
             </div>
             <div className="min-h-[220px] w-full flex-1 px-1">

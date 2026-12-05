@@ -3,7 +3,7 @@ import { AlertTriangle } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { NA } from "@/lib/coverage";
 import { cn } from "@/lib/utils";
-import { currentLocale } from "@/lib/i18n";
+import { t, currentLocale } from "@/lib/i18n";
 
 /** Recharts tooltip style shared by the internals charts. */
 export const tooltipStyle = {
@@ -105,7 +105,7 @@ export function PanelState({
     return (
       <div className="flex items-start gap-2 p-3 text-xs text-muted-foreground">
         <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-rose-500" />
-        <span>Could not load: {error instanceof Error ? error.message : String(error)}</span>
+        <span>{t("markets.int.loadError", { error: error instanceof Error ? error.message : String(error) })}</span>
       </div>
     );
   }
@@ -113,7 +113,7 @@ export function PanelState({
     return (
       <div className="flex items-start gap-2 p-3 text-xs text-muted-foreground">
         <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-500" />
-        <span>{emptyText || "No data stored yet."}</span>
+        <span>{emptyText || t("markets.int.noData")}</span>
       </div>
     );
   }
@@ -137,9 +137,7 @@ export function HeuristicBadge() {
   return (
     <span
       className="border border-amber-500/50 bg-amber-500/10 px-1 py-px font-mono text-[9px] font-semibold uppercase tracking-wider text-amber-600 dark:text-amber-400"
-      title="Heuristic: a rule-of-thumb reading of recent market data, not a forecast or advice."
-    >
-      Heuristic
-    </span>
+      title={t("markets.int.heuristicTitle")}
+    >{t("common.heuristic")}</span>
   );
 }

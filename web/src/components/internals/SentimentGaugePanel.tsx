@@ -6,6 +6,7 @@ import { macroApi } from "@/lib/api/macro";
 import { shortDate } from "@/lib/coverage";
 import { cn } from "@/lib/utils";
 import { Basis, HeuristicBadge, PanelState, axisTick, dayLabel, isNum, num, tooltipStyle } from "./shared";
+import { t } from "@/lib/i18n";
 
 function scoreColor(s: number | null | undefined): string {
   if (!isNum(s)) return "#71717a";
@@ -39,7 +40,7 @@ function Dial({ score }: { score: number | null }) {
   ];
   const a = isNum(score) ? Math.PI * (1 - score / 100) : null;
   return (
-    <svg viewBox="0 0 180 96" className="h-[96px] w-[180px]" role="img" aria-label={`Sentiment ${isNum(score) ? score : "n/a"} of 100`}>
+    <svg viewBox="0 0 180 96" className="h-[96px] w-[180px]" role="img" aria-label={t("markets.int.sg.aria", { score: isNum(score) ? score : "n/a" })}>
       {bands.map(([f, tx, c]) => (
         <path key={f} d={arc(f + 0.6, tx - 0.6)} stroke={c} strokeOpacity={0.85} strokeWidth={12} fill="none" />
       ))}
@@ -66,11 +67,11 @@ export function SentimentGaugePanel({ className }: { className?: string }) {
       <CardHeader>
         <div className="flex items-center gap-2">
           <Badge variant="amber">MA5</Badge>
-          <CardTitle>Market Sentiment Gauge</CardTitle>
+          <CardTitle>{t("markets.int.sg.title")}</CardTitle>
           <HeuristicBadge />
         </div>
         <span className="font-mono text-[10px] text-muted-foreground">
-          {g?.asOf ? `As of ${shortDate(g.asOf)}` : ""}
+          {g?.asOf ? t("markets.int.asOf", { date: shortDate(g.asOf) }) : ""}
         </span>
       </CardHeader>
       <PanelState loading={q.isLoading} error={q.error} empty={!g} rows={6}>
@@ -83,11 +84,9 @@ export function SentimentGaugePanel({ className }: { className?: string }) {
                   {isNum(g.score) ? g.score.toFixed(0) : "n/a"}
                 </div>
                 <div className="mt-1 font-mono text-[12px] font-semibold uppercase tracking-wider" style={{ color: scoreColor(g.score) }}>
-                  {g.band || "Not enough data"}
+                  {g.band || t("markets.int.sg.notEnough")}
                 </div>
-                <div className="mt-0.5 font-mono text-[9.5px] text-muted-foreground">
-                  {g.componentsAvailable} of {g.components.length} components available
-                </div>
+                <div className="mt-0.5 font-mono text-[9.5px] text-muted-foreground">{t("markets.int.sg.components", { available: g.componentsAvailable, count: g.components.length })}</div>
               </div>
               <div className="h-[80px] min-w-[140px] flex-1">
                 {history.length > 1 ? (
@@ -96,12 +95,12 @@ export function SentimentGaugePanel({ className }: { className?: string }) {
                       <XAxis dataKey="label" hide />
                       <YAxis domain={[0, 100]} tick={axisTick} tickLine={false} axisLine={false} width={22} ticks={[0, 50, 100]} />
                       <ReferenceLine y={50} stroke="currentColor" opacity={0.25} strokeDasharray="3 3" />
-                      <Tooltip contentStyle={tooltipStyle} formatter={(val) => [num(Number(val), 1), "Gauge"]} />
+                      <Tooltip contentStyle={tooltipStyle} formatter={(val) => [num(Number(val), 1), t("markets.int.sg.gauge")]} />
                       <Area dataKey="value" stroke="#f59e0b" fill="#f59e0b" fillOpacity={0.12} strokeWidth={1.25} isAnimationActive={false} />
                     </AreaChart>
                   </ResponsiveContainer>
                 ) : (
-                  <div className="pt-6 text-center font-mono text-[10px] text-muted-foreground">history n/a</div>
+                  <div className="pt-6 text-center font-mono text-[10px] text-muted-foreground">{t("markets.int.sg.historyNa")}</div>
                 )}
               </div>
             </div>
@@ -118,7 +117,7 @@ export function SentimentGaugePanel({ className }: { className?: string }) {
                     {isNum(c.score) && <span style={{ width: `${c.score}%`, background: scoreColor(c.score) }} />}
                   </div>
                   <div className={cn("mt-0.5 font-mono text-[9.5px]", c.score === null ? "text-amber-600 dark:text-amber-400" : "text-muted-foreground")}>
-                    {c.score === null ? c.reason || "Not available." : `${c.valueLabel}: ${num(c.value, 2)}${c.asOf ? ` · ${shortDate(c.asOf)}` : ""}`}
+                    {c.score === null ? c.reason || t("markets.int.sg.na") : `${c.valueLabel}: ${num(c.value, 2)}${c.asOf ? ` · ${shortDate(c.asOf)}` : ""}`}
                   </div>
                 </div>
               ))}

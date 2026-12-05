@@ -5,6 +5,7 @@ import { macroApi } from "@/lib/api/macro";
 import { shortDate } from "@/lib/coverage";
 import { cn } from "@/lib/utils";
 import { Basis, PanelState, Stat, lkr, num, toneOf } from "./shared";
+import { t } from "@/lib/i18n";
 
 /** MA9: CSE daily market statistics with stored history. */
 export function MarketStatsPanel({ className }: { className?: string }) {
@@ -18,45 +19,45 @@ export function MarketStatsPanel({ className }: { className?: string }) {
       <CardHeader>
         <div className="flex items-center gap-2">
           <Badge variant="amber">MA9</Badge>
-          <CardTitle>Daily Market Statistics</CardTitle>
+          <CardTitle>{t("markets.int.dailyStats")}</CardTitle>
         </div>
         <span className="font-mono text-[10px] text-muted-foreground">
-          {l ? `Session ${shortDate(l.tradeDate)}` : "CSE"}
+          {l ? t("markets.int.session", { date: shortDate(l.tradeDate) }) : "CSE"}
         </span>
       </CardHeader>
       <PanelState
         loading={q.isLoading}
         error={q.error}
         empty={!v?.available || !l}
-        emptyText={v?.reason || "CSE daily market statistics have not been collected yet (market-stats job)."}
+        emptyText={v?.reason || t("markets.int.statsNone")}
         rows={6}
       >
         {l && (
           <div className="flex min-h-0 flex-1 flex-col">
             <div className="grid grid-cols-2 gap-1 p-2 @md:grid-cols-4">
-              <Stat label="Equity turnover" value={lkr(l.equityTurnover)} sub={`${num(l.trades, 0)} trades`} />
-              <Stat label="Share volume" value={num(l.shareVolume, 0)} sub={`${num(l.tradedCompanies, 0)} / ${num(l.listedCompanies, 0)} traded`} />
-              <Stat label="Market cap" value={lkr(l.marketCap)} />
+              <Stat label={t("markets.int.eqTurnover")} value={lkr(l.equityTurnover)} sub={t("markets.int.trades", { n: num(l.trades, 0) })} />
+              <Stat label={t("markets.int.shareVolume")} value={num(l.shareVolume, 0)} sub={`${num(l.tradedCompanies, 0)} / ${num(l.listedCompanies, 0)} traded`} />
+              <Stat label={t("common.marketCap")} value={lkr(l.marketCap)} />
               <Stat label="P/E · P/B · DY" value={`${num(l.marketPe, 1)}x · ${num(l.marketPbv, 1)}x`} sub={`DY ${num(l.marketDy, 1, "%")}`} />
-              <Stat label="Foreign buying" value={lkr(l.foreignPurchases)} tone="text-emerald-600 dark:text-emerald-400" />
-              <Stat label="Foreign selling" value={lkr(l.foreignSales)} tone="text-rose-600 dark:text-rose-400" />
-              <Stat label="Net foreign" value={lkr(l.netForeign)} tone={toneOf(l.netForeign)} />
+              <Stat label={t("markets.int.forBuy")} value={lkr(l.foreignPurchases)} tone="text-emerald-600 dark:text-emerald-400" />
+              <Stat label={t("markets.int.forSell")} value={lkr(l.foreignSales)} tone="text-rose-600 dark:text-rose-400" />
+              <Stat label={t("markets.int.netForeign")} value={lkr(l.netForeign)} tone={toneOf(l.netForeign)} />
               <Stat
-                label="Foreign share"
+                label={t("markets.int.foreignShare")}
                 value={num(l.foreignSharePct, 1, "%")}
-                sub={`CDS foreign ${num(l.cdsForeignValuePct, 1, "%")}`}
-                title="Foreign share = (foreign purchases + sales) ÷ (2 × equity turnover). CDS foreign = foreign share of the market value of CDS holdings."
+                sub={t("markets.int.cdsForeign", { v: num(l.cdsForeignValuePct, 1, "%") })}
+                title={t("markets.int.foreignTitle")}
               />
             </div>
             <div className="min-h-0 flex-1 overflow-auto border-t border-border">
               <table className="w-full text-left font-mono text-[10.5px] tabular">
                 <thead className="sticky top-0 border-b border-border bg-card text-[9px] uppercase text-muted-foreground">
                   <tr>
-                    <th className="px-2 py-1">Session</th>
-                    <th className="px-2 py-1 text-right">Turnover</th>
-                    <th className="px-2 py-1 text-right">For. buy</th>
-                    <th className="px-2 py-1 text-right">For. sell</th>
-                    <th className="px-2 py-1 text-right">Net</th>
+                    <th className="px-2 py-1">{t("shell.status.session")}</th>
+                    <th className="px-2 py-1 text-right">{t("common.turnover")}</th>
+                    <th className="px-2 py-1 text-right">{t("markets.int.forBuyShort")}</th>
+                    <th className="px-2 py-1 text-right">{t("markets.int.forSellShort")}</th>
+                    <th className="px-2 py-1 text-right">{t("portfolio.st.net")}</th>
                     <th className="px-2 py-1 text-right">P/E</th>
                     <th className="px-2 py-1 text-right">P/B</th>
                     <th className="px-2 py-1 text-right">DY</th>
@@ -85,12 +86,12 @@ export function MarketStatsPanel({ className }: { className?: string }) {
         <Basis
           lines={[
             v.note,
-            v.error ? `Last fetch failed: ${v.error}` : undefined,
+            v.error ? t("markets.int.fetchFailed", { error: v.error }) : undefined,
           ]}
         />
       )}
       {v?.source && (
-        <div className="border-t border-border px-2.5 py-1 font-mono text-[9.5px] text-muted-foreground">Source: {v.source}</div>
+        <div className="border-t border-border px-2.5 py-1 font-mono text-[9.5px] text-muted-foreground">{t("markets.int.source", { source: v.source })}</div>
       )}
     </Card>
   );

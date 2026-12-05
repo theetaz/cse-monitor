@@ -3,9 +3,9 @@ package macro
 import (
 	"context"
 	"encoding/json"
-	"encoding/xml"
 	"fmt"
 	"html"
+	"io"
 	"net/http"
 	"net/url"
 	"regexp"
@@ -13,15 +13,17 @@ import (
 	"time"
 
 	"github.com/theetaz/cse-monitor/backend/internal/cse"
+	"github.com/theetaz/cse-monitor/backend/internal/hostlimit"
 )
 
 var htmlTagRe = regexp.MustCompile(`<[^>]*>`)
 
-// Client fetches company news searches and the third-party FX fallback.
+// Client runs company news searches and the third-party FX fallback.
 // Official CBSL data comes from the cbsl package; market-wide news from
 // NewsAggregator.
 type Client struct {
 	httpClient *http.Client
+	limiter    *hostlimit.Limiter
 }
 
 // NewClient constructs a macro & news client.
@@ -30,6 +32,7 @@ func NewClient() *Client {
 		httpClient: &http.Client{
 			Timeout: 12 * time.Second,
 		},
+		limiter: hostlimit.FromEnv("NEWS_MIN_REQUEST_INTERVAL_MS", time.Second),
 	}
 }
 
@@ -73,181 +76,52 @@ func (c *Client) FetchThirdPartyUSDLKR(ctx context.Context) (*cse.FXRate, error)
 	}, nil
 }
 
-// SearchCompanyNews fetches dated company-specific articles from EconomyNext WP API and Google News RSS.
-func (c *Client) SearchCompanyNews(ctx context.Context, companyName string, limit int) ([]cse.NewsItem, error) {
-	query := cleanCompanyQuery(companyName)
-	if query == "" {
+// SearchNewsByNames searches Google News (Sri Lanka edition) for headlines naming a company by
+// any of the given names (legal name and press aliases, each quoted). Results are candidates
+// only: the caller must confirm each headline names the company (see Tagger) before showing it,
+// which is what keeps generic names from returning unrelated stories.
+func (c *Client) SearchNewsByNames(ctx context.Context, names []string, limit int) ([]cse.NewsItem, error) {
+	var quoted []string
+	seen := map[string]bool{}
+	for _, n := range names {
+		n = strings.TrimSpace(strings.ReplaceAll(n, `"`, ""))
+		k := strings.ToLower(n)
+		if len(n) < 3 || seen[k] {
+			continue
+		}
+		seen[k] = true
+		quoted = append(quoted, `"`+n+`"`)
+		if len(quoted) == 6 {
+			break
+		}
+	}
+	if len(quoted) == 0 {
 		return nil, nil
 	}
-
-	var combined []cse.NewsItem
-	seen := make(map[string]struct{})
-
-	// 1. EconomyNext WordPress REST API (fast, structured JSON with exact dates).
-	enItems, err := c.searchEconomyNextAPI(ctx, query, limit)
-	if err == nil {
-		for _, it := range enItems {
-			key := strings.ToLower(strings.TrimSpace(it.Title))
-			if _, ok := seen[key]; !ok {
-				seen[key] = struct{}{}
-				combined = append(combined, it)
-			}
-		}
+	if limit <= 0 || limit > 50 {
+		limit = 30
 	}
-
-	// 2. Google News RSS for broader Sri Lanka coverage (Daily FT, LBO, etc.).
-	gnURL := fmt.Sprintf("https://news.google.com/rss/search?q=%s+Sri+Lanka&hl=en-US&gl=LK&ceid=LK:en", url.QueryEscape(`"`+query+`"`))
-	if gnItems, err := c.fetchRSS(ctx, gnURL, "Google News", limit); err == nil {
-		for _, it := range gnItems {
-			key := strings.ToLower(strings.TrimSpace(it.Title))
-			if _, ok := seen[key]; !ok {
-				seen[key] = struct{}{}
-				combined = append(combined, it)
-			}
-		}
-	}
-
-	if len(combined) > limit {
-		combined = combined[:limit]
-	}
-	return combined, nil
-}
-
-func (c *Client) searchEconomyNextAPI(ctx context.Context, query string, limit int) ([]cse.NewsItem, error) {
-	endpoint := fmt.Sprintf("https://economynext.com/wp-json/wp/v2/posts?search=%s&per_page=%d&_fields=date,title,link,excerpt", url.QueryEscape(query), limit)
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, endpoint, nil)
-	if err != nil {
+	q := "(" + strings.Join(quoted, " OR ") + ") when:365d"
+	feedURL := "https://news.google.com/rss/search?q=" + url.QueryEscape(q) + "&hl=en-LK&gl=LK&ceid=LK:en"
+	if err := c.limiter.Wait(ctx, feedURL); err != nil {
 		return nil, err
 	}
-	req.Header.Set("Accept", "application/json")
-	req.Header.Set("User-Agent", "Mozilla/5.0 (compatible; CSEMonitor/1.0)")
-
-	resp, err := c.httpClient.Do(req)
-	if err != nil {
-		return nil, err
-	}
-	defer resp.Body.Close()
-	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("economynext api http %d", resp.StatusCode)
-	}
-
-	var posts []struct {
-		Date    string `json:"date"`
-		Link    string `json:"link"`
-		Title   struct{ Rendered string `json:"rendered"` } `json:"title"`
-		Excerpt struct{ Rendered string `json:"rendered"` } `json:"excerpt"`
-	}
-	if err := json.NewDecoder(resp.Body).Decode(&posts); err != nil {
-		return nil, err
-	}
-
-	out := make([]cse.NewsItem, 0, len(posts))
-	for _, p := range posts {
-		iso := ""
-		if len(p.Date) >= 10 {
-			iso = p.Date[:10]
-		}
-		out = append(out, cse.NewsItem{
-			Title:    stripHTML(p.Title.Rendered),
-			Link:     p.Link,
-			Source:   "EconomyNext",
-			Category: "Sri Lanka Markets",
-			Date:     iso,
-			DateISO:  iso,
-			Summary:  truncate(stripHTML(p.Excerpt.Rendered), 180),
-		})
-	}
-	return out, nil
-}
-
-type rssFeed struct {
-	Channel struct {
-		Items []struct {
-			Title    string `xml:"title"`
-			Link     string `xml:"link"`
-			PubDate  string `xml:"pubDate"`
-			Category string `xml:"category"`
-			Source   string `xml:"source"`
-		} `xml:"item"`
-	} `xml:"channel"`
-}
-
-func (c *Client) fetchRSS(ctx context.Context, feedURL string, defaultSource string, limit int) ([]cse.NewsItem, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, feedURL, nil)
 	if err != nil {
 		return nil, err
 	}
 	req.Header.Set("User-Agent", "Mozilla/5.0 (compatible; CSEMonitor/1.0)")
-
+	req.Header.Set("Accept", "application/rss+xml, application/xml, text/xml, */*")
 	resp, err := c.httpClient.Do(req)
 	if err != nil {
 		return nil, err
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("rss %s http %d", feedURL, resp.StatusCode)
+		return nil, fmt.Errorf("google news search http %d", resp.StatusCode)
 	}
-
-	var feed rssFeed
-	if err := xml.NewDecoder(resp.Body).Decode(&feed); err != nil {
-		return nil, err
-	}
-
-	out := make([]cse.NewsItem, 0, min(limit, len(feed.Channel.Items)))
-	for i, it := range feed.Channel.Items {
-		if i >= limit {
-			break
-		}
-		iso := parseRSSDateISO(it.PubDate)
-		src := strings.TrimSpace(it.Source)
-		if src == "" {
-			src = defaultSource
-		}
-		cat := strings.TrimSpace(it.Category)
-		if cat == "" {
-			cat = "Business"
-		}
-		out = append(out, cse.NewsItem{
-			Title:    strings.TrimSpace(html.UnescapeString(it.Title)),
-			Link:     strings.TrimSpace(it.Link),
-			Source:   src,
-			Category: cat,
-			Date:     iso,
-			DateISO:  iso,
-		})
-	}
-	return out, nil
-}
-
-func parseRSSDateISO(pubDate string) string {
-	layouts := []string{
-		time.RFC1123Z,
-		time.RFC1123,
-		"Mon, 2 Jan 2006 15:04:05 -0700",
-		"Mon, 2 Jan 2006 15:04:05 MST",
-	}
-	s := strings.TrimSpace(pubDate)
-	for _, l := range layouts {
-		if t, err := time.Parse(l, s); err == nil {
-			return t.Format("2006-01-02")
-		}
-	}
-	return ""
-}
-
-func cleanCompanyQuery(name string) string {
-	s := strings.ToUpper(strings.TrimSpace(name))
-	suffixes := []string{
-		" HOLDINGS PLC", " PLC", " (PVT) LTD", " LIMITED", " LTD", " (CEYLON)", " CEYLON",
-	}
-	for _, suf := range suffixes {
-		s = strings.TrimSuffix(s, suf)
-	}
-	words := strings.Fields(s)
-	if len(words) > 3 {
-		words = words[:3]
-	}
-	return strings.Title(strings.ToLower(strings.Join(words, " ")))
+	src := NewsSource{ID: "googlenews", Name: "Google News"}
+	return ParseFeed(io.LimitReader(resp.Body, 4<<20), src, limit)
 }
 
 func stripHTML(s string) string {

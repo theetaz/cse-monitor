@@ -43,7 +43,7 @@ var (
 	Desks = []string{"markets", "explorer", "compare", "investors", "multiview", "geopolitics", "economics",
 		"calendar", "portfolio", "alerts", "ai", "backtest", "workflows", "dashboard", "reports"}
 	MarketViews = []string{"tape", "heatmap", "screener", "insights"}
-	Presets     = []string{"all", "watchlist", "gainers", "losers", "crossings", "dividend", "bestPe", "bestPb"}
+	Presets     = []string{"all", "watchlist", "gainers", "losers", "active", "crossings", "dividend", "best_pe", "best_pb"}
 	PaneModules = []string{"chart", "tape", "heatmap", "geomap", "profile", "investors", "pulse", "wire", "insights"}
 	GridLayouts = []string{"quad", "split2", "focus12", "cols3"}
 	LinkGroups  = []string{"A", "B", "OFF"}

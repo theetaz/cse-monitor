@@ -193,7 +193,8 @@ func (s *Service) syncCompanyDividends(ctx context.Context, code, symbol, sinceI
 	notices := 0
 	var fetchErrs int
 	for _, ref := range refs {
-		if !cse.IsDividendCategory(ref.Category) {
+		isSplit := cse.IsShareSplitCategory(ref.Category) && !ref.Legacy
+		if !cse.IsDividendCategory(ref.Category) && !isSplit {
 			continue
 		}
 		if ref.Legacy && opts.SkipLegacy {
@@ -208,7 +209,11 @@ func (s *Service) syncCompanyDividends(ctx context.Context, code, symbol, sinceI
 			continue
 		}
 		rep.Requests++
-		rec, note, err := s.fetchDividendRecord(ctx, code, ref)
+		fetch := s.fetchDividendRecord
+		if isSplit {
+			fetch = s.fetchShareSplitRecord
+		}
+		rec, note, err := fetch(ctx, code, ref)
 		if err != nil {
 			fetchErrs++
 			s.logf("dividends %s: announcement %d: %v", code, ref.AnnouncementID, err)
@@ -286,6 +291,35 @@ func (s *Service) fetchDividendRecord(ctx context.Context, code string, ref cse.
 	return &rec, "", nil
 }
 
+// fetchShareSplitRecord fetches a share sub-division notice and stores it as a KindSplit record
+// in the dividend fetch log, so pre-split dividends can be restated per current share.
+func (s *Service) fetchShareSplitRecord(ctx context.Context, code string, ref cse.AnnouncementRef) (*cse.DividendRecord, string, error) {
+	d, err := cse.Paced(ctx, s.pacer, 3, 2*time.Second, func(ctx context.Context) (*cse.ShareSplitDetail, error) {
+		return s.client.FetchShareSplitDetail(ctx, ref.AnnouncementID)
+	})
+	if errors.Is(err, cse.ErrNotFound) {
+		return nil, "not found upstream", nil
+	}
+	if err != nil {
+		return nil, "", err
+	}
+	if d.ID == 0 {
+		d.ID = ref.AnnouncementID
+	}
+	sp, perr := cse.ParseShareSplitDetail(*d)
+	if perr != nil {
+		return nil, perr.Error(), nil
+	}
+	sp.CompanyCode = code
+	if sp.AnnouncedOn == "" {
+		sp.AnnouncedOn = ref.DateISO
+	}
+	return &cse.DividendRecord{
+		AnnouncementID: ref.AnnouncementID, CompanyCode: code, CompanyName: d.CompanyName, DType: d.DType,
+		Kind: cse.KindSplit, AnnouncedOn: sp.AnnouncedOn, Remarks: sp.Remarks, Method: "cse_detail_structured", Split: &sp,
+	}, "", nil
+}
+
 // RecomputeDividendMetrics recomputes trailing-twelve-month DPS for every
 // ordinary-share security whose company has been through a dividend sync
 // (flagged partial when that sync had fetch errors). Companies never synced
@@ -296,11 +330,19 @@ func (s *Service) RecomputeDividendMetrics(ctx context.Context) (int, error) {
 	if err != nil {
 		return 0, err
 	}
+	splits, err := s.allSplits(ctx)
+	if err != nil {
+		return 0, err
+	}
 	asOf := s.now()
 	symbolsByCode := make(map[string][]string)
+	sharesOf := make(map[string]int64)
 	for _, sec := range s.Securities() {
 		if sec.IsEquity() && sec.ListingStatus == cse.ListingActive {
 			symbolsByCode[sec.CompanyCode] = append(symbolsByCode[sec.CompanyCode], sec.Symbol)
+			if sec.SharesInIssue != nil {
+				sharesOf[sec.Symbol] = *sec.SharesInIssue
+			}
 		}
 	}
 	metrics := make([]cse.DividendMetrics, 0, len(status))
@@ -310,7 +352,7 @@ func (s *Service) RecomputeDividendMetrics(ctx context.Context) (int, error) {
 			syms = []string{code + ".N0000"}
 		}
 		for _, sym := range syms {
-			m := cse.ComputeDividendMetrics(sym, history[code], asOf)
+			m := cse.ComputeDividendMetricsAdjusted(sym, history[code], splits[code], sharesOf[sym], asOf)
 			if st.Error != "" {
 				// Some notices could not be fetched on the last run; the
 				// stored history may be incomplete.
@@ -426,6 +468,22 @@ func (s *Service) allHistory(ctx context.Context) (map[string][]cse.DividendEven
 		st[k] = v
 	}
 	return h, st, nil
+}
+
+// allSplits returns the stored share sub-division notices by company code.
+func (s *Service) allSplits(ctx context.Context) (map[string][]cse.ShareSplit, error) {
+	if s.repo != nil {
+		return s.repo.ListShareSplits(ctx)
+	}
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	out := make(map[string][]cse.ShareSplit)
+	for code, recs := range s.memRecords {
+		if sp := cse.SplitsFromRecords(recs); len(sp) > 0 {
+			out[code] = sp
+		}
+	}
+	return out, nil
 }
 
 // RebuildDividendHistory re-merges every synced company's stored notices

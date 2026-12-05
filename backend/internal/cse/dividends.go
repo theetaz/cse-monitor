@@ -464,6 +464,9 @@ func MergeDividendRecords(recs []DividendRecord) []DividendEvent {
 	byKey := make(map[string]*DividendEvent)
 	var order []string
 	for _, r := range sorted {
+		if r.Kind == KindSplit {
+			continue // share splits adjust dividends; they are not dividends
+		}
 		if r.FinancialYear != "" {
 			// Re-derive so stored records pick up normaliser changes.
 			r.FYKey = NormalizeFinancialYear(r.FinancialYear)
@@ -669,6 +672,16 @@ func eventDate(e DividendEvent) string {
 // days ending on asOf. Events dated after asOf (declared but not yet ex) are
 // excluded. Events with no usable date are ignored.
 func ComputeDividendMetrics(symbol string, events []DividendEvent, asOf time.Time) DividendMetrics {
+	return ComputeDividendMetricsAdjusted(symbol, events, nil, 0, asOf)
+}
+
+// ComputeDividendMetricsAdjusted is ComputeDividendMetrics with dividends declared before a share
+// sub-division (or consolidation) restated per current share: a pre-split DPS is divided by the
+// split factor of the line's class. sharesInIssue (0 if unknown) tells whether a split without a
+// published effective date has happened yet. A dividend whose XD date falls too close after a
+// split notice to tell which basis it was declared on is counted as declared and the metrics
+// are flagged partial. Special dividends in the window are named in the basis.
+func ComputeDividendMetricsAdjusted(symbol string, events []DividendEvent, splits []ShareSplit, sharesInIssue int64, asOf time.Time) DividendMetrics {
 	_, suffix := SplitSymbol(symbol)
 	class := ParseShareClass(symbol).Code
 	if suffix == "" {
@@ -677,6 +690,20 @@ func ComputeDividendMetrics(symbol string, events []DividendEvent, asOf time.Tim
 	end := asOf.In(colomboLoc).Format("2006-01-02")
 	start := asOf.In(colomboLoc).AddDate(0, 0, -365).Format("2006-01-02")
 	m := DividendMetrics{Symbol: symbol, AsOf: end, Basis: DividendYieldBasis}
+	var active []ShareSplit
+	for _, sp := range splits {
+		if f := sp.FactorFor(class); f > 0 && SplitInEffect(sp, class, sharesInIssue, asOf) {
+			active = append(active, sp)
+		}
+	}
+	var notes []string
+	noted := map[string]bool{}
+	note := func(n string) {
+		if !noted[n] {
+			noted[n] = true
+			notes = append(notes, n)
+		}
+	}
 	for _, e := range events {
 		d := e.XDDate
 		if d == "" {
@@ -694,12 +721,28 @@ func ComputeDividendMetrics(symbol string, events []DividendEvent, asOf time.Tim
 			}
 			continue
 		}
+		amount := *dps
+		for _, sp := range active {
+			f := sp.FactorFor(class)
+			switch splitTiming(d, sp) {
+			case "before":
+				amount /= f
+				note(fmt.Sprintf("DPS with XD before the %s share sub-division (notice %s) divided by %s",
+					sp.ratioText(class), sp.AnnouncedOn, trimFloat(math.Round(f*10000)/10000)))
+			case "ambiguous":
+				m.Partial = true
+				note(fmt.Sprintf("dividend with XD %s is close to the share sub-division of %s; counted as declared", d, sp.AnnouncedOn))
+			}
+		}
+		if e.PeriodType == PeriodSpecial {
+			note(fmt.Sprintf("includes a special (one-off) dividend of %s with XD %s", trimFloat(round4(amount)), d))
+		}
 		m.EventsTTM++
-		m.DPSTTM += *dps
+		m.DPSTTM += amount
 		if e.Kind == "scrip" {
-			m.ScripDPSTTM += *dps
+			m.ScripDPSTTM += amount
 		} else {
-			m.CashDPSTTM += *dps
+			m.CashDPSTTM += amount
 		}
 		if d > m.LastXDDate {
 			m.LastXDDate = d
@@ -708,7 +751,17 @@ func ComputeDividendMetrics(symbol string, events []DividendEvent, asOf time.Tim
 	m.DPSTTM = round4(m.DPSTTM)
 	m.CashDPSTTM = round4(m.CashDPSTTM)
 	m.ScripDPSTTM = round4(m.ScripDPSTTM)
+	if len(notes) > 0 {
+		m.Basis += "; " + strings.Join(notes, "; ")
+	}
 	return m
+}
+
+func trimFloat(v float64) string { return strconv.FormatFloat(v, 'f', -1, 64) }
+
+// ratioText renders the split as "1:3" (existing:new).
+func (s ShareSplit) ratioText(class string) string {
+	return "1:" + trimFloat(math.Round(s.FactorFor(class)*10000)/10000)
 }
 
 func round4(v float64) float64 { return math.Round(v*10000) / 10000 }

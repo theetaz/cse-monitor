@@ -59,7 +59,7 @@ type DividendRecord struct {
 	CompanyCode         string   `json:"companyCode"`
 	CompanyName         string   `json:"companyName,omitempty"`
 	DType               string   `json:"dType,omitempty"` // CSE detail type, e.g. "CashDividendWithDates"
-	Kind                string   `json:"kind"`            // "cash" | "scrip"
+	Kind                string   `json:"kind"`            // "cash" | "scrip" | "split" (KindSplit)
 	PeriodType          string   `json:"periodType"`      // see PeriodType* constants
 	FinancialYear       string   `json:"financialYear,omitempty"`
 	FYKey               string   `json:"fyKey,omitempty"`
@@ -78,6 +78,8 @@ type DividendRecord struct {
 	ScripNonVotingPrice *float64 `json:"scripNonVotingPrice,omitempty"`
 	Remarks             string   `json:"remarks,omitempty"`
 	Method              string   `json:"method"` // "cse_detail_structured" | "cse_legacy_body"
+	// Split is set on KindSplit records (a share sub-division notice kept in the same fetch log).
+	Split *ShareSplit `json:"split,omitempty"`
 }
 
 // Dividend period types.

@@ -11,6 +11,7 @@ import { screenerApi, type ScreenerRow } from "@/lib/api/screener";
 import type { Watchlist } from "@/lib/api/research";
 import { fmtNum, fmtSign } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { t, tDynamic } from "@/lib/i18n";
 
 type Tab = "columns" | "heatmap" | "correlation" | "transfer";
 
@@ -26,16 +27,16 @@ const DEFAULT_COLUMNS = VIEW_PACKS.overview.columns;
 
 /** Metrics the heat map can colour by: [row field, label, diverging?, decimals]. */
 const HEAT_METRICS: { id: keyof ScreenerRow & string; label: string; diverging: boolean; suffix: string }[] = [
-  { id: "pct", label: "Day %", diverging: true, suffix: "%" },
+  { id: "pct", get label() { return t("markets.wl.m.day"); }, diverging: true, suffix: "%" },
   { id: "return1W", label: "1W %", diverging: true, suffix: "%" },
   { id: "return1M", label: "1M %", diverging: true, suffix: "%" },
   { id: "return3M", label: "3M %", diverging: true, suffix: "%" },
   { id: "return1Y", label: "1Y %", diverging: true, suffix: "%" },
-  { id: "sma50GapPct", label: "vs SMA50", diverging: true, suffix: "%" },
+  { id: "sma50GapPct", get label() { return t("screener.col.sma50GapPct"); }, diverging: true, suffix: "%" },
   { id: "rsi14", label: "RSI 14", diverging: false, suffix: "" },
-  { id: "dividendYield", label: "Div. yield", diverging: false, suffix: "%" },
+  { id: "dividendYield", get label() { return t("markets.wl.m.divYield"); }, diverging: false, suffix: "%" },
   { id: "pe", label: "P/E", diverging: false, suffix: "" },
-  { id: "pos52w", label: "52W position", diverging: false, suffix: "%" },
+  { id: "pos52w", get label() { return t("markets.wl.m.pos52"); }, diverging: false, suffix: "%" },
 ];
 
 function divergingColor(v: number, scale: number): string {
@@ -120,10 +121,10 @@ export function WatchlistAnalytics({ list, persisted, onOpen, isWatched, onToggl
   };
 
   const tabs: { id: Tab; label: string; icon: typeof Table2 }[] = [
-    { id: "columns", label: "Columns", icon: Table2 },
-    { id: "heatmap", label: "Heat map", icon: LayoutGrid },
-    { id: "correlation", label: "Correlation", icon: Grid3x3 },
-    { id: "transfer", label: "Import / export", icon: FileUp },
+    { id: "columns", label: t("screener.ws.columns"), icon: Table2 },
+    { id: "heatmap", label: t("markets.wl.heatmap"), icon: LayoutGrid },
+    { id: "correlation", label: t("portfolio.an.corr"), icon: Grid3x3 },
+    { id: "transfer", label: t("markets.wl.importExport"), icon: FileUp },
   ];
 
   const heatMetric = HEAT_METRICS.find((m) => m.id === heat)!;
@@ -155,13 +156,11 @@ export function WatchlistAnalytics({ list, persisted, onOpen, isWatched, onToggl
       </div>
 
       {symbols.length === 0 && tab !== "transfer" ? (
-        <div className="p-4 font-mono text-[11px] text-muted-foreground">
-          This list is empty. Star stocks in the market table, or import a CSV in the Import / export tab.
-        </div>
+        <div className="p-4 font-mono text-[11px] text-muted-foreground">{t("markets.wl.empty")}</div>
       ) : tab === "columns" ? (
         <div className="flex min-h-0 flex-1 flex-col">
           <div className="flex flex-wrap items-center gap-1 border-b border-border px-2 py-1 font-mono text-[10px]">
-            <span className="text-muted-foreground">Packs:</span>
+            <span className="text-muted-foreground">{t("markets.wl.packs")}</span>
             {Object.entries(VIEW_PACKS).map(([id, p]) => (
               <button
                 key={id}
@@ -180,13 +179,11 @@ export function WatchlistAnalytics({ list, persisted, onOpen, isWatched, onToggl
               onClick={() => setPicking(!picking)}
               className={cn("inline-flex cursor-pointer items-center gap-1 border px-1.5 py-0.5", picking ? "border-sky-500/60 text-sky-500" : "border-border text-muted-foreground hover:text-foreground")}
             >
-              <Columns3 className="h-3 w-3" /> Choose columns
-            </button>
+              <Columns3 className="h-3 w-3" />{" "}{t("markets.wl.chooseCols")}</button>
             <button type="button" onClick={exportView} disabled={rows.length === 0} className="inline-flex cursor-pointer items-center gap-1 border border-border px-1.5 py-0.5 text-muted-foreground hover:text-foreground disabled:opacity-40">
-              <Download className="h-3 w-3" /> CSV of this view
-            </button>
+              <Download className="h-3 w-3" />{" "}{t("markets.wl.csvView")}</button>
             <span className="ml-auto text-muted-foreground">
-              {persisted ? (saveCols.isPending ? "Saving…" : "Columns are saved with this list") : "Columns are not saved without a session"}
+              {persisted ? (saveCols.isPending ? t("common.saving") : t("markets.wl.colsSaved")) : t("markets.wl.colsNotSaved")}
             </span>
           </div>
           {picking && <ColumnPicker selected={chosen} onChange={setChosen} onClose={() => setPicking(false)} />}
@@ -207,7 +204,7 @@ export function WatchlistAnalytics({ list, persisted, onOpen, isWatched, onToggl
       ) : tab === "heatmap" ? (
         <div className="flex min-h-0 flex-1 flex-col">
           <div className="flex flex-wrap items-center gap-1 border-b border-border px-2 py-1 font-mono text-[10px]">
-            <span className="text-muted-foreground">Colour by:</span>
+            <span className="text-muted-foreground">{t("markets.wl.colourBy")}</span>
             {HEAT_METRICS.map((m) => (
               <button
                 key={m.id}
@@ -241,7 +238,7 @@ export function WatchlistAnalytics({ list, persisted, onOpen, isWatched, onToggl
                       <span className="text-[10px] text-foreground/90">
                         {has ? (heatMetric.diverging ? `${fmtSign(v, 2)}${heatMetric.suffix}` : `${fmtNum(v, 2)}${heatMetric.suffix}`) : "n/a"}
                       </span>
-                      <span className="truncate text-[9px] text-muted-foreground">LKR {fmtNum(r.price, 2)}</span>
+                      <span className="truncate text-[9px] text-muted-foreground">{t("markets.wl.lkr", { price: fmtNum(r.price, 2) })}</span>
                     </button>
                   );
                 })}
@@ -249,9 +246,9 @@ export function WatchlistAnalytics({ list, persisted, onOpen, isWatched, onToggl
             )}
             <p className="mt-2 font-mono text-[9.5px] text-muted-foreground">
               {heatMetric.diverging
-                ? `Green is up and red is down; full colour at ±${fmtNum(heatScale, 1)}${heatMetric.suffix}, the largest move in this list.`
-                : "Darker is higher within this list."}{" "}
-              n/a means the metric is not available for that stock (for example too little price history or no parsed filings).
+                ? t("markets.wl.heatDiverging", { scale: fmtNum(heatScale, 1), suffix: heatMetric.suffix })
+                : t("markets.wl.heatDarker")}{" "}
+              {t("markets.wl.naHint")}
             </p>
           </div>
         </div>
@@ -283,7 +280,7 @@ function CorrelationTab({
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex flex-wrap items-center gap-1 border-b border-border px-2 py-1 font-mono text-[10px]">
-        <span className="text-muted-foreground">Window:</span>
+        <span className="text-muted-foreground">{t("markets.wl.window")}</span>
         {[90, 180, 365, 730].map((d) => (
           <button
             key={d}
@@ -302,9 +299,9 @@ function CorrelationTab({
       </div>
       <div className="min-h-0 flex-1 overflow-auto p-2">
         {!persisted ? (
-          <p className="font-mono text-[11px] text-muted-foreground">Correlation needs a saved watchlist; reload to start a session.</p>
+          <p className="font-mono text-[11px] text-muted-foreground">{t("markets.wl.corrNeedsList")}</p>
         ) : symbolsCount < 2 ? (
-          <p className="font-mono text-[11px] text-muted-foreground">Add at least two stocks to compare their returns.</p>
+          <p className="font-mono text-[11px] text-muted-foreground">{t("markets.wl.corrNeedsTwo")}</p>
         ) : query.isLoading ? (
           <Skeleton className="h-48 w-full" />
         ) : query.isError ? (
@@ -329,7 +326,7 @@ function CorrelationTab({
                       <button type="button" onClick={() => onOpen(s)} className="cursor-pointer text-foreground hover:text-amber-500">
                         {s.split(".")[0]}
                       </button>
-                      <span className="ml-1 text-muted-foreground/70" title="usable one-session returns">
+                      <span className="ml-1 text-muted-foreground/70" title={t("markets.wl.usableReturns")}>
                         {m.returns[i]}
                       </span>
                     </th>
@@ -347,10 +344,8 @@ function CorrelationTab({
                 ))}
               </tbody>
             </table>
-            {query.data?.truncated && <p className="mt-1 font-mono text-[9.5px] text-amber-500">Only the first 40 symbols are compared.</p>}
-            <p className="mt-2 max-w-3xl font-mono text-[9.5px] text-muted-foreground">
-              Amber is positive and blue negative correlation. {query.data?.basis}
-            </p>
+            {query.data?.truncated && <p className="mt-1 font-mono text-[9.5px] text-amber-500">{t("markets.wl.first40")}</p>}
+            <p className="mt-2 max-w-3xl font-mono text-[9.5px] text-muted-foreground">{t("markets.wl.corrLegend", { basis: query.data?.basis })}</p>
           </>
         ) : null}
       </div>
@@ -387,7 +382,7 @@ function TransferTab({ list, persisted }: { list: Watchlist; persisted: boolean 
   const onFile = async (f: File | undefined) => {
     if (!f) return;
     if (f.size > 256 * 1024) {
-      setFileName(`${f.name} is larger than 256 KB`);
+      setFileName(t("markets.wl.tooLarge", { name: f.name }));
       return;
     }
     setFileName(f.name);
@@ -405,23 +400,19 @@ function TransferTab({ list, persisted }: { list: Watchlist; persisted: boolean 
   const result = preview ?? done;
 
   if (!persisted) {
-    return <p className="p-3 font-mono text-[11px] text-muted-foreground">Import and export need a saved watchlist; reload to start a session.</p>;
+    return <p className="p-3 font-mono text-[11px] text-muted-foreground">{t("markets.wl.ieNeedsList")}</p>;
   }
 
   return (
     <div className="grid min-h-0 flex-1 grid-cols-1 gap-2 overflow-auto p-2 lg:grid-cols-2">
       <div className="flex flex-col gap-2 border border-border p-2 font-mono text-[10.5px]">
-        <div className="font-bold uppercase tracking-wider text-foreground">Import into “{list.name}”</div>
-        <p className="text-muted-foreground">
-          A CSV with a symbol, ticker or code column, or one symbol per line. Short codes such as JKH become JKH.N0000. Nothing is
-          added until you confirm the preview.
-        </p>
+        <div className="font-bold uppercase tracking-wider text-foreground">{t("markets.wl.importInto", { name: list.name })}</div>
+        <p className="text-muted-foreground">{t("markets.wl.importHint")}</p>
         <div className="flex flex-wrap items-center gap-2">
           <input ref={fileRef} type="file" accept=".csv,.txt,text/csv,text/plain" className="hidden" onChange={(e) => onFile(e.target.files?.[0])} />
           <button type="button" onClick={() => fileRef.current?.click()} className="inline-flex cursor-pointer items-center gap-1 border border-border px-2 py-1 hover:border-amber-500/50">
-            <FileUp className="h-3 w-3" /> Choose file
-          </button>
-          <span className="text-muted-foreground">{fileName || "or paste below"}</span>
+            <FileUp className="h-3 w-3" />{" "}{t("markets.wl.chooseFile")}</button>
+          <span className="text-muted-foreground">{fileName || t("markets.wl.orPaste")}</span>
         </div>
         <textarea
           value={text}
@@ -440,7 +431,7 @@ function TransferTab({ list, persisted }: { list: Watchlist; persisted: boolean 
             onClick={() => previewMut.mutate()}
             className="cursor-pointer border border-sky-500/50 bg-sky-500/10 px-2 py-1 text-sky-500 disabled:opacity-40"
           >
-            {previewMut.isPending ? "Checking…" : "Preview"}
+            {previewMut.isPending ? t("alerts.mon.checking") : t("reports.preview")}
           </button>
           <button
             type="button"
@@ -448,20 +439,19 @@ function TransferTab({ list, persisted }: { list: Watchlist; persisted: boolean 
             onClick={() => applyMut.mutate()}
             className="cursor-pointer border border-amber-500/60 bg-amber-500/15 px-2 py-1 font-semibold text-amber-500 disabled:opacity-40"
           >
-            {applyMut.isPending ? "Adding…" : `Add ${preview?.counts.new ?? 0} new`}
+            {applyMut.isPending ? t("screener.ws.adding") : t("markets.wl.addNew", { count: preview?.counts.new ?? 0 })}
           </button>
         </div>
         {(previewMut.error || applyMut.error) && <p className="text-rose-500">{((previewMut.error || applyMut.error) as Error).message}</p>}
       </div>
       <div className="flex min-h-[200px] flex-col gap-2 border border-border p-2 font-mono text-[10.5px]">
         <div className="flex items-center justify-between">
-          <span className="font-bold uppercase tracking-wider text-foreground">{done ? "Imported" : preview ? "Preview" : "Export"}</span>
+          <span className="font-bold uppercase tracking-wider text-foreground">{done ? t("portfolio.im.imported") : preview ? t("reports.preview") : t("common.export")}</span>
           <a
             href={analyticsApi.exportWatchlistUrl(list.id)}
             className="inline-flex items-center gap-1 border border-border px-2 py-0.5 text-muted-foreground hover:border-amber-500/50 hover:text-foreground"
           >
-            <Download className="h-3 w-3" /> Export list CSV
-          </a>
+            <Download className="h-3 w-3" />{" "}{t("markets.wl.exportCsv")}</a>
         </div>
         {result ? (
           <>
@@ -477,10 +467,10 @@ function TransferTab({ list, persisted }: { list: Watchlist; persisted: boolean 
               <table className="w-full text-[10px]">
                 <thead className="sticky top-0 bg-muted/80 text-muted-foreground">
                   <tr>
-                    <th className="px-1.5 py-1 text-left">Line</th>
-                    <th className="px-1.5 py-1 text-left">As written</th>
-                    <th className="px-1.5 py-1 text-left">Symbol</th>
-                    <th className="px-1.5 py-1 text-left">Status</th>
+                    <th className="px-1.5 py-1 text-left">{t("chart.style.line")}</th>
+                    <th className="px-1.5 py-1 text-left">{t("markets.wl.asWritten")}</th>
+                    <th className="px-1.5 py-1 text-left">{t("common.symbol")}</th>
+                    <th className="px-1.5 py-1 text-left">{t("common.status")}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border/40">
@@ -492,7 +482,7 @@ function TransferTab({ list, persisted }: { list: Watchlist; persisted: boolean 
                         {r.symbol || "—"}
                         {r.name && <span className="ml-1 text-muted-foreground">{r.name}</span>}
                       </td>
-                      <td className={cn("px-1.5 py-0.5", statusTone[r.status])}>{r.status}</td>
+                      <td className={cn("px-1.5 py-0.5", statusTone[r.status])}>{tDynamic(`markets.wl.st.${r.status}`, r.status)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -501,10 +491,7 @@ function TransferTab({ list, persisted }: { list: Watchlist; persisted: boolean 
             <p className="text-[9.5px] text-muted-foreground">{result.note}</p>
           </>
         ) : (
-          <p className="text-muted-foreground">
-            The export has symbol, name, sector, last price and the date each stock was added. Use “CSV of this view” in the Columns tab
-            to export the chosen metric columns instead.
-          </p>
+          <p className="text-muted-foreground">{t("markets.wl.exportHint")}</p>
         )}
       </div>
     </div>

@@ -8,7 +8,8 @@
 // Letters are lower case ("Shift+s"), digits are the digit row ("Shift+1"),
 // punctuation is the character typed ("?", "["), named keys use the
 // KeyboardEvent.key name ("ArrowDown").
-import { DESKS } from "@/components/DeskRail";
+import { DESKS, deskLabel } from "@/components/DeskRail";
+import { t, tDynamic } from "@/lib/i18n";
 
 export type ShortcutGroup = "Navigation" | "Stock" | "Panes and layouts" | "Actions";
 
@@ -24,45 +25,49 @@ const deskKeys = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"];
 export const SHORTCUT_ACTIONS: ShortcutAction[] = [
   ...DESKS.slice(0, 10).map((d, i) => ({
     id: `desk.${i + 1}`,
-    label: `Open the ${d.label} desk (${d.code})`,
+    get label() {
+      return t("shell.sc.openDesk", { desk: deskLabel(d.id), code: d.code });
+    },
     group: "Navigation" as const,
     defaultCombo: deskKeys[i],
   })),
-  { id: "go.command", label: "Symbol or desk code entry (type JKH, JKH FA, ECST …)", group: "Navigation", defaultCombo: ";" },
-  { id: "desk.back", label: "Back to the previous desk", group: "Navigation", defaultCombo: "Backspace" },
-  { id: "stock.next", label: "Next stock in the list", group: "Stock", defaultCombo: "]" },
-  { id: "stock.prev", label: "Previous stock in the list", group: "Stock", defaultCombo: "[" },
-  { id: "profile.summary", label: "Open the stock profile", group: "Stock", defaultCombo: "p" },
-  { id: "profile.charts", label: "Open the chart tab", group: "Stock", defaultCombo: "c" },
-  { id: "profile.financials", label: "Open the financials tab", group: "Stock", defaultCombo: "f" },
-  { id: "profile.valuation", label: "Open the valuation tab", group: "Stock", defaultCombo: "v" },
-  { id: "profile.shareholders", label: "Open the ownership tab", group: "Stock", defaultCombo: "o" },
-  { id: "watchlist.toggle", label: "Add to or remove from the watchlist", group: "Stock", defaultCombo: "w" },
-  { id: "alert.create", label: "Create an alert for the stock", group: "Stock", defaultCombo: "a" },
-  { id: "report.tearsheet", label: "Download the stock's tear-sheet PDF", group: "Stock", defaultCombo: "Shift+r" },
-  { id: "panes.toggle", label: "Show or hide the side panels (Markets desk)", group: "Panes and layouts", defaultCombo: "\\" },
-  { id: "ticker.toggle", label: "Show or hide the scrolling ticker tape", group: "Panes and layouts", defaultCombo: "Shift+t" },
-  { id: "multiview.cycle", label: "Next multi-view grid", group: "Panes and layouts", defaultCombo: "m" },
-  { id: "layout.menu", label: "Open the layouts menu", group: "Panes and layouts", defaultCombo: "l" },
-  { id: "layout.saveAs", label: "Save the workspace as a new layout", group: "Panes and layouts", defaultCombo: "Shift+s" },
+  { id: "go.command", get label() { return t("shell.sc.a.go_command"); }, group: "Navigation", defaultCombo: ";" },
+  { id: "desk.back", get label() { return t("shell.sc.a.desk_back"); }, group: "Navigation", defaultCombo: "Backspace" },
+  { id: "stock.next", get label() { return t("shell.sc.a.stock_next"); }, group: "Stock", defaultCombo: "]" },
+  { id: "stock.prev", get label() { return t("shell.sc.a.stock_prev"); }, group: "Stock", defaultCombo: "[" },
+  { id: "profile.summary", get label() { return t("shell.sc.a.profile_summary"); }, group: "Stock", defaultCombo: "p" },
+  { id: "profile.charts", get label() { return t("shell.sc.a.profile_charts"); }, group: "Stock", defaultCombo: "c" },
+  { id: "profile.financials", get label() { return t("shell.sc.a.profile_financials"); }, group: "Stock", defaultCombo: "f" },
+  { id: "profile.valuation", get label() { return t("shell.sc.a.profile_valuation"); }, group: "Stock", defaultCombo: "v" },
+  { id: "profile.shareholders", get label() { return t("shell.sc.a.profile_shareholders"); }, group: "Stock", defaultCombo: "o" },
+  { id: "watchlist.toggle", get label() { return t("shell.sc.a.watchlist_toggle"); }, group: "Stock", defaultCombo: "w" },
+  { id: "alert.create", get label() { return t("shell.sc.a.alert_create"); }, group: "Stock", defaultCombo: "a" },
+  { id: "report.tearsheet", get label() { return t("shell.sc.a.report_tearsheet"); }, group: "Stock", defaultCombo: "Shift+r" },
+  { id: "panes.toggle", get label() { return t("shell.sc.a.panes_toggle"); }, group: "Panes and layouts", defaultCombo: "\\" },
+  { id: "ticker.toggle", get label() { return t("shell.sc.a.ticker_toggle"); }, group: "Panes and layouts", defaultCombo: "Shift+t" },
+  { id: "multiview.cycle", get label() { return t("shell.sc.a.multiview_cycle"); }, group: "Panes and layouts", defaultCombo: "m" },
+  { id: "layout.menu", get label() { return t("shell.sc.a.layout_menu"); }, group: "Panes and layouts", defaultCombo: "l" },
+  { id: "layout.saveAs", get label() { return t("shell.sc.a.layout_saveAs"); }, group: "Panes and layouts", defaultCombo: "Shift+s" },
   ...[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => ({
     id: `layout.${n}`,
-    label: `Switch to layout ${n}`,
+    get label() {
+      return t("shell.sc.switchLayout", { n });
+    },
     group: "Panes and layouts" as const,
     defaultCombo: `Shift+${n}`,
   })),
-  { id: "dashboard.edit", label: "Edit the dashboard (Dashboard desk)", group: "Panes and layouts", defaultCombo: "e" },
-  { id: "theme.toggle", label: "Switch light and dark theme", group: "Actions", defaultCombo: "t" },
-  { id: "help.shortcuts", label: "Show keyboard shortcuts", group: "Actions", defaultCombo: "?" },
-  { id: "help.open", label: "Open help and glossary", group: "Actions", defaultCombo: "h" },
+  { id: "dashboard.edit", get label() { return t("shell.sc.a.dashboard_edit"); }, group: "Panes and layouts", defaultCombo: "e" },
+  { id: "theme.toggle", get label() { return t("shell.sc.a.theme_toggle"); }, group: "Actions", defaultCombo: "t" },
+  { id: "help.shortcuts", get label() { return t("shell.sc.a.help_shortcuts"); }, group: "Actions", defaultCombo: "?" },
+  { id: "help.open", get label() { return t("shell.sc.a.help_open"); }, group: "Actions", defaultCombo: "h" },
 ];
 
 /** Built-in keys that cannot be remapped. */
 export const FIXED_SHORTCUTS: { combo: string; label: string }[] = [
-  { combo: "Mod+k", label: "Command palette: search a symbol, company, sector or desk" },
-  { combo: "/", label: "Focus search (command palette)" },
-  { combo: "Escape", label: "Close a dialog, menu or panel" },
-  { combo: "Enter", label: "Run the command typed in symbol entry" },
+  { combo: "Mod+k", get label() { return t("shell.sc.fixed.palette"); } },
+  { combo: "/", get label() { return t("shell.sc.fixed.search"); } },
+  { combo: "Escape", get label() { return t("shell.sc.fixed.close"); } },
+  { combo: "Enter", get label() { return t("shell.sc.fixed.run"); } },
 ];
 
 /** Browser and operating-system combinations that may not be bound. */
@@ -172,8 +177,8 @@ export function comboFromEvent(e: KeyboardEvent): string | null {
 /** Why a combination cannot be bound, or null when it can. */
 export function comboProblem(combo: string): string | null {
   const c = normalizeCombo(combo);
-  if (!c) return "not a key combination this terminal understands";
-  if (RESERVED[c]) return `reserved by the browser or the terminal (${RESERVED[c]})`;
+  if (!c) return t("shell.sc.notCombo");
+  if (RESERVED[c]) return t("shell.sc.reserved", { what: tDynamic(`shell.sc.res.${RESERVED[c].toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "")}`, RESERVED[c]) });
   return null;
 }
 
@@ -208,7 +213,7 @@ export function conflicts(bindings: Record<string, string>): Map<string, string[
 
 /** Human-readable label of a combination for the current platform. */
 export function prettyCombo(combo: string): string {
-  if (!combo) return "unbound";
+  if (!combo) return t("shell.sc.unbound");
   return combo
     .split(/\+(?=.)/)
     .map((p) => {

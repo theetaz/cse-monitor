@@ -3,6 +3,7 @@ import { Check, ListPlus, Plus } from "lucide-react";
 import { useWatchlist } from "@/hooks/useWatchlist";
 import { cn } from "@/lib/utils";
 import { Popover } from "./Popover";
+import { t } from "@/lib/i18n";
 
 /**
  * Adds or removes one symbol across every named watchlist. Usable wherever a
@@ -45,8 +46,8 @@ export function WatchlistPicker({
           e.stopPropagation();
           setOpen((o) => !o);
         }}
-        title={count > 0 ? `In ${count} watchlist${count > 1 ? "s" : ""}` : "Add to a watchlist"}
-        aria-label={`Watchlists for ${symbol}`}
+        title={count > 0 ? t("markets.wl.inCount", { count: count }) : t("markets.wl.addTo")}
+        aria-label={t("markets.wl.for", { symbol: symbol })}
         className={cn(
           "inline-flex items-center gap-1 border font-mono transition-colors cursor-pointer",
           compact ? "p-1 text-[10px]" : "px-1.5 py-1 text-[10px]",
@@ -56,21 +57,17 @@ export function WatchlistPicker({
         )}
       >
         <ListPlus className="h-3.5 w-3.5" />
-        {!compact && <span>{count > 0 ? count : "Lists"}</span>}
+        {!compact && <span>{count > 0 ? count : t("markets.wl.lists")}</span>}
       </button>
       <Popover open={open} onClose={() => setOpen(false)} align={align} className="w-60">
         <div onClick={(e) => e.stopPropagation()}>
-          <div className="border-b border-border bg-secondary/70 px-2.5 py-1.5 font-mono text-[10px] font-bold uppercase tracking-wider text-primary">
-            Watchlists · {symbol.replace(/\.N0000$/, "")}
-          </div>
+          <div className="border-b border-border bg-secondary/70 px-2.5 py-1.5 font-mono text-[10px] font-bold uppercase tracking-wider text-primary">{t("markets.wl.header", { sym: symbol.replace(/\.N0000$/, "") })}</div>
           {wl.loading ? (
-            <div className="p-2.5 font-mono text-[11px] text-muted-foreground">Loading…</div>
+            <div className="p-2.5 font-mono text-[11px] text-muted-foreground">{t("alerts.loading")}</div>
           ) : wl.error ? (
-            <div className="p-2.5 font-mono text-[11px] text-rose-500">Could not load watchlists.</div>
+            <div className="p-2.5 font-mono text-[11px] text-rose-500">{t("markets.wl.loadError")}</div>
           ) : !wl.persisted ? (
-            <div className="p-2.5 font-mono text-[11px] text-muted-foreground">
-              Watchlists need a session; reload the page to start one.
-            </div>
+            <div className="p-2.5 font-mono text-[11px] text-muted-foreground">{t("markets.wl.needSession")}</div>
           ) : (
             <ul className="max-h-56 overflow-y-auto py-1">
               {wl.lists.map((l) => {
@@ -104,14 +101,14 @@ export function WatchlistPicker({
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 maxLength={60}
-                placeholder="New list with this stock"
+                placeholder={t("markets.wl.newWithStock")}
                 className="h-6 min-w-0 flex-1 border border-input bg-background px-1.5 text-[11px] outline-none focus:border-primary"
               />
               <button
                 type="submit"
                 disabled={!name.trim()}
                 className="inline-flex h-6 items-center border border-border px-1.5 text-muted-foreground hover:text-foreground disabled:opacity-40 cursor-pointer"
-                aria-label="Create list"
+                aria-label={t("markets.wl.createList")}
               >
                 <Plus className="h-3 w-3" />
               </button>

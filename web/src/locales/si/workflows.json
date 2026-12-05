@@ -144,5 +144,6 @@
   "started": "ආරම්භ විය",
   "scanDateCol": "ස්කෑන් දිනය",
   "matchCount": "{label}: ගැළපීම් {count}",
-  "never": "කිසි විටෙක නැත"
+  "never": "කිසි විටෙක නැත",
+  "create": "සාදන්න"
 }

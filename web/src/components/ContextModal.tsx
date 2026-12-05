@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/utils";
+import { t } from "@/lib/i18n";
 
 interface ContextModalProps {
   open: boolean;
@@ -43,7 +44,7 @@ export function ContextModal({ open, symbol, onClose }: ContextModalProps) {
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-3.5 py-2.5">
           <div className="flex items-center gap-2">
             <Badge variant="sky">/api/v1/context</Badge>
-            <span className="text-xs font-semibold">LLM-Ready Live Market Context</span>
+            <span className="text-xs font-semibold">{t("shell.ctx.title")}</span>
           </div>
           <div className="flex items-center gap-1.5">
             <div className="inline-flex rounded-md border border-border bg-background p-0.5">
@@ -63,7 +64,7 @@ export function ContextModal({ open, symbol, onClose }: ContextModalProps) {
             </div>
             <Button variant="default" size="xs" onClick={handleCopy} className="min-w-[70px]">
               {copied ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
-              {copied ? "Copied" : "Copy"}
+              {copied ? t("calendar.copied") : t("calendar.copy")}
             </Button>
             <Button variant="ghost" size="icon" className="h-6 w-6" onClick={onClose}>
               <X className="h-3.5 w-3.5" />
@@ -71,7 +72,7 @@ export function ContextModal({ open, symbol, onClose }: ContextModalProps) {
           </div>
         </div>
         <pre className="max-h-[420px] overflow-auto bg-background p-3.5 font-mono text-[11px] leading-relaxed whitespace-pre-wrap break-words">
-          {ctxQuery.isLoading ? "Generating live context from Go backend..." : ctxQuery.data}
+          {ctxQuery.isLoading ? t("shell.ctx.generating") : ctxQuery.data}
         </pre>
       </div>
     </div>

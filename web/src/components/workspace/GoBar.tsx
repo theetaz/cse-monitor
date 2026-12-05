@@ -3,6 +3,7 @@ import { CornerDownLeft, TerminalSquare } from "lucide-react";
 import type { StockQuote } from "@/lib/api";
 import { parseGoCommand, suggestGo, type GoCommand } from "@/lib/workspace/goCommand";
 import { cn } from "@/lib/utils";
+import { t } from "@/lib/i18n";
 
 interface GoBarProps {
   open: boolean;
@@ -33,7 +34,7 @@ export function GoBar({ open, initial = "", stocks, onClose, onRun }: GoBarProps
 
   const run = (cmd: GoCommand | null) => {
     if (!cmd) {
-      setError(`Nothing matches “${text.trim()}”. Type a ticker (JKH), a ticker and function (JKH FA) or a desk code (ECST).`);
+      setError(t("shell.go.nothing", { text: text.trim() }));
       return;
     }
     onRun(cmd);
@@ -42,7 +43,7 @@ export function GoBar({ open, initial = "", stocks, onClose, onRun }: GoBarProps
 
   return (
     <div className="fixed inset-0 z-[85] flex items-start justify-center bg-black/30 px-2 pt-[12vh]" onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div role="dialog" aria-modal="true" aria-label="Symbol and command entry" className="terminal-modal w-full max-w-lg border border-primary/60 bg-popover shadow-2xl">
+      <div role="dialog" aria-modal="true" aria-label={t("shell.go.aria")} className="terminal-modal w-full max-w-lg border border-primary/60 bg-popover shadow-2xl">
         <form
           className="flex items-center gap-2 border-b border-border px-2.5 py-2"
           onSubmit={(e) => {
@@ -76,14 +77,13 @@ export function GoBar({ open, initial = "", stocks, onClose, onRun }: GoBarProps
             aria-expanded={suggestions.length > 0}
             aria-controls="go-suggestions"
             aria-activedescendant={suggestions[active] ? `go-opt-${active}` : undefined}
-            aria-label="Ticker, ticker and function, or desk code"
+            aria-label={t("shell.go.inputAria")}
             placeholder="JKH · JKH FA · COMB GP · ECST · PORT"
             className="h-7 flex-1 bg-transparent font-mono text-[14px] uppercase outline-none placeholder:normal-case placeholder:text-muted-foreground"
             autoComplete="off"
             spellCheck={false}
           />
-          <kbd className="inline-flex items-center gap-1 border border-border bg-secondary px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
-            GO <CornerDownLeft className="h-3 w-3" />
+          <kbd className="inline-flex items-center gap-1 border border-border bg-secondary px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">{t("shell.palette.go")}{" "}<CornerDownLeft className="h-3 w-3" />
           </kbd>
         </form>
         {suggestions.length > 0 && (
@@ -107,9 +107,7 @@ export function GoBar({ open, initial = "", stocks, onClose, onRun }: GoBarProps
           </ul>
         )}
         {error && <p className="px-3 py-1.5 text-[11px] text-rose-500">{error}</p>}
-        <p className="border-t border-border px-3 py-1 font-mono text-[9.5px] text-muted-foreground">
-          Functions: DES profile · GP chart · FA financials · VAL valuation · OWN ownership · PEER peers · SIG signals · TS tear-sheet · ALRT alerts · COMP compare
-        </p>
+        <p className="border-t border-border px-3 py-1 font-mono text-[9.5px] text-muted-foreground">{t("shell.go.functions")}</p>
       </div>
     </div>
   );

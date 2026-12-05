@@ -1,5 +1,6 @@
 import { Component, type ErrorInfo, type ReactNode } from "react";
 import { AlertTriangle, RotateCcw } from "lucide-react";
+import { t } from "@/lib/i18n";
 
 interface Props {
   children: ReactNode;
@@ -19,7 +20,7 @@ export class ErrorBoundary extends Component<Props, State> {
   state: State = { hasError: false, message: "" };
 
   static getDerivedStateFromError(error: Error): State {
-    return { hasError: true, message: error?.message || "Unexpected rendering error" };
+    return { hasError: true, message: error?.message || t("shell.err.unexpected") };
   }
 
   componentDidCatch(error: Error, info: ErrorInfo) {
@@ -39,7 +40,7 @@ export class ErrorBoundary extends Component<Props, State> {
           <div className="max-w-md border border-rose-500/40 bg-card p-4 font-mono text-xs">
             <div className="flex items-center gap-2 font-bold text-rose-500">
               <AlertTriangle className="h-4 w-4" />
-              <span>PANEL RENDER ERROR</span>
+              <span>{t("shell.err.title")}</span>
             </div>
             <p className="mt-2 text-muted-foreground">{this.state.message}</p>
             <button
@@ -47,8 +48,7 @@ export class ErrorBoundary extends Component<Props, State> {
               onClick={() => this.setState({ hasError: false, message: "" })}
               className="mt-3 inline-flex items-center gap-1.5 border border-amber-500/50 bg-amber-500/15 px-3 py-1 font-semibold text-amber-500 hover:bg-amber-500/25 cursor-pointer"
             >
-              <RotateCcw className="h-3 w-3" /> Recover Panel
-            </button>
+              <RotateCcw className="h-3 w-3" />{" "}{t("shell.err.recover")}</button>
           </div>
         </div>
       );

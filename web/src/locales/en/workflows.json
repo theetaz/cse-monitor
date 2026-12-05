@@ -144,5 +144,6 @@
   "started": "Started",
   "scanDateCol": "Scan date",
   "matchCount": "{label}: {count, plural, one {# match} other {# matches}}",
-  "never": "never"
+  "never": "never",
+  "create": "Create"
 }

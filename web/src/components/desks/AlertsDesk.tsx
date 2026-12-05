@@ -11,6 +11,7 @@ import type { StockQuote } from "@/lib/api";
 import { KIND_LABEL, alertKeys, alertsApi, type AlertEventRecord, type AlertRule } from "@/lib/api/alerts";
 import type { ChannelName, KeywordMonitor } from "@/lib/api/channels";
 import { cn } from "@/lib/utils";
+import { t } from "@/lib/i18n";
 
 function Panel({
   title,
@@ -111,7 +112,7 @@ function RuleRow({ rule, onInspect }: { rule: AlertRule; onInspect: (sym: string
         </button>
         <button
           type="button"
-          title="Delete"
+          title={t("alerts.delete")}
           onClick={() => remove.mutate()}
           disabled={remove.isPending}
           className="rounded-[2px] p-1 text-muted-foreground hover:bg-accent hover:text-rose-500"
@@ -130,11 +131,11 @@ function TopicsList() {
     mutationFn: ({ key, on }: { key: string; on: boolean }) => alertsApi.setTopic(key, on),
     onSuccess: () => qc.invalidateQueries({ queryKey: alertKeys.topics }),
   });
-  if (topics.isLoading) return <p className="px-2.5 py-2 text-[11px] text-muted-foreground">Loading…</p>;
+  if (topics.isLoading) return <p className="px-2.5 py-2 text-[11px] text-muted-foreground">{t("alerts.loading")}</p>;
   if (topics.isError)
     return <p className="px-2.5 py-2 text-[11px] text-rose-500">Could not load topics: {(topics.error as Error).message}</p>;
   const list = topics.data?.topics ?? [];
-  if (list.length === 0) return <p className="px-2.5 py-2 text-[11px] text-muted-foreground">No topics available.</p>;
+  if (list.length === 0) return <p className="px-2.5 py-2 text-[11px] text-muted-foreground">{t("alerts.noTopics")}</p>;
   return (
     <ul className="divide-y divide-border/50">
       {list.map((t) => (
@@ -177,7 +178,7 @@ function History() {
   const unread = q.data?.unread ?? 0;
   return (
     <Panel
-      title={`History${unread ? ` · ${unread} unread` : ""}`}
+      title={unread ? t("alerts.historyUnread", { count: unread }) : t("alerts.history")}
       className="min-h-[320px] xl:min-h-0 xl:flex-1"
       bodyClassName="overflow-y-auto"
       right={
@@ -187,7 +188,7 @@ function History() {
             onClick={() => setUnreadOnly((u) => !u)}
             className={cn("text-muted-foreground hover:text-foreground", unreadOnly && "text-primary")}
           >
-            {unreadOnly ? "Unread" : "All"}
+            {unreadOnly ? t("alerts.unread") : t("alerts.all")}
           </button>
           <button
             type="button"
@@ -195,22 +196,22 @@ function History() {
             disabled={unread === 0}
             className="inline-flex items-center gap-0.5 text-muted-foreground enabled:hover:text-foreground disabled:opacity-40"
           >
-            <CheckCheck className="h-3 w-3" /> Read all
+            <CheckCheck className="h-3 w-3" /> {t("alerts.readAll")}
           </button>
           <button
             type="button"
             onClick={() => clear.mutate()}
             disabled={clear.isPending}
-            title="Delete notifications you have read"
+            title={t("alerts.clearReadTitle")}
             className="text-muted-foreground hover:text-rose-500"
           >
-            Clear read
+            {t("alerts.clearRead")}
           </button>
         </div>
       }
     >
       {q.isLoading ? (
-        <p className="px-2.5 py-3 text-[11px] text-muted-foreground">Loading…</p>
+        <p className="px-2.5 py-3 text-[11px] text-muted-foreground">{t("alerts.loading")}</p>
       ) : q.isError ? (
         <p className="px-2.5 py-3 text-[11px] text-rose-500">Could not load history: {(q.error as Error).message}</p>
       ) : events.length === 0 ? (
@@ -235,7 +236,7 @@ function History() {
               onClick={() => setPages((p) => p + 1)}
               className="block w-full border-t border-border py-1.5 text-center text-[10.5px] text-muted-foreground hover:text-foreground"
             >
-              Load more
+              {t("alerts.loadMore")}
             </button>
           )}
         </>
@@ -257,18 +258,18 @@ function MonitorsView({ onInspectStock }: { onInspectStock: (symbol: string) => 
   return (
     <div className="grid grid-cols-1 gap-1.5 md:grid-cols-[minmax(0,340px)_minmax(0,1fr)] xl:min-h-0 xl:flex-1 xl:grid-cols-[340px_minmax(0,1fr)_minmax(340px,400px)]">
       <div className="flex min-h-0 flex-col gap-1.5 xl:overflow-y-auto">
-        <Panel title={editing ? `Edit monitor · ${editing.name}` : "New keyword monitor"} className="shrink-0 xl:flex-1" bodyClassName="p-2.5">
+        <Panel title={editing ? t("alerts.editMonitor", { name: editing.name }) : t("alerts.newMonitor")} className="shrink-0 xl:flex-1" bodyClassName="p-2.5">
           <MonitorBuilder editing={editing} onDone={() => setEditing(null)} />
         </Panel>
       </div>
       <Panel
-        title={selected ? "Matches · selected monitor" : "Matches · all monitors"}
+        title={selected ? t("alerts.matchesSelected") : t("alerts.matchesAll")}
         className="min-h-[320px] max-md:order-first xl:min-h-0"
         bodyClassName="overflow-y-auto"
         right={
           selected ? (
             <button type="button" onClick={() => setSelected(null)} className="text-[10.5px] text-muted-foreground hover:text-foreground">
-              Show all
+              {t("alerts.showAll")}
             </button>
           ) : undefined
         }
@@ -276,10 +277,10 @@ function MonitorsView({ onInspectStock }: { onInspectStock: (symbol: string) => 
         <MonitorFeed monitorId={selected} onInspect={onInspectStock} />
       </Panel>
       <div className="flex min-h-0 flex-col gap-1.5 md:col-span-2 xl:col-span-1 xl:overflow-y-auto">
-        <Panel title="My monitors" className="min-h-[200px] xl:flex-1" bodyClassName="overflow-y-auto">
+        <Panel title={t("alerts.myMonitors")} className="min-h-[200px] xl:flex-1" bodyClassName="overflow-y-auto">
           <MonitorList selected={selected} onSelect={setSelected} onEdit={setEditing} />
         </Panel>
-        <Panel title="Delivery channels" className="shrink-0">
+        <Panel title={t("alerts.channels")} className="shrink-0">
           <ChannelsPanel />
         </Panel>
       </div>
@@ -305,11 +306,11 @@ export function AlertsDesk({ stocks, selectedSymbol, onInspectStock }: AlertsDes
 
   return (
     <div className="flex flex-col gap-1.5 xl:h-full xl:min-h-0">
-      <div className="flex shrink-0 items-center gap-0.5 border border-border bg-card px-1.5 py-1" role="tablist" aria-label="Alerts views">
+      <div className="flex shrink-0 items-center gap-0.5 border border-border bg-card px-1.5 py-1" role="tablist" aria-label={t("alerts.views")}>
         {(
           [
-            ["rules", "Alert rules"],
-            ["monitors", "Keyword monitors"],
+            ["rules", t("alerts.viewRules")],
+            ["monitors", t("alerts.viewMonitors")],
           ] as const
         ).map(([key, label]) => (
           <Button
@@ -326,8 +327,8 @@ export function AlertsDesk({ stocks, selectedSymbol, onInspectStock }: AlertsDes
         ))}
         <span className="ml-auto hidden text-[10.5px] text-muted-foreground sm:inline">
           {view === "rules"
-            ? "Price, technical, valuation and filing rules, delivered in-app, by push and to your channels."
-            : "Words, phrases, tickers and categories watched across news and CSE announcements."}
+            ? t("alerts.rulesHint")
+            : t("alerts.monitorsHint")}
         </span>
       </div>
       {view === "monitors" ? (
@@ -336,28 +337,28 @@ export function AlertsDesk({ stocks, selectedSymbol, onInspectStock }: AlertsDes
         <div className="grid grid-cols-1 gap-1.5 md:grid-cols-[minmax(0,340px)_minmax(0,1fr)] xl:min-h-0 xl:flex-1 xl:grid-cols-[340px_minmax(0,1fr)_minmax(340px,400px)]">
           {/* Left: builder + topics */}
           <div className="flex min-h-0 flex-col gap-1.5 xl:overflow-y-auto">
-            <Panel title="New alert" className="shrink-0" bodyClassName="p-2.5">
+            <Panel title={t("alerts.newAlert")} className="shrink-0" bodyClassName="p-2.5">
               {catalog.isLoading ? (
-                <p className="text-[11px] text-muted-foreground">Loading alert types…</p>
+                <p className="text-[11px] text-muted-foreground">{t("alerts.loadingTypes")}</p>
               ) : catalog.isError || !catalog.data ? (
                 <p className="text-[11px] text-rose-500">
-                  Could not load alert types{catalog.error ? `: ${(catalog.error as Error).message}` : "."}
+                  {t("alerts.typesError", { detail: catalog.error ? `: ${(catalog.error as Error).message}` : "." })}
                 </p>
               ) : (
                 <AlertBuilder catalog={catalog.data} stocks={stocks} defaultSymbol={selectedSymbol} ruleCount={total} />
               )}
             </Panel>
-            <Panel title="Delivery channels" className="shrink-0">
+            <Panel title={t("alerts.channels")} className="shrink-0">
               <ChannelsPanel />
             </Panel>
-            <Panel title="Follow topics (all stocks)" className="shrink-0 xl:flex-1">
+            <Panel title={t("alerts.followTopics")} className="shrink-0 xl:flex-1">
               <TopicsList />
             </Panel>
           </div>
 
           {/* Middle: rules */}
           <Panel
-            title={`My alerts · ${activeCount} active / ${total}${catalog.data ? ` (max ${catalog.data.limit})` : ""}`}
+            title={t("alerts.myAlerts", { active: activeCount, total, max: catalog.data ? t("alerts.max", { limit: catalog.data.limit }) : "" })}
             className="min-h-[200px] max-md:order-first md:min-h-[320px] xl:min-h-0"
             bodyClassName="overflow-y-auto"
             right={
@@ -370,23 +371,22 @@ export function AlertsDesk({ stocks, selectedSymbol, onInspectStock }: AlertsDes
                     onClick={() => setFilter(f)}
                     className="h-5 px-1.5 font-mono text-[10px] uppercase"
                   >
-                    {f === "off" ? "Paused / fired" : f}
+                    {t(`alerts.filter.${f}`)}
                   </Button>
                 ))}
               </div>
             }
           >
             {rules.isLoading ? (
-              <p className="px-2.5 py-3 text-[11px] text-muted-foreground">Loading…</p>
+              <p className="px-2.5 py-3 text-[11px] text-muted-foreground">{t("alerts.loading")}</p>
             ) : rules.isError ? (
-              <p className="px-2.5 py-3 text-[11px] text-rose-500">Could not load alerts: {(rules.error as Error).message}</p>
+              <p className="px-2.5 py-3 text-[11px] text-rose-500">{t("alerts.loadError", { error: (rules.error as Error).message })}</p>
             ) : list.length === 0 ? (
               <div className="space-y-1 px-2.5 py-3 text-[11px] text-muted-foreground">
-                <p>{total === 0 ? "No alerts yet." : "No alerts match this filter."}</p>
+                <p>{total === 0 ? t("alerts.none") : t("alerts.noMatch")}</p>
                 {total === 0 && (
                   <p>
-                    Create one on the left: a price level, a % move, a new 52-week high, an RSI or valuation threshold, or new filings for a stock. Bulk
-                    alerts cover every stock in your watchlist or portfolio.
+                    {t("alerts.createHint")}
                   </p>
                 )}
               </div>
@@ -405,7 +405,7 @@ export function AlertsDesk({ stocks, selectedSymbol, onInspectStock }: AlertsDes
           {/* Right: history + devices */}
           <div className="flex min-h-0 flex-col gap-1.5 md:col-span-2 xl:col-span-1 xl:overflow-hidden">
             <History />
-            <Panel title="Push & devices" className="shrink-0" bodyClassName="p-2.5">
+            <Panel title={t("alerts.push")} className="shrink-0" bodyClassName="p-2.5">
               <PushPanel />
             </Panel>
           </div>

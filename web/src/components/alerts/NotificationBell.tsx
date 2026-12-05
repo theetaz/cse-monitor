@@ -6,6 +6,7 @@ import { alertKeys, alertsApi, eventLabel, type AlertEventRecord } from "@/lib/a
 import { openAppLink } from "@/lib/pwa";
 import { DeliveryBadges, Highlighted, monitorSpans } from "./DeliveryBadges";
 import { cn } from "@/lib/utils";
+import { t } from "@/lib/i18n";
 
 export function timeAgo(iso: string | undefined): string {
   if (!iso) return "";
@@ -81,7 +82,7 @@ export function NotificationRow({
               onClick={() => onRead(ev)}
               className="ml-auto text-muted-foreground opacity-0 hover:text-foreground focus:opacity-100 group-hover:opacity-100 max-md:opacity-100"
             >
-              Mark read
+              {t("alerts.bell.markRead")}
             </button>
           )}
         </div>
@@ -143,7 +144,7 @@ export function NotificationBell({ onOpenAlerts }: { onOpenAlerts: () => void })
         className={cn("relative h-5 w-6 rounded-[2px] p-0", count > 0 && "border-primary/60 text-primary")}
         aria-label={count > 0 ? `Notifications, ${count} unread` : "Notifications"}
         aria-expanded={open}
-        title="Notifications"
+        title={t("alerts.bell.title")}
         data-tour="bell"
       >
         <Bell className="h-3 w-3" />
@@ -157,7 +158,7 @@ export function NotificationBell({ onOpenAlerts }: { onOpenAlerts: () => void })
         <div className="terminal-modal fixed inset-x-2 top-9 z-[70] border border-border bg-popover shadow-xl sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-1 sm:w-[360px]">
           <div className="flex items-center justify-between border-b border-border px-2.5 py-1.5">
             <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-              Notifications {count > 0 && <span className="text-primary">· {count} unread</span>}
+              {t("alerts.bell.title")} {count > 0 && <span className="text-primary">{t("alerts.bell.unread", { count })}</span>}
             </span>
             <button
               type="button"
@@ -165,17 +166,17 @@ export function NotificationBell({ onOpenAlerts }: { onOpenAlerts: () => void })
               onClick={() => markRead.mutate("all")}
               className="inline-flex items-center gap-1 text-[10.5px] text-muted-foreground enabled:hover:text-foreground disabled:opacity-40"
             >
-              <CheckCheck className="h-3 w-3" /> Mark all read
+              <CheckCheck className="h-3 w-3" /> {t("alerts.bell.markAll")}
             </button>
           </div>
           <div className="max-h-[min(60vh,420px)] overflow-y-auto">
             {list.isLoading ? (
-              <p className="px-3 py-4 text-[11px] text-muted-foreground">Loading…</p>
+              <p className="px-3 py-4 text-[11px] text-muted-foreground">{t("alerts.loading")}</p>
             ) : list.isError ? (
               <p className="px-3 py-4 text-[11px] text-rose-500">Could not load notifications. {(list.error as Error).message}</p>
             ) : events.length === 0 ? (
               <p className="px-3 py-4 text-[11px] text-muted-foreground">
-                No notifications yet. Create alerts or follow topics in the Alerts desk.
+                {t("alerts.bell.empty")}
               </p>
             ) : (
               <ul className="divide-y divide-border/50">

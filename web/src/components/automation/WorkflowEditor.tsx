@@ -640,7 +640,7 @@ function RunView({ run, onInspectStock }: { run: WorkflowRun | null; onInspectSt
         <CardHeader>
           <CardTitle>Last run</CardTitle>
         </CardHeader>
-        <EmptyState className="m-2.5 min-h-[160px]">Run or test the workflow, or open a run from the history, to see its outputs and log.</EmptyState>
+        <EmptyState className="m-2.5 min-h-[160px] flex-1">Run or test the workflow, or open a run from the history, to see its outputs and log.</EmptyState>
       </Card>
     );
   }
@@ -659,7 +659,7 @@ function RunView({ run, onInspectStock }: { run: WorkflowRun | null; onInspectSt
         </div>
       </CardHeader>
       {run.error && <div className="border-b border-border px-2.5 py-1 font-mono text-[10.5px] text-rose-500">{run.error}</div>}
-      <div className="grid grid-cols-1 gap-0 lg:grid-cols-2">
+      <div className="grid flex-1 grid-cols-1 gap-0 lg:grid-cols-2">
         <div className="border-border lg:border-r">
           <div className="px-2.5 py-1 font-mono text-[10px] uppercase text-muted-foreground">Outputs</div>
           {(run.outputs ?? []).length === 0 && <div className="px-2.5 pb-2 font-mono text-[10.5px] text-muted-foreground">No outputs.</div>}
@@ -726,13 +726,14 @@ function RunHistory({ workflow, onOpen }: { workflow: Workflow | null; onOpen: (
         <CardTitle>Run history</CardTitle>
       </CardHeader>
       {!workflow ? (
-        <EmptyState className="m-2.5 min-h-[120px]">Save the workflow to keep a run history.</EmptyState>
+        <EmptyState className="m-2.5 min-h-[120px] flex-1">Save the workflow to keep a run history.</EmptyState>
       ) : runs.isLoading ? (
         <Skeleton className="m-2.5 h-20" />
       ) : (runs.data?.runs.length ?? 0) === 0 ? (
-        <EmptyState className="m-2.5 min-h-[120px]">No runs yet.</EmptyState>
+        <EmptyState className="m-2.5 min-h-[120px] flex-1">No runs yet.</EmptyState>
       ) : (
-        <div className="max-h-[260px] overflow-auto">
+        <div className="relative min-h-[180px] flex-1">
+          <div className="absolute inset-0 overflow-auto">
           <table className="w-full font-mono text-[11px] tabular">
             <thead className="sticky top-0 bg-card">
               <tr className="border-b border-border text-[10px] uppercase text-muted-foreground">
@@ -755,6 +756,7 @@ function RunHistory({ workflow, onOpen }: { workflow: Workflow | null; onOpen: (
               ))}
             </tbody>
           </table>
+          </div>
         </div>
       )}
       <ErrorLine error={runs.error ?? open.error} />

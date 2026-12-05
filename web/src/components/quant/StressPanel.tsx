@@ -177,7 +177,7 @@ function StressView({ rep }: { rep: StressReport }) {
             <CardTitle>Results</CardTitle>
             <span className="font-mono text-[10px] text-muted-foreground">click a row for the per-holding breakdown</span>
           </CardHeader>
-          <div className="overflow-x-auto">
+          <div className="flex-1 overflow-x-auto">
             <table className="w-full font-mono text-[11px] tabular">
               <thead>
                 <tr className="border-b border-border text-[10px] uppercase text-muted-foreground">
@@ -219,7 +219,7 @@ function StressView({ rep }: { rep: StressReport }) {
             )}
           </CardHeader>
           {current ? (
-            <div className="overflow-x-auto">
+            <div className="flex-1 overflow-x-auto">
               <table className="w-full font-mono text-[11px] tabular">
                 <thead>
                   <tr className="border-b border-border text-[10px] uppercase text-muted-foreground">
@@ -242,7 +242,7 @@ function StressView({ rep }: { rep: StressReport }) {
               </table>
             </div>
           ) : (
-            <EmptyState className="m-2.5">No results.</EmptyState>
+            <EmptyState className="m-2.5 flex-1">No results.</EmptyState>
           )}
           {current?.description && <div className="px-2.5 py-1.5 font-mono text-[10px] text-muted-foreground">{current.description}</div>}
         </Card>

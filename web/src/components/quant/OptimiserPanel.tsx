@@ -175,7 +175,8 @@ function OptResultView({ r, onInspectStock }: { r: OptResult; onInspectStock: (s
             <CardTitle>Efficient frontier (capped, long only)</CardTitle>
             <span className="font-mono text-[10px] text-muted-foreground">annualised, {fmtNum(r.periodsPerYear, 0)} sessions/yr</span>
           </CardHeader>
-          <div className="h-[260px] p-2">
+          <div className="relative min-h-[260px] flex-1">
+            <div className="absolute inset-2">
             <ResponsiveContainer width="100%" height="100%">
               <ScatterChart margin={{ top: 6, right: 12, left: 0, bottom: 0 }}>
                 <CartesianGrid stroke="currentColor" strokeOpacity={0.08} />
@@ -191,6 +192,7 @@ function OptResultView({ r, onInspectStock }: { r: OptResult; onInspectStock: (s
                 <Scatter name="Portfolios" data={marks} fill="#f59e0b" shape="diamond" isAnimationActive={false} />
               </ScatterChart>
             </ResponsiveContainer>
+            </div>
           </div>
           <div className="flex flex-wrap gap-x-3 px-2.5 pb-1.5 font-mono text-[10px] text-muted-foreground">
             {marks.map((m) => (
@@ -205,7 +207,7 @@ function OptResultView({ r, onInspectStock }: { r: OptResult; onInspectStock: (s
             <CardTitle>Target weights</CardTitle>
             <span className="font-mono text-[10px] text-muted-foreground">invested {fmtNum(t.investedPct, 1)}%</span>
           </CardHeader>
-          <div className="overflow-x-auto">
+          <div className="flex-1 overflow-x-auto">
             <table className="w-full font-mono text-[11px] tabular">
               <thead>
                 <tr className="border-b border-border text-[10px] uppercase text-muted-foreground">

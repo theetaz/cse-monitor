@@ -60,9 +60,9 @@ export const DEFAULT_CONDITION: Condition = {
 export function OperandEditor({ value, onChange, catalog }: { value: Operand; onChange: (o: Operand) => void; catalog: ScannerCatalog }) {
   const field = catalog.fields.find((f) => f.key === value.field);
   return (
-    <div className="flex min-w-0 flex-wrap items-center gap-1">
+    <div className="flex min-w-0 items-center gap-1">
       <select
-        className={cn(sel, "w-[4.6rem]")}
+        className={cn(sel, "w-[5.6rem] shrink-0")}
         value={value.type}
         onChange={(e) => {
           const t = e.target.value as Operand["type"];
@@ -78,7 +78,7 @@ export function OperandEditor({ value, onChange, catalog }: { value: Operand; on
       {value.type === "indicator" && (
         <>
           <select
-            className={cn(sel, "max-w-[9.5rem]")}
+            className={cn(sel, "min-w-[5rem] flex-1")}
             value={value.field}
             onChange={(e) => {
               const f = catalog.fields.find((x) => x.key === e.target.value);
@@ -100,7 +100,7 @@ export function OperandEditor({ value, onChange, catalog }: { value: Operand; on
           {field?.period ? (
             <input
               type="number"
-              className={num}
+              className={cn(num, "w-12 shrink-0")}
               title="Period (sessions)"
               min={field.minPeriod ?? 1}
               max={catalog.limits.period}
@@ -108,10 +108,10 @@ export function OperandEditor({ value, onChange, catalog }: { value: Operand; on
               onChange={(e) => onChange({ ...value, period: Number(e.target.value) || undefined })}
             />
           ) : null}
-          <span className="font-mono text-[10px] text-muted-foreground">×</span>
+          <span className="shrink-0 font-mono text-[10px] text-muted-foreground">×</span>
           <input
             type="number"
-            className={cn(num, "w-12")}
+            className={cn(num, "w-10 shrink-0")}
             title="Multiplier (blank = 1)"
             step={0.1}
             placeholder="1"
@@ -121,7 +121,7 @@ export function OperandEditor({ value, onChange, catalog }: { value: Operand; on
         </>
       )}
       {value.type === "metric" && (
-        <select className={cn(sel, "max-w-[11rem]")} value={value.key} onChange={(e) => onChange({ type: "metric", key: e.target.value })}>
+        <select className={cn(sel, "min-w-0 flex-1")} value={value.key} onChange={(e) => onChange({ type: "metric", key: e.target.value })}>
           {catalog.metrics.map((mt) => (
             <option key={mt.key} value={mt.key}>
               {mt.label}
@@ -133,7 +133,7 @@ export function OperandEditor({ value, onChange, catalog }: { value: Operand; on
       {value.type === "number" && (
         <input
           type="number"
-          className={cn(num, "w-20")}
+          className={cn(num, "w-24")}
           step="any"
           value={value.value ?? 0}
           onChange={(e) => onChange({ type: "number", value: Number(e.target.value) })}

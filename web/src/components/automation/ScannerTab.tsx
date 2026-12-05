@@ -199,9 +199,10 @@ function ScanResultCard({ result, label, onInspectStock }: { result: ScanResult;
       </CardHeader>
       <div className="border-b border-border px-2.5 py-1 font-mono text-[10.5px] text-muted-foreground">{result.rule}</div>
       {result.hits.length === 0 ? (
-        <EmptyState className="m-2.5 min-h-[160px]">No stock matched on {result.asOf || "the latest session"}.</EmptyState>
+        <EmptyState className="m-2.5 min-h-[160px] flex-1">No stock matched on {result.asOf || "the latest session"}.</EmptyState>
       ) : (
-        <div className="max-h-[520px] overflow-auto">
+        <div className="relative min-h-[320px] flex-1">
+          <div className="absolute inset-0 overflow-auto">
           <table className="w-full font-mono text-[11px] tabular">
             <thead className="sticky top-0 bg-card">
               <tr className="border-b border-border text-[10px] uppercase text-muted-foreground">
@@ -237,6 +238,7 @@ function ScanResultCard({ result, label, onInspectStock }: { result: ScanResult;
               ))}
             </tbody>
           </table>
+          </div>
         </div>
       )}
       <Assumptions title="Notes" items={result.notes} />

@@ -90,7 +90,7 @@ function AverageCostCard() {
         <ErrorLine error={calc.error} />
       </div>
       {r ? (
-        <div className="border-t border-border">
+        <div className="flex flex-1 flex-col border-t border-border">
           <dl className="grid grid-cols-2 gap-x-3 gap-y-1 p-2.5 font-mono text-[11px] tabular">
             <dt className="text-muted-foreground">Shares</dt>
             <dd className="text-right">{fmtNum(r.shares, 0)}</dd>
@@ -126,10 +126,10 @@ function AverageCostCard() {
             )}
           </dl>
           {r.targetNote && <div className="px-2.5 pb-1.5 font-mono text-[10.5px] text-amber-600 dark:text-amber-400">{r.targetNote}</div>}
-          <Assumptions title="Fees" items={[r.feeBasis]} />
+          <Assumptions title="Fees" items={[r.feeBasis]} className="mt-auto" />
         </div>
       ) : (
-        <EmptyState className="m-2.5 min-h-[90px]">Enter your purchase lots to see the average cost and the break-even price after fees.</EmptyState>
+        <EmptyState className="m-2.5 min-h-[90px] flex-1">Enter your purchase lots to see the average cost and the break-even price after fees.</EmptyState>
       )}
     </Card>
   );

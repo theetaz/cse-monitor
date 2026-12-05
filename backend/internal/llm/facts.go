@@ -158,8 +158,9 @@ func MergePacks(packs ...*FactPack) *FactPack {
 	return out
 }
 
-var citationRe = regexp.MustCompile(`\[(F\d+(?:\s*[,;]\s*F\d+)*)\]`)
-var citationIDRe = regexp.MustCompile(`F\d+`)
+// Citations are [F#] for stored facts and [T#] for tool results (tool-calling chat).
+var citationRe = regexp.MustCompile(`\[([FT]\d+(?:\s*[,;]\s*[FT]\d+)*)\]`)
+var citationIDRe = regexp.MustCompile(`[FT]\d+`)
 
 // ParseCitations returns the facts cited in text as [F#] or [F1, F2], in order of first use,
 // and the cited ids that do not exist in the pack.
@@ -230,7 +231,8 @@ func trimFloat(v float64, dp int) string {
 }
 
 // sectionOrder fixes the order of the structured (non-AI) summary.
-var sectionOrder = []string{"Filing", "Market", "Financials", "Valuation", "Dividends", "Ownership", "Events", "Announcements", "News"}
+var sectionOrder = []string{"Filing", "Macro", "Market", "Price", "Movers", "Foreign flow", "Indicators", "Signals", "Levels",
+	"Financials", "Valuation", "Dividends", "Ownership", "Events", "Holdings", "Watchlist", "Announcements", "News", "Tool"}
 
 func orderedSections(facts []Fact) []string {
 	present := map[string]bool{}

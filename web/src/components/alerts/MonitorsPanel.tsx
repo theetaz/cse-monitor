@@ -18,9 +18,10 @@ import { cn } from "@/lib/utils";
 import { ChannelPicker } from "./ChannelsPanel";
 import { Highlighted } from "./DeliveryBadges";
 import { timeAgo } from "./NotificationBell";
+import { t, currentLocale } from "@/lib/i18n";
 
 const fieldLabel = "mb-0.5 block font-mono text-[9.5px] font-semibold uppercase tracking-wider text-muted-foreground";
-const SOURCE_LABEL: Record<MonitorSource, string> = { news: "News", announcement: "Announcement", filing: "Filing" };
+const SOURCE_LABEL: Record<MonitorSource, string> = { get news() { return t("desks.news.label"); }, get announcement() { return t("alerts.mon.src.announcement"); }, get filing() { return t("alerts.mon.src.filing"); } };
 const SOURCE_CLS: Record<MonitorSource, string> = {
   news: "text-sky-600 dark:text-sky-400",
   announcement: "text-amber-600 dark:text-amber-400",
@@ -40,7 +41,7 @@ function fmtWhen(iso?: string): string {
   const d = new Date(iso);
   if (!Number.isFinite(d.getTime())) return "";
   const age = Date.now() - d.getTime();
-  return age < 36 * 3600_000 ? timeAgo(iso) : d.toLocaleDateString("en-GB", { day: "2-digit", month: "short" });
+  return age < 36 * 3600_000 ? timeAgo(iso) : d.toLocaleDateString(currentLocale(), { day: "2-digit", month: "short" });
 }
 
 /** One matched item (results feed and preview). */
@@ -79,13 +80,13 @@ function HitRow({ hit, onInspect }: { hit: MonitorHit | MonitorPreviewHit; onIns
         </p>
       )}
       <div className="mt-0.5 flex flex-wrap items-center gap-1 text-[9.5px] text-muted-foreground">
-        <span>Matched:</span>
+        <span>{t("alerts.mon.matched")}</span>
         {hit.matched.map((m) => (
           <span key={m} className="rounded-[2px] bg-primary/15 px-1 font-mono text-primary">
             {m}
           </span>
         ))}
-        {"backfill" in hit && hit.backfill && <span title="Found when the monitor was created or edited; not notified">· earlier item</span>}
+        {"backfill" in hit && hit.backfill && <span title={t("alerts.mon.earlierTitle")}>{t("alerts.mon.earlier")}</span>}
       </div>
     </li>
   );
@@ -169,9 +170,7 @@ export function MonitorBuilder({ editing, onDone }: { editing?: KeywordMonitor |
       }}
     >
       <div>
-        <label className={fieldLabel} htmlFor="km-terms">
-          Words and phrases
-        </label>
+        <label className={fieldLabel} htmlFor="km-terms">{t("alerts.mon.words")}</label>
         <textarea
           id="km-terms"
           value={f.terms}
@@ -183,22 +182,18 @@ export function MonitorBuilder({ editing, onDone }: { editing?: KeywordMonitor |
       </div>
       <div className="grid grid-cols-2 gap-2">
         <div>
-          <label className={fieldLabel} htmlFor="km-symbols">
-            Tickers
-          </label>
+          <label className={fieldLabel} htmlFor="km-symbols">{t("alerts.mon.tickers")}</label>
           <Input id="km-symbols" value={f.symbols} onChange={(e) => set("symbols", e.target.value)} placeholder="JKH, COMB" className="h-7 font-mono" />
         </div>
         <div>
-          <label className={fieldLabel} htmlFor="km-exclude">
-            Exclude words
-          </label>
+          <label className={fieldLabel} htmlFor="km-exclude">{t("alerts.mon.exclude")}</label>
           <Input id="km-exclude" value={f.exclude} onChange={(e) => set("exclude", e.target.value)} placeholder="debenture" className="h-7" />
         </div>
       </div>
       <div>
-        <span className={fieldLabel}>Categories</span>
+        <span className={fieldLabel}>{t("alerts.mon.categories")}</span>
         {presets.isError ? (
-          <p className="text-[10.5px] text-rose-500">Could not load categories.</p>
+          <p className="text-[10.5px] text-rose-500">{t("alerts.mon.catError")}</p>
         ) : (
           <div className="flex flex-wrap gap-1">
             {(presets.data?.presets ?? []).map((p) => {
@@ -207,7 +202,7 @@ export function MonitorBuilder({ editing, onDone }: { editing?: KeywordMonitor |
                 <button
                   key={p.key}
                   type="button"
-                  title={`${p.description} Matches: ${p.phrases.join(", ")}`}
+                  title={t("alerts.mon.catTitle", { description: p.description, phrases: p.phrases.join(", ") })}
                   onClick={() => set("categories", toggleIn(f.categories, p.key))}
                   className={cn(
                     "h-[20px] rounded-[2px] border px-1.5 text-[10px]",
@@ -222,15 +217,15 @@ export function MonitorBuilder({ editing, onDone }: { editing?: KeywordMonitor |
         )}
       </div>
       <div className="grid grid-cols-[auto_1fr] items-center gap-x-2 gap-y-1">
-        <span className={cn(fieldLabel, "mb-0")}>Match</span>
+        <span className={cn(fieldLabel, "mb-0")}>{t("workflows.match")}</span>
         <div className="flex gap-1">
           {(["any", "all"] as const).map((m) => (
             <Button key={m} type="button" size="xs" variant={f.mode === m ? "secondary" : "ghost"} className="h-5 px-1.5 text-[10px]" onClick={() => set("mode", m)}>
-              {m === "any" ? "Any term" : "All terms"}
+              {m === "any" ? t("alerts.mon.anyTerm") : t("alerts.mon.allTerms")}
             </Button>
           ))}
         </div>
-        <span className={cn(fieldLabel, "mb-0")}>Sources</span>
+        <span className={cn(fieldLabel, "mb-0")}>{t("calendar.sources")}</span>
         <div className="flex flex-wrap gap-2">
           {(presets.data?.sources ?? []).map((s) => (
             <label key={s.value} className="flex cursor-pointer items-center gap-1 text-[10.5px] text-foreground">
@@ -246,42 +241,34 @@ export function MonitorBuilder({ editing, onDone }: { editing?: KeywordMonitor |
         </div>
       </div>
       <div>
-        <label className={fieldLabel} htmlFor="km-name">
-          Name (optional)
-        </label>
-        <Input id="km-name" value={f.name} maxLength={60} onChange={(e) => set("name", e.target.value)} placeholder="Rights issues in my sector" className="h-7" />
+        <label className={fieldLabel} htmlFor="km-name">{t("alerts.mon.name")}</label>
+        <Input id="km-name" value={f.name} maxLength={60} onChange={(e) => set("name", e.target.value)} placeholder={t("alerts.mon.namePh")} className="h-7" />
       </div>
       <label className="flex cursor-pointer items-center gap-2 text-[11px] text-foreground">
-        <input type="checkbox" checked={f.push} onChange={(e) => set("push", e.target.checked)} className="accent-primary" />
-        Push notification for new matches
-      </label>
+        <input type="checkbox" checked={f.push} onChange={(e) => set("push", e.target.checked)} className="accent-primary" />{t("alerts.mon.push")}</label>
       <div>
-        <span className={fieldLabel}>Also send to</span>
+        <span className={fieldLabel}>{t("alerts.mon.alsoSend")}</span>
         <ChannelPicker value={f.channels} onChange={(c) => set("channels", c)} />
       </div>
       {presets.data?.syntax && <p className="border-l-2 border-border pl-2 text-[10px] leading-snug text-muted-foreground">{presets.data.syntax}</p>}
       {(save.isError || runPreview.isError) && <p className="text-[11px] text-rose-500">{((save.error ?? runPreview.error) as Error).message}</p>}
-      {atLimit && <p className="text-[11px] text-amber-600 dark:text-amber-400">Monitor limit reached ({monitors.data?.limit}). Delete one first.</p>}
+      {atLimit && <p className="text-[11px] text-amber-600 dark:text-amber-400">{t("alerts.mon.limit", { limit: monitors.data?.limit })}</p>}
       <div className="flex gap-1.5">
         <Button type="button" size="sm" variant="secondary" disabled={empty || runPreview.isPending} onClick={() => runPreview.mutate()} className="flex-1">
-          <Search className="h-3.5 w-3.5" /> {runPreview.isPending ? "Checking…" : "Preview"}
+          <Search className="h-3.5 w-3.5" /> {runPreview.isPending ? t("alerts.mon.checking") : t("reports.preview")}
         </Button>
         <Button type="submit" size="sm" variant="default" disabled={empty || atLimit || save.isPending} className="flex-1">
-          {save.isPending ? "Saving…" : editing ? "Save changes" : "Create monitor"}
+          {save.isPending ? t("common.saving") : editing ? t("workflows.saveChanges") : t("alerts.mon.create")}
         </Button>
         {editing && (
-          <Button type="button" size="sm" variant="ghost" onClick={onDone}>
-            Cancel
-          </Button>
+          <Button type="button" size="sm" variant="ghost" onClick={onDone}>{t("common.cancel")}</Button>
         )}
       </div>
       {preview && (
         <div className="rounded-[2px] border border-border">
-          <p className="border-b border-border px-2.5 py-1 font-mono text-[9.5px] uppercase tracking-wider text-muted-foreground">
-            Preview · {preview.hits.length} of {preview.scanned} current items match
-          </p>
+          <p className="border-b border-border px-2.5 py-1 font-mono text-[9.5px] uppercase tracking-wider text-muted-foreground">{t("alerts.mon.preview", { hits: preview.hits.length, scanned: preview.scanned })}</p>
           {preview.hits.length === 0 ? (
-            <p className="px-2.5 py-2 text-[11px] text-muted-foreground">Nothing in the current news, announcements or filings matches yet.</p>
+            <p className="px-2.5 py-2 text-[11px] text-muted-foreground">{t("alerts.mon.previewNone")}</p>
           ) : (
             <ul className="max-h-64 divide-y divide-border/50 overflow-y-auto">
               {preview.hits.map((h, i) => (
@@ -343,29 +330,28 @@ function MonitorRow({
                 {catLabel(tx)}
               </span>
             ))}
-            {m.exclude.length > 0 && <span className="text-[9.5px] text-muted-foreground">not: {m.exclude.join(", ")}</span>}
+            {m.exclude.length > 0 && <span className="text-[9.5px] text-muted-foreground">{t("alerts.mon.not", { words: m.exclude.join(", ") })}</span>}
           </div>
           <div className="font-mono text-[10px] text-muted-foreground">
-            {m.mode === "all" ? "All terms" : "Any term"} · {m.sources.map((s) => SOURCE_LABEL[s]).join(", ")} · {m.matchCount} match
-            {m.matchCount === 1 ? "" : "es"}
-            {m.lastMatchAt ? `, last ${timeAgo(m.lastMatchAt)}` : ""}
+            {m.mode === "all" ? t("alerts.mon.allTerms") : t("alerts.mon.anyTerm")} · {m.sources.map((s) => SOURCE_LABEL[s]).join(", ")} · {t("alerts.mon.matchCount", { count: m.matchCount })}
+            {m.lastMatchAt ? `, ${t("alerts.mon.lastAgo", { ago: timeAgo(m.lastMatchAt) })}` : ""}
           </div>
         </button>
         <div className="flex shrink-0 items-center gap-0.5">
           <button
             type="button"
-            title={m.push ? "Push on: click to turn off" : "Push off: click to turn on"}
+            title={m.push ? t("alerts.mon.pushOn") : t("alerts.mon.pushOff")}
             onClick={() => patch.mutate({ push: !m.push })}
             className={cn("rounded-[2px] p-1 hover:bg-accent", m.push ? "text-primary" : "text-muted-foreground")}
           >
             {m.push ? <Bell className="h-3 w-3" /> : <BellOff className="h-3 w-3" />}
           </button>
-          <button type="button" title="Edit" onClick={onEdit} className="rounded-[2px] p-1 text-muted-foreground hover:bg-accent hover:text-foreground">
+          <button type="button" title={t("common.edit")} onClick={onEdit} className="rounded-[2px] p-1 text-muted-foreground hover:bg-accent hover:text-foreground">
             <Pencil className="h-3 w-3" />
           </button>
           <button
             type="button"
-            title={m.active ? "Pause" : "Resume"}
+            title={m.active ? t("audio.pause") : t("alerts.mon.resume")}
             onClick={() => patch.mutate({ active: !m.active })}
             className="rounded-[2px] p-1 text-muted-foreground hover:bg-accent hover:text-foreground"
           >
@@ -373,7 +359,7 @@ function MonitorRow({
           </button>
           <button
             type="button"
-            title="Delete monitor and its matches"
+            title={t("alerts.mon.deleteTitle")}
             onClick={() => remove.mutate()}
             className="rounded-[2px] p-1 text-muted-foreground hover:bg-accent hover:text-rose-500"
           >
@@ -400,14 +386,12 @@ export function MonitorList({
   onEdit: (m: KeywordMonitor) => void;
 }) {
   const q = useMonitors();
-  if (q.isLoading) return <p className="px-2.5 py-2 text-[11px] text-muted-foreground">Loading monitors…</p>;
-  if (q.isError) return <p className="px-2.5 py-2 text-[11px] text-rose-500">Could not load monitors: {(q.error as Error).message}</p>;
+  if (q.isLoading) return <p className="px-2.5 py-2 text-[11px] text-muted-foreground">{t("alerts.mon.loading")}</p>;
+  if (q.isError) return <p className="px-2.5 py-2 text-[11px] text-rose-500">{t("alerts.mon.loadError", { message: (q.error as Error).message })}</p>;
   const list = q.data?.monitors ?? [];
   if (list.length === 0)
     return (
-      <p className="px-2.5 py-3 text-[11px] text-muted-foreground">
-        No monitors yet. Watch headlines and CSE announcements for words such as “rights issue”, a ticker, or a category like CBSL.
-      </p>
+      <p className="px-2.5 py-3 text-[11px] text-muted-foreground">{t("alerts.mon.none")}</p>
     );
   return (
     <ul className="divide-y divide-border/50">
@@ -429,15 +413,12 @@ export function MonitorFeed({ monitorId, onInspect }: { monitorId: number | null
     placeholderData: keepPreviousData,
     refetchInterval: 60_000,
   });
-  if (q.isLoading) return <p className="px-2.5 py-3 text-[11px] text-muted-foreground">Loading matches…</p>;
-  if (q.isError) return <p className="px-2.5 py-3 text-[11px] text-rose-500">Could not load matches: {(q.error as Error).message}</p>;
+  if (q.isLoading) return <p className="px-2.5 py-3 text-[11px] text-muted-foreground">{t("alerts.mon.loadingMatches")}</p>;
+  if (q.isError) return <p className="px-2.5 py-3 text-[11px] text-rose-500">{t("alerts.mon.matchesError", { message: (q.error as Error).message })}</p>;
   const hits = q.data?.hits ?? [];
   if (hits.length === 0)
     return (
-      <p className="px-2.5 py-3 text-[11px] text-muted-foreground">
-        No matches yet. Monitors check the news wire, CSE announcements and filings every minute; matches already in the feeds when a monitor is
-        created appear here without a notification.
-      </p>
+      <p className="px-2.5 py-3 text-[11px] text-muted-foreground">{t("alerts.mon.noMatches")}</p>
     );
   return (
     <>
@@ -451,9 +432,7 @@ export function MonitorFeed({ monitorId, onInspect }: { monitorId: number | null
           type="button"
           onClick={() => setPages((p) => p + 1)}
           className="block w-full border-t border-border py-1.5 text-center text-[10.5px] text-muted-foreground hover:text-foreground"
-        >
-          Load more
-        </button>
+        >{t("alerts.loadMore")}</button>
       )}
     </>
   );

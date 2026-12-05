@@ -3,6 +3,7 @@ import { AlertTriangle } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { NA } from "@/lib/coverage";
 import { cn } from "@/lib/utils";
+import { currentLocale } from "@/lib/i18n";
 
 /** Recharts tooltip style shared by the internals charts. */
 export const tooltipStyle = {
@@ -49,7 +50,7 @@ export function toneOf(v: number | null | undefined): string {
 export function dayLabel(iso: string): string {
   const d = new Date(`${iso}T00:00:00Z`);
   if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleDateString("en-GB", { day: "2-digit", month: "short", timeZone: "UTC" });
+  return d.toLocaleDateString(currentLocale(), { day: "2-digit", month: "short", timeZone: "UTC" });
 }
 
 /** Small labelled value tile used across the internals panels. */

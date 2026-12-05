@@ -57,7 +57,10 @@
     "sectors": "අංශ",
     "active": "සක්‍රිය",
     "session": "සැසිය",
-    "syncing": "සමමුහුර්ත වෙමින්"
+    "syncing": "සමමුහුර්ත වෙමින්",
+    "tapeTitle": "චලනය වන ටිකර් පටිය පෙන්වන්න හෝ සඟවන්න (Shift+T)",
+    "tape": "පටිය",
+    "on": "ක්‍රියාත්මක"
   },
   "palette": {
     "placeholder": "CSE සංකේත {count} (JKH, JKL, COMB, SAMP), කොටස් හිමියන් (HWIC, EPF), අංශ, ගොනු කිරීම් හෝ විධාන සොයන්න...",

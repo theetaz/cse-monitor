@@ -6,19 +6,19 @@ import { alertKeys, alertsApi, eventLabel, type AlertEventRecord } from "@/lib/a
 import { openAppLink } from "@/lib/pwa";
 import { DeliveryBadges, Highlighted, monitorSpans } from "./DeliveryBadges";
 import { cn } from "@/lib/utils";
-import { t } from "@/lib/i18n";
+import { t, currentLocale } from "@/lib/i18n";
 
 export function timeAgo(iso: string | undefined): string {
   if (!iso) return "";
-  const t = new Date(iso).getTime();
-  if (!Number.isFinite(t)) return "";
-  const s = Math.max(0, Math.round((Date.now() - t) / 1000));
-  if (s < 60) return "just now";
+  const ms = new Date(iso).getTime();
+  if (!Number.isFinite(ms)) return "";
+  const s = Math.max(0, Math.round((Date.now() - ms) / 1000));
+  if (s < 60) return t("common.justNow");
   const m = Math.round(s / 60);
-  if (m < 60) return `${m}m ago`;
+  if (m < 60) return t("alerts.nb.mAgo", { m });
   const h = Math.round(m / 60);
-  if (h < 48) return `${h}h ago`;
-  return new Date(iso).toLocaleDateString("en-GB", { day: "2-digit", month: "short" });
+  if (h < 48) return t("alerts.nb.hAgo", { h });
+  return new Date(iso).toLocaleDateString(currentLocale(), { day: "2-digit", month: "short" });
 }
 
 export function pdfUrlOf(ev: AlertEventRecord): string | undefined {
@@ -75,7 +75,7 @@ export function NotificationRow({
               <FileText className="h-3 w-3" /> PDF
             </a>
           )}
-          {ev.note && <span className="truncate text-muted-foreground">Note: {ev.note}</span>}
+          {ev.note && <span className="truncate text-muted-foreground">{t("alerts.nb.note", { note: ev.note })}</span>}
           {unread && onRead && (
             <button
               type="button"
@@ -142,7 +142,7 @@ export function NotificationBell({ onOpenAlerts }: { onOpenAlerts: () => void })
         size="xs"
         onClick={() => setOpen((o) => !o)}
         className={cn("relative h-5 w-6 rounded-[2px] p-0", count > 0 && "border-primary/60 text-primary")}
-        aria-label={count > 0 ? `Notifications, ${count} unread` : "Notifications"}
+        aria-label={count > 0 ? t("alerts.nb.aria", { count: count }) : t("alerts.bell.title")}
         aria-expanded={open}
         title={t("alerts.bell.title")}
         data-tour="bell"
@@ -173,7 +173,7 @@ export function NotificationBell({ onOpenAlerts }: { onOpenAlerts: () => void })
             {list.isLoading ? (
               <p className="px-3 py-4 text-[11px] text-muted-foreground">{t("alerts.loading")}</p>
             ) : list.isError ? (
-              <p className="px-3 py-4 text-[11px] text-rose-500">Could not load notifications. {(list.error as Error).message}</p>
+              <p className="px-3 py-4 text-[11px] text-rose-500">{t("alerts.nb.loadError", { message: (list.error as Error).message })}</p>
             ) : events.length === 0 ? (
               <p className="px-3 py-4 text-[11px] text-muted-foreground">
                 {t("alerts.bell.empty")}
@@ -201,9 +201,7 @@ export function NotificationBell({ onOpenAlerts }: { onOpenAlerts: () => void })
               onOpenAlerts();
             }}
             className="block w-full border-t border-border px-2.5 py-1.5 text-left font-mono text-[10.5px] uppercase tracking-wider text-primary hover:bg-accent"
-          >
-            Open Alerts desk →
-          </button>
+          >{t("alerts.nb.openDesk")}</button>
         </div>
       )}
     </div>

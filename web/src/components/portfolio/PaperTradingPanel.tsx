@@ -11,7 +11,7 @@ import { api, type StockQuote } from "@/lib/api";
 import { analyticsApi, type PaperOrder, type PaperOrderInput } from "@/lib/api/analytics";
 import { deltaTone, fmtCompact, fmtNum, fmtSign } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { t, tDynamic } from "@/lib/i18n";
+import { t, tDynamic, currentLocale } from "@/lib/i18n";
 
 interface PaperTradingPanelProps {
   stocks: StockQuote[];
@@ -39,7 +39,7 @@ const STATUS_TONE: Record<PaperOrder["status"], string> = {
 };
 
 function colombo(ts: string): string {
-  return new Date(ts).toLocaleString("en-GB", { timeZone: "Asia/Colombo", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
+  return new Date(ts).toLocaleString(currentLocale(), { timeZone: "Asia/Colombo", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
 }
 
 export function PaperTradingPanel({ stocks, onInspectStock }: PaperTradingPanelProps) {

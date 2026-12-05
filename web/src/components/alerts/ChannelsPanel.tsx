@@ -15,6 +15,7 @@ import {
 } from "@/lib/api/channels";
 import { cn } from "@/lib/utils";
 import { timeAgo } from "./NotificationBell";
+import { t, currentLocale } from "@/lib/i18n";
 
 const ICON: Record<ChannelName, ReactNode> = {
   telegram: <Send className="h-3 w-3" />,
@@ -67,16 +68,14 @@ function TelegramSetup({ view }: { view: ChannelView }) {
             rel="noreferrer noopener"
             className="inline-flex items-center gap-1 font-semibold text-sky-600 hover:underline dark:text-sky-400"
           >
-            <ExternalLink className="h-3 w-3" /> Open @{link.bot} and press Start
-          </a>
-          <p className="text-muted-foreground">
-            Or send <span className="font-mono text-foreground">/start {link.code}</span> to @{link.bot}. The link works once and expires{" "}
-            {new Date(link.expiresAt).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}. Waiting for Telegram…
+            <ExternalLink className="h-3 w-3" />{" "}{t("alerts.ch.openBot", { bot: link.bot })}</a>
+          <p className="text-muted-foreground">{t("alerts.ch.orSend")}{" "}<span className="font-mono text-foreground">/start {link.code}</span>{" "}
+            {t("alerts.ch.linkExpires", { bot: link.bot, time: new Date(link.expiresAt).toLocaleTimeString(currentLocale(), { hour: "2-digit", minute: "2-digit" }) })}
           </p>
         </div>
       ) : (
         <Button size="xs" variant="secondary" onClick={() => start.mutate(undefined)} disabled={start.isPending}>
-          <Link2 className="h-3 w-3" /> {view.linked ? "Link another chat" : "Link Telegram"}
+          <Link2 className="h-3 w-3" /> {view.linked ? t("alerts.ch.linkAnother") : t("alerts.ch.linkTelegram")}
         </Button>
       )}
       {start.isError && <p className="text-[10.5px] text-rose-500">{(start.error as Error).message}</p>}
@@ -109,10 +108,10 @@ function CodeSetup({ view, kind }: { view: ChannelView; kind: "email" | "whatsap
           type={kind === "email" ? "email" : "tel"}
           placeholder={kind === "email" ? "you@example.com" : "+94 77 123 4567"}
           className="h-6 flex-1 text-[11px]"
-          aria-label={kind === "email" ? "E-mail address" : "WhatsApp number"}
+          aria-label={kind === "email" ? t("alerts.ch.emailAddress") : t("alerts.ch.whatsappNumber")}
         />
         <Button size="xs" variant="secondary" type="submit" disabled={!target.trim() || send.isPending}>
-          {send.isPending ? "Sending…" : view.linked ? "Change" : "Send code"}
+          {send.isPending ? t("common.sending") : view.linked ? t("common.change") : t("alerts.ch.sendCode")}
         </Button>
       </form>
       {pending && (
@@ -123,18 +122,16 @@ function CodeSetup({ view, kind }: { view: ChannelView; kind: "email" | "whatsap
             if (code.trim()) confirm.mutate(code.trim());
           }}
         >
-          <span className="text-[10.5px] text-muted-foreground">Code sent to {view.settings?.pendingLabel}:</span>
+          <span className="text-[10.5px] text-muted-foreground">{t("alerts.ch.codeSent", { label: view.settings?.pendingLabel })}</span>
           <Input
             value={code}
             onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
             inputMode="numeric"
             placeholder="123456"
             className="h-6 w-20 font-mono text-[11px]"
-            aria-label="Verification code"
+            aria-label={t("alerts.ch.verificationCode")}
           />
-          <Button size="xs" type="submit" disabled={code.length !== 6 || confirm.isPending}>
-            Verify
-          </Button>
+          <Button size="xs" type="submit" disabled={code.length !== 6 || confirm.isPending}>{t("alerts.ch.verify")}</Button>
         </form>
       )}
       {err && <p className="text-[10.5px] text-rose-500">{err.message}</p>}
@@ -160,13 +157,13 @@ function WebhookSetup({ view }: { view: ChannelView }) {
           type="url"
           placeholder="https://hooks.example.com/…"
           className="h-6 flex-1 font-mono text-[11px]"
-          aria-label="Webhook URL"
+          aria-label={t("alerts.ch.webhookUrl")}
         />
         <Button size="xs" variant="secondary" type="submit" disabled={!url.trim() || save.isPending}>
-          {view.linked ? "Replace" : "Save"}
+          {view.linked ? t("alerts.ch.replace") : t("common.save")}
         </Button>
       </form>
-      <p className="text-[10px] text-muted-foreground">JSON POST compatible with Discord, Slack and Mattermost. Private addresses are refused.</p>
+      <p className="text-[10px] text-muted-foreground">{t("alerts.ch.webhookHint")}</p>
       {save.isError && <p className="text-[10.5px] text-rose-500">{(save.error as Error).message}</p>}
     </div>
   );
@@ -208,14 +205,14 @@ function ChannelRow({ view }: { view: ChannelView }) {
         {view.linked && (
           <div className="ml-auto flex shrink-0 items-center gap-0.5">
             <Button size="xs" variant="ghost" className="h-5 px-1.5" onClick={() => send.mutate()} disabled={send.isPending || !s?.enabled}>
-              {send.isPending ? "Sending…" : "Test"}
+              {send.isPending ? t("common.sending") : t("workflows.test")}
             </Button>
             <Button size="xs" variant="ghost" className="h-5 px-1.5" onClick={() => toggle.mutate(!s?.enabled)} disabled={toggle.isPending}>
-              {s?.enabled ? "Pause" : "Resume"}
+              {s?.enabled ? t("audio.pause") : t("alerts.mon.resume")}
             </Button>
             <button
               type="button"
-              title="Remove this channel"
+              title={t("alerts.ch.remove")}
               onClick={() => remove.mutate(undefined)}
               disabled={remove.isPending}
               className="rounded-[2px] p-1 text-muted-foreground hover:bg-accent hover:text-rose-500"
@@ -226,29 +223,27 @@ function ChannelRow({ view }: { view: ChannelView }) {
         )}
       </div>
       {!view.available ? (
-        <p className="text-[10.5px] text-muted-foreground">{view.reason ?? "Not available on this server."}</p>
+        <p className="text-[10.5px] text-muted-foreground">{view.reason ?? t("alerts.ch.unavailable")}</p>
       ) : (
         <>
           {view.channel === "telegram" && <TelegramSetup view={view} />}
           {(view.channel === "email" || view.channel === "whatsapp") && <CodeSetup view={view} kind={view.channel} />}
           {view.channel === "webhook" && <WebhookSetup view={view} />}
           {view.channel === "whatsapp" && !view.linked && (
-            <p className="text-[10px] text-muted-foreground">
-              WhatsApp only delivers alerts outside a 24-hour chat window when the server has an approved message template.
-            </p>
+            <p className="text-[10px] text-muted-foreground">{t("alerts.ch.waHint")}</p>
           )}
         </>
       )}
       {s && view.linked && (s.lastError || s.lastStatus) && (
         <p className={cn("break-words text-[10px]", s.lastError ? "text-rose-500" : "text-muted-foreground")}>
-          {s.lastError ? `Last error: ${s.lastError}` : s.lastStatus}
-          {s.lastSuccessAt && !s.lastError ? "" : s.lastSuccessAt ? ` · last success ${timeAgo(s.lastSuccessAt)}` : ""}
+          {s.lastError ? t("alerts.ch.lastError", { lastError: s.lastError }) : s.lastStatus}
+          {s.lastSuccessAt && !s.lastError ? "" : s.lastSuccessAt ? t("alerts.ch.lastSuccess", { ago: timeAgo(s.lastSuccessAt) }) : ""}
         </p>
       )}
       {s && !view.linked && s.lastError && <p className="break-words text-[10px] text-rose-500">{s.lastError}</p>}
       {test && (
         <p className={cn("break-words text-[10.5px]", test.ok ? "text-emerald-600 dark:text-emerald-400" : "text-rose-500")}>
-          {test.ok ? `Test sent (${test.detail ?? "ok"}).` : `Test failed: ${test.error}`}
+          {test.ok ? t("alerts.ch.testSent", { detail: test.detail ?? "ok" }) : t("alerts.ch.testFailed", { error: test.error })}
         </p>
       )}
       {err && <p className="text-[10.5px] text-rose-500">{err.message}</p>}
@@ -259,10 +254,10 @@ function ChannelRow({ view }: { view: ChannelView }) {
 /** Per-user external channels: link or verify, pause, remove and test. */
 export function ChannelsPanel() {
   const q = useChannels();
-  if (q.isLoading) return <p className="px-2.5 py-2 text-[11px] text-muted-foreground">Loading channels…</p>;
-  if (q.isError) return <p className="px-2.5 py-2 text-[11px] text-rose-500">Could not load channels: {(q.error as Error).message}</p>;
+  if (q.isLoading) return <p className="px-2.5 py-2 text-[11px] text-muted-foreground">{t("alerts.ch.loading")}</p>;
+  if (q.isError) return <p className="px-2.5 py-2 text-[11px] text-rose-500">{t("alerts.ch.loadError", { message: (q.error as Error).message })}</p>;
   const list = q.data?.channels ?? [];
-  if (list.length === 0) return <p className="px-2.5 py-2 text-[11px] text-muted-foreground">No channels available.</p>;
+  if (list.length === 0) return <p className="px-2.5 py-2 text-[11px] text-muted-foreground">{t("alerts.ch.none")}</p>;
   return (
     <div>
       <ul className="divide-y divide-border/50">
@@ -270,10 +265,7 @@ export function ChannelsPanel() {
           <ChannelRow key={v.channel} view={v} />
         ))}
       </ul>
-      <p className="border-t border-border px-2.5 py-1.5 text-[10px] leading-snug text-muted-foreground">
-        Choose channels per alert rule or keyword monitor. Delivery runs in the background with retries; at most {q.data?.maxPerHour ?? 30}{" "}
-        messages per channel per hour. Every attempt is shown in the history.
-      </p>
+      <p className="border-t border-border px-2.5 py-1.5 text-[10px] leading-snug text-muted-foreground">{t("alerts.ch.footer", { max: q.data?.maxPerHour ?? 30 })}</p>
     </div>
   );
 }
@@ -298,12 +290,12 @@ export function ChannelPicker({
         const on = value.includes(v.channel);
         const usable = v.available;
         const hint = !v.available
-          ? v.reason ?? "Not configured on this server"
+          ? v.reason ?? t("alerts.ch.notConfigured")
           : !v.linked
-            ? "Not linked yet: set it up under Channels (deliveries are skipped until then)"
+            ? t("alerts.ch.notLinked")
             : v.settings?.enabled
-              ? `Deliver to ${v.settings?.label ?? CHANNEL_LABEL[v.channel]}`
-              : "Channel paused";
+              ? t("alerts.ch.deliverTo", { target: v.settings?.label ?? CHANNEL_LABEL[v.channel] })
+              : t("alerts.ch.paused");
         return (
           <button
             key={v.channel}
@@ -320,11 +312,11 @@ export function ChannelPicker({
           >
             {ICON[v.channel]}
             {CHANNEL_LABEL[v.channel]}
-            {on && !v.linked && <span className="normal-case">(not linked)</span>}
+            {on && !v.linked && <span className="normal-case">{t("alerts.ch.notLinkedShort")}</span>}
           </button>
         );
       })}
-      {q.isError && <span className="text-[10px] text-rose-500">Channels unavailable</span>}
+      {q.isError && <span className="text-[10px] text-rose-500">{t("alerts.ch.unavailableShort")}</span>}
     </div>
   );
 }

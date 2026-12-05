@@ -28,7 +28,7 @@ import { formatCompact, formatLKR } from "@/lib/format";
 import { InvestorLink } from "@/components/InvestorLink";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DealingsTable } from "@/components/ownership/DirectorDealings";
-import { t } from "@/lib/i18n";
+import { t, currentLocale } from "@/lib/i18n";
 
 const pct = (v: number | null | undefined, dec = 2) =>
   v === null || v === undefined || Number.isNaN(v) ? "n/a" : `${v.toFixed(dec)}%`;
@@ -38,7 +38,7 @@ const lkr = (v: number | null | undefined) =>
 function shortDate(iso: string) {
   const d = new Date(`${iso}T00:00:00Z`);
   if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleDateString("en-GB", { month: "short", year: "2-digit", timeZone: "UTC" });
+  return d.toLocaleDateString(currentLocale(), { month: "short", year: "2-digit", timeZone: "UTC" });
 }
 
 function SectionTitle({ icon: Icon, children, right }: { icon: React.ComponentType<{ className?: string }>; children: React.ReactNode; right?: React.ReactNode }) {

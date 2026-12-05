@@ -1,4 +1,5 @@
 import { fetchJSON, type StockQuote } from "@/lib/api";
+import { currentLocale } from "@/lib/i18n";
 
 /** Per-column coverage reported by GET /api/v1/market/coverage. */
 export interface FieldCoverage {
@@ -47,5 +48,5 @@ export function shortDate(iso?: string | null): string {
   if (!iso) return NA;
   const d = new Date(iso.length === 10 ? `${iso}T00:00:00Z` : iso);
   if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric", timeZone: "Asia/Colombo" });
+  return d.toLocaleDateString(currentLocale(), { day: "2-digit", month: "short", year: "numeric", timeZone: "Asia/Colombo" });
 }

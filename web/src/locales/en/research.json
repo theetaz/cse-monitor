@@ -6,5 +6,37 @@
     "scenarios": "Scenario Engine"
   },
   "computed": "Computed from stored CSE prices, filings and macro series",
-  "stockPlaceholder": "Stock…"
+  "stockPlaceholder": "Stock…",
+  "bc": {
+    "rating": {
+      "accumulate": "Accumulate",
+      "hold": "Hold",
+      "reduce": "Reduce",
+      "notRated": "Not rated",
+      "label": "Rating"
+    },
+    "broker": "Broker",
+    "brokerPh": "e.g. the research desk you heard from",
+    "callDate": "Call date",
+    "targetLkr": "Target (LKR)",
+    "priceAtCallLkr": "Price at call (LKR)",
+    "horizon": "Horizon",
+    "horizonPh": "12 months",
+    "sourceLink": "Source link",
+    "add": "Add call",
+    "title": "My broker calls",
+    "record": "Record a call",
+    "closeForm": "Close form",
+    "loadFailed": "Could not load broker calls: {message}",
+    "empty": "No calls recorded for {symbol}. Sri Lankan brokers send their research to clients; no public, structured feed of ratings exists, so record the calls you receive here to track them against the price.",
+    "target": "Target",
+    "upsideTitle": "(target − last price) ÷ last price",
+    "upside": "Upside",
+    "sinceTitle": "(last price − price at call) ÷ price at call",
+    "since": "Since call",
+    "targetHit": "target hit",
+    "edit": "Edit call",
+    "delete": "Delete call",
+    "private": "Your own private record of brokers' calls. Not shared, not verified and not advice."
+  }
 }

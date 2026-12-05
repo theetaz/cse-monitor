@@ -33,10 +33,9 @@ export function StatusBar({
             type="button"
             onClick={onToggleTicker}
             aria-pressed={tickerOn}
-            title="Show or hide the scrolling ticker tape (Shift+T)"
+            title={t("shell.status.tapeTitle")}
             className="hover:text-foreground"
-          >
-            TAPE: <strong className={tickerOn ? "text-emerald-500" : "text-muted-foreground"}>{tickerOn ? "ON" : "OFF"}</strong>
+          >{t("shell.status.tape")}:{" "}<strong className={tickerOn ? "text-emerald-500" : "text-muted-foreground"}>{tickerOn ? t("shell.status.on") : t("shell.status.off")}</strong>
           </button>
         )}
         <span>{t("shell.status.exchange")}: <strong className="text-foreground">CSE (XCOL)</strong></span>

@@ -16,6 +16,7 @@ import { reportsApi } from "@/lib/api/reports";
 import { deltaTone, fmtCompact, fmtNum, fmtSign } from "@/lib/format";
 import type { WidgetSpec } from "@/lib/workspace/state";
 import { cn } from "@/lib/utils";
+import { currentLocale } from "@/lib/i18n";
 
 const TradingChart = lazy(() => import("@/components/TradingChart").then((m) => ({ default: m.TradingChart })));
 
@@ -251,7 +252,7 @@ export function EventsWidget({ ctx }: { ctx: WidgetContext }) {
       {ev.map((e, i) => (
         <li key={`${e.date}-${e.kind}-${e.symbol ?? i}`} className="flex items-baseline gap-2 px-2 py-1">
           <span className="w-14 shrink-0 font-mono text-[10px] text-muted-foreground">
-            {new Date(`${e.date}T00:00:00`).toLocaleDateString("en-GB", { day: "2-digit", month: "short" })}
+            {new Date(`${e.date}T00:00:00`).toLocaleDateString(currentLocale(), { day: "2-digit", month: "short" })}
           </span>
           {e.symbol ? (
             <button type="button" onClick={() => ctx.onSelectStock(e.symbol!)} className="w-12 shrink-0 text-left font-mono font-semibold hover:text-primary">

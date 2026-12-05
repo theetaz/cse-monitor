@@ -57,7 +57,10 @@
     "sectors": "SECTORS",
     "active": "ACTIVE",
     "session": "SESSION",
-    "syncing": "SYNCING"
+    "syncing": "SYNCING",
+    "tapeTitle": "Show or hide the scrolling ticker tape (Shift+T)",
+    "tape": "TAPE",
+    "on": "ON"
   },
   "palette": {
     "placeholder": "Search all {count} CSE tickers (JKH, JKL, COMB, SAMP), shareholders (HWIC, EPF), sectors, filings, or verbs...",

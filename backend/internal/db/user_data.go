@@ -211,7 +211,7 @@ type TriggerMessage func(a PriceAlert, q cse.StockQuote) string
 func (r *Repo) EvaluateAlerts(ctx context.Context, stockMap map[string]cse.StockQuote, msg TriggerMessage) ([]PriceAlert, error) {
 	rows, err := r.pool.Query(ctx, `
 		SELECT `+alertColumns+` FROM price_alerts
-		WHERE triggered = FALSE AND condition IN ('above', 'below')
+		WHERE triggered = FALSE AND kind = 'price' AND condition IN ('above', 'below')
 	`)
 	if err != nil {
 		return nil, err

@@ -115,6 +115,9 @@ func (r *Repo) ReassignUserData(ctx context.Context, fromID, toID string) (Reass
 	if err := exec(&res.Workflows, `UPDATE saved_workflows SET user_id = $2 WHERE user_id = $1`); err != nil {
 		return res, err
 	}
+	if err := reassignAlertData(ctx, tx, fromID, toID); err != nil {
+		return res, err
+	}
 
 	var targetHasPaper bool
 	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM paper_accounts WHERE user_id = $1)`, toID).Scan(&targetHasPaper); err != nil {

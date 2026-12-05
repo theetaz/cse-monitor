@@ -207,6 +207,17 @@ func CheckFacts(facts []pdf.Fact, q QuoteRef, history []db.FilingFact) (string, 
 				break
 			}
 			r := f.Value / implied
+			if f.Comparative && (r < 0.75 || r > 1.33) {
+				if h := firstReported(history, f); h != nil && h.Value/implied >= 0.9 && h.Value/implied <= 1.1 {
+					// A comparative EPS that matches neither this filing's own profit ÷ shares nor the
+					// figure the period's own filing reported is a misprint (RENU printed last
+					// year's EPS beside this year's profit), not a restatement: a restated EPS
+					// would agree with the restated profit.
+					f.AddNote(pdf.StatusNeedsReview, fmt.Sprintf(
+						"comparative EPS %.2f disagrees with profit / issued shares %.2f and with the %.2f first reported for the period", f.Value, implied, h.Value))
+					break
+				}
+			}
 			if r < 0.5 || r > 2 {
 				if unitAssumed(np) {
 					// The profit's unit was never established; a reported per-share figure is more
@@ -306,4 +317,17 @@ func docStatus(facts []pdf.Fact) (string, string) {
 		return DocNeedsReview, fmt.Sprintf("%d current-period value(s) flagged; %s", flagged, strings.Join(notes, "; "))
 	}
 	return DocOK, ""
+}
+
+// firstReported returns the verified value a period's own filing reported for f's quantity (the
+// filing in which the period was the current one), or nil.
+func firstReported(history []db.FilingFact, f *pdf.Fact) *db.FilingFact {
+	for i := range history {
+		h := &history[i]
+		if h.Field == f.Field && h.Entity == f.Entity && h.Months == f.Months && h.PeriodEnd.Equal(f.PeriodEnd) &&
+			!h.Comparative && h.Status == pdf.StatusOK {
+			return h
+		}
+	}
+	return nil
 }

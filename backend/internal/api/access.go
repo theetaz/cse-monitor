@@ -64,7 +64,8 @@ func classifyRoute(r *http.Request) routeClass {
 			p == "/api/v1/fundamentals/sync",
 			strings.HasPrefix(p, "/api/v1/stocks/") && (strings.HasSuffix(p, "/summary") ||
 				strings.HasSuffix(p, "/analyze-pdf") || strings.HasSuffix(p, "/parse-filings")),
-			strings.HasPrefix(p, "/api/v1/ai/") && (strings.HasSuffix(p, "/summary") || strings.HasSuffix(p, "/messages")):
+			strings.HasPrefix(p, "/api/v1/ai/") && (strings.HasSuffix(p, "/summary") || strings.HasSuffix(p, "/messages")),
+			isAgentExpensivePath(p):
 			c.expensive = true
 		}
 	}

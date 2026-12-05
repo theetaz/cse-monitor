@@ -92,7 +92,7 @@ type Syncer struct {
 	Quotes func(symbol string) QuoteRef
 	Now    func() time.Time
 
-	mu      sync.Mutex
+	mu       sync.Mutex
 	textMemo map[string]string // pdf URL -> text, for share classes that list the same filing
 }
 
@@ -134,7 +134,35 @@ func (f *CDNFetcher) Text(ctx context.Context, pdfURL string) (string, error) {
 	}
 	ectx, cancel := context.WithTimeout(ctx, 60*time.Second)
 	defer cancel()
-	return pdf.ExtractText(ectx, body, maxPages)
+	text, err := pdf.ExtractText(ectx, body, maxPages)
+	if err != nil || !OCREnabled() || !pdf.NeedsOCR(text) {
+		return text, err
+	}
+	// Scanned filing: read the statement pages by OCR (only image pages when some pages have text).
+	var candidates []int
+	if strings.TrimSpace(text) != "" && len(strings.Fields(text)) > 40 {
+		candidates = pdf.ImagePages(text)
+	}
+	octx, ocancel := context.WithTimeout(ctx, 5*time.Minute)
+	defer ocancel()
+	ocr, oerr := pdf.OCRText(octx, body, candidates, maxPages)
+	if oerr != nil {
+		if !errors.Is(oerr, pdf.ErrOCRUnavailable) {
+			log.Printf("filings: OCR of %s failed: %v", pdfURL, oerr)
+		}
+		return text, nil // stored as no_text / unsupported, retried on the next parser version
+	}
+	return pdf.MergeOCR(text, ocr), nil
+}
+
+// OCREnabled reports whether scanned filings are read by OCR: on unless FILINGS_OCR is "off",
+// "0" or "false", and only when pdftoppm and tesseract are installed.
+func OCREnabled() bool {
+	switch strings.ToLower(strings.TrimSpace(os.Getenv("FILINGS_OCR"))) {
+	case "off", "0", "false", "no":
+		return false
+	}
+	return pdf.OCRAvailable()
 }
 
 func (s *Syncer) now() time.Time {
@@ -344,7 +372,7 @@ func (s *Syncer) processDocument(ctx context.Context, sym string, f cse.Financia
 	facts := st.Facts
 	switch {
 	case parse.TextChars < 200 || strings.HasPrefix(st.Reason, "no extractable text"):
-		doc.Status, doc.StatusReason = DocNoText, "no text layer (scanned PDF); OCR is not available"
+		doc.Status, doc.StatusReason = DocNoText, "no text layer (scanned PDF); "+noTextOCRReason()
 		facts = nil
 	default:
 		doc.Status, doc.StatusReason = CheckFacts(facts, s.quote(sym), others)
@@ -355,6 +383,9 @@ func (s *Syncer) processDocument(ctx context.Context, sym string, f cse.Financia
 	}
 	if len(st.Warnings) > 0 && doc.Status == DocOK {
 		doc.StatusReason = strings.Join(st.Warnings, "; ")
+	}
+	if parse.OCR && doc.Status != DocNoText {
+		doc.StatusReason = strings.TrimSuffix("statements read by OCR from scanned pages; "+doc.StatusReason, "; ")
 	}
 
 	rows := make([]db.FilingFact, 0, len(facts))
@@ -392,6 +423,13 @@ func (s *Syncer) processDocument(ctx context.Context, sym string, f cse.Financia
 		return doc.Status, nSh, fmt.Errorf("save: %w", err)
 	}
 	return doc.Status, nSh, nil
+}
+
+func noTextOCRReason() string {
+	if OCREnabled() {
+		return "OCR found no statement pages"
+	}
+	return "OCR not available (install tesseract and the English language data, or FILINGS_OCR is off)"
 }
 
 // ShareholderSnapshot converts a parsed Top-20 table into stored rows with resolved holder keys.

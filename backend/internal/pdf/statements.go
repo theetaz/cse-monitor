@@ -343,7 +343,7 @@ func partition(colCenters []float64, labelCenters []float64) []int {
 
 var monthRangeRe = regexp.MustCompile(`(?i)^(` + monthAlt + `)[a-z]*\.?\s*(?:-|to)\s*(` + monthAlt + `)`)
 
-var phraseRe = regexp.MustCompile(`(?i)\b(?:(?:` + monthAlt + `)[a-z]*\.?\s*(?:-|to)\s*(?:` + monthAlt + `)[a-z]*\b|[1-4]Q|Q[1-4]|(?:3|6|9|12)M|YTD|(?:three|3|03)\s*months?|quarter|(?:six|6|06)\s*months?|half[\s-]*year|(?:nine|9|09)\s*months?|(?:twelve|12)\s*months?|year\s+ended|year\s+ending|financial\s+year|for\s+the\s+year|year\s+to\s+date|for\s+the\s+period|period\s+ended|cumulative)\b`)
+var phraseRe = regexp.MustCompile(`(?i)\b(?:(?:` + monthAlt + `)[a-z]*\.?\s*(?:-|to)\s*(?:` + monthAlt + `)[a-z]*\b|[1-4]Q|Q[1-4]|(?:3|6|9|12)M|YTD|(?:three|3|03)\s*months?|quarter|(?:six|6|06)\s*months?|half[\s-]*year|(?:nine|9|09)\s*months?|(?:twelve|12)\s*months?|year\s+ended|year\s+ending|financial\s+year|for\s+the\s+year|year\s+to\s+date|for\s+the\s+period|period\s+ended|cumulative|period)\b`)
 
 var shortQuarterRe = regexp.MustCompile(`^(?:[1-4]q|q[1-4])$`)
 
@@ -441,7 +441,7 @@ var (
 	scaleThousandsRe = regexp.MustCompile(`(?i)\b(?:rs|lkr)\.?\s*['’‘` + "`" + `]?\s*000|\brupees\s*(?:in\s*)?['’‘` + "`" + `]?\s*000|in\s+thousands|\b(?:rs|lkr|rupees)\.?\s*thousands?|\(\s*'000\s*\)`)
 	// Word boundaries keep "Mrs. M.L." in a shareholder list from reading as "Rs. M".
 	scaleMillionsRe = regexp.MustCompile(`(?i)\b(?:rs|lkr|rupees)\.?\s*(?:mn|millions?|mio)\b|in\s+millions|\blkr\s*m\b|\brs\.?\s*m\b`)
-	scaleRupeesRe   = regexp.MustCompile(`(?i)(?:^|\s)(?:rs|lkr)\.?(?:\s|$)`)
+	scaleRupeesRe   = regexp.MustCompile(`(?im)(?:^|\s)(?:rs|lkr)\.?(?:\s|$)|amounts?\s+in\s+(?:sri\s+lanka(?:n)?\s+)?rupees\s*\)?\s*$`)
 )
 
 // detectScale returns the unit multiplier stated in a block of text (0 when not stated).
@@ -491,7 +491,7 @@ func ParseStatements(title string, text string) *StatementParse {
 	pages := strings.Split(text, "\f")
 	res.Pages = len(pages)
 	if len(strings.TrimSpace(text)) < 200 {
-		res.Reason = "no extractable text (scanned PDF; OCR is not available)"
+		res.Reason = "no extractable text (scanned PDF)"
 		return res
 	}
 	docEnd, hasDocEnd := PeriodEndFromTitle(title)
@@ -1039,6 +1039,8 @@ func analyseSegment(s segment, docHasGroup bool) (parsedSegment, bool) {
 				attribCtx = "tci"
 			case strings.Contains(norm, "profit") || strings.Contains(norm, "earnings"):
 				attribCtx = "profit"
+			case strings.Contains(norm, "equity") || ps.kind == "balance":
+				attribCtx = "equity" // "Equity attributable to equity / holders of the company"
 			case tciSeen:
 				attribCtx = "tci"
 			default:
@@ -1065,8 +1067,10 @@ func analyseSegment(s segment, docHasGroup bool) (parsedSegment, bool) {
 				epsUntil = i + 4
 				continue
 			}
-		} else if attribCtx == "profit" && ownersRowRe.MatchString(norm) {
+		} else if attribCtx == "profit" && ps.kind != "balance" && ownersRowRe.MatchString(norm) {
 			fieldName, prio = FieldProfitParent, attribPrio
+		} else if attribCtx == "equity" && ownersRowRe.MatchString(norm) {
+			fieldName, prio = FieldEquityParent, 1
 		} else if kind := ps.kind; kind != "" {
 			if fn, p, ok := matchStatementField(norm, kind); ok {
 				fieldName, prio = fn, p

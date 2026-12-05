@@ -21,15 +21,29 @@ type FilingParse struct {
 	Statements   *StatementParse    `json:"statements"`
 	Shareholders []ShareholderTable `json:"shareholders"`
 	TextChars    int                `json:"textChars"`
+	OCR          bool               `json:"ocr"` // text was read by OCR from scanned pages
 }
 
-// ParseFiling extracts statements and Top-20 shareholder tables from pdftotext -layout output.
+// ParseFiling extracts statements and Top-20 shareholder tables from pdftotext -layout output,
+// or from OCRText output (which starts with OCRMarker). Every fact read by OCR carries NoteOCR
+// and is flagged for review: OCR can misread a digit in a way no cross-check catches.
 func ParseFiling(title, text string) *FilingParse {
+	ocr := strings.HasPrefix(text, OCRMarker)
+	if ocr {
+		text = strings.TrimPrefix(strings.TrimPrefix(text, OCRMarker), "\n")
+	}
 	st := ParseStatements(title, text)
+	if ocr {
+		for i := range st.Facts {
+			st.Facts[i].AddNote(StatusNeedsReview, NoteOCR)
+		}
+		st.Warnings = append(st.Warnings, "statements read by OCR from scanned pages")
+	}
 	return &FilingParse{
 		Statements:   st,
 		Shareholders: ParseShareholderTables(text, st.PeriodEnd),
 		TextChars:    len(text),
+		OCR:          ocr,
 	}
 }
 

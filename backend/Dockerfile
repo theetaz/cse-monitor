@@ -6,7 +6,8 @@ COPY . .
 RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/cse-server ./cmd/server
 
 FROM alpine:3.21
-RUN apk add --no-cache ca-certificates tzdata poppler-utils
+# poppler-utils: pdftotext/pdftoppm for filings; tesseract: OCR of scanned filings (FILINGS_OCR=off disables).
+RUN apk add --no-cache ca-certificates tzdata poppler-utils tesseract-ocr tesseract-ocr-data-eng
 WORKDIR /app
 COPY --from=builder /out/cse-server /app/cse-server
 EXPOSE 8090

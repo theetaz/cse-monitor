@@ -1,7 +1,6 @@
 package api
 
 import (
-	"bytes"
 	"context"
 	"encoding/json"
 	"net/http"
@@ -149,9 +148,13 @@ func TestStoredChartsEndToEnd(t *testing.T) {
 		t.Fatalf("technicals = %+v", ex.Technicals)
 	}
 
+	// Backtests are per-session work: start a guest session first.
 	body, _ := json.Marshal(analytics.BacktestRequest{Symbol: "JKH", Strategy: "buy_and_hold", Days: 3650})
-	rec := httptest.NewRecorder()
-	srv.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/api/v1/backtest", bytes.NewReader(body)))
+	guest := &client{t: t, srv: srv}
+	if rec := guest.do(http.MethodPost, "/api/v1/auth/guest", "", nil); rec.Code != http.StatusOK && rec.Code != http.StatusCreated {
+		t.Fatalf("guest session = %d %s", rec.Code, rec.Body.String())
+	}
+	rec := guest.do(http.MethodPost, "/api/v1/backtest", string(body), map[string]string{"Content-Type": "application/json"})
 	var bt analytics.BacktestResult
 	if rec.Code != http.StatusOK || json.Unmarshal(rec.Body.Bytes(), &bt) != nil {
 		t.Fatalf("backtest = %d %s", rec.Code, rec.Body.String())

@@ -32,6 +32,7 @@ func (s *MarketStore) ReloadTechnicals(ctx context.Context) error {
 	s.techMu.Lock()
 	s.techBySymbol = next
 	s.techMu.Unlock()
+	s.InvalidateScreener()
 	log.Printf("loaded persisted technicals for %d symbols", len(next))
 	return nil
 }

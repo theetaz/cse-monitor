@@ -93,7 +93,7 @@ type Registry struct {
 // NewRegistry builds the registry with every tool.
 func NewRegistry() *Registry {
 	r := &Registry{idx: map[string]int{}, Timeout: 20 * time.Second}
-	for _, t := range allTools() {
+	for _, t := range append(allTools(), personaTools()...) {
 		r.idx[t.Name] = len(r.tools)
 		r.tools = append(r.tools, t)
 	}

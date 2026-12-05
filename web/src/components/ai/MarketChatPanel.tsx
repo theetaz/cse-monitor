@@ -7,6 +7,8 @@ import { aiApi } from "@/lib/api/ai";
 import { agentsApi, hasBYOK, type AgentChatMessage } from "@/lib/api/agents";
 import { loadLLMConfig } from "@/lib/llmConfig";
 import { AgentAnswer, LiveTurnView, TurnNote, useAgentAsk } from "@/components/ai/AgentChatParts";
+import { PersonaSelect, personaSuggestions, usePersona } from "@/components/ai/PersonaPicker";
+import { loadPersona, savePersona } from "@/lib/api/personas";
 import { cn } from "@/lib/utils";
 
 // Market-wide research chat (roadmap 3.2): grounded in the market fact pack (indices, breadth,
@@ -28,8 +30,23 @@ function modelLabel(): { text: string; byok: boolean } {
   return byok ? { text: `BYOK · ${cfg.model}`, byok } : { text: "Server model or fact lookup", byok };
 }
 
-export function MarketChatPanel({ className }: { className?: string }) {
+interface MarketChatPanelProps {
+  className?: string;
+  /** Controlled persona ("" = general); uncontrolled panels remember the last choice. */
+  persona?: string;
+  onPersonaChange?: (id: string) => void;
+}
+
+export function MarketChatPanel({ className, persona: personaProp, onPersonaChange }: MarketChatPanelProps) {
   const qc = useQueryClient();
+  const [ownPersona, setOwnPersona] = useState(loadPersona);
+  const persona = personaProp ?? ownPersona;
+  const setPersona = (id: string) => {
+    savePersona(id);
+    if (onPersonaChange) onPersonaChange(id);
+    else setOwnPersona(id);
+  };
+  const personaInfo = usePersona(persona);
   const [threadId, setThreadId] = useState<number | null>(null);
   const [input, setInput] = useState("");
   const bottomRef = useRef<HTMLDivElement>(null);
@@ -67,7 +84,7 @@ export function MarketChatPanel({ className }: { className?: string }) {
     setThreadId(th.id);
     return th.id;
   }, [activeId]);
-  const ask = useAgentAsk(ensureThread);
+  const ask = useAgentAsk(ensureThread, persona);
 
   const messages = (thread?.messages ?? []) as AgentChatMessage[];
   useEffect(() => {
@@ -89,7 +106,8 @@ export function MarketChatPanel({ className }: { className?: string }) {
           <span className="truncate">MARKET CHAT · {thread?.title ?? "Colombo Stock Exchange"}</span>
         </div>
         <div className="flex items-center gap-1.5">
-          <Badge variant={model.byok ? "positive" : "outline"} title="Set a key under Persona desk → Configure BYOK LLM">
+          <PersonaSelect value={persona} onChange={setPersona} disabled={ask.pending} />
+          <Badge variant={model.byok ? "positive" : "outline"} title="Set a key under Personas → Configure BYOK LLM">
             {model.text}
           </Badge>
           <button
@@ -168,8 +186,14 @@ export function MarketChatPanel({ className }: { className?: string }) {
                   <span className="text-sky-600 dark:text-sky-400">T#</span> for tool results.
                 </p>
                 <p>Without a model the answer is a labelled lookup of the stored facts. AI answers are not financial advice.</p>
+                {personaInfo && (
+                  <p className="text-sky-600 dark:text-sky-400">
+                    {personaInfo.name}: {personaInfo.description} Starts with {personaInfo.tools.slice(0, 3).join(", ")}; answers
+                    under {personaInfo.template.join(" / ")}.
+                  </p>
+                )}
                 <div className="flex flex-wrap gap-1">
-                  {SUGGESTIONS.map((q) => (
+                  {personaSuggestions(personaInfo, SUGGESTIONS).map((q) => (
                     <button
                       key={q}
                       type="button"

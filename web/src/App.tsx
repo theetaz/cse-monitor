@@ -779,6 +779,10 @@ export function App() {
                 <PortfolioDesk
                   stocks={stocks}
                   onInspectStock={(sym) => handleSelectStock(sym, true)}
+                  onOpenAlerts={(sym) => {
+                    handleSelectStock(sym, false);
+                    changeDesk("alerts");
+                  }}
                 />
               )}
 

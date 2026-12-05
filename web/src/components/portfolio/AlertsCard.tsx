@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Bell, BellRing, Trash2 } from "lucide-react";
+import { ArrowRight, Bell, BellRing, Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
@@ -9,26 +9,28 @@ import { api, type StockQuote } from "@/lib/api";
 import { fmtNum } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
-/** Server-side price alerts (list and create), moved from the old portfolio desk unchanged. */
-export function AlertsCard({ stocks, onInspectStock }: { stocks: StockQuote[]; onInspectStock: (symbol: string) => void }) {
+/**
+ * The legacy server-side price alerts of this session, and a link that opens the Alerts desk with
+ * a symbol prefilled (the desk builds every alert kind, so its form is not duplicated here).
+ */
+export function AlertsCard({
+  stocks,
+  onInspectStock,
+  onOpenAlerts,
+  holdingSymbols = [],
+}: {
+  stocks: StockQuote[];
+  onInspectStock: (symbol: string) => void;
+  onOpenAlerts?: (symbol: string) => void;
+  holdingSymbols?: string[];
+}) {
   const queryClient = useQueryClient();
   const alertsQuery = useQuery({ queryKey: ["alerts"], queryFn: api.alerts, retry: false });
-  const addAlertMut = useMutation({
-    mutationFn: api.addAlert,
-    onSuccess: () => {
-      setAlertWebhook("");
-      void queryClient.invalidateQueries({ queryKey: ["alerts"] });
-    },
-  });
   const delAlertMut = useMutation({
     mutationFn: api.deleteAlert,
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: ["alerts"] }),
   });
-  const [alertSym, setAlertSym] = useState("COMB.N0000");
-  const [alertCond, setAlertCond] = useState<"above" | "below">("above");
-  const [alertPrice, setAlertPrice] = useState("215.00");
-  const [alertNote, setAlertNote] = useState("Breakout watch");
-  const [alertWebhook, setAlertWebhook] = useState("");
+  const [alertSym, setAlertSym] = useState(holdingSymbols[0] ?? "");
   const stockMap = useMemo(() => {
     const m = new Map<string, StockQuote>();
     stocks.forEach((s) => {
@@ -37,20 +39,12 @@ export function AlertsCard({ stocks, onInspectStock }: { stocks: StockQuote[]; o
     });
     return m;
   }, [stocks]);
-  const alerts = alertsQuery.data?.alerts ?? [];
-  const handleAddAlert = (e: React.FormEvent) => {
-    e.preventDefault();
-    const tp = Number(alertPrice);
-    if (!alertSym.trim() || tp <= 0) return;
-    addAlertMut.mutate({
-      symbol: alertSym.trim().toUpperCase(),
-      condition: alertCond,
-      targetPrice: tp,
-      note: alertNote,
-      webhookUrl: alertWebhook.trim() || undefined,
-    });
+  const resolveSymbol = (raw: string) => {
+    const k = raw.trim().toUpperCase();
+    if (!k) return "";
+    return stockMap.get(k)?.symbol ?? (k.includes(".") ? k : `${k}.N0000`);
   };
-
+  const alerts = alertsQuery.data?.alerts ?? [];
   return (
     <>
           {/* Server-Side Price Alerts List */}
@@ -67,7 +61,7 @@ export function AlertsCard({ stocks, onInspectStock }: { stocks: StockQuote[]; o
             <div className="flex-1 divide-y divide-border/60">
               {alerts.length === 0 ? (
                 <div className="p-4 text-xs text-muted-foreground">
-                  No price alerts set. Create an alert on the right to monitor breakouts or dips automatically.
+                  No price alerts from the old form. New alerts are created in the Alerts desk.
                 </div>
               ) : (
                 alerts.map((a) => {
@@ -133,77 +127,57 @@ export function AlertsCard({ stocks, onInspectStock }: { stocks: StockQuote[]; o
               )}
             </div>
           </Card>
-          <Card>
+          <Card className="flex flex-col">
             <CardHeader>
               <div className="flex items-center gap-2">
                 <Bell className="h-3.5 w-3.5 text-sky-500" />
-                <CardTitle>Create Price Alert</CardTitle>
+                <CardTitle>Create an alert</CardTitle>
               </div>
             </CardHeader>
-            <form onSubmit={handleAddAlert} className="space-y-2.5 p-3">
-              <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <label className="mb-1 block font-mono text-[10px] uppercase text-muted-foreground">
-                    Ticker
-                  </label>
-                  <Input
-                    value={alertSym}
-                    onChange={(e) => setAlertSym(e.target.value)}
-                    className="font-mono uppercase"
-                  />
-                </div>
-                <div>
-                  <label className="mb-1 block font-mono text-[10px] uppercase text-muted-foreground">
-                    Condition
-                  </label>
-                  <select
-                    value={alertCond}
-                    onChange={(e) => setAlertCond(e.target.value as "above" | "below")}
-                    className="h-7 w-full rounded-md border border-input bg-background px-2 text-xs text-foreground"
-                  >
-                    <option value="above">Price ≥ Target</option>
-                    <option value="below">Price ≤ Target</option>
-                  </select>
-                </div>
-              </div>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                const sym = resolveSymbol(alertSym);
+                if (sym) onOpenAlerts?.(sym);
+              }}
+              className="flex flex-1 flex-col gap-2.5 p-3"
+            >
+              <p className="text-[11px] leading-relaxed text-muted-foreground">
+                Alerts are built in the Alerts desk: price levels, % moves, volume spikes, 52-week highs and lows, dividends,
+                filings and announcements, for one stock or all of your holdings at once, delivered in the app, by web push,
+                email or webhooks.
+              </p>
               <div>
-                <label className="mb-1 block font-mono text-[10px] uppercase text-muted-foreground">
-                  Target Price (LKR)
-                </label>
+                <label className="mb-1 block font-mono text-[10px] uppercase text-muted-foreground">Ticker</label>
                 <Input
-                  type="number"
-                  step="0.01"
-                  value={alertPrice}
-                  onChange={(e) => setAlertPrice(e.target.value)}
-                  className="font-mono"
+                  value={alertSym}
+                  onChange={(e) => setAlertSym(e.target.value)}
+                  list="pf-stocks"
+                  className="font-mono uppercase"
                 />
               </div>
-              <Input
-                value={alertNote}
-                onChange={(e) => setAlertNote(e.target.value)}
-                placeholder="Alert note..."
-              />
-              <div>
-                <label className="mb-1 block font-mono text-[10px] uppercase text-muted-foreground">
-                  Webhook URL (optional)
-                </label>
-                <Input
-                  type="url"
-                  inputMode="url"
-                  value={alertWebhook}
-                  onChange={(e) => setAlertWebhook(e.target.value)}
-                  placeholder="https://discord.com/api/webhooks/…"
-                  className="font-mono text-[11px]"
-                />
-                <p className="mt-1 font-mono text-[10px] text-muted-foreground">
-                  HTTPS only. Slack, Discord and generic JSON receivers are supported.
-                </p>
-              </div>
-              {addAlertMut.isError && (
-                <p className="font-mono text-[10px] text-rose-500">{(addAlertMut.error as Error).message}</p>
+              {holdingSymbols.length > 0 && (
+                <div className="flex flex-wrap gap-1">
+                  {holdingSymbols.slice(0, 8).map((sym) => (
+                    <button
+                      key={sym}
+                      type="button"
+                      onClick={() => setAlertSym(sym)}
+                      className={cn(
+                        "border px-1.5 py-0.5 font-mono text-[10px]",
+                        resolveSymbol(alertSym) === sym
+                          ? "border-sky-500/60 bg-sky-500/10 text-sky-600 dark:text-sky-400"
+                          : "border-border text-muted-foreground hover:text-foreground"
+                      )}
+                    >
+                      {sym.replace(/\.N0000$/, "")}
+                    </button>
+                  ))}
+                </div>
               )}
-              <Button type="submit" variant="agent" className="w-full" disabled={addAlertMut.isPending}>
-                <Bell className="h-3.5 w-3.5" /> Add Alert
+              <Button type="submit" variant="agent" className="mt-auto w-full" disabled={!onOpenAlerts || !resolveSymbol(alertSym)}>
+                <Bell className="h-3.5 w-3.5" /> Open the Alerts desk for {resolveSymbol(alertSym).replace(/\.N0000$/, "") || "…"}
+                <ArrowRight className="h-3.5 w-3.5" />
               </Button>
             </form>
           </Card>

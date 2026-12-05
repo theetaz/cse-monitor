@@ -39,7 +39,8 @@ type aiRequest struct {
 	Symbols []string   `json:"symbols"`
 	Content string     `json:"content"`
 	Title   string     `json:"title"`
-	Scope   string     `json:"scope"` // stock (default) | market
+	Scope   string     `json:"scope"`   // stock (default) | market
+	Persona string     `json:"persona"` // persona agent id (agent.Personas); "" = general assistant
 }
 
 func decodeAIRequest(w http.ResponseWriter, r *http.Request) (aiRequest, llm.Config, bool) {
@@ -337,7 +338,7 @@ func (s *Server) handleChatMessage(w http.ResponseWriter, r *http.Request) {
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), 150*time.Second)
 	defer cancel()
-	res, err := s.agentService().Turn(ctx, uid, id, body.Content, cfg, nil)
+	res, err := s.agentService().Turn(ctx, uid, id, body.Content, body.Persona, cfg, nil)
 	if err != nil {
 		writeAIError(w, err)
 		return

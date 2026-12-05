@@ -33,6 +33,8 @@ func TestIsAgentExpensivePath(t *testing.T) {
 		"/api/v1/charts/JKH.N0000/ai-read":     true,
 		"/api/v1/charts/JKH.N0000/signals":     false,
 		"/api/v1/ai/briefs":                    false,
+		"/api/v1/ai/diversification":           true,
+		"/api/v1/ai/personas":                  false,
 	} {
 		if isAgentExpensivePath(p) != want {
 			t.Errorf("%s: want %v", p, want)

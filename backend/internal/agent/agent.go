@@ -21,12 +21,14 @@ import (
 type Executor struct {
 	Reg *tools.Registry
 	Env tools.Env
+	// Prefer lists a persona's preferred tools; they are offered first.
+	Prefer []string
 }
 
-// Defs lists the tools the caller may use as function definitions.
+// Defs lists the tools the caller may use as function definitions, preferred tools first.
 func (e *Executor) Defs() []llm.ToolDef {
 	var out []llm.ToolDef
-	for _, t := range e.Reg.List(e.Env) {
+	for _, t := range orderTools(e.Reg.List(e.Env), func(t tools.Tool) string { return t.Name }, e.Prefer) {
 		out = append(out, llm.ToolDef{Name: t.Name, Description: t.Description, Parameters: t.Input})
 	}
 	return out
@@ -69,6 +71,8 @@ type TurnResult struct {
 	TokensUsed int                  `json:"tokensUsed"`
 	Budget     int                  `json:"tokenBudget"`
 	StoppedBy  string               `json:"stoppedBy,omitempty"`
+	Persona    string               `json:"persona,omitempty"`
+	Streamed   bool                 `json:"streamed,omitempty"`
 }
 
 // Intro is the system prompt opening for a thread.
@@ -83,9 +87,13 @@ func Intro(th *db.ChatThread, p *llm.FactPack) string {
 		"the market, macro, chart technicals, the user's own portfolio and watchlists).", p.Subject, p.Title)
 }
 
-// Turn answers a question in one of the user's saved threads and stores both turns. onEvent
-// (optional) receives the loop's progress for streaming.
-func (s *Service) Turn(ctx context.Context, userID string, threadID int64, question string, cfg llm.Config, onEvent func(llm.AgentEvent)) (*TurnResult, error) {
+// ErrUnknownPersona is returned for a persona id that does not exist.
+var ErrUnknownPersona = errors.New("unknown persona")
+
+// Turn answers a question in one of the user's saved threads and stores both turns. persona
+// selects a persona agent ("" for the general assistant). onEvent (optional) receives the loop's
+// progress, including the answer text as it streams.
+func (s *Service) Turn(ctx context.Context, userID string, threadID int64, question, persona string, cfg llm.Config, onEvent func(llm.AgentEvent)) (*TurnResult, error) {
 	repo := s.Store.Repo()
 	if repo == nil {
 		return nil, store.ErrNoDatabase
@@ -93,6 +101,14 @@ func (s *Service) Turn(ctx context.Context, userID string, threadID int64, quest
 	question = strings.TrimSpace(question)
 	if question == "" {
 		return nil, errors.New("question is required")
+	}
+	var pers *Persona
+	if id := strings.TrimSpace(persona); id != "" && id != "general" {
+		p, ok := PersonaByID(id)
+		if !ok {
+			return nil, fmt.Errorf("%w %q", ErrUnknownPersona, id)
+		}
+		pers = &p
 	}
 	if len(question) > store.MaxChatQuestion {
 		return nil, fmt.Errorf("question longer than %d characters", store.MaxChatQuestion)
@@ -112,12 +128,21 @@ func (s *Service) Turn(ctx context.Context, userID string, threadID int64, quest
 		hist = append(hist, llm.Message{Role: m.Role, Content: m.Content})
 	}
 	exec := &Executor{Reg: s.Reg, Env: tools.Env{Store: s.Store, UserID: userID, Scopes: []string{tools.ScopeRead, tools.ScopePortfolio}}}
+	intro := Intro(th, p)
+	personaID := ""
+	if pers != nil {
+		exec.Prefer, intro, personaID = pers.Tools, intro+pers.Section(), pers.ID
+	}
 	opts := s.Options
 	if opts.MaxSteps <= 0 {
 		opts = llm.DefaultAgentOptions()
 	}
 	opts.OnEvent = onEvent
-	reply := llm.RunAgent(ctx, cfg, Intro(th, p), p, hist, question, exec, opts)
+	opts.Stream = onEvent != nil // stream the answer text when the caller streams events
+	reply := llm.RunAgent(ctx, cfg, intro, p, hist, question, exec, opts)
+	if pers != nil && reply.Label != "" {
+		reply.Label += " · " + pers.Name
+	}
 
 	q, err := repo.AppendChatMessage(ctx, userID, threadID, db.ChatMessage{Role: "user", Content: question, Citations: json.RawMessage("[]")})
 	if err != nil {
@@ -129,12 +154,13 @@ func (s *Service) Turn(ctx context.Context, userID string, threadID int64, quest
 		calls, _ = json.Marshal(reply.ToolCalls)
 	}
 	a, err := repo.AppendChatMessage(ctx, userID, threadID, db.ChatMessage{Role: "assistant", Content: reply.Text,
-		Citations: cites, UsedLLM: reply.UsedLLM, Model: reply.Model, ToolCalls: calls})
+		Citations: cites, UsedLLM: reply.UsedLLM, Model: reply.Model, ToolCalls: calls, Persona: personaID})
 	if err != nil {
 		return nil, err
 	}
 	return &TurnResult{
 		ChatTurnResult: store.ChatTurnResult{Question: q, Answer: a, Label: reply.Label, Reason: reply.Reason, Unknown: reply.Unknown},
 		ToolCalls:      reply.ToolCalls, Steps: reply.Steps, TokensUsed: reply.TokensUsed, Budget: reply.Budget, StoppedBy: reply.StoppedBy,
+		Persona: personaID, Streamed: reply.Streamed,
 	}, nil
 }

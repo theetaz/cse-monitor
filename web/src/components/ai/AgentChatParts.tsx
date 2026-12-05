@@ -12,6 +12,7 @@ import {
   type AgentTurn,
   type ToolCallRecord,
 } from "@/lib/api/agents";
+import { usePersona } from "@/components/ai/PersonaPicker";
 import { cn } from "@/lib/utils";
 
 // Shared pieces of the tool-calling chat (roadmap 3.2): the streaming ask hook, the tool-call
@@ -97,10 +98,16 @@ function answerLabel(m: AgentChatMessage): string {
 export function AgentAnswer({ m }: { m: AgentChatMessage }) {
   const facts = citableFacts(m.citations, m.toolCalls);
   const cited = (m.citations || []).length;
+  const persona = usePersona(m.persona);
   return (
     <div className="max-w-[94%] space-y-1 border border-border bg-card px-2.5 py-1.5">
       <div className="flex flex-wrap items-center gap-1.5 font-mono text-[9px] text-muted-foreground">
         <Badge variant={m.usedLlm ? "sky" : "outline"}>{answerLabel(m)}</Badge>
+        {m.persona && (
+          <Badge variant="outline" title={persona?.description}>
+            {persona?.name ?? m.persona}
+          </Badge>
+        )}
         {m.model && <span>{m.model}</span>}
         <span>
           · {cited} source{cited === 1 ? "" : "s"} cited
@@ -121,10 +128,15 @@ export interface LiveTurn {
   notice?: string;
   usesModel?: boolean;
   model?: string;
+  /** Reply text streamed so far in the current model step (cleared when the step calls tools). */
+  draft: string;
+  draftStep: number;
+  persona?: string;
 }
 
 /** In-flight question with the tools being called. */
 export function LiveTurnView({ live }: { live: LiveTurn }) {
+  const persona = usePersona(live.persona);
   return (
     <>
       <div className="ml-auto max-w-[85%] whitespace-pre-line border border-amber-500/40 bg-amber-500/10 px-2.5 py-1.5 opacity-80">
@@ -135,22 +147,39 @@ export function LiveTurnView({ live }: { live: LiveTurn }) {
           <Loader2 className="h-3 w-3 animate-spin" />
           {live.usesModel === false
             ? "No AI model configured: looking up the stored facts…"
-            : live.calls.length === 0
-              ? `Thinking${live.model ? ` (${live.model})` : ""}…`
-              : `Step ${live.step}: calling tools…`}
+            : live.draft
+              ? `Writing the answer${live.model ? ` (${live.model})` : ""}…`
+              : live.calls.length === 0
+                ? `Thinking${live.model ? ` (${live.model})` : ""}…`
+                : `Step ${live.step}: calling tools…`}
         </div>
-        {live.calls.length > 0 && <ToolTrace calls={live.calls} running={live.running} defaultOpen />}
+        {live.calls.length > 0 && <ToolTrace calls={live.calls} running={live.running} defaultOpen={!live.draft} />}
         {live.notice && <div className="text-amber-600 dark:text-amber-400">{live.notice}</div>}
       </div>
+      {live.draft && (
+        <div className="max-w-[94%] space-y-1 border border-border bg-card px-2.5 py-1.5">
+          <div className="flex flex-wrap items-center gap-1.5 font-mono text-[9px] text-muted-foreground">
+            <Badge variant="sky">{live.calls.length > 0 ? "AI answer (with tools)" : "AI answer"}</Badge>
+            {persona && <Badge variant="outline">{persona.name}</Badge>}
+            {live.model && <span>{live.model}</span>}
+            <span className="text-sky-600 dark:text-sky-400">· writing…</span>
+          </div>
+          <div className="whitespace-pre-line text-foreground">{live.draft}</div>
+          <div className="font-mono text-[9px] text-muted-foreground">
+            {AI_DISCLAIMER} Cited sources are linked when the answer is saved.
+          </div>
+        </div>
+      )}
     </>
   );
 }
 
 /**
  * Streams a question into a thread. ensureThread returns the thread to ask in (creating one when
- * needed); the stored turn invalidates the thread queries when done.
+ * needed); persona selects a persona agent ("" = general); the stored turn invalidates the thread
+ * queries when done.
  */
-export function useAgentAsk(ensureThread: () => Promise<number>) {
+export function useAgentAsk(ensureThread: () => Promise<number>, persona = "") {
   const qc = useQueryClient();
   const [live, setLive] = useState<LiveTurn | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -163,7 +192,7 @@ export function useAgentAsk(ensureThread: () => Promise<number>) {
       if (!q || live) return;
       setError(null);
       setLast(null);
-      const turn: LiveTurn = { question: q, calls: [], running: new Set(), step: 0 };
+      const turn: LiveTurn = { question: q, calls: [], running: new Set(), step: 0, draft: "", draftStep: 0, persona };
       setLive(turn);
       const ctrl = new AbortController();
       abortRef.current = ctrl;
@@ -185,6 +214,11 @@ export function useAgentAsk(ensureThread: () => Promise<number>) {
               case "tool_call":
                 next.calls.push(e.call);
                 next.running.add(e.call.ref);
+                next.draft = ""; // text written before a tool call is not the answer
+                break;
+              case "delta":
+                next.draft = e.step === cur.draftStep ? cur.draft + e.text : e.text;
+                next.draftStep = e.step;
                 break;
               case "tool_result": {
                 const i = next.calls.findIndex((c) => c.ref === e.call.ref);
@@ -200,7 +234,7 @@ export function useAgentAsk(ensureThread: () => Promise<number>) {
             return next;
           });
         };
-        const res = await agentsApi.streamChat(threadId, q, agentLLMConfig(), onEvent, ctrl.signal);
+        const res = await agentsApi.streamChat(threadId, q, agentLLMConfig(), onEvent, ctrl.signal, persona);
         setLast(res);
       } catch (err) {
         if (!ctrl.signal.aborted) setError((err as Error).message);
@@ -213,7 +247,7 @@ export function useAgentAsk(ensureThread: () => Promise<number>) {
         setLive(null);
       }
     },
-    [ensureThread, live, qc]
+    [ensureThread, live, qc, persona]
   );
 
   const cancel = useCallback(() => abortRef.current?.abort(), []);

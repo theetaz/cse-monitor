@@ -2,13 +2,13 @@ import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { Sparkles, X } from "lucide-react";
 import { aiApi } from "@/lib/api/ai";
-import { loadLLMConfig } from "@/lib/llmConfig";
+import { requestLLMConfig } from "@/lib/llmConfig";
 import { SummaryBody, SummaryMeta } from "@/components/ai/AISummaryPanel";
 
 /** AI summary of one parsed filing (I10), from its parsed figures and the pages they came from. */
 export function FilingSummaryButton({ symbol, pdfUrl }: { symbol: string; pdfUrl: string }) {
   const [open, setOpen] = useState(false);
-  const m = useMutation({ mutationFn: () => aiApi.filingSummary(symbol, pdfUrl, loadLLMConfig()) });
+  const m = useMutation({ mutationFn: () => aiApi.filingSummary(symbol, pdfUrl, requestLLMConfig()) });
   const s = m.data;
   return (
     <div className="mt-1.5">

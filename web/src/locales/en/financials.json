@@ -31,7 +31,9 @@
     "inventories": "Inventories",
     "cash": "Cash & equivalents",
     "loans": "Loans to customers",
-    "deposits": "Customer deposits"
+    "deposits": "Customer deposits",
+    "roe": "ROE (TTM)",
+    "roa": "ROA (TTM)"
   },
   "section": {
     "income": "Income statement",
@@ -79,6 +81,118 @@
     "price": "Price",
     "grahamNumber": "Graham number",
     "grahamFormula": "Graham formula (revised)",
-    "safety": "Safety & consistency"
+    "safety": "Safety & consistency",
+    "lines": "{sector} · {members} ordinary lines",
+    "peersWith": "{peers} peers with a value",
+    "pctLower": "{pct}% of {peers} peers are lower",
+    "riskFree": "Risk-free: {value}"
+  },
+  "dcf": {
+    "noBase": "no positive base cash flow",
+    "enterRf": "enter a risk-free rate",
+    "title": "DCF scenario calculator",
+    "baseCf": "Base cash flow (TTM)",
+    "earnings": "Earnings",
+    "fcfBasis": "TTM free cash flow (operating cash flow − capex)",
+    "earnBasis": "TTM profit to owners (earnings-based)",
+    "rf": "Risk-free %",
+    "erp": "Equity premium %",
+    "sharesTitle": "ordinary shares in issue",
+    "assumption": "Assumption",
+    "growth": "Growth % / yr",
+    "years": "Years of growth",
+    "terminal": "Terminal growth %",
+    "spread": "Discount spread (pp)",
+    "discount": "Discount rate",
+    "pvYears": "PV years 1–N (LKR)",
+    "pvTerminal": "PV terminal (LKR)",
+    "perShare": "Value per share",
+    "vsPrice": "vs price {price}",
+    "rfAsOf": "Risk-free: {source} as of {date}.",
+    "rfSource": "Risk-free: {source}.",
+    "erpNote": "Equity premium is an assumption, not market data.",
+    "defaultGrowth": "Default growth: {pct}% — {basis}."
+  },
+  "div": {
+    "p": {
+      "first": "1st interim",
+      "second": "2nd interim",
+      "third": "3rd interim",
+      "fourth": "4th interim",
+      "firstFinal": "first & final"
+    },
+    "none": "No dividends in the synced CSE announcement history for this company.",
+    "dpsTitle": "Dividend per share by financial year (LKR)",
+    "byFy": "By financial year",
+    "fy": "FY",
+    "cashScrip": "Cash / scrip",
+    "payoutTitle": "DPS ÷ fiscal-year EPS",
+    "payout": "Payout",
+    "yieldTitle": "DPS ÷ close at the fiscal year end",
+    "yield": "Yield",
+    "r": {
+      "noEps": "no fiscal-year EPS parsed",
+      "needEps": "needs positive fiscal-year EPS",
+      "noClose": "no stored close in that fiscal year, or no dividend",
+      "noPerShare": "no per-share amount for this share class",
+      "noPreXd": "no stored close before XD"
+    },
+    "closeOn": "close {price} on {date}",
+    "events": "Dividend events ({count})",
+    "xd": "XD",
+    "payment": "Payment",
+    "preXdTitle": "close on the last session before XD",
+    "preXd": "Price pre-XD",
+    "declared": "declared {dps}, adjusted for a later share split"
+  },
+  "dp": {
+    "f": {
+      "netMargin": "profit to owners ÷ revenue",
+      "assetTurnover": "revenue ÷ average total assets",
+      "equityMult": "average total assets ÷ average owners' equity",
+      "roe": "net margin × asset turnover × equity multiplier",
+      "tax": "profit to owners ÷ profit before tax",
+      "interest": "profit before tax ÷ operating profit",
+      "ebit": "operating profit ÷ revenue"
+    },
+    "assetTurnover": "Asset turnover",
+    "equityMult": "Equity multiplier",
+    "tax": "Tax & NCI burden",
+    "interest": "Interest burden",
+    "ebit": "EBIT margin",
+    "none": "No period with revenue, profit, assets and equity parsed: DuPont is unavailable.",
+    "title": "ROE decomposition",
+    "periodEnd": "period end {date}",
+    "drivers": "ROE drivers over time"
+  },
+  "fp": {
+    "statements": "financial statements",
+    "discreteHint": "Discrete quarters (italic = derived from cumulative figures, * = input flagged for review). The leading column is the trailing twelve months at the latest quarter.",
+    "ttm": "TTM",
+    "yoy": "YoY %",
+    "fyCovered": "Fiscal years covered: {years} — from Q4 / year-end filings or four aligned quarters; history grows as older filings are parsed.",
+    "sources": "Source filings ({count})",
+    "cfHint": "From the statement of cash flows. Free cash flow = operating cash flow − purchases of property, plant & equipment and intangibles. Quarters are differences of year-to-date figures."
+  },
+  "rs": {
+    "corporate": "Corporate ratio set",
+    "bank": "Bank ratio set",
+    "insurer": "Insurer ratio set",
+    "chosenBy": "chosen by {basis}",
+    "lastTrade": "last trade {date}",
+    "shares": "· shares {v}",
+    "mcap": "· mkt cap {v}",
+    "dps": "· TTM DPS {v}",
+    "notOrdinary": "not an ordinary share line: no multiples",
+    "hint": "Flows are trailing twelve months at the latest quarter; balances at that quarter end, averaged with a year earlier where both are parsed. Hover a ratio for its formula, or an n/a for the missing input. * = a caveat or an input flagged for review.",
+    "price": "price {value}"
+  },
+  "st": {
+    "derived": "derived from cumulative figures",
+    "flagged": "an input is flagged for review"
+  },
+  "sh": {
+    "loadError": "Could not load {what}: {msg}",
+    "na": "not available"
   }
 }

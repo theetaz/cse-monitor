@@ -144,7 +144,7 @@ function SectionRows({
             const derived = r.derived?.includes(m.key);
             const flagged = r.flagged?.includes(m.key);
             const basis = r.basis?.[m.key];
-            const title = [basis, derived ? "derived from cumulative figures" : "", flagged ? "an input is flagged for review" : ""]
+            const title = [basis, derived ? t("financials.st.derived") : "", flagged ? t("financials.st.flagged") : ""]
               .filter(Boolean)
               .join("\n");
             return (

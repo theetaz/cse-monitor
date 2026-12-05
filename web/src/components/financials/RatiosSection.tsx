@@ -2,11 +2,12 @@ import type { FinancialsView } from "@/lib/api/financials";
 import { Badge } from "@/components/ui/badge";
 import { fmtCompact, fmtNum } from "@/lib/format";
 import { NA, Panel, fmtValue } from "./shared";
+import { t } from "@/lib/i18n";
 
 const SET_LABEL: Record<string, string> = {
-  corporate: "Corporate ratio set",
-  bank: "Bank ratio set",
-  insurer: "Insurer ratio set",
+  get corporate() { return t("financials.rs.corporate"); },
+  get bank() { return t("financials.rs.bank"); },
+  get insurer() { return t("financials.rs.insurer"); },
 };
 
 export function RatiosSection({ view }: { view: FinancialsView }) {
@@ -15,15 +16,15 @@ export function RatiosSection({ view }: { view: FinancialsView }) {
     <div className="space-y-2">
       <div className="flex flex-wrap items-center gap-2 font-mono text-[10px] text-muted-foreground">
         <Badge variant="amber">{SET_LABEL[view.ratioSet] ?? view.ratioSet}</Badge>
-        <span>chosen by {view.ratioBasis}</span>
+        <span>{t("financials.rs.chosenBy", { basis: view.ratioBasis })}</span>
         <span>·</span>
-        <span title={m.priceAsOf ? `last trade ${m.priceAsOf}` : undefined}>
-          price {m.price !== null ? fmtNum(m.price, 2) : "n/a"}
+        <span title={m.priceAsOf ? t("financials.rs.lastTrade", { date: m.priceAsOf }) : undefined}>
+          {t("financials.rs.price", { value: m.price !== null ? fmtNum(m.price, 2) : "n/a" })}
         </span>
-        <span title={m.sharesBasis}>· shares {m.sharesInIssue !== null ? fmtCompact(m.sharesInIssue) : "n/a"}</span>
-        <span title={m.marketCapBasis}>· mkt cap {m.marketCap !== null ? fmtCompact(m.marketCap) : "n/a"}</span>
-        <span title={m.dpsBasis}>· TTM DPS {m.dpsTtm !== null ? fmtNum(m.dpsTtm, 2) : "n/a"}</span>
-        {!m.ordinaryLine && <Badge variant="negative">not an ordinary share line: no multiples</Badge>}
+        <span title={m.sharesBasis}>{t("financials.rs.shares", { v: m.sharesInIssue !== null ? fmtCompact(m.sharesInIssue) : "n/a" })}</span>
+        <span title={m.marketCapBasis}>{t("financials.rs.mcap", { v: m.marketCap !== null ? fmtCompact(m.marketCap) : "n/a" })}</span>
+        <span title={m.dpsBasis}>{t("financials.rs.dps", { v: m.dpsTtm !== null ? fmtNum(m.dpsTtm, 2) : "n/a" })}</span>
+        {!m.ordinaryLine && <Badge variant="negative">{t("financials.rs.notOrdinary")}</Badge>}
       </div>
       <div className="columns-1 gap-2 @xl:columns-2 @5xl:columns-3">
         {view.ratios.map((g) => (
@@ -52,11 +53,7 @@ export function RatiosSection({ view }: { view: FinancialsView }) {
           </Panel>
         ))}
       </div>
-      <p className="font-mono text-[10px] text-muted-foreground">
-        Flows are trailing twelve months at the latest quarter; balances at that quarter end, averaged with a year earlier
-        where both are parsed. Hover a ratio for its formula, or an n/a for the missing input. * = a caveat or an input
-        flagged for review.
-      </p>
+      <p className="font-mono text-[10px] text-muted-foreground">{t("financials.rs.hint")}</p>
     </div>
   );
 }

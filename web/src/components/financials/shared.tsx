@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { AlertTriangle } from "lucide-react";
 import { fmtCompact, fmtNum } from "@/lib/format";
 import { Skeleton } from "@/components/ui/skeleton";
+import { t } from "@/lib/i18n";
 
 export type MetricUnit = "lkr" | "ps" | "pct" | "x";
 
@@ -133,9 +134,7 @@ export function ErrorBlock({ error, what }: { error: unknown; what: string }) {
   return (
     <div className="flex items-start gap-2 border border-rose-500/40 bg-rose-500/10 px-3 py-2 font-mono text-[11px] text-rose-600 dark:text-rose-400">
       <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-      <span>
-        Could not load {what}: {msg}
-      </span>
+      <span>{t("financials.sh.loadError", { what: what, msg: msg })}</span>
     </div>
   );
 }
@@ -151,7 +150,7 @@ export function EmptyBlock({ children }: { children: ReactNode }) {
 /** "n/a" with the reason on hover, shown in muted text. */
 export function NA({ reason }: { reason?: string }) {
   return (
-    <span className="cursor-help text-muted-foreground/70" title={reason || "not available"}>
+    <span className="cursor-help text-muted-foreground/70" title={reason || t("financials.sh.na")}>
       n/a
     </span>
   );

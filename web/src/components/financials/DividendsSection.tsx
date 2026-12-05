@@ -3,15 +3,16 @@ import type { DividendView } from "@/lib/api/financials";
 import { fmtNum } from "@/lib/format";
 import { Badge } from "@/components/ui/badge";
 import { EmptyBlock, NA, Notes, Panel, fmtValue, tooltipStyle } from "./shared";
+import { t } from "@/lib/i18n";
 
 const PERIOD_LABEL: Record<string, string> = {
-  first_interim: "1st interim",
-  second_interim: "2nd interim",
-  third_interim: "3rd interim",
-  fourth_interim: "4th interim",
+  get first_interim() { return t("financials.div.p.first"); },
+  get second_interim() { return t("financials.div.p.second"); },
+  get third_interim() { return t("financials.div.p.third"); },
+  get fourth_interim() { return t("financials.div.p.fourth"); },
   interim: "interim",
   final: "final",
-  first_and_final: "first & final",
+  get first_and_final() { return t("financials.div.p.firstFinal"); },
   special: "special",
 };
 
@@ -19,7 +20,7 @@ export function DividendsSection({ view }: { view: DividendView }) {
   if (view.years.length === 0 && view.events.length === 0) {
     return (
       <div className="space-y-2">
-        <EmptyBlock>No dividends in the synced CSE announcement history for this company.</EmptyBlock>
+        <EmptyBlock>{t("financials.div.none")}</EmptyBlock>
         <Notes notes={view.notes} />
       </div>
     );
@@ -34,7 +35,7 @@ export function DividendsSection({ view }: { view: DividendView }) {
   return (
     <div className="space-y-2">
       <div className="grid grid-cols-1 gap-2 @5xl:grid-cols-5">
-        <Panel title="Dividend per share by financial year (LKR)" className="@5xl:col-span-2">
+        <Panel title={t("financials.div.dpsTitle")} className="@5xl:col-span-2">
           <div className="h-[230px] w-full">
             <ResponsiveContainer width="100%" height="100%">
               <ComposedChart data={chart} margin={{ top: 8, right: 4, left: 0, bottom: 0 }}>
@@ -57,21 +58,17 @@ export function DividendsSection({ view }: { view: DividendView }) {
             </ResponsiveContainer>
           </div>
         </Panel>
-        <Panel title="By financial year" className="@5xl:col-span-3">
+        <Panel title={t("financials.div.byFy")} className="@5xl:col-span-3">
           <div className="max-h-[260px] overflow-auto">
             <table className="w-full text-right font-mono text-[11px] tabular">
               <thead className="sticky top-0 border-b border-border bg-background text-[9.5px] uppercase text-muted-foreground">
                 <tr>
-                  <th className="py-1 pr-2 text-left">FY</th>
-                  <th className="px-2 py-1">DPS</th>
-                  <th className="px-2 py-1">Cash / scrip</th>
-                  <th className="px-2 py-1">EPS</th>
-                  <th className="px-2 py-1" title="DPS ÷ fiscal-year EPS">
-                    Payout
-                  </th>
-                  <th className="px-2 py-1" title="DPS ÷ close at the fiscal year end">
-                    Yield
-                  </th>
+                  <th className="py-1 pr-2 text-left">{t("financials.div.fy")}</th>
+                  <th className="px-2 py-1">{t("screener.col.dpsTtm")}</th>
+                  <th className="px-2 py-1">{t("financials.div.cashScrip")}</th>
+                  <th className="px-2 py-1">{t("screener.col.epsTtm")}</th>
+                  <th className="px-2 py-1" title={t("financials.div.payoutTitle")}>{t("financials.div.payout")}</th>
+                  <th className="px-2 py-1" title={t("financials.div.yieldTitle")}>{t("financials.div.yield")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -94,12 +91,12 @@ export function DividendsSection({ view }: { view: DividendView }) {
                     <td className="px-2 py-1 text-muted-foreground">
                       {fmtNum(y.cashDps, 2)} / {fmtNum(y.scripDps, 2)}
                     </td>
-                    <td className="px-2 py-1">{y.eps === null ? <NA reason="no fiscal-year EPS parsed" /> : fmtNum(y.eps, 2)}</td>
+                    <td className="px-2 py-1">{y.eps === null ? <NA reason={t("financials.div.r.noEps")} /> : fmtNum(y.eps, 2)}</td>
                     <td className="px-2 py-1">
-                      {y.payoutPct === null ? <NA reason="needs positive fiscal-year EPS" /> : fmtValue(y.payoutPct, "%", 1)}
+                      {y.payoutPct === null ? <NA reason={t("financials.div.r.needEps")} /> : fmtValue(y.payoutPct, "%", 1)}
                     </td>
-                    <td className="px-2 py-1" title={y.priceDate ? `close ${y.price} on ${y.priceDate}` : undefined}>
-                      {y.yieldPct === null ? <NA reason="no stored close in that fiscal year, or no dividend" /> : fmtValue(y.yieldPct, "%", 2)}
+                    <td className="px-2 py-1" title={y.priceDate ? t("financials.div.closeOn", { price: y.price, date: y.priceDate }) : undefined}>
+                      {y.yieldPct === null ? <NA reason={t("financials.div.r.noClose")} /> : fmtValue(y.yieldPct, "%", 2)}
                     </td>
                   </tr>
                 ))}
@@ -109,21 +106,19 @@ export function DividendsSection({ view }: { view: DividendView }) {
         </Panel>
       </div>
 
-      <Panel title={`Dividend events (${view.events.length})`}>
+      <Panel title={t("financials.div.events", { count: view.events.length })}>
         <div className="max-h-[280px] overflow-auto">
           <table className="w-full min-w-max text-right font-mono text-[11px] tabular">
             <thead className="sticky top-0 border-b border-border bg-background text-[9.5px] uppercase text-muted-foreground">
               <tr>
-                <th className="py-1 pr-2 text-left">FY</th>
-                <th className="px-2 py-1 text-left">Type</th>
-                <th className="px-2 py-1">DPS</th>
-                <th className="px-2 py-1">Announced</th>
-                <th className="px-2 py-1">XD</th>
-                <th className="px-2 py-1">Payment</th>
-                <th className="px-2 py-1" title="close on the last session before XD">
-                  Price pre-XD
-                </th>
-                <th className="px-2 py-1">Yield</th>
+                <th className="py-1 pr-2 text-left">{t("financials.div.fy")}</th>
+                <th className="px-2 py-1 text-left">{t("common.type")}</th>
+                <th className="px-2 py-1">{t("screener.col.dpsTtm")}</th>
+                <th className="px-2 py-1">{t("calendar.announced")}</th>
+                <th className="px-2 py-1">{t("financials.div.xd")}</th>
+                <th className="px-2 py-1">{t("financials.div.payment")}</th>
+                <th className="px-2 py-1" title={t("financials.div.preXdTitle")}>{t("financials.div.preXd")}</th>
+                <th className="px-2 py-1">{t("financials.div.yield")}</th>
               </tr>
             </thead>
             <tbody>
@@ -135,16 +130,16 @@ export function DividendsSection({ view }: { view: DividendView }) {
                   </td>
                   <td
                     className="px-2 py-1 text-foreground"
-                    title={e.declaredDps !== undefined ? `declared ${e.declaredDps}, adjusted for a later share split` : undefined}
+                    title={e.declaredDps !== undefined ? t("financials.div.declared", { dps: e.declaredDps }) : undefined}
                   >
-                    {e.dps === null ? <NA reason="no per-share amount for this share class" /> : fmtNum(e.dps, 2)}
+                    {e.dps === null ? <NA reason={t("financials.div.r.noPerShare")} /> : fmtNum(e.dps, 2)}
                     {e.declaredDps !== undefined && <span className="ml-0.5 text-amber-500">*</span>}
                   </td>
                   <td className="px-2 py-1 text-muted-foreground">{e.announcedOn || "—"}</td>
                   <td className="px-2 py-1">{e.xdDate || "—"}</td>
                   <td className="px-2 py-1 text-muted-foreground">{e.paymentDate || "—"}</td>
-                  <td className="px-2 py-1">{e.priceBeforeXd === null ? <NA reason="no stored close before XD" /> : fmtNum(e.priceBeforeXd, 2)}</td>
-                  <td className="px-2 py-1">{e.yieldPct === null ? <NA reason="no stored close before XD" /> : fmtValue(e.yieldPct, "%", 2)}</td>
+                  <td className="px-2 py-1">{e.priceBeforeXd === null ? <NA reason={t("financials.div.r.noPreXd")} /> : fmtNum(e.priceBeforeXd, 2)}</td>
+                  <td className="px-2 py-1">{e.yieldPct === null ? <NA reason={t("financials.div.r.noPreXd")} /> : fmtValue(e.yieldPct, "%", 2)}</td>
                 </tr>
               ))}
             </tbody>

@@ -105,6 +105,7 @@ func handleRequest(st *store.MarketStore, req rpcRequest) rpcResponse {
 						"inputSchema": map[string]any{"type": "object", "properties": map[string]any{}},
 					},
 					financialsTool,
+					calendarTool,
 				},
 			},
 		}
@@ -147,6 +148,8 @@ func handleRequest(st *store.MarketStore, req rpcRequest) rpcResponse {
 			out = st.Economics(ctx)
 		case "cse_financials":
 			out, err = callFinancials(ctx, st, p.Arguments)
+		case "cse_events_calendar":
+			out, err = callCalendar(ctx, st, p.Arguments)
 		default:
 			err = fmt.Errorf("unknown tool: %s", p.Name)
 		}

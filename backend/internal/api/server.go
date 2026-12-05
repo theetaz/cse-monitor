@@ -134,6 +134,9 @@ func (s *Server) registerRoutes() {
 	s.registerScreenerRoutes()
 	s.registerFinancialsRoutes()
 	s.registerOwnershipRoutes()
+	s.registerCalendarRoutes()
+	s.registerAIRoutes()
+	s.registerNewsRoutes()
 }
 
 func (s *Server) handleHealth(w http.ResponseWriter, _ *http.Request) {

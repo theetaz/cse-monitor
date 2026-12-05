@@ -410,6 +410,11 @@ func (r *EventNoticeReport) errorf(format string, a ...any) {
 // WireEventNoticeRefs lists the event notices on the polled announcement wire.
 func (s *MarketStore) WireEventNoticeRefs() []EventNoticeRef {
 	annc, _ := s.Announcements()
+	return EventNoticeRefs(annc)
+}
+
+// EventNoticeRefs picks the event notices out of announcement wire rows.
+func EventNoticeRefs(annc []cse.Announcement) []EventNoticeRef {
 	var out []EventNoticeRef
 	for _, a := range annc {
 		if a.AnnouncementID <= 0 {

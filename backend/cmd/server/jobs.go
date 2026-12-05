@@ -61,5 +61,7 @@ func newScheduler(st *store.MarketStore) *jobs.Scheduler {
 	// Director dealings: read the announcements wire every two hours during the
 	// trading day and parse new "Dealings by Directors" notices.
 	sched.MustAdd("director-dealings", jobs.MustCron("0 10-18/2 * * 1-5"), st.DirectorDealingsJob, jobs.Timeout(20*time.Minute))
+	// Calendar notices: new rights, sub-division, bonus, AGM/EGM, listing and debenture notices.
+	sched.MustAdd("calendar-notices", jobs.MustCron("30 10-18/2 * * 1-5"), st.CalendarNoticesJob, jobs.Timeout(30*time.Minute))
 	return sched
 }

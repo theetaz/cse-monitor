@@ -20,6 +20,8 @@ import { cn } from "@/lib/utils";
 interface PortfolioDeskProps {
   stocks: StockQuote[];
   onInspectStock: (symbol: string) => void;
+  /** Opens the Alerts desk with the symbol selected. */
+  onOpenAlerts?: (symbol: string) => void;
 }
 
 type Tab = "overview" | "ledger" | "analytics" | "statement" | "import" | "paper" | "ai";
@@ -44,7 +46,7 @@ function readActive(): number | null {
   }
 }
 
-export function PortfolioDesk({ stocks, onInspectStock }: PortfolioDeskProps) {
+export function PortfolioDesk({ stocks, onInspectStock, onOpenAlerts }: PortfolioDeskProps) {
   const [tab, setTab] = useState<Tab>("overview");
   const [chosen, setChosen] = useState<number | null>(readActive);
 
@@ -159,7 +161,12 @@ export function PortfolioDesk({ stocks, onInspectStock }: PortfolioDeskProps) {
                 </div>
               </div>
               <div className="grid grid-cols-1 items-stretch gap-2.5 xl:grid-cols-[minmax(0,1fr)_360px]">
-                <AlertsCard stocks={stocks} onInspectStock={onInspectStock} />
+                <AlertsCard
+                  stocks={stocks}
+                  onInspectStock={onInspectStock}
+                  onOpenAlerts={onOpenAlerts}
+                  holdingSymbols={s.holdings.map((h) => h.symbol)}
+                />
               </div>
             </>
           )}

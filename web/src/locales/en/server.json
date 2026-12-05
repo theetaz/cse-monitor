@@ -20,7 +20,8 @@
     "telecommunication_services": "Telecommunication Services",
     "transportation": "Transportation",
     "utilities": "Utilities",
-    "unclassified": "Unclassified"
+    "unclassified": "Unclassified",
+    "real_estate_management_and_development": "Real Estate Management & Development"
   },
   "preset": {
     "all": {
@@ -543,5 +544,17 @@
     "intensity": "Coverage intensity vs 30-day baseline",
     "severe": "Severe-event stories",
     "breadth": "Themes with negative tone"
+  },
+  "macroItem": {
+    "ccpi": "CCPI YoY",
+    "ccpi_core": "CCPI core YoY",
+    "ncpi": "NCPI YoY",
+    "reserves": "Gross reserves",
+    "brent": "Brent",
+    "net_foreign": "Net foreign",
+    "market_pe": "Market P/E",
+    "tbill_3m": "T-bill 3M",
+    "tbill_6m": "T-bill 6M",
+    "tbill_12m": "T-bill 12M"
   }
 }

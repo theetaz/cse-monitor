@@ -20,7 +20,8 @@
     "telecommunication_services": "විදුලි සංදේශ සේවා",
     "transportation": "ප්‍රවාහනය",
     "utilities": "උපයෝගිතා",
-    "unclassified": "වර්ගීකරණය නොකළ"
+    "unclassified": "වර්ගීකරණය නොකළ",
+    "real_estate_management_and_development": "දේපළ වෙළඳාම් කළමනාකරණය සහ සංවර්ධනය"
   },
   "preset": {
     "all": {
@@ -543,5 +544,17 @@
     "intensity": "දින 30 පදනමට එරෙහිව ආවරණ තීව්‍රතාව",
     "severe": "බරපතළ සිදුවීම් පුවත්",
     "breadth": "සෘණ ස්වරය සහිත මාතෘකා"
+  },
+  "macroItem": {
+    "ccpi": "CCPI වාර්ෂික",
+    "ccpi_core": "CCPI මූලික වාර්ෂික",
+    "ncpi": "NCPI වාර්ෂික",
+    "reserves": "දළ සංචිත",
+    "brent": "බ්‍රෙන්ට්",
+    "net_foreign": "ශුද්ධ විදේශීය",
+    "market_pe": "වෙළඳපොළ P/E",
+    "tbill_3m": "භාණ්ඩාගාර බිල්පත් 3M",
+    "tbill_6m": "භාණ්ඩාගාර බිල්පත් 6M",
+    "tbill_12m": "භාණ්ඩාගාර බිල්පත් 12M"
   }
 }

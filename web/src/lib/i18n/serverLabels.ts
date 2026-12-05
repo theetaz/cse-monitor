@@ -127,6 +127,11 @@ export function scenarioChannel(s: { id?: string }, index: number, text: string)
 
 // ---- Macro, news risk and sentiment heuristics ----
 
+/** Macro ticker label (CBSL, DCS, FRED and CSE series), keyed by the item id. */
+export function macroItemLabel(it: { id: string; label: string }): string {
+  return srv(`macroItem.${it.id}`, it.label);
+}
+
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
 
 /** World Bank indicator name, keyed by its indicator code. */

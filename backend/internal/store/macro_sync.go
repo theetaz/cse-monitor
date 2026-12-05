@@ -292,6 +292,12 @@ func (s *MarketStore) SyncNews(ctx context.Context) error {
 			}
 		}
 	}
+	// store every source's items with tags, sentiment and clusters (news_store.go)
+	ictx, icancel := context.WithTimeout(context.Background(), 4*time.Minute)
+	defer icancel()
+	if ierr := s.IngestNews(ictx); ierr != nil {
+		log.Printf("news store: %v", ierr)
+	}
 	return err
 }
 

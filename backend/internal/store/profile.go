@@ -13,6 +13,7 @@ import (
 	"github.com/theetaz/cse-monitor/backend/internal/db"
 	"github.com/theetaz/cse-monitor/backend/internal/filings"
 	"github.com/theetaz/cse-monitor/backend/internal/llm"
+	"github.com/theetaz/cse-monitor/backend/internal/newsintel"
 	"github.com/theetaz/cse-monitor/backend/internal/pdf"
 	"github.com/theetaz/cse-monitor/backend/internal/screener"
 )
@@ -134,7 +135,9 @@ type ScoredNewsItem struct {
 	cse.NewsItem
 	Sentiment      string   `json:"sentiment"`      // "POSITIVE" | "NEUTRAL" | "NEGATIVE"
 	SentimentScore float64  `json:"sentimentScore"` // -1.0 .. +1.0
-	MatchedSymbols []string `json:"matchedSymbols,omitempty"`
+	// SentimentMethod names the heuristic that produced the score.
+	SentimentMethod string   `json:"sentimentMethod"`
+	MatchedSymbols  []string `json:"matchedSymbols,omitempty"`
 }
 
 // TurnoverSurgeItem ranks stocks experiencing abnormal daily turnover relative to their 20D average.
@@ -682,35 +685,13 @@ func (s *MarketStore) computePeers(ctx context.Context, q cse.StockQuote) PeerCo
 }
 
 func scoreNewsItems(news []cse.NewsItem, stocks []cse.StockQuote) []ScoredNewsItem {
-	posWords := []string{"profit", "surge", "rally", "growth", "dividend", "record", "upgrade", "strong", "gain", "rise", "rises", "expansion", "beats", "rebound", "bullish", "imf", "approval", "boost"}
-	negWords := []string{"loss", "drop", "slump", "fall", "falls", "decline", "cut", "risk", "crisis", "default", "downgrade", "weak", "warning", "impairment", "inflation", "tax hike", "strike", "flood", "cyclone"}
-
+	// Lexicon sentiment with negation and Sri Lanka terms (newsintel); labelled as a heuristic.
 	out := make([]ScoredNewsItem, 0, len(news))
 	for _, n := range news {
 		text := strings.ToLower(n.Title + " " + n.Summary)
-		score := 0.0
-		for _, w := range posWords {
-			if strings.Contains(text, w) {
-				score += 0.25
-			}
-		}
-		for _, w := range negWords {
-			if strings.Contains(text, w) {
-				score -= 0.25
-			}
-		}
-		if score > 1 {
-			score = 1
-		}
-		if score < -1 {
-			score = -1
-		}
-		sent := "NEUTRAL"
-		if score >= 0.2 {
-			sent = "POSITIVE"
-		} else if score <= -0.2 {
-			sent = "NEGATIVE"
-		}
+		sc := newsintel.ScoreText(n.Title, n.Summary)
+		score := sc.Score
+		sent := strings.ToUpper(sc.Label)
 
 		var matched []string
 		for _, st := range stocks {
@@ -724,10 +705,11 @@ func scoreNewsItems(news []cse.NewsItem, stocks []cse.StockQuote) []ScoredNewsIt
 		}
 
 		out = append(out, ScoredNewsItem{
-			NewsItem:       n,
-			Sentiment:      sent,
-			SentimentScore: math.Round(score*100) / 100,
-			MatchedSymbols: matched,
+			NewsItem:        n,
+			Sentiment:       sent,
+			SentimentScore:  math.Round(score*100) / 100,
+			SentimentMethod: sc.Method,
+			MatchedSymbols:  matched,
 		})
 	}
 	return out

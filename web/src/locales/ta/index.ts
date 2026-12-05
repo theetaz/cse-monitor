@@ -8,6 +8,7 @@ import desks from "./desks.json";
 import economics from "./economics.json";
 import financials from "./financials.json";
 import help from "./help.json";
+import investors from "./investors.json";
 import markets from "./markets.json";
 import news from "./news.json";
 import ownership from "./ownership.json";
@@ -17,7 +18,7 @@ import shell from "./shell.json";
 import tour from "./tour.json";
 import glossary from "./glossary.json";
 
-export const messages = { alerts, calendar, chart, common, desks, economics, financials, help, markets, news, ownership, profile, screener, shell, tour };
+export const messages = { alerts, calendar, chart, common, desks, economics, financials, help, investors, markets, news, ownership, profile, screener, shell, tour };
 
 const catalogue: Catalogue = { messages, glossary };
 

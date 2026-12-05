@@ -327,6 +327,24 @@ func TestApplyShockAndHistorical(t *testing.T) {
 	}
 }
 
+// Estimates sit between an explicit stock shock and the sector and market
+// shocks: BANK uses its estimate, NEW its explicit stock shock (which wins
+// over its estimate) and MFG, with no estimate, its market beta.
+func TestApplyShockUsesScenarioEstimates(t *testing.T) {
+	hold := []StressHolding{{Symbol: "BANK.N0000", Sector: "Banks", Value: 100_000}, {Symbol: "MFG.N0000", Value: 50_000}, {Symbol: "NEW.N0000", Value: 50_000}}
+	b08, b15 := 0.8, 1.5
+	sens := map[string]Sensitivity{"BANK.N0000": {BetaMarket: &b08, BetaSector: &b15}, "MFG.N0000": {BetaMarket: &b08}}
+	res := ApplyShock(hold, sens, Scenario{ID: "e", Name: "e", Shock: Shock{MarketPct: -5, SectorPct: map[string]float64{"Banks": -20}, StockPct: map[string]float64{"NEW.N0000": -10}},
+		Estimates: map[string]StockEstimate{"BANK.N0000": {MovePct: -3, Basis: "engine"}, "NEW.N0000": {MovePct: -99, Basis: "engine"}}})
+	// BANK −3% → −3,000; MFG 0.8 × −5% → −2,000; NEW −10% → −5,000.
+	near(t, "impact", res.ImpactLKR, -10_000, 1e-9)
+	for _, h := range res.Holdings {
+		if h.Symbol == "BANK.N0000" && h.Basis != "engine" {
+			t.Fatalf("bank basis %q", h.Basis)
+		}
+	}
+}
+
 // Two members: A doubles from 10 to 20, B stays at 10. Equal weight without
 // rebalancing: 1000 × (0.5 × 2 + 0.5 × 1) = 1500. Market cap with shares
 // A = 1, B = 3: base weights 10/40 and 30/40, so 1000 × (0.25 × 2 + 0.75) = 1250.

@@ -371,7 +371,7 @@ func (s *MarketStore) StressTest(ctx context.Context, req StressRequest) (*Stres
 		fmt.Sprintf("Worst windows are non-overlapping 5-session (week) and 21-session (month) ASPI moves in the stored history %s to %s; a longer stored history may hold worse episodes.", rep.HistoryFrom, rep.HistoryTo),
 		"Historical replays use each holding's own stored closes over the window; holdings without them are moved by their market beta times the ASPI move.",
 		fmt.Sprintf("Betas are OLS slopes of daily log returns against ASPI and the holding's sector index, from %s, on sessions the stock traded (at least %d).", betaFrom, quant.MinBetaObservations),
-		"Shocks move each holding by the stock shock if set, else sector beta × sector shock if a sector shock and beta exist, else market beta × market shock (beta 1 when unknown).",
+		"Shocks move each holding by the stock shock if set, else the scenario engine's estimate for the stock if it has one, else sector beta × sector shock if a sector shock and beta exist, else market beta × market shock (beta 1 when unknown).",
 		"Positions are held through the move; dividends, fees and liquidity are ignored.",
 	}
 	if len(adj) > 0 {

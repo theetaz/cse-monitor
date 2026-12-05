@@ -2,6 +2,7 @@
 // statement and holdings events (backend: internal/api/portfolio_books_handlers.go).
 import { fetchJSON } from "@/lib/api";
 import { apiErrorMessage, apiFetch } from "@/lib/session";
+import { t, tDynamic } from "@/lib/i18n";
 
 export interface Portfolio {
   id: number;
@@ -438,3 +439,11 @@ export const ACTION_LABELS: Record<string, string> = {
   bonus: "Bonus issue",
   rights: "Rights",
 };
+
+/** Ledger entry type in the UI language (English label as the fallback). */
+export function actionLabel(type: string): string {
+  const en = ACTION_LABELS[type] ?? type;
+  if (type === "BUY") return t("common.buy");
+  if (type === "SELL") return t("common.sell");
+  return tDynamic(`portfolio.act.${type}`, en);
+}

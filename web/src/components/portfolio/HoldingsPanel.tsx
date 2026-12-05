@@ -8,35 +8,36 @@ import { portfolioApi, type Portfolio, type PortfolioSummary } from "@/lib/api/p
 import { deltaBg, deltaTone, fmtNum, fmtSign } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { Basis, EmptyState, Kpi, invalidateBooks, lkr, pctOrNA, short } from "./common";
+import { t } from "@/lib/i18n";
 
 export function PortfolioKpis({ s }: { s: PortfolioSummary }) {
-  const t = s.totals;
+  const tot = s.totals;
   return (
     <div className="grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-6">
-      <Kpi label="Market value" value={lkr(t.marketValue)} sub={`${t.openPositions} open · cost ${lkr(t.cost)}`} />
+      <Kpi label={t("portfolio.kpi.marketValue")} value={lkr(tot.marketValue)} sub={t("portfolio.kpi.openCost", { openPositions: tot.openPositions, lkr: lkr(tot.cost) })} />
       <Kpi
-        label="Unrealised P&L"
-        value={`LKR ${fmtSign(t.unrealised, 0)}`}
-        tone={deltaTone(t.unrealised)}
-        sub={pctOrNA(t.unrealisedPct)}
+        label={t("quant.dca.unrealised")}
+        value={`LKR ${fmtSign(tot.unrealised, 0)}`}
+        tone={deltaTone(tot.unrealised)}
+        sub={pctOrNA(tot.unrealisedPct)}
       />
-      <Kpi label="Realised P&L" value={`LKR ${fmtSign(t.realised, 0)}`} tone={deltaTone(t.realised)} sub={`fees paid ${lkr(t.fees)}`} />
+      <Kpi label={t("portfolio.kpi.realised")} value={`LKR ${fmtSign(tot.realised, 0)}`} tone={deltaTone(tot.realised)} sub={t("portfolio.kpi.feesPaid", { lkr: lkr(tot.fees) })} />
       <Kpi
-        label="Dividends (net)"
-        value={lkr(t.dividends)}
-        sub={`WHT ${lkr(t.wht)}${t.dividendsPending > 0 ? ` · ${lkr(t.dividendsPending)} pending` : ""}${t.scripValue > 0 ? ` · scrip ${lkr(t.scripValue)}` : ""}`}
-      />
-      <Kpi
-        label="Total return"
-        value={`LKR ${fmtSign(t.totalReturn, 0)}`}
-        tone={deltaTone(t.totalReturn)}
-        sub={`${pctOrNA(t.totalReturnPct)} of ${lkr(t.invested)} invested`}
+        label={t("portfolio.kpi.dividends")}
+        value={lkr(tot.dividends)}
+        sub={t("portfolio.kpi.wht", { lkr: lkr(tot.wht), pending: tot.dividendsPending > 0 ? t("portfolio.kpi.pending", { lkr: lkr(tot.dividendsPending) }) : "", scrip: tot.scripValue > 0 ? t("portfolio.kpi.scrip", { lkr: lkr(tot.scripValue) }) : "" })}
       />
       <Kpi
-        label="Today"
-        value={`LKR ${fmtSign(t.dayChange, 0)}`}
-        tone={deltaTone(t.dayChange)}
-        sub={s.marketOpen ? "market open" : `as of ${s.asOf}`}
+        label={t("portfolio.kpi.totalReturn")}
+        value={`LKR ${fmtSign(tot.totalReturn, 0)}`}
+        tone={deltaTone(tot.totalReturn)}
+        sub={t("portfolio.kpi.ofInvested", { pctOrNA: pctOrNA(tot.totalReturnPct), lkr: lkr(tot.invested) })}
+      />
+      <Kpi
+        label={t("calendar.today")}
+        value={`LKR ${fmtSign(tot.dayChange, 0)}`}
+        tone={deltaTone(tot.dayChange)}
+        sub={s.marketOpen ? t("portfolio.kpi.marketOpen") : t("quant.st.asOf", { asOf: s.asOf })}
       />
     </div>
   );
@@ -69,25 +70,23 @@ export function HoldingsPanel({
       <CardHeader>
         <div className="flex items-center gap-2">
           <Badge variant="amber">{s.portfolio.name}</Badge>
-          <CardTitle>Holdings</CardTitle>
+          <CardTitle>{t("portfolio.holdings")}</CardTitle>
         </div>
-        <span className="font-mono text-[10px] text-muted-foreground">
-          {s.totals.missingPrices > 0 ? `${s.totals.missingPrices} without a price, valued at cost · ` : ""}click a row to research
-        </span>
+        <span className="font-mono text-[10px] text-muted-foreground">{t("portfolio.clickRow", { missing: s.totals.missingPrices > 0 ? t("portfolio.missingPrices", { missingPrices: s.totals.missingPrices }) : "" })}</span>
       </CardHeader>
       <div className="flex-1 overflow-x-auto">
         <table className="w-full border-collapse text-xs">
           <thead>
             <tr className="border-b border-border bg-secondary/50 font-mono text-[10px] uppercase text-muted-foreground">
-              <th className="px-2.5 py-1.5 text-left">Security</th>
-              <th className="px-2 py-1.5 text-right">Shares</th>
-              <th className="px-2 py-1.5 text-right">Avg cost</th>
-              <th className="px-2 py-1.5 text-right">Last</th>
-              <th className="px-2 py-1.5 text-right">Value</th>
-              <th className="px-2 py-1.5 text-right">Weight</th>
-              <th className="px-2 py-1.5 text-right">Unrealised</th>
-              <th className="px-2 py-1.5 text-right">Dividends</th>
-              <th className="px-2 py-1.5 text-right">Total return</th>
+              <th className="px-2.5 py-1.5 text-left">{t("portfolio.col.security")}</th>
+              <th className="px-2 py-1.5 text-right">{t("investors.col.shares")}</th>
+              <th className="px-2 py-1.5 text-right">{t("quant.dca.avgCostCol")}</th>
+              <th className="px-2 py-1.5 text-right">{t("portfolio.col.last")}</th>
+              <th className="px-2 py-1.5 text-right">{t("common.value")}</th>
+              <th className="px-2 py-1.5 text-right">{t("investors.col.weight")}</th>
+              <th className="px-2 py-1.5 text-right">{t("portfolio.col.unrealised")}</th>
+              <th className="px-2 py-1.5 text-right">{t("calendar.type.dividend")}</th>
+              <th className="px-2 py-1.5 text-right">{t("portfolio.kpi.totalReturn")}</th>
               <th className="px-2 py-1.5" />
             </tr>
           </thead>
@@ -95,9 +94,7 @@ export function HoldingsPanel({
             {s.holdings.length === 0 ? (
               <tr>
                 <td colSpan={10} className="p-3">
-                  <EmptyState>
-                    No open positions. Record a trade, or import an ATrad, JBS or CSE file from the Import tab.
-                  </EmptyState>
+                  <EmptyState>{t("portfolio.noOpen")}</EmptyState>
                 </td>
               </tr>
             ) : (
@@ -117,7 +114,7 @@ export function HoldingsPanel({
                   <td className="px-2 py-1.5 text-right tabular">{fmtNum(h.shares, 0)}</td>
                   <td className="px-2 py-1.5 text-right tabular">{fmtNum(h.avgCost)}</td>
                   <td className="px-2 py-1.5 text-right tabular font-semibold">
-                    {h.price === null ? <span className="text-muted-foreground" title="No market price; valued at cost">n/a</span> : fmtNum(h.price)}
+                    {h.price === null ? <span className="text-muted-foreground" title={t("portfolio.noPriceTitle")}>n/a</span> : fmtNum(h.price)}
                     {h.priceSource && <div className="font-mono text-[9.5px] font-normal text-muted-foreground">{h.priceSource}</div>}
                   </td>
                   <td className="px-2 py-1.5 text-right tabular">{fmtNum(h.marketValue, 0)}</td>
@@ -145,9 +142,7 @@ export function HoldingsPanel({
                             onChange={(e) => e.target.value && move.mutate({ symbol: h.symbol, to: Number(e.target.value) })}
                             className="h-6 border border-input bg-background px-1 text-[10.5px]"
                           >
-                            <option value="" disabled>
-                              Move to…
-                            </option>
+                            <option value="" disabled>{t("portfolio.moveTo")}</option>
                             {others.map((p) => (
                               <option key={p.id} value={p.id}>
                                 {p.name}
@@ -157,7 +152,7 @@ export function HoldingsPanel({
                         ) : (
                           <button
                             type="button"
-                            title="Move this stock (trades and recorded actions) to another portfolio"
+                            title={t("portfolio.moveTitle")}
                             onClick={() => setMoving(h.symbol)}
                             className="border border-border p-1 text-muted-foreground hover:text-foreground cursor-pointer"
                           >
@@ -173,16 +168,13 @@ export function HoldingsPanel({
         </table>
         {s.closed.length > 0 && (
           <div className="border-t border-border">
-            <div className="bg-muted/40 px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-              Closed positions
-            </div>
+            <div className="bg-muted/40 px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-muted-foreground">{t("portfolio.closed")}</div>
             <div className="divide-y divide-border/50">
               {s.closed.map((h) => (
                 <div key={h.symbol} className="flex flex-wrap items-center justify-between gap-2 px-2.5 py-1 text-xs">
                   <span className="font-mono font-semibold">{short(h.symbol)}</span>
                   <span className="font-mono text-[11px] text-muted-foreground">
-                    realised <span className={deltaTone(h.realised)}>{fmtSign(h.realised, 0)}</span> · dividends {fmtNum(h.dividends, 0)} · since {h.firstDate}
-                  </span>
+                    realised <span className={deltaTone(h.realised)}>{fmtSign(h.realised, 0)}</span>{" "}{t("portfolio.closedMeta", { dividends: fmtNum(h.dividends, 0), firstDate: h.firstDate })}</span>
                 </div>
               ))}
             </div>

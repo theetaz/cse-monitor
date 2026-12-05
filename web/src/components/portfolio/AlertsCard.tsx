@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { api, type StockQuote } from "@/lib/api";
 import { fmtNum } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { t } from "@/lib/i18n";
 
 /**
  * The legacy server-side price alerts of this session, and a link that opens the Alerts desk with
@@ -52,17 +53,13 @@ export function AlertsCard({
             <CardHeader>
               <div className="flex items-center gap-2">
                 <Badge variant="sky">ALERTS · SSE</Badge>
-                <CardTitle>PostgreSQL Price Alerts ({alerts.length})</CardTitle>
+                <CardTitle>{t("portfolio.legacy.title", { alertsCount: alerts.length })}</CardTitle>
               </div>
-              <span className="font-mono text-[10.5px] text-muted-foreground">
-                Evaluated automatically by Go on every CSE sync
-              </span>
+              <span className="font-mono text-[10.5px] text-muted-foreground">{t("portfolio.legacy.note")}</span>
             </CardHeader>
             <div className="flex-1 divide-y divide-border/60">
               {alerts.length === 0 ? (
-                <div className="p-4 text-xs text-muted-foreground">
-                  No price alerts from the old form. New alerts are created in the Alerts desk.
-                </div>
+                <div className="p-4 text-xs text-muted-foreground">{t("portfolio.legacy.none")}</div>
               ) : (
                 alerts.map((a) => {
                   const live = stockMap.get(a.symbol.toUpperCase());
@@ -99,19 +96,15 @@ export function AlertsCard({
                               a.webhookStatus?.startsWith("failed") ? "text-rose-500" : "text-muted-foreground"
                             )}
                             title={a.webhookUrl}
-                          >
-                            · webhook {a.webhookStatus || (a.triggered ? "pending" : "armed")}
-                          </span>
+                          >{t("portfolio.legacy.webhook", { status: a.webhookStatus || (a.triggered ? t("portfolio.legacy.pending") : t("portfolio.legacy.armed")) })}</span>
                         )}
                       </div>
                       <div className="flex items-center gap-2">
                         {live && (
-                          <span className="tabular text-[11px] text-muted-foreground">
-                            Now {fmtNum(live.price)}
-                          </span>
+                          <span className="tabular text-[11px] text-muted-foreground">{t("portfolio.legacy.now", { price: fmtNum(live.price) })}</span>
                         )}
                         <Badge variant={a.triggered ? "positive" : "outline"}>
-                          {a.triggered ? "TRIGGERED" : "WATCHING"}
+                          {a.triggered ? t("portfolio.legacy.triggered") : t("portfolio.legacy.watching")}
                         </Badge>
                         <button
                           type="button"
@@ -131,7 +124,7 @@ export function AlertsCard({
             <CardHeader>
               <div className="flex items-center gap-2">
                 <Bell className="h-3.5 w-3.5 text-sky-500" />
-                <CardTitle>Create an alert</CardTitle>
+                <CardTitle>{t("portfolio.legacy.create")}</CardTitle>
               </div>
             </CardHeader>
             <form
@@ -142,13 +135,9 @@ export function AlertsCard({
               }}
               className="flex flex-1 flex-col gap-2.5 p-3"
             >
-              <p className="text-[11px] leading-relaxed text-muted-foreground">
-                Alerts are built in the Alerts desk: price levels, % moves, volume spikes, 52-week highs and lows, dividends,
-                filings and announcements, for one stock or all of your holdings at once, delivered in the app, by web push,
-                email or webhooks.
-              </p>
+              <p className="text-[11px] leading-relaxed text-muted-foreground">{t("portfolio.legacy.createNote")}</p>
               <div>
-                <label className="mb-1 block font-mono text-[10px] uppercase text-muted-foreground">Ticker</label>
+                <label className="mb-1 block font-mono text-[10px] uppercase text-muted-foreground">{t("backtest.ticker")}</label>
                 <Input
                   value={alertSym}
                   onChange={(e) => setAlertSym(e.target.value)}
@@ -176,8 +165,7 @@ export function AlertsCard({
                 </div>
               )}
               <Button type="submit" variant="agent" className="mt-auto w-full" disabled={!onOpenAlerts || !resolveSymbol(alertSym)}>
-                <Bell className="h-3.5 w-3.5" /> Open the Alerts desk for {resolveSymbol(alertSym).replace(/\.N0000$/, "") || "…"}
-                <ArrowRight className="h-3.5 w-3.5" />
+                <Bell className="h-3.5 w-3.5" />{" "}{t("portfolio.legacy.openDesk", { resolveSymbol: resolveSymbol(alertSym).replace(/\.N0000$/, "") || "…" })}<ArrowRight className="h-3.5 w-3.5" />
               </Button>
             </form>
           </Card>

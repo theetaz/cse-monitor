@@ -18,9 +18,10 @@ import { portfolioApi, type AllocationSlice, type RiskMetrics } from "@/lib/api/
 import { fmtCompact, fmtNum } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { Basis, EmptyState, bookKey, lkr, pctOrNA, short } from "./common";
+import { t } from "@/lib/i18n";
 
 const RANGES = [
-  { id: 0, label: "All" },
+  { id: 0, get label() { return t("alerts.all"); } },
   { id: 365, label: "1Y" },
   { id: 182, label: "6M" },
   { id: 91, label: "3M" },
@@ -52,12 +53,10 @@ export function ValueHistoryCard({ portfolioId, className }: { portfolioId: numb
   return (
     <Card className={className}>
       <CardHeader>
-        <CardTitle>Value history</CardTitle>
+        <CardTitle>{t("portfolio.an.valueHistory")}</CardTitle>
         <div className="flex items-center gap-2">
           {last && (
-            <span className="font-mono text-[10.5px] tabular text-muted-foreground">
-              {series[0].date} → {last.date} · {lkr(last.marketValue)} · P&amp;L {pctOrNA(last.returnPct)}
-            </span>
+            <span className="font-mono text-[10.5px] tabular text-muted-foreground">{t("portfolio.an.valueLine", { from: series[0].date, to: last.date, value: lkr(last.marketValue), pnl: pctOrNA(last.returnPct) })}</span>
           )}
           <RangePicker value={days} onChange={setDays} />
         </div>
@@ -69,7 +68,7 @@ export function ValueHistoryCard({ portfolioId, className }: { portfolioId: numb
           <EmptyState className="absolute inset-2 text-rose-500">{(q.error as Error).message}</EmptyState>
         ) : series.length < 2 ? (
           <EmptyState className="absolute inset-2">
-            {q.data?.reason ?? "Not enough trading days yet: the chart starts at the first recorded trade."}
+            {q.data?.reason ?? t("portfolio.an.notEnough")}
           </EmptyState>
         ) : (
           <div className="absolute inset-2">
@@ -86,7 +85,7 @@ export function ValueHistoryCard({ portfolioId, className }: { portfolioId: numb
                 <YAxis tick={{ fontSize: 10 }} width={52} tickFormatter={(v) => fmtCompact(Number(v))} />
                 <Tooltip
                   contentStyle={{ fontSize: 11 }}
-                  formatter={(v, n) => [fmtNum(Number(v), 0), n === "marketValue" ? "Market value" : "Cost basis"]}
+                  formatter={(v, n) => [fmtNum(Number(v), 0), n === "marketValue" ? t("portfolio.kpi.marketValue") : t("portfolio.an.costBasis")]}
                 />
                 <Area type="monotone" dataKey="marketValue" stroke="#f59e0b" fill="url(#pfv)" strokeWidth={1.6} isAnimationActive={false} />
                 <Area type="stepAfter" dataKey="cost" stroke="#94a3b8" fill="none" strokeDasharray="3 3" strokeWidth={1} isAnimationActive={false} />
@@ -95,7 +94,7 @@ export function ValueHistoryCard({ portfolioId, className }: { portfolioId: numb
           </div>
         )}
       </div>
-      <Basis>{q.data?.basis ?? "Daily closes from stored CSE candles; history starts at the first recorded trade."}</Basis>
+      <Basis>{q.data?.basis ?? t("portfolio.an.dailyNote")}</Basis>
     </Card>
   );
 }
@@ -121,15 +120,15 @@ function Bars({ slices, empty }: { slices: AllocationSlice[]; empty: string }) {
 }
 
 const RISK_ROWS: { key: keyof RiskMetrics; label: string; fmt: (v: number | null) => string }[] = [
-  { key: "cumulativeReturn", label: "Time-weighted return", fmt: pctOrNA },
-  { key: "benchmarkReturn", label: "Benchmark return (same days)", fmt: pctOrNA },
-  { key: "annualisedReturn", label: "Annualised return", fmt: pctOrNA },
-  { key: "volatility", label: "Volatility (annualised)", fmt: (v) => (v === null ? "n/a" : `${fmtNum(v, 2)}%`) },
-  { key: "benchmarkVolatility", label: "Benchmark volatility", fmt: (v) => (v === null ? "n/a" : `${fmtNum(v, 2)}%`) },
-  { key: "maxDrawdown", label: "Maximum drawdown", fmt: pctOrNA },
-  { key: "beta", label: "Beta", fmt: (v) => (v === null ? "n/a" : fmtNum(v, 2)) },
-  { key: "correlation", label: "Correlation", fmt: (v) => (v === null ? "n/a" : fmtNum(v, 2)) },
-  { key: "sharpe", label: "Sharpe ratio", fmt: (v) => (v === null ? "n/a" : fmtNum(v, 2)) },
+  { key: "cumulativeReturn", get label() { return t("portfolio.an.twr"); }, fmt: pctOrNA },
+  { key: "benchmarkReturn", get label() { return t("portfolio.an.benchRet"); }, fmt: pctOrNA },
+  { key: "annualisedReturn", get label() { return t("portfolio.an.annRet"); }, fmt: pctOrNA },
+  { key: "volatility", get label() { return t("portfolio.an.vol"); }, fmt: (v) => (v === null ? "n/a" : `${fmtNum(v, 2)}%`) },
+  { key: "benchmarkVolatility", get label() { return t("portfolio.an.benchVol"); }, fmt: (v) => (v === null ? "n/a" : `${fmtNum(v, 2)}%`) },
+  { key: "maxDrawdown", get label() { return t("portfolio.an.maxDd"); }, fmt: pctOrNA },
+  { key: "beta", get label() { return t("portfolio.an.beta"); }, fmt: (v) => (v === null ? "n/a" : fmtNum(v, 2)) },
+  { key: "correlation", get label() { return t("portfolio.an.corr"); }, fmt: (v) => (v === null ? "n/a" : fmtNum(v, 2)) },
+  { key: "sharpe", get label() { return t("portfolio.an.sharpe"); }, fmt: (v) => (v === null ? "n/a" : fmtNum(v, 2)) },
 ];
 
 export function AnalyticsPanel({ portfolioId }: { portfolioId: number }) {
@@ -155,13 +154,13 @@ export function AnalyticsPanel({ portfolioId }: { portfolioId: number }) {
     <div className="grid grid-cols-1 items-stretch gap-2.5 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
       <Card>
         <CardHeader>
-          <CardTitle>Portfolio vs ASPI and S&amp;P SL20 (rebased to 100)</CardTitle>
+          <CardTitle>{t("portfolio.an.vsIndices")}</CardTitle>
           <RangePicker value={days} onChange={setDays} />
         </CardHeader>
         <div className="relative min-h-[280px] flex-1">
           {d.benchmark.length < 2 ? (
             <EmptyState className="absolute inset-2">
-              {d.empty ? "No trades recorded yet; the comparison starts at the first holding." : "Not enough trading days to compare yet."}
+              {d.empty ? t("portfolio.an.noTrades") : t("portfolio.an.notEnoughCompare")}
             </EmptyState>
           ) : (
             <div className="absolute inset-2">
@@ -184,9 +183,9 @@ export function AnalyticsPanel({ portfolioId }: { portfolioId: number }) {
           <table className="w-full border-collapse text-xs">
             <thead>
               <tr className="bg-secondary/50 font-mono text-[10px] uppercase text-muted-foreground">
-                <th className="px-2.5 py-1 text-left">Risk and return</th>
-                <th className="px-2 py-1 text-right">vs ASPI</th>
-                <th className="px-2 py-1 text-right">vs S&amp;P SL20</th>
+                <th className="px-2.5 py-1 text-left">{t("portfolio.an.riskReturn")}</th>
+                <th className="px-2 py-1 text-right">{t("portfolio.an.vsAspi")}</th>
+                <th className="px-2 py-1 text-right">{t("portfolio.an.vsSl20")}</th>
               </tr>
             </thead>
             <tbody>
@@ -200,51 +199,46 @@ export function AnalyticsPanel({ portfolioId }: { portfolioId: number }) {
             </tbody>
           </table>
         </div>
-        <Basis>
-          {aspi.observations} daily returns{aspi.from ? ` (${aspi.from} to ${aspi.to})` : ""}
-          {aspi.drawdownPeak ? `; worst drawdown ${aspi.drawdownPeak} → ${aspi.drawdownTrough}` : ""}. Risk-free rate:{" "}
-          {d.riskFree ? `${fmtNum(d.riskFree.ratePct, 2)}% ${d.riskFree.label}, ${d.riskFree.asOf} (${d.riskFree.source})` : "n/a (no CBSL rate stored)"}.{" "}
-          {d.riskBasis} {[...new Set([...(aspi.notes ?? []), ...(sl20.notes ?? [])])].join(" ")}
-        </Basis>
+        <Basis>{t("portfolio.an.basis", { obs: aspi.observations, range: aspi.from ? t("portfolio.an.range", { from: aspi.from, to: aspi.to }) : "", dd: aspi.drawdownPeak ? t("portfolio.an.worstDd", { drawdownPeak: aspi.drawdownPeak, drawdownTrough: aspi.drawdownTrough }) : "", rf: d.riskFree ? `${fmtNum(d.riskFree.ratePct, 2)}% ${d.riskFree.label}, ${d.riskFree.asOf} (${d.riskFree.source})` : t("portfolio.an.noRf"), riskBasis: d.riskBasis, notes: [...new Set([...(aspi.notes ?? []), ...(sl20.notes ?? [])])].join(" ") })}</Basis>
       </Card>
 
       <div className="flex flex-col gap-2.5">
         <Card>
           <CardHeader>
-            <CardTitle>Allocation by stock</CardTitle>
+            <CardTitle>{t("portfolio.an.byStock")}</CardTitle>
             <span className="font-mono text-[10px] text-muted-foreground">{lkr(d.totals.marketValue)}</span>
           </CardHeader>
           <div className="p-2.5">
-            <Bars slices={d.byStock} empty="No open positions." />
+            <Bars slices={d.byStock} empty={t("portfolio.an.noOpen")} />
           </div>
         </Card>
         <Card>
           <CardHeader>
-            <CardTitle>Allocation by sector</CardTitle>
-            <span className="font-mono text-[10px] text-muted-foreground">{fmtNum(d.officialSectorPct, 0)}% on official CSE sectors</span>
+            <CardTitle>{t("portfolio.an.bySector")}</CardTitle>
+            <span className="font-mono text-[10px] text-muted-foreground">{t("portfolio.an.officialPct", { officialSectorPct: fmtNum(d.officialSectorPct, 0) })}</span>
           </CardHeader>
           <div className="p-2.5">
-            <Bars slices={d.bySector} empty="No open positions." />
+            <Bars slices={d.bySector} empty={t("portfolio.an.noOpen")} />
           </div>
           <Basis>{d.sectorBasis}</Basis>
         </Card>
         <Card className="flex-1">
           <CardHeader>
-            <CardTitle>Holdings by unrealised return</CardTitle>
+            <CardTitle>{t("portfolio.an.byUnrealised")}</CardTitle>
           </CardHeader>
           <div className="flex-1 overflow-y-auto">
             {d.ranked.length === 0 ? (
               <div className="p-2.5">
-                <EmptyState>No open positions.</EmptyState>
+                <EmptyState>{t("portfolio.an.noOpen")}</EmptyState>
               </div>
             ) : (
               <table className="w-full border-collapse text-xs">
                 <thead>
                   <tr className="bg-secondary/50 font-mono text-[10px] uppercase text-muted-foreground">
-                    <th className="px-2.5 py-1 text-left">Stock</th>
-                    <th className="px-2 py-1 text-right">Weight</th>
-                    <th className="px-2 py-1 text-right">Unrealised</th>
-                    <th className="px-2 py-1 text-right">Total return</th>
+                    <th className="px-2.5 py-1 text-left">{t("workflows.stock")}</th>
+                    <th className="px-2 py-1 text-right">{t("investors.col.weight")}</th>
+                    <th className="px-2 py-1 text-right">{t("portfolio.col.unrealised")}</th>
+                    <th className="px-2 py-1 text-right">{t("portfolio.kpi.totalReturn")}</th>
                   </tr>
                 </thead>
                 <tbody>

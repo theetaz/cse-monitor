@@ -14,6 +14,7 @@ import investors from "./investors.json";
 import markets from "./markets.json";
 import news from "./news.json";
 import ownership from "./ownership.json";
+import portfolio from "./portfolio.json";
 import profile from "./profile.json";
 import quant from "./quant.json";
 import reports from "./reports.json";
@@ -23,6 +24,6 @@ import shell from "./shell.json";
 import tour from "./tour.json";
 import workflows from "./workflows.json";
 
-const messages = { alerts, backtest, calendar, chart, common, dashboard, desks, economics, financials, help, investors, markets, news, ownership, profile, quant, reports, research, screener, shell, tour, workflows };
+const messages = { alerts, backtest, calendar, chart, common, dashboard, desks, economics, financials, help, investors, markets, news, ownership, portfolio, profile, quant, reports, research, screener, shell, tour, workflows };
 
 export default messages;

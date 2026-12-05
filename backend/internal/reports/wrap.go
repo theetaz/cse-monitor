@@ -114,10 +114,7 @@ func weekReturn(rows []db.IndexDailyRow, start, end string) (*float64, float64, 
 func (w *MarketWrap) buildIndices(in WrapInputs) {
 	for _, code := range []string{"ASPI", "SL20"} {
 		rows := in.Indices[code]
-		p := IndexPerf{Code: code, Name: in.IndexNames[code]}
-		if p.Name == "" {
-			p.Name = code
-		}
+		p := IndexPerf{Code: code, Name: map[string]string{"ASPI": "ASPI", "SL20": "S&P SL20"}[code]}
 		ret, last, ok := weekReturn(rows, in.WeekStart, in.WeekEnd)
 		if !ok {
 			p.Reason = "no stored closes in this week"

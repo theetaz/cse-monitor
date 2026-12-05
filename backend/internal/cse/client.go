@@ -30,6 +30,7 @@ func mustLoadColombo() *time.Location {
 // Client talks to the public Colombo Stock Exchange JSON endpoints.
 type Client struct {
 	baseURL    string
+	cdnURL     string // report file base; empty means https://cdn.cse.lk/cmt/
 	httpClient *http.Client
 }
 

@@ -2,8 +2,20 @@ package db
 
 import (
 	"context"
+	_ "embed"
+	"fmt"
 	"time"
 )
+
+//go:embed migrations/017_quality.sql
+var qualityMigrationSQL string
+
+func (r *Repo) migrateQuality(ctx context.Context) error {
+	if _, err := r.pool.Exec(ctx, qualityMigrationSQL); err != nil {
+		return fmt.Errorf("apply 017_quality.sql: %w", err)
+	}
+	return nil
+}
 
 // LatestCloses returns each symbol's most recent stored daily close and its trade date. Offline
 // filing re-parses use it in place of a live tradeSummary call for the sanity-check prices.

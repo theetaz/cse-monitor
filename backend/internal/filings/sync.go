@@ -254,7 +254,7 @@ func (s *Syncer) run(ctx context.Context, symbols []string, opts Options, shareh
 			break
 		}
 		sym := strings.ToUpper(strings.TrimSpace(raw))
-		if sym == "" {
+		if sym == "" || CompanionLine(sym) {
 			continue
 		}
 		rep.Symbols++
@@ -314,6 +314,17 @@ func (s *Syncer) listFilings(ctx context.Context, sym string, opts Options) ([]c
 		return nil, err
 	}
 	return SelectFilings(all, opts.MaxDocs, opts.IncludeAnnual), nil
+}
+
+// CompanionLine reports a rights or warrant line (NTB.R0000, …). CSE lists the issuer's filings
+// under it as well, but it has no statements or shareholder register of its own, so the sync
+// skips it rather than store copies of the ordinary Top-20 table under it.
+func CompanionLine(sym string) bool {
+	switch cse.ParseShareClass(sym).Code {
+	case "R", "W":
+		return true
+	}
+	return false
 }
 
 // SelectFilings keeps official cdn.cse.lk interim filings (and annual reports when asked), newest

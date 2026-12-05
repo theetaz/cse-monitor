@@ -251,3 +251,33 @@ func TestSelectFilings(t *testing.T) {
 		t.Fatalf("%+v", got)
 	}
 }
+
+func TestSyncSkipsRightsAndWarrantLines(t *testing.T) {
+	sy, fetch, store := newTestSyncer(t)
+	called := 0
+	sy.Source = sourceFunc(func(ctx context.Context, sym string) ([]cse.FinancialReport, error) {
+		called++
+		return nil, nil
+	})
+	rep := sy.SyncFilings(context.Background(), []string{"NTB.R0000", "LOLC.W0001"}, Options{})
+	if called != 0 || rep.Symbols != 0 || len(fetch.calls) != 0 || len(store.snaps) != 0 {
+		t.Fatalf("report %+v, %d list calls", rep, called)
+	}
+	if !CompanionLine("NTB.R0000") || CompanionLine("NTB.N0000") || CompanionLine("NTB.X0000") || CompanionLine("CALC.U0000") {
+		t.Fatal("CompanionLine")
+	}
+}
+
+func TestSharedLimiterCountsPerLimiter(t *testing.T) {
+	a, b := SharedLimiter(), SharedLimiter()
+	if a.Interval() != cse.SharedLimiter().Interval() {
+		t.Fatalf("interval %v", a.Interval())
+	}
+	ctx := context.Background()
+	if err := a.Wait(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if a.Requests() != 1 || b.Requests() != 0 {
+		t.Fatalf("counts %d %d", a.Requests(), b.Requests())
+	}
+}

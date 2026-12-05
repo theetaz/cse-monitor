@@ -13,6 +13,7 @@ import (
 	"github.com/theetaz/cse-monitor/backend/internal/filings"
 	"github.com/theetaz/cse-monitor/backend/internal/llm"
 	"github.com/theetaz/cse-monitor/backend/internal/pdf"
+	"github.com/theetaz/cse-monitor/backend/internal/screener"
 )
 
 // ProfileKPIs holds the 6 headline valuation & profitability ratios shown on a ticker profile.
@@ -288,7 +289,7 @@ func (s *MarketStore) StockProfile(ctx context.Context, symbol, period string) (
 	surge := s.computeTurnoverSurgeForSymbol(ctx, sym, quote.Turnover)
 	enrichedAnnc := enrichAnnouncements(exp.Announcements)
 	scoredNews := scoreNewsItems(exp.News, []cse.StockQuote{quote})
-	peers := s.computePeers(quote)
+	peers := s.computePeers(ctx, quote)
 	signals, smartScore, smartLabel := buildStockSignals(quote, exp.Detail, exp.Technicals, kpis, surge, enrichedAnnc)
 	brief := buildExecutiveBrief(quote, exp.Detail, exp.Technicals, kpis, parsedFins, enrichedAnnc, peers)
 
@@ -652,63 +653,43 @@ func computeProfileKPIs(q cse.StockQuote, v *filings.Valuation) ProfileKPIs {
 	return k
 }
 
-func (s *MarketStore) computePeers(q cse.StockQuote) PeerComparison {
-	all := s.Stocks()
-	sec := q.Sector
+// computePeers lists the stock's peers in its official CSE sector (largest 15 by
+// market cap, for the profile scatter) with medians from the sector-median
+// service (one line per issuer). Stocks whose sector is only a heuristic guess
+// get no peers.
+func (s *MarketStore) computePeers(ctx context.Context, q cse.StockQuote) PeerComparison {
+	out := PeerComparison{Sector: q.Sector}
+	group, ok := s.OfficialGroup(q)
+	if !ok {
+		return out
+	}
+	out.Sector = group
 	var peers []cse.StockQuote
-	for _, st := range all {
-		if sec != "" && strings.EqualFold(st.Sector, sec) {
+	for _, st := range s.Stocks() {
+		if g, ok := s.OfficialGroup(st); ok && g == group {
 			peers = append(peers, st)
 		}
 	}
 	sort.Slice(peers, func(i, j int) bool {
 		return peers[i].MarketCap > peers[j].MarketCap
 	})
+	out.PeerCount = len(peers)
 	if len(peers) > 15 {
 		peers = peers[:15]
 	}
-
-	var pes, pbs, dys, ret1ys []float64
-	for _, p := range peers {
-		if p.PE != nil && *p.PE > 0 && *p.PE < 200 {
-			pes = append(pes, *p.PE)
+	out.Peers = peers
+	if m, ok := s.SectorMedians(ctx)[group]; ok {
+		med := func(st *screener.Stat) *float64 {
+			if st == nil {
+				return nil
+			}
+			v := st.Median
+			return &v
 		}
-		if p.PB != nil && *p.PB > 0 && *p.PB < 50 {
-			pbs = append(pbs, *p.PB)
-		}
-		if p.DividendYield != nil && *p.DividendYield > 0 {
-			dys = append(dys, *p.DividendYield)
-		}
-		if p.Return1Y != nil {
-			ret1ys = append(ret1ys, *p.Return1Y)
-		}
+		out.SectorMedianPE, out.SectorMedianPB = med(m.PE), med(m.PB)
+		out.SectorMedianDY, out.SectorMedian1Y = med(m.DY), med(m.Return1Y)
 	}
-
-	return PeerComparison{
-		Sector:         sec,
-		PeerCount:      len(peers),
-		SectorMedianPE: medianPtr(pes),
-		SectorMedianPB: medianPtr(pbs),
-		SectorMedianDY: medianPtr(dys),
-		SectorMedian1Y: medianPtr(ret1ys),
-		Peers:          peers,
-	}
-}
-
-func medianPtr(vals []float64) *float64 {
-	if len(vals) == 0 {
-		return nil
-	}
-	sort.Float64s(vals)
-	mid := len(vals) / 2
-	var m float64
-	if len(vals)%2 == 0 {
-		m = (vals[mid-1] + vals[mid]) / 2
-	} else {
-		m = vals[mid]
-	}
-	m = math.Round(m*100) / 100
-	return &m
+	return out
 }
 
 func enrichAnnouncements(items []cse.Announcement) []EnrichedAnnouncement {

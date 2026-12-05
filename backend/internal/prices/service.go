@@ -432,6 +432,7 @@ func (s *Service) RecomputeTechnicals(ctx context.Context) (int, error) {
 		return 0, err
 	}
 	from := marketcal.DateString(s.Now().AddDate(0, 0, -TechnicalsLookbackDays))
+	ext := s.newExtendedBatch(ctx, from)
 	batch := make([]db.StoredTechnicals, 0, 64)
 	written := 0
 	flush := func() error {
@@ -457,6 +458,9 @@ func (s *Service) RecomputeTechnicals(ctx context.Context) (int, error) {
 			continue
 		}
 		lastTurnover := float64(pts[len(pts)-1].Volume) * pts[len(pts)-1].Price
+		if err := ext.add(ctx, sym, pts); err != nil {
+			return written, err
+		}
 		t := analytics.ComputeDailyTechnicals(pts, lastTurnover)
 		if t == nil {
 			continue
@@ -471,6 +475,9 @@ func (s *Service) RecomputeTechnicals(ctx context.Context) (int, error) {
 	if err := flush(); err != nil {
 		return written, err
 	}
-	s.logf("prices: recomputed technicals for %d symbols", written)
+	if err := ext.flush(ctx); err != nil {
+		return written, err
+	}
+	s.logf("prices: recomputed technicals for %d symbols (%d with extended screener metrics)", written, ext.written)
 	return written, nil
 }

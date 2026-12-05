@@ -42,8 +42,8 @@ import {
   SignalsRadarAndGauge,
   TechnicalOscillatorChart,
 } from "@/components/ProfileVisuals";
-import { TickerLink } from "@/components/TickerLink";
 import { InvestorLink } from "@/components/InvestorLink";
+import { PeersPanel } from "@/components/screener/PeersPanel";
 import { FilingStatusBadge, filingPeriodLabel, isUsableFiling } from "@/components/FilingStatusBadge";
 import { Skeleton, TopProgressBar } from "@/components/ui/skeleton";
 
@@ -1461,136 +1461,17 @@ export function StockProfileDesk({
 
                 {/* TAB 6: GICS SECTOR PEERS */}
                 {tab === "peers" && (
-                  <div className="space-y-3">
-                    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                      {[
-                        {
-                          label: "Sector Median P/E",
-                          val:
-                            profile.peers.sectorMedianPe !== undefined
-                              ? `${profile.peers.sectorMedianPe.toFixed(2)}x`
-                              : "—",
-                        },
-                        {
-                          label: "Sector Median P/B",
-                          val:
-                            profile.peers.sectorMedianPb !== undefined
-                              ? `${profile.peers.sectorMedianPb.toFixed(2)}x`
-                              : "—",
-                        },
-                        {
-                          label: "Sector Median DY",
-                          val:
-                            profile.peers.sectorMedianDy !== undefined
-                              ? `${profile.peers.sectorMedianDy.toFixed(2)}%`
-                              : "—",
-                        },
-                        {
-                          label: "Sector Median 1Y",
-                          val:
-                            profile.peers.sectorMedian1Y !== undefined
-                              ? formatPct(profile.peers.sectorMedian1Y)
-                              : "—",
-                        },
-                      ].map((m) => (
-                        <div key={m.label} className="border border-border bg-background/60 p-2.5">
-                          <div className="font-mono text-[9.5px] uppercase text-muted-foreground">
-                            {m.label}
-                          </div>
-                          <div className="mt-0.5 font-mono text-sm font-bold text-foreground tabular">
-                            {m.val}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-
-                    {/* GICS Sector Peer Scatter Plot */}
-                    <PeersScatterChart
-                      peers={profile.peers}
-                      activeSymbol={symbol}
-                      onSelectSymbol={onSelectSymbol}
-                    />
-
-                    <div className="overflow-x-auto border border-border">
-                      <table className="w-full text-left font-mono text-[11px] tabular">
-                        <thead className="border-b border-border bg-muted/40 text-[9.5px] uppercase text-muted-foreground">
-                          <tr>
-                            <th className="px-2.5 py-2">Ticker / Company</th>
-                            <th className="px-2.5 py-2 text-right">Price</th>
-                            <th className="px-2.5 py-2 text-right">Chg %</th>
-                            <th className="px-2.5 py-2 text-right">Mkt Cap</th>
-                            <th className="px-2.5 py-2 text-right">P/E</th>
-                            <th className="px-2.5 py-2 text-right">P/B</th>
-                            <th className="px-2.5 py-2 text-right">DY %</th>
-                            <th className="px-2.5 py-2 text-right">1Y Ret</th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-border/50">
-                          {profile.peers.peers.map((p) => {
-                            const active = p.symbol === symbol;
-                            return (
-                              <tr
-                                key={p.symbol}
-                                onClick={() => onSelectSymbol(p.symbol)}
-                                className={`cursor-pointer transition-colors hover:bg-muted/40 ${
-                                  active ? "bg-amber-500/12 font-semibold" : ""
-                                }`}
-                              >
-                                <td className="px-2.5 py-1.5">
-                                  <div className="text-foreground">
-                                    <TickerLink
-                                      symbol={p.symbol}
-                                      onNavigate={onSelectSymbol}
-                                      className="font-semibold text-amber-600 dark:text-amber-400"
-                                    >
-                                      {p.shortSymbol}
-                                    </TickerLink>
-                                    {active && (
-                                      <span className="ml-1.5 bg-amber-500 px-1 text-[9px] font-bold text-black">
-                                        ACTIVE
-                                      </span>
-                                    )}
-                                  </div>
-                                  <div className="max-w-[180px] truncate font-sans text-[10px] text-muted-foreground">
-                                    {p.name}
-                                  </div>
-                                </td>
-                                <td className="px-2.5 py-1.5 text-right">{formatPrice(p.price)}</td>
-                                <td
-                                  className={`px-2.5 py-1.5 text-right ${
-                                    p.pct >= 0 ? "text-emerald-500" : "text-rose-500"
-                                  }`}
-                                >
-                                  {formatPct(p.pct)}
-                                </td>
-                                <td className="px-2.5 py-1.5 text-right">
-                                  {formatLKR(p.marketCap)}
-                                </td>
-                                <td className="px-2.5 py-1.5 text-right">
-                                  {p.pe !== undefined ? p.pe.toFixed(1) : "—"}
-                                </td>
-                                <td className="px-2.5 py-1.5 text-right">
-                                  {p.pb !== undefined ? p.pb.toFixed(2) : "—"}
-                                </td>
-                                <td className="px-2.5 py-1.5 text-right text-emerald-500">
-                                  {p.dividendYield !== undefined
-                                    ? `${p.dividendYield.toFixed(2)}%`
-                                    : "—"}
-                                </td>
-                                <td
-                                  className={`px-2.5 py-1.5 text-right ${
-                                    (p.return1Y ?? 0) >= 0 ? "text-emerald-500" : "text-rose-500"
-                                  }`}
-                                >
-                                  {p.return1Y !== undefined ? formatPct(p.return1Y) : "—"}
-                                </td>
-                              </tr>
-                            );
-                          })}
-                        </tbody>
-                      </table>
-                    </div>
-                  </div>
+                  <PeersPanel
+                    symbol={symbol}
+                    onSelectSymbol={onSelectSymbol}
+                    chart={
+                      <PeersScatterChart
+                        peers={profile.peers}
+                        activeSymbol={symbol}
+                        onSelectSymbol={onSelectSymbol}
+                      />
+                    }
+                  />
                 )}
               </>
             ) : null}

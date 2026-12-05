@@ -24,7 +24,7 @@ func runCandles(ctx context.Context, args []string) error {
 		return err
 	}
 	if *days > 366 {
-		fmt.Printf("note: CSE's chart endpoint serves at most about one year; older history needs POST /api/v1/candles/import (CSV)\n")
+		fmt.Printf("note: CSE's chart endpoint serves at most about one year; load older history with 'backfill candles-csv'\n")
 	}
 	svc, closeFn, err := openPricesService(ctx)
 	if err != nil {

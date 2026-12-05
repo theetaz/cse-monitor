@@ -341,6 +341,8 @@ func niceTicks(lo, hi float64, n int) []float64 {
 func tickLabel(v float64) string {
 	a := math.Abs(v)
 	switch {
+	case a >= 1 && a < 1e6 && math.Abs(v-math.Round(v)) < 1e-9:
+		return fmtGroup(v, 0)
 	case a >= 1e9:
 		return fmtGroup(v/1e9, 1) + "bn"
 	case a >= 1e6:

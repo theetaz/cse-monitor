@@ -18,26 +18,26 @@ export function TagChips({
   if (tags.length === 0) return null;
   return (
     <span className="inline-flex flex-wrap gap-1">
-      {tags.map((t) => (
+      {tags.map((tx) => (
         <span
-          key={t.companyCode}
-          title={`${t.company}: matched "${t.match}" (${t.kind}) in the ${t.in}`}
+          key={tx.companyCode}
+          title={`${tx.company}: matched "${tx.match}" (${tx.kind}) in the ${tx.in}`}
           className={cn(
             "inline-flex items-center border font-mono text-[9.5px]",
-            t.in === "headline" ? "border-amber-500/45 bg-amber-500/10" : "border-border bg-muted/40"
+            tx.in === "headline" ? "border-amber-500/45 bg-amber-500/10" : "border-border bg-muted/40"
           )}
         >
-          <TickerLink symbol={t.symbol} onNavigate={onOpenProfile} className="px-1 text-amber-600 dark:text-amber-400">
-            {t.symbol.split(".")[0]}
+          <TickerLink symbol={tx.symbol} onNavigate={onOpenProfile} className="px-1 text-amber-600 dark:text-amber-400">
+            {tx.symbol.split(".")[0]}
           </TickerLink>
           {onFilter && (
             <button
               type="button"
               onClick={(e) => {
                 e.preventDefault();
-                onFilter(t.symbol);
+                onFilter(tx.symbol);
               }}
-              title={`Only stories naming ${t.company}`}
+              title={`Only stories naming ${tx.company}`}
               className="border-l border-border px-0.5 text-muted-foreground hover:text-foreground"
             >
               ⌕
@@ -140,18 +140,18 @@ export function TaggedNewsList({
           </button>
         )}
         {tickers
-          .filter((t) => t.symbol !== symbol)
+          .filter((tx) => tx.symbol !== symbol)
           .slice(0, 14)
-          .map((t) => (
+          .map((tx) => (
             <button
-              key={t.symbol}
+              key={tx.symbol}
               type="button"
-              onClick={() => setSymbol(t.symbol)}
-              title={`${t.company}: ${t.count} stor${t.count === 1 ? "y" : "ies"}`}
+              onClick={() => setSymbol(tx.symbol)}
+              title={`${tx.company}: ${tx.count} stor${tx.count === 1 ? "y" : "ies"}`}
               className="border border-border bg-card px-1 font-mono text-[9.5px] text-muted-foreground hover:text-foreground"
             >
-              {t.symbol.split(".")[0]}
-              <span className="ml-0.5 opacity-60">{t.count}</span>
+              {tx.symbol.split(".")[0]}
+              <span className="ml-0.5 opacity-60">{tx.count}</span>
             </button>
           ))}
         {tickers.length === 0 && !q.isLoading && (

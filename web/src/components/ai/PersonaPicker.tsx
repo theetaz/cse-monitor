@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { personasApi, type Persona } from "@/lib/api/personas";
 import { cn } from "@/lib/utils";
+import { t } from "@/lib/i18n";
 
 // Persona agents (I8): the picker used by the market chat, the per-stock chat and the persona
 // desk. "" is the general research assistant.
@@ -35,14 +36,14 @@ export function PersonaSelect({
       value={current ? value : ""}
       onChange={(e) => onChange(e.target.value)}
       disabled={disabled || q.isLoading}
-      title={current ? `${current.name}: ${current.description}` : "General research assistant: every tool, no specialist focus"}
-      aria-label="Persona agent"
+      title={current ? `${current.name}: ${current.description}` : t("ai.generalTitle")}
+      aria-label={t("ai.personaAgent")}
       className={cn(
         "h-[22px] border border-border bg-card px-1 font-mono text-[9.5px] text-foreground outline-none focus:border-sky-500 disabled:opacity-60",
         className
       )}
     >
-      <option value="">{q.isError ? "General (personas unavailable)" : "General assistant"}</option>
+      <option value="">{q.isError ? t("ai.generalUnavailable") : t("ai.generalAssistant")}</option>
       {personas.map((p) => (
         <option key={p.id} value={p.id}>
           {p.name}

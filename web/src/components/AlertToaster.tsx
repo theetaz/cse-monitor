@@ -13,8 +13,8 @@ export function AlertToaster() {
   const timers = useRef(new Map<string, number>());
 
   const dismiss = (key: string) => {
-    const t = timers.current.get(key);
-    if (t) window.clearTimeout(t);
+    const tx = timers.current.get(key);
+    if (tx) window.clearTimeout(tx);
     timers.current.delete(key);
     setNotices((prev) => prev.filter((n) => n.key !== key));
   };

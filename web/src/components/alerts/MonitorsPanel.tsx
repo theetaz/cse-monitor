@@ -328,19 +328,19 @@ function MonitorRow({
         <button type="button" onClick={onSelect} className="min-w-0 flex-1 text-left">
           <div className="truncate text-[11.5px] font-semibold text-foreground hover:text-primary">{m.name}</div>
           <div className="flex flex-wrap gap-0.5 pt-0.5">
-            {m.terms.map((t) => (
-              <span key={`t${t}`} className="rounded-[2px] border border-border px-1 text-[9.5px] text-foreground">
-                {t}
+            {m.terms.map((tx) => (
+              <span key={`t${tx}`} className="rounded-[2px] border border-border px-1 text-[9.5px] text-foreground">
+                {tx}
               </span>
             ))}
-            {m.symbols.map((t) => (
-              <span key={`s${t}`} className="rounded-[2px] border border-border px-1 font-mono text-[9.5px] text-foreground">
-                {t}
+            {m.symbols.map((tx) => (
+              <span key={`s${tx}`} className="rounded-[2px] border border-border px-1 font-mono text-[9.5px] text-foreground">
+                {tx}
               </span>
             ))}
-            {m.categories.map((t) => (
-              <span key={`c${t}`} className="rounded-[2px] border border-primary/40 px-1 text-[9.5px] text-primary">
-                {catLabel(t)}
+            {m.categories.map((tx) => (
+              <span key={`c${tx}`} className="rounded-[2px] border border-primary/40 px-1 text-[9.5px] text-primary">
+                {catLabel(tx)}
               </span>
             ))}
             {m.exclude.length > 0 && <span className="text-[9.5px] text-muted-foreground">not: {m.exclude.join(", ")}</span>}

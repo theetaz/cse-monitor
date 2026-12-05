@@ -88,7 +88,7 @@ function CodeSetup({ view, kind }: { view: ChannelView; kind: "email" | "whatsap
   const [target, setTarget] = useState("");
   const [code, setCode] = useState("");
   const pending = view.settings?.pendingLabel && view.settings.codeExpiresAt;
-  const send = useChannelMutation((t: string) => channelsApi.verify(kind, t), () => setCode(""));
+  const send = useChannelMutation((tx: string) => channelsApi.verify(kind, tx), () => setCode(""));
   const confirm = useChannelMutation((c: string) => channelsApi.confirm(kind, c), () => {
     setCode("");
     setTarget("");

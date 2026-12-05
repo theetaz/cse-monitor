@@ -335,14 +335,14 @@ export function SriLankaGeoMap({
     if (showLinks) {
       const cmb = CORRIDORS[0];
       CORRIDORS.slice(1).forEach((hub) => {
-        const t = toneFor(hub);
+        const tx = toneFor(hub);
         L.polyline(
           [
             [cmb.lat, cmb.lng],
             [hub.lat, hub.lng],
           ],
           {
-            color: t.hex,
+            color: tx.hex,
             weight: hub.id === selectedId ? 2 : 1.1,
             opacity: hub.id === selectedId ? 0.75 : 0.35,
             dashArray: "3 5",
@@ -353,15 +353,15 @@ export function SriLankaGeoMap({
 
     // 3. Interactive Corridor Hub Markers
     CORRIDORS.forEach((hub) => {
-      const t = toneFor(hub);
+      const tx = toneFor(hub);
       const isActive = hub.id === selectedId;
 
       // Outer stress/tailwind pulse halo
       L.circleMarker([hub.lat, hub.lng], {
         radius: isActive ? 17 : 11,
-        color: t.hex,
+        color: tx.hex,
         weight: isActive ? 2 : 1,
-        fillColor: t.hex,
+        fillColor: tx.hex,
         fillOpacity: isActive ? 0.25 : 0.14,
       })
         .on("click", () => setSelectedId(hub.id))
@@ -370,13 +370,13 @@ export function SriLankaGeoMap({
       // Solid inner beacon
       const marker = L.circleMarker([hub.lat, hub.lng], {
         radius: isActive ? 7 : 5.5,
-        color: isActive ? "#ffffff" : t.hex,
+        color: isActive ? "#ffffff" : tx.hex,
         weight: isActive ? 2 : 1,
-        fillColor: t.hex,
+        fillColor: tx.hex,
         fillOpacity: 0.95,
       })
         .bindTooltip(
-          `<div style="font-family:monospace;font-size:11px"><strong>${hub.code} · ${hub.name}</strong><br/><span style="color:${t.hex}">${t.label}${t.impact !== null ? ` ${t.impact >= 0 ? "+" : ""}${t.impact.toFixed(2)}%` : ""}</span><br/><span style="opacity:.75">${t.basis}</span></div>`,
+          `<div style="font-family:monospace;font-size:11px"><strong>${hub.code} · ${hub.name}</strong><br/><span style="color:${tx.hex}">${tx.label}${tx.impact !== null ? ` ${tx.impact >= 0 ? "+" : ""}${tx.impact.toFixed(2)}%` : ""}</span><br/><span style="opacity:.75">${tx.basis}</span></div>`,
           { direction: "top", offset: [0, -8] }
         )
         .on("click", () => setSelectedId(hub.id))
@@ -534,7 +534,7 @@ export function SriLankaGeoMap({
             </div>
             <div className="grid grid-cols-2 gap-1 sm:grid-cols-4">
               {CORRIDORS.map((hub) => {
-                const t = toneFor(hub);
+                const tx = toneFor(hub);
                 const selected = hub.id === activeHub.id;
                 return (
                   <button
@@ -550,7 +550,7 @@ export function SriLankaGeoMap({
                     <span className="flex items-center gap-1.5 truncate">
                       <span
                         className="h-1.5 w-1.5 shrink-0 rounded-full"
-                        style={{ backgroundColor: t.hex }}
+                        style={{ backgroundColor: tx.hex }}
                       />
                       <span className="truncate">{hub.code}</span>
                     </span>

@@ -68,8 +68,8 @@ export function OwnershipGraph({ onSelectStock, onSelectInvestor, initialFocus }
   const svgRef = useRef<SVGSVGElement>(null);
 
   useEffect(() => {
-    const t = setTimeout(() => setDebounced(term.trim()), 250);
-    return () => clearTimeout(t);
+    const tx = setTimeout(() => setDebounced(term.trim()), 250);
+    return () => clearTimeout(tx);
   }, [term]);
 
   const graphQuery = useQuery({

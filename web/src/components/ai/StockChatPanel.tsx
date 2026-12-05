@@ -9,6 +9,7 @@ import { AgentAnswer, LiveTurnView, TurnNote, useAgentAsk } from "@/components/a
 import { PersonaSelect, personaSuggestions, usePersona } from "@/components/ai/PersonaPicker";
 import { loadPersona, savePersona } from "@/lib/api/personas";
 import { cn } from "@/lib/utils";
+import { t } from "@/lib/i18n";
 
 interface StockChatPanelProps {
   symbol: string;
@@ -16,7 +17,8 @@ interface StockChatPanelProps {
   onClose?: () => void;
 }
 
-const SUGGESTIONS = ["Summarise the latest results", "How is the dividend record?", "Who owns the company?", "What events are coming up?"];
+/** Starter questions, in the UI language. */
+const suggestions = () => [t("ai.suggest.results"), t("ai.suggest.dividends"), t("ai.suggest.owners"), t("ai.suggest.upcoming")];
 
 /**
  * Multi-turn stock chat (I2, I7): saved threads per user, grounded and cited, with two-stock compare.
@@ -106,7 +108,7 @@ export function StockChatPanel({ symbol, stocks = [], onClose }: StockChatPanelP
       <div className="flex items-center justify-between gap-2 border-b border-border bg-sky-500/10 px-3 py-1.5">
         <div className="flex min-w-0 items-center gap-2 font-mono text-[11px] font-semibold text-sky-600 dark:text-sky-400">
           <Bot className="h-3.5 w-3.5 shrink-0" />
-          <span className="truncate">RESEARCH CHAT · {thread ? thread.symbols.join(" vs ") : symbol}</span>
+          <span className="truncate">{t("ai.stockTitle", { symbol: thread ? thread.symbols.join(" vs ") : symbol })}</span>
         </div>
         <div className="flex items-center gap-1.5">
           <PersonaSelect value={persona} onChange={setPersona} disabled={ask.pending} />
@@ -116,8 +118,7 @@ export function StockChatPanel({ symbol, stocks = [], onClose }: StockChatPanelP
             disabled={create.isPending}
             className="inline-flex items-center gap-1 border border-border bg-card px-1.5 py-0.5 font-mono text-[9.5px] text-muted-foreground hover:text-foreground"
           >
-            <MessageSquarePlus className="h-3 w-3" /> New
-          </button>
+            <MessageSquarePlus className="h-3 w-3" />{" "}{t("workflows.new")}</button>
           <button
             type="button"
             onClick={() => setShowCompare((v) => !v)}
@@ -126,15 +127,14 @@ export function StockChatPanel({ symbol, stocks = [], onClose }: StockChatPanelP
               showCompare ? "border-sky-500 text-sky-500" : "border-border bg-card text-muted-foreground hover:text-foreground"
             )}
           >
-            <GitCompare className="h-3 w-3" /> Compare
-          </button>
+            <GitCompare className="h-3 w-3" />{" "}{t("desks.compare.label")}</button>
           {activeId !== null && (
             <>
               <a
                 href={aiApi.exportURL(activeId)}
                 download
                 className="inline-flex items-center gap-1 border border-border bg-card px-1.5 py-0.5 font-mono text-[9.5px] text-muted-foreground hover:text-foreground"
-                title="Download this conversation as Markdown with its cited sources"
+                title={t("ai.download")}
               >
                 <Download className="h-3 w-3" /> .md
               </a>
@@ -142,7 +142,7 @@ export function StockChatPanel({ symbol, stocks = [], onClose }: StockChatPanelP
                 type="button"
                 onClick={() => remove.mutate(activeId)}
                 className="p-0.5 text-muted-foreground hover:text-rose-500"
-                title="Delete this conversation"
+                title={t("ai.deleteChat")}
               >
                 <Trash2 className="h-3 w-3" />
               </button>
@@ -164,7 +164,7 @@ export function StockChatPanel({ symbol, stocks = [], onClose }: StockChatPanelP
           }}
           className="flex items-center gap-1.5 border-b border-border bg-muted/30 px-3 py-1"
         >
-          <span className="font-mono text-[10px] text-muted-foreground">Compare {symbol} with</span>
+          <span className="font-mono text-[10px] text-muted-foreground">{t("ai.compareWith", { symbol: symbol })}</span>
           <input
             list="chat-compare-symbols"
             value={compareWith}
@@ -181,9 +181,7 @@ export function StockChatPanel({ symbol, stocks = [], onClose }: StockChatPanelP
             type="submit"
             disabled={!compareWith.trim() || create.isPending}
             className="border border-sky-500/50 bg-sky-500/10 px-2 py-0.5 font-mono text-[10px] text-sky-600 disabled:opacity-50 dark:text-sky-400"
-          >
-            Start comparison
-          </button>
+          >{t("ai.startCompare")}</button>
           {create.isError && <span className="font-mono text-[10px] text-rose-500">{(create.error as Error).message}</span>}
         </form>
       )}
@@ -196,24 +194,20 @@ export function StockChatPanel({ symbol, stocks = [], onClose }: StockChatPanelP
               <Skeleton className="h-6 w-full" />
             </div>
           ) : threads.length === 0 ? (
-            <div className="p-2 font-mono text-[10px] text-muted-foreground">
-              No saved chats for {symbol} yet. Questions you ask are saved here.
-            </div>
+            <div className="p-2 font-mono text-[10px] text-muted-foreground">{t("ai.noStockChats", { symbol: symbol })}</div>
           ) : (
-            threads.map((t) => (
+            threads.map((tx) => (
               <button
-                key={t.id}
+                key={tx.id}
                 type="button"
-                onClick={() => setThreadId(t.id)}
+                onClick={() => setThreadId(tx.id)}
                 className={cn(
                   "block w-full border-b border-border/50 px-2 py-1.5 text-left hover:bg-muted/40",
-                  t.id === activeId ? "bg-sky-500/10" : ""
+                  tx.id === activeId ? "bg-sky-500/10" : ""
                 )}
               >
-                <div className="truncate text-[11px] font-medium text-foreground">{t.title}</div>
-                <div className="font-mono text-[9px] text-muted-foreground">
-                  {t.messageCount} msgs · {t.updatedAt.slice(0, 10)}
-                </div>
+                <div className="truncate text-[11px] font-medium text-foreground">{tx.title}</div>
+                <div className="font-mono text-[9px] text-muted-foreground">{t("ai.msgs", { count: tx.messageCount, updated: tx.updatedAt.slice(0, 10) })}</div>
               </button>
             ))
           )}
@@ -225,19 +219,14 @@ export function StockChatPanel({ symbol, stocks = [], onClose }: StockChatPanelP
               <Skeleton className="h-16 w-2/3" />
             ) : messages.length === 0 && !ask.pending ? (
               <div className="space-y-2 font-mono text-[11px] text-muted-foreground">
-                <p>
-                  Answers use only stored data on {thread ? thread.symbols.join(" and ") : symbol} (filings, valuation,
-                  ownership, dividends, events, announcements, tagged news). With an AI model the answer can also call
-                  read-only tools (peers, market, macro, chart technicals, your portfolio) and cites every fact and tool
-                  result used. AI answers are not financial advice.
-                </p>
+                <p>{t("ai.stockIntro", { symbol: thread ? thread.symbols.join(" and ") : symbol })}</p>
                 {personaInfo && (
                   <p className="text-sky-600 dark:text-sky-400">
                     {personaInfo.name}: {personaInfo.description}
                   </p>
                 )}
                 <div className="flex flex-wrap gap-1">
-                  {personaSuggestions(personaInfo, SUGGESTIONS, symbol).map((q) => (
+                  {personaSuggestions(personaInfo, suggestions(), symbol).map((q) => (
                     <button
                       key={q}
                       type="button"
@@ -279,7 +268,7 @@ export function StockChatPanel({ symbol, stocks = [], onClose }: StockChatPanelP
               value={input}
               onChange={(e) => setInput(e.target.value)}
               maxLength={2000}
-              placeholder={`Ask about ${thread ? thread.symbols.join(" vs ") : symbol}…`}
+              placeholder={t("ai.askAbout", { symbol: thread ? thread.symbols.join(" vs ") : symbol })}
               className="flex-1 border border-border bg-card px-2 py-1 font-mono text-xs text-foreground outline-none focus:border-sky-500"
             />
             <button
@@ -287,8 +276,7 @@ export function StockChatPanel({ symbol, stocks = [], onClose }: StockChatPanelP
               disabled={ask.pending || !input.trim()}
               className="inline-flex items-center gap-1 bg-sky-500 px-3 py-1 font-mono text-xs font-semibold text-white hover:bg-sky-600 disabled:opacity-50"
             >
-              <Send className="h-3 w-3" /> Send
-            </button>
+              <Send className="h-3 w-3" />{" "}{t("ai.send")}</button>
           </form>
         </div>
       </div>

@@ -83,15 +83,15 @@ export function MarketConcentration() {
         <>
           {latest && (
             <div className="grid grid-cols-2 gap-1.5 font-mono sm:grid-cols-4">
-              {TIERS.map((t) => (
-                <div key={t.key} className="border border-border bg-secondary/30 p-2">
+              {TIERS.map((tx) => (
+                <div key={tx.key} className="border border-border bg-secondary/30 p-2">
                   <div className="flex items-center gap-1 text-[10px] text-muted-foreground">
-                    <span className="h-0.5 w-3" style={{ background: t.color }} />
-                    {t.label} · {latest.quarter}
+                    <span className="h-0.5 w-3" style={{ background: tx.color }} />
+                    {tx.label} · {latest.quarter}
                   </div>
-                  <div className="text-base font-bold">{pct(pick(latest[t.key], basis))}</div>
+                  <div className="text-base font-bold">{pct(pick(latest[tx.key], basis))}</div>
                   <div className="text-[9.5px] text-muted-foreground">
-                    IQR {pct(latest[t.key].p25)}–{pct(latest[t.key].p75)}
+                    IQR {pct(latest[tx.key].p25)}–{pct(latest[tx.key].p75)}
                   </div>
                 </div>
               ))}
@@ -128,13 +128,13 @@ export function MarketConcentration() {
                     return `${String(l)}${n != null ? ` · ${n} companies` : ""}`;
                   }}
                 />
-                {TIERS.map((t) => (
+                {TIERS.map((tx) => (
                   <Line
-                    key={t.key}
+                    key={tx.key}
                     type="linear"
-                    dataKey={t.key}
-                    name={t.label}
-                    stroke={t.color}
+                    dataKey={tx.key}
+                    name={tx.label}
+                    stroke={tx.color}
                     strokeWidth={2}
                     dot={{ r: 3 }}
                     connectNulls={false}
@@ -150,9 +150,9 @@ export function MarketConcentration() {
                 <tr className="border-b border-border">
                   <th className="px-1.5 py-1 text-left font-normal">Quarter</th>
                   <th className="px-1.5 py-1 text-right font-normal">Companies</th>
-                  {TIERS.map((t) => (
-                    <th key={t.key} className="px-1.5 py-1 text-right font-normal">
-                      {t.label}
+                  {TIERS.map((tx) => (
+                    <th key={tx.key} className="px-1.5 py-1 text-right font-normal">
+                      {tx.label}
                     </th>
                   ))}
                   <th className="px-1.5 py-1 text-right font-normal">Top 20 ≥ 90%</th>
@@ -166,9 +166,9 @@ export function MarketConcentration() {
                       {qt.thin && <span title="Fewer than 50 companies filed tables for this quarter"> *thin</span>}
                     </td>
                     <td className="px-1.5 py-1 text-right">{qt.companies}</td>
-                    {TIERS.map((t) => (
-                      <td key={t.key} className="px-1.5 py-1 text-right">
-                        {pct(pick(qt[t.key], basis))}
+                    {TIERS.map((tx) => (
+                      <td key={tx.key} className="px-1.5 py-1 text-right">
+                        {pct(pick(qt[tx.key], basis))}
                       </td>
                     ))}
                     <td className="px-1.5 py-1 text-right">{qt.highlyConcentrated}</td>

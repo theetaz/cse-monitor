@@ -47,8 +47,8 @@ function monthAxis(series: { date: string; value: number }[], max: number) {
 }
 
 function TourismCard({ d }: { d: FoodTourism }) {
-  const t = d.tourism;
-  const data = useMemo(() => monthAxis(t.series, 24), [t.series]);
+  const tx = d.tourism;
+  const data = useMemo(() => monthAxis(tx.series, 24), [tx.series]);
   return (
     <Card className="flex h-full flex-col">
       <div className="flex items-center gap-2 border-b border-border px-3 py-2">
@@ -56,13 +56,13 @@ function TourismCard({ d }: { d: FoodTourism }) {
         <h4 className="text-[12.5px] font-semibold">Tourist arrivals</h4>
         <Badge variant="outline">monthly</Badge>
       </div>
-      {t.latest ? (
+      {tx.latest ? (
         <div className="flex flex-1 flex-col gap-2 p-3">
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-            <Kpi label={fmtMonth(t.latest.date)} value={fmtNum(t.latest.value, 0)} />
-            <Kpi label="vs prior month" value={t.momPct != null ? `${fmtSign(t.momPct)}%` : "n/a"} tone={deltaTone(t.momPct)} />
-            <Kpi label="vs a year ago" value={t.yoyPct != null ? `${fmtSign(t.yoyPct)}%` : "n/a"} tone={deltaTone(t.yoyPct)} />
-            <Kpi label={t.ytd != null ? `Jan–${fmtMonth(t.latest.date).split(" ")[0]}` : "Year to date"} value={t.ytd != null ? fmtNum(t.ytd, 0) : "n/a"} />
+            <Kpi label={fmtMonth(tx.latest.date)} value={fmtNum(tx.latest.value, 0)} />
+            <Kpi label="vs prior month" value={tx.momPct != null ? `${fmtSign(tx.momPct)}%` : "n/a"} tone={deltaTone(tx.momPct)} />
+            <Kpi label="vs a year ago" value={tx.yoyPct != null ? `${fmtSign(tx.yoyPct)}%` : "n/a"} tone={deltaTone(tx.yoyPct)} />
+            <Kpi label={tx.ytd != null ? `Jan–${fmtMonth(tx.latest.date).split(" ")[0]}` : "Year to date"} value={tx.ytd != null ? fmtNum(tx.ytd, 0) : "n/a"} />
           </div>
           <div className="min-h-[150px] flex-1">
             <ResponsiveContainer width="100%" height="100%">
@@ -81,9 +81,9 @@ function TourismCard({ d }: { d: FoodTourism }) {
           </p>
         </div>
       ) : (
-        <div className="flex-1 p-3 text-xs text-muted-foreground">n/a: {t.reason ?? "no data"}</div>
+        <div className="flex-1 p-3 text-xs text-muted-foreground">n/a: {tx.reason ?? "no data"}</div>
       )}
-      <SourceLine source={t.source} url={t.sourceUrl} className="border-t border-border px-3 py-1.5" />
+      <SourceLine source={tx.source} url={tx.sourceUrl} className="border-t border-border px-3 py-1.5" />
     </Card>
   );
 }

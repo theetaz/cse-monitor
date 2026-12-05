@@ -53,7 +53,7 @@ export function StockNewsPanel({ symbol, onOpenProfile }: { symbol: string; onOp
               <ExternalLink className="h-3 w-3 shrink-0 text-muted-foreground" />
             </a>
             <div className="mt-1 flex items-center justify-between gap-1 font-mono text-[9.5px] text-muted-foreground">
-              <TagChips tags={n.tags.filter((t) => t.symbol.split(".")[0] !== symbol.split(".")[0])} onOpenProfile={onOpenProfile} />
+              <TagChips tags={n.tags.filter((tx) => tx.symbol.split(".")[0] !== symbol.split(".")[0])} onOpenProfile={onOpenProfile} />
               <span className="min-w-0 truncate text-right" title={`${n.source} · ${n.dateIso || n.date}`}>
                 {n.source} · {n.dateIso || n.date}
                 {n.origin === "search" ? " · search" : ""}

@@ -25,10 +25,10 @@ export function Popover({
       if (e.key === "Escape") onClose();
     };
     // Defer so the opening click does not close it.
-    const t = window.setTimeout(() => document.addEventListener("mousedown", onDown), 0);
+    const tx = window.setTimeout(() => document.addEventListener("mousedown", onDown), 0);
     document.addEventListener("keydown", onKey);
     return () => {
-      window.clearTimeout(t);
+      window.clearTimeout(tx);
       document.removeEventListener("mousedown", onDown);
       document.removeEventListener("keydown", onKey);
     };

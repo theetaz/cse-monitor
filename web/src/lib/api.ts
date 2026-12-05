@@ -696,7 +696,7 @@ export const api = {
   contextText: async (format: "md" | "json", symbol?: string): Promise<string> => {
     const params = new URLSearchParams({ format });
     if (symbol) params.set("symbol", symbol);
-    const res = await fetch(`/api/v1/context?${params.toString()}`);
+    const res = await apiFetch(`/api/v1/context?${params.toString()}`);
     if (!res.ok) throw new Error(`Context ${res.status}`);
     if (format === "json") {
       return JSON.stringify(await res.json(), null, 2);

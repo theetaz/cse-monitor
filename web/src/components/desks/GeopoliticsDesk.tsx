@@ -364,19 +364,19 @@ export function GeopoliticsDesk({ stocks = [], onInspectStock }: GeopoliticsDesk
           </CardHeader>
 
           <div className="flex gap-1 overflow-x-auto border-b border-border bg-secondary/25 px-2.5 py-1.5">
-            {themes.map((t) => (
+            {themes.map((tx) => (
               <button
-                key={t}
+                key={tx}
                 type="button"
-                onClick={() => setThemeFilter(t)}
+                onClick={() => setThemeFilter(tx)}
                 className={cn(
                   "rounded px-2 py-0.5 text-[10.5px] font-medium whitespace-nowrap cursor-pointer",
-                  themeFilter === t
+                  themeFilter === tx
                     ? "bg-card text-foreground border border-border"
                     : "text-muted-foreground hover:text-foreground"
                 )}
               >
-                {t}
+                {tx}
               </button>
             ))}
           </div>

@@ -40,8 +40,8 @@ function Dial({ score }: { score: number | null }) {
   const a = isNum(score) ? Math.PI * (1 - score / 100) : null;
   return (
     <svg viewBox="0 0 180 96" className="h-[96px] w-[180px]" role="img" aria-label={`Sentiment ${isNum(score) ? score : "n/a"} of 100`}>
-      {bands.map(([f, t, c]) => (
-        <path key={f} d={arc(f + 0.6, t - 0.6)} stroke={c} strokeOpacity={0.85} strokeWidth={12} fill="none" />
+      {bands.map(([f, tx, c]) => (
+        <path key={f} d={arc(f + 0.6, tx - 0.6)} stroke={c} strokeOpacity={0.85} strokeWidth={12} fill="none" />
       ))}
       {a !== null && (
         <>

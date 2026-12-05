@@ -35,8 +35,8 @@ export function StockNotesEditor({ symbol, rows = 10 }: { symbol: string; rows?:
 
   useEffect(() => {
     if (!dirty) return;
-    const t = window.setTimeout(() => save.mutate(text), 1200);
-    return () => window.clearTimeout(t);
+    const tx = window.setTimeout(() => save.mutate(text), 1200);
+    return () => window.clearTimeout(tx);
   }, [text, dirty]);
 
   const personal = q.data?.personal !== false;

@@ -255,11 +255,11 @@ export function LayoutMenu() {
             <div className="mb-1 font-mono text-[10px] uppercase tracking-wider text-muted-foreground">Role templates</div>
             {ws.templates.length === 0 && <p className="text-muted-foreground">Templates are loading or unavailable.</p>}
             <ul className="space-y-1">
-              {ws.templates.map((t) => (
-                <li key={t.role} className="flex items-start justify-between gap-2">
+              {ws.templates.map((tx) => (
+                <li key={tx.role} className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <div className="font-semibold text-foreground">{t.name}</div>
-                    <div className="text-[10.5px] text-muted-foreground">{t.description}</div>
+                    <div className="font-semibold text-foreground">{tx.name}</div>
+                    <div className="text-[10.5px] text-muted-foreground">{tx.description}</div>
                   </div>
                   <Button
                     variant="outline"
@@ -267,7 +267,7 @@ export function LayoutMenu() {
                     disabled={busy}
                     onClick={() =>
                       void run(async () => {
-                        await ws.createFromTemplate(t.role, uniqueName(t.name, names));
+                        await ws.createFromTemplate(tx.role, uniqueName(tx.name, names));
                         setOpen(false);
                       })
                     }

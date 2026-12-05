@@ -3,6 +3,8 @@
 // sign in with Google get an anonymous guest session (an HttpOnly cookie set
 // by POST /api/v1/auth/guest), so the zero-login mode keeps working.
 
+import { currentLang } from "@/lib/i18n";
+
 export interface SessionInfo {
   active: boolean;
   kind?: "guest" | "google" | "legacy";
@@ -51,7 +53,11 @@ function isWrite(init?: RequestInit): boolean {
  * once when the server reports that the session expired.
  */
 export async function apiFetch(url: string, init?: RequestInit): Promise<Response> {
-  const opts: RequestInit = { credentials: "same-origin", ...init };
+  // The UI language travels with every API request, so AI answers can be
+  // written in it (the server reads X-UI-Language; see internal/prefs).
+  const headers = new Headers(init?.headers);
+  if (!headers.has("X-UI-Language")) headers.set("X-UI-Language", currentLang());
+  const opts: RequestInit = { credentials: "same-origin", ...init, headers };
   if (!isWrite(init)) return fetch(url, opts);
 
   await ensureSession();

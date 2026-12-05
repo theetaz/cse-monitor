@@ -46,13 +46,13 @@ export function RiskModelPanel({ model }: { model: RiskModel }) {
       </div>
       {model.themes.length > 0 && (
         <div className="mt-2 flex flex-wrap gap-1 font-mono text-[10px]">
-          {model.themes.map((t) => (
+          {model.themes.map((tx) => (
             <span
-              key={t.theme}
-              className={cn("border px-1.5 py-0.5", t.theme === model.activeTheme ? "border-amber-500/50 bg-amber-500/10" : "border-border")}
-              title={`${t.stories} stories, ${t.negative} negative, mean sentiment ${t.mean.toFixed(2)} (heuristic)`}
+              key={tx.theme}
+              className={cn("border px-1.5 py-0.5", tx.theme === model.activeTheme ? "border-amber-500/50 bg-amber-500/10" : "border-border")}
+              title={`${tx.stories} stories, ${tx.negative} negative, mean sentiment ${tx.mean.toFixed(2)} (heuristic)`}
             >
-              {t.theme} <span className="text-muted-foreground">{t.stories}</span>
+              {tx.theme} <span className="text-muted-foreground">{tx.stories}</span>
             </span>
           ))}
         </div>

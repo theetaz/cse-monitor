@@ -39,14 +39,14 @@ const HEAT_METRICS: { id: keyof ScreenerRow & string; label: string; diverging: 
 ];
 
 function divergingColor(v: number, scale: number): string {
-  const t = Math.max(-1, Math.min(1, v / (scale || 1)));
-  const a = 0.15 + 0.7 * Math.abs(t);
-  return t >= 0 ? `rgba(16,185,129,${a})` : `rgba(244,63,94,${a})`;
+  const tx = Math.max(-1, Math.min(1, v / (scale || 1)));
+  const a = 0.15 + 0.7 * Math.abs(tx);
+  return tx >= 0 ? `rgba(16,185,129,${a})` : `rgba(244,63,94,${a})`;
 }
 
 function sequentialColor(v: number, lo: number, hi: number): string {
-  const t = hi > lo ? (v - lo) / (hi - lo) : 0.5;
-  return `rgba(56,189,248,${0.12 + 0.75 * Math.max(0, Math.min(1, t))})`;
+  const tx = hi > lo ? (v - lo) / (hi - lo) : 0.5;
+  return `rgba(56,189,248,${0.12 + 0.75 * Math.max(0, Math.min(1, tx))})`;
 }
 
 function corrColor(v: number): string {
@@ -135,18 +135,18 @@ export function WatchlistAnalytics({ list, persisted, onOpen, isWatched, onToggl
   return (
     <div data-testid="watchlist-analytics" className="flex min-h-[320px] flex-1 flex-col border border-border bg-card">
       <div className="flex flex-wrap items-center gap-1 border-b border-border bg-muted/30 px-2 py-1 font-mono text-[10px]">
-        {tabs.map((t) => (
+        {tabs.map((tx) => (
           <button
-            key={t.id}
+            key={tx.id}
             type="button"
-            onClick={() => setTab(t.id)}
+            onClick={() => setTab(tx.id)}
             className={cn(
               "inline-flex cursor-pointer items-center gap-1 border px-2 py-0.5 uppercase tracking-wider",
-              tab === t.id ? "border-amber-500/60 bg-amber-500/15 font-semibold text-amber-600 dark:text-amber-400" : "border-transparent text-muted-foreground hover:text-foreground"
+              tab === tx.id ? "border-amber-500/60 bg-amber-500/15 font-semibold text-amber-600 dark:text-amber-400" : "border-transparent text-muted-foreground hover:text-foreground"
             )}
           >
-            <t.icon className="h-3 w-3" />
-            {t.label}
+            <tx.icon className="h-3 w-3" />
+            {tx.label}
           </button>
         ))}
         <span className="ml-auto text-muted-foreground">

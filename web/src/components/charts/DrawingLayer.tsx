@@ -38,7 +38,7 @@ export function DrawingLayer({ handle, drawings, tool, color, onCreate, onDelete
     let raf = 0;
     const bump = () => {
       cancelAnimationFrame(raf);
-      raf = requestAnimationFrame(() => setTick((t) => t + 1));
+      raf = requestAnimationFrame(() => setTick((tx) => tx + 1));
     };
     const clearSel = () => setSelected(null);
     ts.subscribeVisibleLogicalRangeChange(bump);
@@ -107,9 +107,9 @@ export function DrawingLayer({ handle, drawings, tool, color, onCreate, onDelete
     const l = ts.coordinateToLogical(x);
     const p = series.coordinateToPrice(y);
     if (l === null || p === null || !(p > 0)) return null;
-    const t = logicalToDate(bars, l);
-    if (!t) return null;
-    return { pt: { t, p: roundPrice(p) }, xy: { x, y } };
+    const tx = logicalToDate(bars, l);
+    if (!tx) return null;
+    return { pt: { t: tx, p: roundPrice(p) }, xy: { x, y } };
   };
 
   const handleClick = (e: ReactMouseEvent) => {

@@ -68,16 +68,16 @@ export function ShareMenu({
             <div className="mb-1 truncate px-1.5 font-mono text-[10px] text-muted-foreground" title={link.url}>
               {link.url.replace(/^https?:\/\//, "")}
             </div>
-            {SHARE_TARGETS.map((t) => (
+            {SHARE_TARGETS.map((tx) => (
               <a
-                key={t.id}
-                href={shareHref(t.id, link.url, link.text)}
+                key={tx.id}
+                href={shareHref(tx.id, link.url, link.text)}
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={close}
                 className="block px-1.5 py-1 text-[12px] hover:bg-accent"
               >
-                {t.label}
+                {tx.label}
               </a>
             ))}
             <button

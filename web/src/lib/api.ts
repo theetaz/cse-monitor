@@ -1172,8 +1172,12 @@ export interface CBSLYieldsPayload {
   equitySpreads: {
     symbol: string;
     name: string;
+    sector?: string;
     price: number;
     dividendYield: number;
+    dpsTtm?: number;
+    yieldAsOf?: string;
+    yieldBasis?: string;
     spreadPct: number | null;
   }[];
   spreadCoverage: { withDividendYield: number; total: number };

@@ -116,7 +116,26 @@ func (r *Repo) Close() {
 	}
 }
 
+// migrationLockKey serialises schema migrations across processes (the server and
+// backfill commands may start at the same time against one database).
+const migrationLockKey = 0x43534531 // "CSE1"
+
 func (r *Repo) migrate(ctx context.Context) error {
+	conn, err := r.pool.Acquire(ctx)
+	if err != nil {
+		return fmt.Errorf("migrations: acquire connection: %w", err)
+	}
+	defer conn.Release()
+	if _, err := conn.Exec(ctx, `SELECT pg_advisory_lock($1)`, migrationLockKey); err != nil {
+		return fmt.Errorf("migrations: lock: %w", err)
+	}
+	defer func() {
+		_, _ = conn.Exec(context.Background(), `SELECT pg_advisory_unlock($1)`, migrationLockKey)
+	}()
+	return r.migrateAll(ctx)
+}
+
+func (r *Repo) migrateAll(ctx context.Context) error {
 	if _, err := r.pool.Exec(ctx, initMigrationSQL); err != nil {
 		return fmt.Errorf("apply 001_init.sql: %w", err)
 	}

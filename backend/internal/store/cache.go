@@ -63,6 +63,7 @@ type MarketStore struct {
 	filings filingsHub // valuations derived from parsed filings (valuations.go)
 
 	screener screenerState // screener inputs and rows (screener_view.go)
+	own ownershipHub // top-20 tables, float and foreign estimates (ownership.go)
 
 	intelMu      sync.RWMutex
 	econCache    ttlEntry[*intel.EconomicsPayload]
@@ -405,6 +406,7 @@ func (s *MarketStore) Stocks() []cse.StockQuote {
 	// EPS, NAV, P/E and P/B come only from valuations derived from parsed filings.
 	s.applyValuations(out)
 	s.applyDividendMetrics(out)
+	s.applyOwnership(out)
 	return out
 }
 

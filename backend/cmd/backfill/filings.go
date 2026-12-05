@@ -14,6 +14,7 @@ import (
 	"github.com/theetaz/cse-monitor/backend/internal/cse"
 	"github.com/theetaz/cse-monitor/backend/internal/db"
 	"github.com/theetaz/cse-monitor/backend/internal/filings"
+	"github.com/theetaz/cse-monitor/backend/internal/holders/ownsync"
 )
 
 func init() {
@@ -85,6 +86,7 @@ func runFilings(ctx context.Context, mode string, args []string) error {
 	quote, shares := filingQuotes(ctx, repo, stocks)
 	sy := filings.NewSyncer(client, repo, quote)
 	sy.Limiter = lim
+	sy.OnText = ownsync.PublicHoldingHook(repo) // public-holding % from the same text
 	if f, ok := sy.Fetcher.(*filings.CDNFetcher); ok {
 		f.Limiter = lim
 	}

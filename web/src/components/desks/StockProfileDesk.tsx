@@ -32,7 +32,7 @@ import {
   type StockQuote,
 } from "@/lib/api";
 import { aiReplyText } from "@/lib/aiReply";
-import { formatCompact, formatLKR, formatPct, formatPrice } from "@/lib/format";
+import { formatLKR, formatPct, formatPrice } from "@/lib/format";
 import { TradingChart } from "@/components/TradingChart";
 import {
   CompanyCapitalFlowDiagram,
@@ -49,6 +49,10 @@ import { FilingStatusBadge, filingPeriodLabel, isUsableFiling } from "@/componen
 import { Skeleton, TopProgressBar } from "@/components/ui/skeleton";
 import { FinancialsPanel } from "@/components/financials/FinancialsPanel";
 import { ValuationPanel } from "@/components/financials/ValuationPanel";
+import { OwnershipPanel } from "@/components/ownership/OwnershipPanel";
+import { HolderSearchResults } from "@/components/ownership/HolderSearchResults";
+import { AnnouncementLabelChip, sentimentOf } from "@/components/ownership/AnnouncementLabelChip";
+import type { AnnouncementLabel } from "@/lib/ownership";
 
 interface StockProfileDeskProps {
   symbol: string;
@@ -89,42 +93,6 @@ function YoYBadge({ label, value }: { label: string; value?: number }) {
       </span>
     </span>
   );
-}
-
-function ImportanceBars({ level }: { level: number }) {
-  return (
-    <span className="inline-flex items-center gap-[2px]" title={`Impact level ${level}/3`}>
-      {[1, 2, 3].map((i) => (
-        <span
-          key={i}
-          className={`h-2.5 w-[3px] rounded-[1px] ${
-            i <= level
-              ? level >= 3
-                ? "bg-emerald-500"
-                : level === 2
-                  ? "bg-amber-500"
-                  : "bg-sky-500"
-              : "bg-border"
-          }`}
-        />
-      ))}
-    </span>
-  );
-}
-
-function toneClasses(tone: string) {
-  switch (tone) {
-    case "emerald":
-      return "border-emerald-500/35 bg-emerald-500/12 text-emerald-600 dark:text-emerald-400";
-    case "amber":
-      return "border-amber-500/35 bg-amber-500/12 text-amber-600 dark:text-amber-400";
-    case "sky":
-      return "border-sky-500/35 bg-sky-500/12 text-sky-600 dark:text-sky-400";
-    case "rose":
-      return "border-rose-500/35 bg-rose-500/12 text-rose-600 dark:text-rose-400";
-    default:
-      return "border-border bg-muted text-muted-foreground";
-  }
 }
 
 export function StockProfileDesk({
@@ -169,13 +137,6 @@ export function StockProfileDesk({
     queryKey: ["stock-profile", symbol, period],
     queryFn: () => api.stockProfile(symbol, period),
     placeholderData: keepPreviousData,
-    staleTime: 60_000,
-  });
-
-  const shSearchQuery = useQuery({
-    queryKey: ["shareholder-search", shActiveSearch],
-    queryFn: () => api.searchShareholders(shActiveSearch, 60),
-    enabled: shActiveSearch.trim().length >= 2,
     staleTime: 60_000,
   });
 
@@ -238,7 +199,9 @@ export function StockProfileDesk({
 
   const filteredAnnc = useMemo(() => {
     const list = profile?.announcements || [];
-    return onlyHighImpact ? list.filter((a) => a.importance >= 3) : list;
+    return onlyHighImpact
+      ? list.filter((a) => sentimentOf((a as { label?: AnnouncementLabel }).label) !== "neutral")
+      : list;
   }, [profile?.announcements, onlyHighImpact]);
 
   const toggleExpandAnnc = async (anncId: number) => {
@@ -1317,61 +1280,17 @@ export function StockProfileDesk({
                       </form>
                     </div>
 
-                    {/* Cross-market shareholder lookup results */}
+                    {/* Market-wide fuzzy shareholder search */}
                     {shActiveSearch && (
-                      <div className="border border-sky-500/40 bg-sky-500/5 p-2.5">
-                        <div className="mb-1.5 flex items-center justify-between">
-                          <span className="font-mono text-[10.5px] font-semibold text-sky-600 dark:text-sky-400">
-                            Cross-CSE Holdings matching &ldquo;{shActiveSearch}&rdquo; (
-                            {shSearchQuery.data?.count ?? 0})
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setShActiveSearch("");
-                              setShQuery("");
-                            }}
-                            className="font-mono text-[10px] text-muted-foreground hover:text-foreground"
-                          >
-                            Clear ×
-                          </button>
-                        </div>
-                        {shSearchQuery.isLoading ? (
-                          <Skeleton className="h-12 w-full" />
-                        ) : (shSearchQuery.data?.results || []).length === 0 ? (
-                          <div className="font-mono text-[11px] text-muted-foreground">
-                            No parsed matches yet. Parse filings on more stocks to expand the shareholder graph.
-                          </div>
-                        ) : (
-                          <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
-                            {(shSearchQuery.data?.results || []).map((r, i) => (
-                              <button
-                                key={`${r.symbol}-${r.rank}-${i}`}
-                                type="button"
-                                onClick={() => onSelectSymbol(r.symbol)}
-                                className="flex items-center justify-between border border-border bg-card px-2.5 py-1.5 text-left hover:border-amber-500/50"
-                              >
-                                <div className="min-w-0 pr-2">
-                                  <div className="font-mono text-xs font-bold text-amber-600 dark:text-amber-400">
-                                    {r.symbol} · #{r.rank}
-                                  </div>
-                                  <div className="truncate text-[11px] text-foreground">
-                                    {r.shareholderName}
-                                  </div>
-                                </div>
-                                <div className="shrink-0 text-right font-mono tabular">
-                                  <div className="text-xs font-semibold text-emerald-500">
-                                    {r.pctHolding.toFixed(2)}%
-                                  </div>
-                                  <div className="text-[10px] text-muted-foreground">
-                                    {formatCompact(r.shares)} sh
-                                  </div>
-                                </div>
-                              </button>
-                            ))}
-                          </div>
-                        )}
-                      </div>
+                      <HolderSearchResults
+                        query={shActiveSearch}
+                        onClear={() => {
+                          setShActiveSearch("");
+                          setShQuery("");
+                        }}
+                        onSelectSymbol={onSelectSymbol}
+                        onSelectInvestor={onSelectInvestor}
+                      />
                     )}
 
                     {/* Ownership Breakdown Donut & Control Summary */}
@@ -1385,6 +1304,13 @@ export function StockProfileDesk({
                           setShActiveSearch(name);
                         }
                       }}
+                    />
+
+                    {/* Quarter-by-quarter matrix, concentration, capital line, foreign estimate, dealings */}
+                    <OwnershipPanel
+                      symbol={symbol}
+                      onSelectInvestor={onSelectInvestor}
+                      onSelectSymbol={onSelectSymbol}
                     />
 
                     {/* Active Company Top 20 Table */}
@@ -1613,7 +1539,7 @@ export function StockProfileDesk({
                       : "border-border text-muted-foreground hover:text-foreground"
                   }`}
                 >
-                  High Impact
+                  Non-neutral
                 </button>
               )}
             </div>
@@ -1641,16 +1567,12 @@ export function StockProfileDesk({
                           >
                             {a.category}
                           </button>
-                          <ImportanceBars level={a.importance} />
                         </div>
                         <div className="mt-1.5 flex items-center justify-between gap-1">
-                          <span
-                            className={`inline-flex border px-1.5 py-0.5 font-mono text-[9px] font-semibold ${toneClasses(
-                              a.tone
-                            )}`}
-                          >
-                            {a.tag}
-                          </span>
+                          <AnnouncementLabelChip
+                            label={(a as { label?: AnnouncementLabel }).label}
+                            fallback={a.tag}
+                          />
                           <span className="font-mono text-[9.5px] text-muted-foreground tabular">
                             {a.date}
                           </span>

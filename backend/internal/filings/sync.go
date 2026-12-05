@@ -91,6 +91,9 @@ type Syncer struct {
 	// Quotes returns market data for sanity checks (may be nil).
 	Quotes func(symbol string) QuoteRef
 	Now    func() time.Time
+	// OnText, when set, receives the text of every filing read (used to store the public-holding
+	// disclosure without downloading the PDF again).
+	OnText func(ctx context.Context, sym string, f cse.FinancialReport, text string)
 
 	mu       sync.Mutex
 	textMemo map[string]string // pdf URL -> text, for share classes that list the same filing
@@ -348,6 +351,9 @@ func (s *Syncer) processDocument(ctx context.Context, sym string, f cse.Financia
 		return doc.Status, 0, err
 	}
 
+	if s.OnText != nil {
+		s.OnText(ctx, sym, f, text)
+	}
 	parse := pdf.ParseFiling(f.Title, text)
 	st := parse.Statements
 	doc.Pages = st.Pages

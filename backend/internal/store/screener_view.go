@@ -207,7 +207,11 @@ func (s *MarketStore) ScreenerRows(ctx context.Context) ([]screener.Row, screene
 	growth := s.loadGrowth(ctx)
 	sl20, sc := s.loadSL20(ctx)
 	sc.Now = time.Now().In(marketcal.Colombo)
-	rows := s.buildScreenerRows(ext, growth, sl20, st.ownership)
+	own := st.ownership
+	if own == nil {
+		own = s.capitalOwnership
+	}
+	rows := s.buildScreenerRows(ext, growth, sl20, own)
 	st.rows, st.rowsCtx, st.rowsBuilt = rows, sc, time.Now()
 	return rows, sc
 }

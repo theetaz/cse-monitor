@@ -95,6 +95,15 @@ type StockQuote struct {
 	PEBasis                string `json:"peBasis,omitempty"`
 	PBBasis                string `json:"pbBasis,omitempty"`
 	FundamentalsUnverified bool   `json:"fundamentalsUnverified,omitempty"`
+	// Capital line from top-20 shareholder tables and public-holding disclosures (store/ownership.go).
+	// FloatSource is "filing" (public holding % printed in the interim filing) or "top20_estimate".
+	// ForeignPct is always a top-20 lower-bound estimate: CSE publishes no per-stock foreign holding.
+	FloatPct        *float64 `json:"floatPct,omitempty"`
+	FloatSource     string   `json:"floatSource,omitempty"`
+	FloatValueLKR   *float64 `json:"floatValueLkr,omitempty"`
+	ForeignPct      *float64 `json:"foreignPct,omitempty"`
+	ForeignValueLKR *float64 `json:"foreignValueLkr,omitempty"`
+	OwnershipAsOf   string   `json:"ownershipAsOf,omitempty"`
 }
 
 // CalendarEvent is a structured corporate event for the Corporate Calendar desk.

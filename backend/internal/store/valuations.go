@@ -12,6 +12,7 @@ import (
 	"github.com/theetaz/cse-monitor/backend/internal/cse"
 	"github.com/theetaz/cse-monitor/backend/internal/db"
 	"github.com/theetaz/cse-monitor/backend/internal/filings"
+	"github.com/theetaz/cse-monitor/backend/internal/holders/ownsync"
 	"github.com/theetaz/cse-monitor/backend/internal/pdf"
 )
 
@@ -66,6 +67,7 @@ func (s *MarketStore) filingsSyncer() *filings.Syncer {
 			return
 		}
 		s.filings.syncer = filings.NewSyncer(s.cseClient, s.repo, s.FilingQuoteRef)
+		s.filings.syncer.OnText = ownsync.PublicHoldingHook(s.repo)
 	})
 	return s.filings.syncer
 }

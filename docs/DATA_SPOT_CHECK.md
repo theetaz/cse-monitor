@@ -25,7 +25,7 @@ offline recheck); filing values were read from the PDFs on the pages given.
 | Period headers wrapped over two lines read as quarters | BFL | `eec6818` |
 | "Annualised EPS" read as EPS | JXG | `eec6818` |
 | Per-share figures printed before a share split | UML, GREG, YORK, PEG, BFL, CDB | `30947aa` |
-| 1,000× unit jumps between filings ("Rs." over Rs '000, or no unit) | DOCK, KGAL, MGT; facts needing review fell from 2,658 to 601 in the test database | `f6e2a5a` |
+| 1,000× unit jumps between filings ("Rs." over Rs '000, or no unit) | DOCK, KGAL, MGT; facts needing review for reasons other than OCR fell from 934 to 587 in the test database | `f6e2a5a` |
 | "Other comprehensive income" heading ended the income statement early | WATA | `18b79ee` |
 | Gross turnover incl. excise preferred over IFRS revenue | CTC, DIST, RCL and 12 others | `18b79ee` |
 | Lender with an insurance arm read as an insurer | PLC | `18b79ee` |

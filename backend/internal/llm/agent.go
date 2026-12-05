@@ -59,10 +59,11 @@ type ToolCallRecord struct {
 
 // AgentEvent is streamed to the UI while the loop runs.
 type AgentEvent struct {
-	Type    string          `json:"type"` // step | tool_call | tool_result | notice
+	Type    string          `json:"type"` // step | tool_call | tool_result | notice | delta
 	Step    int             `json:"step,omitempty"`
 	Call    *ToolCallRecord `json:"call,omitempty"`
 	Message string          `json:"message,omitempty"`
+	Text    string          `json:"text,omitempty"` // delta: the next piece of the model's reply text
 }
 
 // AgentOptions bounds the loop.
@@ -72,6 +73,9 @@ type AgentOptions struct {
 	MaxResultChars  int // per tool result sent to the model
 	MaxCallsPerStep int
 	OnEvent         func(AgentEvent)
+	// Stream asks the endpoint for a streamed reply and sends its text to OnEvent as "delta"
+	// events while it arrives. Endpoints that reject streaming are asked again without it.
+	Stream bool
 }
 
 // DefaultAgentOptions reads LLM_AGENT_MAX_STEPS and LLM_AGENT_TOKEN_BUDGET.
@@ -94,6 +98,7 @@ type AgentReply struct {
 	TokensUsed int              `json:"tokensUsed"`
 	Budget     int              `json:"tokenBudget"`
 	StoppedBy  string           `json:"stoppedBy,omitempty"` // answer | step_limit | token_budget | no_tools
+	Streamed   bool             `json:"streamed,omitempty"`  // the reply text was streamed as it was written
 }
 
 // ---- OpenAI-compatible wire types ----
@@ -147,6 +152,35 @@ func estimateTokens(msgs []wireMessage, tools []wireTool) int {
 
 // chatWithTools sends one chat completion request with tools.
 func chatWithTools(ctx context.Context, cfg Config, msgs []wireMessage, tools []wireTool, toolChoice string) (*completion, error) {
+	resp, err := openChat(ctx, cfg, chatPayload(cfg, msgs, tools, toolChoice, false), 60*time.Second)
+	if err != nil {
+		return nil, err
+	}
+	defer resp.Body.Close()
+	raw, err := io.ReadAll(io.LimitReader(resp.Body, 4<<20))
+	if err != nil {
+		return nil, err
+	}
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		return nil, chatHTTPError(resp.StatusCode, raw, len(tools) > 0, false)
+	}
+	return parseCompletion(raw)
+}
+
+func chatPayload(cfg Config, msgs []wireMessage, tools []wireTool, toolChoice string, stream bool) map[string]any {
+	payload := map[string]any{"model": cfg.Model, "messages": msgs, "temperature": 0.2}
+	if len(tools) > 0 {
+		payload["tools"] = tools
+		payload["tool_choice"] = toolChoice
+	}
+	if stream {
+		payload["stream"] = true
+	}
+	return payload
+}
+
+// openChat posts a chat completion request and returns the response.
+func openChat(ctx context.Context, cfg Config, payload map[string]any, timeout time.Duration) (*http.Response, error) {
 	if !cfg.Enabled() {
 		return nil, errors.New(NotConfiguredReason)
 	}
@@ -154,11 +188,6 @@ func chatWithTools(ctx context.Context, cfg Config, msgs []wireMessage, tools []
 		if err := ValidateUserBaseURL(cfg.BaseURL); err != nil {
 			return nil, err
 		}
-	}
-	payload := map[string]any{"model": cfg.Model, "messages": msgs, "temperature": 0.2}
-	if len(tools) > 0 {
-		payload["tools"] = tools
-		payload["tool_choice"] = toolChoice
 	}
 	body, err := json.Marshal(payload)
 	if err != nil {
@@ -170,31 +199,40 @@ func chatWithTools(ctx context.Context, cfg Config, msgs []wireMessage, tools []
 		return nil, err
 	}
 	req.Header.Set("Content-Type", "application/json")
+	if payload["stream"] == true {
+		req.Header.Set("Accept", "text/event-stream")
+	}
 	if cfg.APIKey != "" {
 		req.Header.Set("Authorization", "Bearer "+cfg.APIKey)
 	}
-	client := netguard.NewClient(60*time.Second, !cfg.userBaseURL || allowPrivateBaseURL())
+	client := netguard.NewClient(timeout, !cfg.userBaseURL || allowPrivateBaseURL())
 	resp, err := client.Do(req)
 	if err != nil {
 		return nil, fmt.Errorf("llm request: %w", err)
 	}
-	defer resp.Body.Close()
-	raw, err := io.ReadAll(io.LimitReader(resp.Body, 4<<20))
-	if err != nil {
-		return nil, err
+	return resp, nil
+}
+
+// chatHTTPError turns a failed response into an error, recognising endpoints that reject the
+// stream or tools parameters (so the caller can retry without them).
+func chatHTTPError(status int, raw []byte, tools, stream bool) error {
+	msg := strings.TrimSpace(string(raw))
+	if len(msg) > 400 {
+		msg = msg[:400] + "…"
 	}
-	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		msg := strings.TrimSpace(string(raw))
-		if len(msg) > 400 {
-			msg = msg[:400] + "…"
-		}
-		low := strings.ToLower(msg)
-		if len(tools) > 0 && (resp.StatusCode == 400 || resp.StatusCode == 404 || resp.StatusCode == 422) &&
-			(strings.Contains(low, "tool") || strings.Contains(low, "function")) {
-			return nil, fmt.Errorf("%w (http %d: %s)", ErrToolsUnsupported, resp.StatusCode, msg)
-		}
-		return nil, fmt.Errorf("llm http %d: %s", resp.StatusCode, msg)
+	low := strings.ToLower(msg)
+	rejected := status == 400 || status == 404 || status == 422 || status == 501
+	if stream && rejected && strings.Contains(low, "stream") {
+		return fmt.Errorf("%w (http %d: %s)", errStreamUnsupported, status, msg)
 	}
+	if tools && rejected && status != 501 && (strings.Contains(low, "tool") || strings.Contains(low, "function")) {
+		return fmt.Errorf("%w (http %d: %s)", ErrToolsUnsupported, status, msg)
+	}
+	return fmt.Errorf("llm http %d: %s", status, msg)
+}
+
+// parseCompletion decodes a non-streamed chat completion.
+func parseCompletion(raw []byte) (*completion, error) {
 	var parsed struct {
 		Choices []struct {
 			Message struct {
@@ -301,6 +339,8 @@ func RunAgent(ctx context.Context, cfg Config, intro string, p *FactPack, histor
 		}
 	}
 	msgs := agentMessages(intro, p, history, question)
+	streaming := opts.Stream && opts.OnEvent != nil
+	out.Streamed = streaming
 	seen := map[string]string{} // name+args → ref, to answer repeated calls without re-running
 	tRef := 0
 	for _, f := range p.Facts {
@@ -325,7 +365,21 @@ func RunAgent(ctx context.Context, cfg Config, intro string, p *FactPack, histor
 			}
 		}
 		emit(AgentEvent{Type: "step", Step: step})
-		comp, err := chatWithTools(ctx, cfg, msgs, tools, choice)
+		var comp *completion
+		var err error
+		if streaming {
+			st := step
+			comp, err = chatWithToolsStream(ctx, cfg, msgs, tools, choice, func(t string) {
+				emit(AgentEvent{Type: "delta", Step: st, Text: t})
+			})
+			if errors.Is(err, errStreamUnsupported) {
+				streaming = false
+				out.Streamed = false
+				comp, err = chatWithTools(ctx, cfg, msgs, tools, choice)
+			}
+		} else {
+			comp, err = chatWithTools(ctx, cfg, msgs, tools, choice)
+		}
 		if err != nil && errors.Is(err, ErrToolsUnsupported) && step == 1 {
 			r := Chat(ctx, cfg, p, history, question)
 			out.ChatReply = r

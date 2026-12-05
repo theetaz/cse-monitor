@@ -121,6 +121,9 @@ export interface LiveTurn {
   notice?: string;
   usesModel?: boolean;
   model?: string;
+  /** Reply text streamed so far in the current model step (cleared when the step calls tools). */
+  draft: string;
+  draftStep: number;
 }
 
 /** In-flight question with the tools being called. */
@@ -135,13 +138,28 @@ export function LiveTurnView({ live }: { live: LiveTurn }) {
           <Loader2 className="h-3 w-3 animate-spin" />
           {live.usesModel === false
             ? "No AI model configured: looking up the stored facts…"
-            : live.calls.length === 0
-              ? `Thinking${live.model ? ` (${live.model})` : ""}…`
-              : `Step ${live.step}: calling tools…`}
+            : live.draft
+              ? `Writing the answer${live.model ? ` (${live.model})` : ""}…`
+              : live.calls.length === 0
+                ? `Thinking${live.model ? ` (${live.model})` : ""}…`
+                : `Step ${live.step}: calling tools…`}
         </div>
-        {live.calls.length > 0 && <ToolTrace calls={live.calls} running={live.running} defaultOpen />}
+        {live.calls.length > 0 && <ToolTrace calls={live.calls} running={live.running} defaultOpen={!live.draft} />}
         {live.notice && <div className="text-amber-600 dark:text-amber-400">{live.notice}</div>}
       </div>
+      {live.draft && (
+        <div className="max-w-[94%] space-y-1 border border-border bg-card px-2.5 py-1.5">
+          <div className="flex flex-wrap items-center gap-1.5 font-mono text-[9px] text-muted-foreground">
+            <Badge variant="sky">{live.calls.length > 0 ? "AI answer (with tools)" : "AI answer"}</Badge>
+            {live.model && <span>{live.model}</span>}
+            <span className="text-sky-600 dark:text-sky-400">· writing…</span>
+          </div>
+          <div className="whitespace-pre-line text-foreground">{live.draft}</div>
+          <div className="font-mono text-[9px] text-muted-foreground">
+            {AI_DISCLAIMER} Cited sources are linked when the answer is saved.
+          </div>
+        </div>
+      )}
     </>
   );
 }
@@ -163,7 +181,7 @@ export function useAgentAsk(ensureThread: () => Promise<number>) {
       if (!q || live) return;
       setError(null);
       setLast(null);
-      const turn: LiveTurn = { question: q, calls: [], running: new Set(), step: 0 };
+      const turn: LiveTurn = { question: q, calls: [], running: new Set(), step: 0, draft: "", draftStep: 0 };
       setLive(turn);
       const ctrl = new AbortController();
       abortRef.current = ctrl;
@@ -185,6 +203,11 @@ export function useAgentAsk(ensureThread: () => Promise<number>) {
               case "tool_call":
                 next.calls.push(e.call);
                 next.running.add(e.call.ref);
+                next.draft = ""; // text written before a tool call is not the answer
+                break;
+              case "delta":
+                next.draft = e.step === cur.draftStep ? cur.draft + e.text : e.text;
+                next.draftStep = e.step;
                 break;
               case "tool_result": {
                 const i = next.calls.findIndex((c) => c.ref === e.call.ref);

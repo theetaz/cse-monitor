@@ -117,6 +117,7 @@ func (s *Service) Turn(ctx context.Context, userID string, threadID int64, quest
 		opts = llm.DefaultAgentOptions()
 	}
 	opts.OnEvent = onEvent
+	opts.Stream = onEvent != nil // stream the answer text when the caller streams events
 	reply := llm.RunAgent(ctx, cfg, Intro(th, p), p, hist, question, exec, opts)
 
 	q, err := repo.AppendChatMessage(ctx, userID, threadID, db.ChatMessage{Role: "user", Content: question, Citations: json.RawMessage("[]")})

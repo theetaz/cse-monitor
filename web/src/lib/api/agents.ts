@@ -43,6 +43,7 @@ export type AgentStreamEvent =
   | { type: "step"; step: number }
   | { type: "tool_call" | "tool_result"; step: number; call: ToolCallRecord }
   | { type: "notice"; step: number; message: string }
+  | { type: "delta"; step: number; text: string }
   | { type: "done"; turn: AgentTurn }
   | { type: "error"; error: string };
 
@@ -225,6 +226,9 @@ async function streamChat(
           break;
         case "notice":
           onEvent({ type: "notice", step: Number(v.step), message: String(v.message ?? "") });
+          break;
+        case "delta":
+          if (typeof v.text === "string") onEvent({ type: "delta", step: Number(v.step), text: v.text });
           break;
         case "done":
           turn = v as unknown as AgentTurn;

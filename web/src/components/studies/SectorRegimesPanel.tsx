@@ -6,6 +6,7 @@ import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { Basis, HeuristicBadge, PanelState, axisTick, isNum, lkr, num, signed, toneOf, tooltipStyle } from "@/components/internals/shared";
 import { studiesApi, type SectorRegime } from "@/lib/api/studies";
 import { cn } from "@/lib/utils";
+import { t } from "@/lib/i18n";
 
 export const REGIME_COLORS: Record<string, string> = {
   "Growth at reasonable price": "#10b981",
@@ -36,8 +37,8 @@ function RegimeTooltip({ active, payload }: { active?: boolean; payload?: { payl
     <div style={tooltipStyle} className="max-w-[280px] px-2 py-1.5">
       <div className="font-semibold">{r.sector}</div>
       <div style={{ color: REGIME_COLORS[r.regime] }}>{r.regime}</div>
-      <div>P/E {num(r.pe, 1)} · growth {signed(r.growth.growthPct, 1, "%")}{p.clipped ? " (clipped on chart)" : ""}</div>
-      <div>P/E ÷ growth {num(r.peg, 2)} · rel. P/E {num(r.relPe, 2)}</div>
+      <div>{t("research.reg.peGrowth", { pe: num(r.pe, 1), growth: signed(r.growth.growthPct, 1, "%") })}{p.clipped ? t("research.reg.clipped") : ""}</div>
+      <div>{t("research.reg.peg", { peg: num(r.peg, 2), rel: num(r.relPe, 2) })}</div>
       <div className="opacity-75">{r.reason}</div>
     </div>
   );
@@ -75,14 +76,12 @@ export function SectorRegimesPanel({ className }: { className?: string }) {
       <CardHeader>
         <div className="flex items-center gap-2">
           <Badge variant="amber">MA7</Badge>
-          <CardTitle>Sector P/E vs Earnings Growth</CardTitle>
+          <CardTitle>{t("research.reg.title")}</CardTitle>
           <HeuristicBadge />
         </div>
-        <span className="font-mono text-[10px] text-muted-foreground">
-          market P/E {num(v?.marketPe, 2)} · {v?.sectors.length ?? 0} official sectors
-        </span>
+        <span className="font-mono text-[10px] text-muted-foreground">{t("research.reg.meta", { pe: num(v?.marketPe, 2), count: v?.sectors.length ?? 0 })}</span>
       </CardHeader>
-      <PanelState loading={q.isLoading} error={q.error} empty={!!v && v.sectors.length === 0} emptyText="No live quotes with an official CSE sector yet." rows={8}>
+      <PanelState loading={q.isLoading} error={q.error} empty={!!v && v.sectors.length === 0} emptyText={t("markets.int.sf.noQuotes")} rows={8}>
         <div className="grid grid-cols-1 @4xl:grid-cols-[minmax(0,6fr)_minmax(0,5fr)]">
           <div className="min-w-0 border-b border-border p-2 @4xl:border-b-0 @4xl:border-r">
             <div className="h-[340px] w-full">
@@ -113,23 +112,21 @@ export function SectorRegimesPanel({ className }: { className?: string }) {
                   {k}
                 </span>
               ))}
-              <span>· bubble = market cap · growth clipped at ±{GROWTH_CLIP}%</span>
+              <span>{t("research.reg.bubble", { clip: GROWTH_CLIP })}</span>
             </div>
             {off.length > 0 && (
-              <div className="mt-1 font-mono text-[9.5px] text-muted-foreground">
-                Not plotted (no meaningful P/E or growth): {off.map((r) => r.sector).join(", ")}
-              </div>
+              <div className="mt-1 font-mono text-[9.5px] text-muted-foreground">{t("research.reg.notPlotted", { sectors: off.map((r) => r.sector).join(", ") })}</div>
             )}
           </div>
           <div className="max-h-[420px] min-h-0 overflow-auto">
             <table className="w-full text-left font-mono text-[10.5px] tabular">
               <thead className="sticky top-0 z-10 border-b border-border bg-card text-[9px] uppercase text-muted-foreground">
                 <tr>
-                  <th className="px-2 py-1.5">Sector</th>
+                  <th className="px-2 py-1.5">{t("common.sector")}</th>
                   <th className="px-2 py-1.5 text-right">P/E</th>
-                  <th className="px-2 py-1.5 text-right" title="Combined TTM earnings vs the TTM a year earlier, and the share of sector market cap it covers">Growth</th>
-                  <th className="px-2 py-1.5 text-right" title="P/E ÷ growth (per cent)">PEG</th>
-                  <th className="px-2 py-1.5">Regime</th>
+                  <th className="px-2 py-1.5 text-right" title={t("research.reg.growthTitle")}>{t("help.groups.Growth")}</th>
+                  <th className="px-2 py-1.5 text-right" title={t("research.reg.pegTitle")}>PEG</th>
+                  <th className="px-2 py-1.5">{t("research.reg.regime")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border/40">
@@ -143,7 +140,7 @@ export function SectorRegimesPanel({ className }: { className?: string }) {
                       <div className="text-[9.5px] text-muted-foreground">{lkr(r.marketCap)}</div>
                     </td>
                     <td className="px-2 py-1 text-right">
-                      {isNum(r.pe) && r.pe > PE_MAX ? <span className="text-muted-foreground" title={`Aggregate ${num(r.pe, 1)}`}>n.m.</span> : num(r.pe, 1)}
+                      {isNum(r.pe) && r.pe > PE_MAX ? <span className="text-muted-foreground" title={t("research.reg.aggregate", { value: num(r.pe, 1) })}>n.m.</span> : num(r.pe, 1)}
                     </td>
                     <td className="px-2 py-1 text-right">
                       <div className={toneOf(r.growth.growthPct)}>{signed(r.growth.growthPct, 1, "%")}</div>

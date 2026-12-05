@@ -8,6 +8,7 @@ import { studiesApi, type EventReaction } from "@/lib/api/studies";
 import { shortDate } from "@/lib/coverage";
 import { cn } from "@/lib/utils";
 import { EventStudyChart, type StudySeries } from "./EventStudyChart";
+import { t } from "@/lib/i18n";
 
 function Pct({ v, title }: { v: number | null | undefined; title?: string }) {
   return (
@@ -33,10 +34,10 @@ export function FilingReactionsPanel({ symbol, className }: { symbol: string; cl
   const selected = useMemo(() => v?.events.find((e) => eventKey(e) === picked) ?? null, [v, picked]);
 
   const series: StudySeries[] = [];
-  if (v && v.avgResults.length > 0) series.push({ key: "results", label: `Avg results (${v.resultsCount})`, color: "var(--primary)", points: v.avgResults });
-  if (v && v.avgDividends.length > 0) series.push({ key: "dividends", label: `Avg dividends (${v.dividendCount})`, color: "#06b6d4", points: v.avgDividends });
+  if (v && v.avgResults.length > 0) series.push({ key: "results", label: t("research.fr.avgResults", { count: v.resultsCount }), color: "var(--primary)", points: v.avgResults });
+  if (v && v.avgDividends.length > 0) series.push({ key: "dividends", label: t("research.fr.avgDividends", { count: v.dividendCount }), color: "#06b6d4", points: v.avgDividends });
   if (selected?.reaction.path?.length) {
-    series.push({ key: "selected", label: `${selected.kind === "results" ? "Results" : "Dividend"} ${shortDate(selected.date)}`, color: "#e11d48", points: selected.reaction.path, dashed: true });
+    series.push({ key: "selected", label: `${selected.kind === "results" ? t("quant.st.results") : t("screener.group.dividend")} ${shortDate(selected.date)}`, color: "#e11d48", points: selected.reaction.path, dashed: true });
   }
 
   return (
@@ -44,17 +45,17 @@ export function FilingReactionsPanel({ symbol, className }: { symbol: string; cl
       <CardHeader>
         <div className="flex items-center gap-2">
           <Badge variant="amber">F8</Badge>
-          <CardTitle>Price Reaction to Results &amp; Dividends</CardTitle>
+          <CardTitle>{t("research.fr.title")}</CardTitle>
         </div>
         <span className="font-mono text-[10px] text-muted-foreground">
-          vs ASPI · day −5 to +20{v ? ` · history from ${shortDate(v.historyFrom)}` : ""}
+          {t("research.fr.vsAspi")}{v ? ` · ${t("research.fr.historyFrom", { date: shortDate(v.historyFrom) })}` : ""}
         </span>
       </CardHeader>
       <PanelState
         loading={q.isLoading}
         error={q.error}
         empty={!!v && v.events.length === 0}
-        emptyText="No parsed quarterly filing or dividend announcement falls inside the stored price history for this stock."
+        emptyText={t("research.fr.empty")}
         rows={6}
       >
         <div className="grid grid-cols-1 gap-0 @4xl:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
@@ -62,12 +63,12 @@ export function FilingReactionsPanel({ symbol, className }: { symbol: string; cl
             <table className="w-full text-left font-mono text-[10.5px] tabular">
               <thead className="sticky top-0 z-10 border-b border-border bg-card text-[9px] uppercase text-muted-foreground">
                 <tr>
-                  <th className="px-2 py-1.5">Event</th>
-                  <th className="px-2 py-1.5 text-right" title="Abnormal return, days −5 to −1">Pre</th>
-                  <th className="px-2 py-1.5 text-right" title="Stock return, day 0 to +1">Ret 0/+1</th>
-                  <th className="px-2 py-1.5 text-right" title="Cumulative abnormal return vs ASPI, day 0 to +1">CAR 0/+1</th>
-                  <th className="px-2 py-1.5 text-right" title="Cumulative abnormal return vs ASPI, day 0 to +5">CAR +5</th>
-                  <th className="px-2 py-1.5 text-right" title="Cumulative abnormal return vs ASPI, day 0 to +20">CAR +20</th>
+                  <th className="px-2 py-1.5">{t("calendar.event")}</th>
+                  <th className="px-2 py-1.5 text-right" title={t("research.fr.preTitle")}>{t("research.fr.pre")}</th>
+                  <th className="px-2 py-1.5 text-right" title={t("research.fr.retTitle")}>{t("research.fr.ret")}</th>
+                  <th className="px-2 py-1.5 text-right" title={t("research.fr.car1Title")}>CAR 0/+1</th>
+                  <th className="px-2 py-1.5 text-right" title={t("research.fr.car5Title")}>CAR +5</th>
+                  <th className="px-2 py-1.5 text-right" title={t("research.fr.car20Title")}>CAR +20</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border/40">
@@ -88,11 +89,11 @@ export function FilingReactionsPanel({ symbol, className }: { symbol: string; cl
                               e.kind === "results" ? "border-primary/40 text-primary" : "border-cyan-500/40 text-cyan-600 dark:text-cyan-400",
                             )}
                           >
-                            {e.kind === "results" ? "RES" : "DIV"}
+                            {e.kind === "results" ? t("research.fr.res") : t("research.fr.div")}
                           </span>
                           <span className="font-semibold text-foreground">{shortDate(e.date)}</span>
                           {e.pdfUrl && (
-                            <a href={e.pdfUrl} target="_blank" rel="noreferrer" onClick={(ev) => ev.stopPropagation()} className="text-muted-foreground hover:text-foreground" title="Filing PDF">
+                            <a href={e.pdfUrl} target="_blank" rel="noreferrer" onClick={(ev) => ev.stopPropagation()} className="text-muted-foreground hover:text-foreground" title={t("research.fr.pdf")}>
                               <ExternalLink className="h-3 w-3" />
                             </a>
                           )}
@@ -101,8 +102,7 @@ export function FilingReactionsPanel({ symbol, className }: { symbol: string; cl
                           {e.title}
                         </div>
                         {e.kind === "results" && (
-                          <div className="text-[9.5px] text-muted-foreground">
-                            Quarter EPS YoY <span className={toneOf(e.epsChangePct)}>{signed(e.epsChangePct, 1, "%")}</span>
+                          <div className="text-[9.5px] text-muted-foreground">{t("research.fr.epsYoy")}{" "}<span className={toneOf(e.epsChangePct)}>{signed(e.epsChangePct, 1, "%")}</span>
                           </div>
                         )}
                         {r.reason && <div className="text-[9.5px] text-amber-600 dark:text-amber-400">{r.reason}</div>}
@@ -111,7 +111,7 @@ export function FilingReactionsPanel({ symbol, className }: { symbol: string; cl
                       <Pct v={r.ret01} />
                       <Pct v={r.car01} />
                       <Pct v={r.car05} />
-                      <Pct v={r.car020} title={r.complete ? undefined : "The +20 horizon is not fully in the stored history yet"} />
+                      <Pct v={r.car020} title={r.complete ? undefined : t("research.fr.notYet")} />
                     </tr>
                   );
                 })}
@@ -120,16 +120,16 @@ export function FilingReactionsPanel({ symbol, className }: { symbol: string; cl
           </div>
           <div className="min-w-0 p-2">
             <div className="mb-1 font-mono text-[9.5px] uppercase tracking-wider text-muted-foreground">
-              Cumulative abnormal return {selected ? "· click the row again to clear" : "· click an event to overlay it"}
+              {t("research.fr.car")} {selected ? t("research.fr.clickClear") : t("research.fr.clickOverlay")}
             </div>
             {series.length > 0 ? (
               <EventStudyChart series={series} height={230} />
             ) : (
-              <div className="p-3 text-xs text-muted-foreground">No event has a measurable reaction yet.</div>
+              <div className="p-3 text-xs text-muted-foreground">{t("research.fr.noneMeasurable")}</div>
             )}
           </div>
         </div>
-        <Basis lines={[v?.basis, "Day 0 is the first CSE session on or after the upload or announcement date; events on the same day share the same reaction."]} />
+        <Basis lines={[v?.basis, t("research.fr.day0")]} />
       </PanelState>
     </Card>
   );

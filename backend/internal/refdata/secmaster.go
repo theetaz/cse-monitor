@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/theetaz/cse-monitor/backend/internal/cse"
+	"github.com/theetaz/cse-monitor/backend/internal/db"
 )
 
 // SecMasterOptions tunes a security master sync.
@@ -139,6 +140,12 @@ func (s *Service) SyncSecurityMasterWithOptions(ctx context.Context, opts SecMas
 		profileOK := perr == nil || errors.Is(perr, cse.ErrNotFound)
 		if perr == nil {
 			rep.ProfilesFetched++
+			if office := prof.Office(); office != "" && s.repo != nil {
+				// Registered office for the research map (best effort).
+				if err := s.repo.UpsertCompanyOffices(ctx, []db.CompanyOffice{OfficeRow(code, office)}); err != nil {
+					s.logf("secmaster: store registered office %s: %v", code, err)
+				}
+			}
 		} else if !errors.Is(perr, cse.ErrNotFound) {
 			rep.DetailErrors++
 			s.logf("secmaster: companyProfile %s: %v", code, perr)

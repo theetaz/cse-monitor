@@ -10,7 +10,7 @@ export type MarketView = "tape" | "heatmap" | "screener" | "insights";
 export type Preset = ScreenerPreset;
 export type PaneModuleId = "chart" | "tape" | "heatmap" | "geomap" | "profile" | "investors" | "pulse" | "wire" | "insights";
 export type GridLayoutId = "quad" | "split2" | "focus12" | "cols3";
-export type ProfileTab = "summary" | "charts" | "signals" | "financials" | "valuation" | "shareholders" | "peers";
+export type ProfileTab = "summary" | "charts" | "signals" | "financials" | "valuation" | "shareholders" | "peers" | "studies";
 export type WidgetType =
   | "indices"
   | "movers"

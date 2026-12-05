@@ -332,17 +332,23 @@ export interface ImpactStock {
   symbol: string;
   short: string;
   name: string;
-  direction: "positive" | "negative" | "mixed";
+  direction: "positive" | "negative" | "mixed" | "unmeasured";
   reason: string;
   price: number;
   pct: number;
+  /** Modelled return (%) from the scenario engine; null when not measured. */
+  impact?: number | null;
+  lowConfidence?: boolean;
 }
 
 export interface ImpactSector {
   name: string;
-  direction: "positive" | "negative" | "mixed";
+  direction: "positive" | "negative" | "mixed" | "unmeasured";
   mechanism: string;
   livePct: number;
+  code?: string;
+  impact?: number | null;
+  lowConfidence?: boolean;
 }
 
 export interface ShockScenario {
@@ -354,6 +360,12 @@ export interface ShockScenario {
   macroChannels: string[];
   sectors: ImpactSector[];
   stocks: ImpactStock[];
+  /** Scenario engine output: shocks applied, modelled ASPI move, caveats. */
+  shocks?: string[];
+  aspiImpact?: number | null;
+  notes?: string[];
+  note?: string;
+  basis?: string;
 }
 
 export interface GeopoliticsPayload {

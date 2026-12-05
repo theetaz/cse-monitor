@@ -20,9 +20,16 @@ func TestBuildGeopoliticsPayloadEnrichesLivePrices(t *testing.T) {
 		{Name: "Capital Goods", Pct: 0.78},
 	}
 
-	payload := BuildGeopoliticsPayload(events, stocks, sectors)
-	if len(payload.Scenarios) < 4 {
-		t.Fatalf("expected at least 4 scenarios, got %d", len(payload.Scenarios))
+	impact := -1.5
+	scenarios := []ShockScenario{{ID: "policy-rate-hike", Title: "Policy rate +100bp",
+		Sectors: []ImpactSector{{Name: "Banks", Code: "BNK", Impact: &impact}},
+		Stocks:  []ImpactStock{{Symbol: "JKH.N0000", Short: "JKH", Impact: &impact}}}}
+	payload := BuildGeopoliticsPayload(events, scenarios, stocks, sectors)
+	if len(payload.Scenarios) != 1 {
+		t.Fatalf("expected the engine scenario, got %d", len(payload.Scenarios))
+	}
+	if payload.Scenarios[0].Sectors[0].LivePct != -0.17 {
+		t.Fatalf("expected live sector move, got %v", payload.Scenarios[0].Sectors[0].LivePct)
 	}
 	if payload.RiskIndex < 15 || payload.RiskIndex > 90 {
 		t.Fatalf("risk index out of range: %d", payload.RiskIndex)

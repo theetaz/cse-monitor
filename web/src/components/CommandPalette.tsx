@@ -106,6 +106,7 @@ export function CommandPalette({
       { code: "QUAD", label: "Multi-View Split & Multi-Monitor Workspace", keywords: "multiview multi monitor split quad windows", run: () => onSelectDesk("multiview") },
       { code: "GEO", label: "Sri Lanka Geopolitics & Corridor Map", keywords: "geopolitics shock map lanka", run: () => onSelectDesk("geopolitics") },
       { code: "ECST", label: "Sri Lanka Economics & CBSL Yield Curve", keywords: "economics cbsl tbill yield gdp inflation", run: () => onSelectDesk("economics") },
+      { code: "RSCH", label: "Research: Results Reactions, Sector Regimes, Seasonality & Scenarios", keywords: "research seasonality reaction earnings scenario stress regime garp", run: () => onSelectDesk("research") },
       { code: "CAL", label: "Corporate Calendar & Event Predictions", keywords: "calendar dividends agm predictions earnings", run: () => onSelectDesk("calendar") },
       { code: "PORT", label: "Portfolio, Paper Trading & ATrad Import", keywords: "portfolio paper trading atrad alerts", run: () => onSelectDesk("portfolio") },
       { code: "ALRT", label: "Alerts, Notifications & Push Devices", keywords: "alerts notifications push price rsi graham filings topics", run: () => onSelectDesk("alerts") },

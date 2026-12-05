@@ -44,6 +44,8 @@ const DESK_GUIDE: Record<DeskId, string> = {
   multiview: "Four linked panes on one screen, for multi-monitor setups and side-by-side comparison.",
   geopolitics: "News and geopolitical risk context mapped to sectors and listed companies.",
   economics: "CBSL rates, Treasury yields, inflation, FX and other macro series that drive CSE valuations.",
+  research:
+    "Studies on stored data: price reaction to quarterly results, sector P/E vs earnings growth regimes, seasonality, and the scenario engine with measured sensitivities and portfolio impact.",
   calendar: "Upcoming dividends (XD dates), AGMs, rights issues and other corporate events.",
   compare: "Two stocks side by side: rebased prices, returns, valuation, fundamentals and correlation.",
   portfolio: "Holdings, cost basis, P&L, allocation and risk, plus paper trading and the watchlist.",

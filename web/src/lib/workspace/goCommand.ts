@@ -38,6 +38,8 @@ export const FUNCTION_CODES: Record<string, { fn: GoFunction; label: string }> =
   RV: { fn: "peers", label: "peers" },
   SIG: { fn: "signals", label: "signals" },
   TECH: { fn: "signals", label: "signals" },
+  STUD: { fn: "studies", label: "studies" },
+  SEAS: { fn: "studies", label: "studies" },
   TS: { fn: "tearsheet", label: "tear-sheet PDF" },
   PDF: { fn: "tearsheet", label: "tear-sheet PDF" },
   ALRT: { fn: "alert", label: "alerts" },

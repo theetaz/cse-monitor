@@ -47,7 +47,7 @@ var (
 	PaneModules = []string{"chart", "tape", "heatmap", "geomap", "profile", "investors", "pulse", "wire", "insights"}
 	GridLayouts = []string{"quad", "split2", "focus12", "cols3"}
 	LinkGroups  = []string{"A", "B", "OFF"}
-	ProfileTabs = []string{"summary", "charts", "signals", "financials", "valuation", "shareholders", "peers"}
+	ProfileTabs = []string{"summary", "charts", "signals", "financials", "valuation", "shareholders", "peers", "studies"}
 	WidgetTypes = []string{"indices", "movers", "watchlist", "portfolio", "minichart", "heatmap", "macro",
 		"sentiment", "notifications", "news", "events"}
 	Roles = []string{"", "trader", "analyst", "macro", "income", "custom"}

@@ -29,14 +29,19 @@ export function GeopoliticsDesk({ stocks = [], onInspectStock }: GeopoliticsDesk
     staleTime: 5 * 60_000,
   });
 
-  const [selectedScenarioId, setSelectedScenarioId] = useState<string>("political-imf");
+  const [selectedScenarioId, setSelectedScenarioId] = useState<string>("");
   const [themeFilter, setThemeFilter] = useState<string>("All");
 
   const data = geoQuery.data;
   const scenarios = data?.scenarios || [];
 
   const activeScenario = useMemo(() => {
-    return scenarios.find((s) => s.id === selectedScenarioId) || scenarios[0];
+    // Default to the first engine scenario with a measured ASPI impact.
+    return (
+      scenarios.find((s) => s.id === selectedScenarioId) ||
+      scenarios.find((s) => typeof s.aspiImpact === "number") ||
+      scenarios[0]
+    );
   }, [scenarios, selectedScenarioId]);
 
   const themes = useMemo(() => {
@@ -54,6 +59,7 @@ export function GeopoliticsDesk({ stocks = [], onInspectStock }: GeopoliticsDesk
   const dirBadge = (dir: ImpactStock["direction"]) => {
     if (dir === "positive") return <Badge variant="positive">TAILWIND</Badge>;
     if (dir === "negative") return <Badge variant="negative">HEADWIND</Badge>;
+    if (dir === "unmeasured") return <Badge variant="outline">NOT MEASURED</Badge>;
     return <Badge variant="amber">MIXED</Badge>;
   };
 
@@ -167,6 +173,14 @@ export function GeopoliticsDesk({ stocks = [], onInspectStock }: GeopoliticsDesk
                     )}
                   </div>
                   <div className="mt-0.5 text-xs font-semibold leading-snug">{sc.title}</div>
+                  <div className="mt-0.5 font-mono text-[10px] text-muted-foreground">
+                    ASPI{" "}
+                    {typeof sc.aspiImpact === "number" ? (
+                      <span className={cn("font-semibold", deltaTone(sc.aspiImpact))}>{fmtSign(sc.aspiImpact)}%</span>
+                    ) : (
+                      "not measured"
+                    )}
+                  </div>
                 </button>
               );
             })}
@@ -208,12 +222,29 @@ export function GeopoliticsDesk({ stocks = [], onInspectStock }: GeopoliticsDesk
                     </span>
                   ))}
                 </div>
+                {(activeScenario.shocks?.length ?? 0) > 0 && (
+                  <div className="mt-2 font-mono text-[10.5px] text-muted-foreground">
+                    Shocks: <span className="font-semibold text-foreground">{activeScenario.shocks!.join(" · ")}</span>
+                    {" · "}modelled ASPI{" "}
+                    {typeof activeScenario.aspiImpact === "number" ? (
+                      <span className={cn("font-semibold", deltaTone(activeScenario.aspiImpact))}>{fmtSign(activeScenario.aspiImpact)}%</span>
+                    ) : (
+                      "n/a"
+                    )}
+                  </div>
+                )}
+                {[activeScenario.note, ...(activeScenario.notes ?? [])].filter(Boolean).map((n) => (
+                  <div key={n} className="mt-1.5 flex items-start gap-1.5 text-[11px] text-amber-700 dark:text-amber-400">
+                    <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" />
+                    <span>{n}</span>
+                  </div>
+                ))}
               </div>
 
               {/* Stage 2: Affected CSE GICS Sectors */}
               <div>
                 <div className="mb-2 font-mono text-[10.5px] font-semibold uppercase tracking-wider text-muted-foreground">
-                  2. Affected CSE Sectors (with live session %)
+                  2. Largest modelled sector moves (measured β · live session %)
                 </div>
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                   {activeScenario.sectors.map((sec) => (
@@ -224,8 +255,16 @@ export function GeopoliticsDesk({ stocks = [], onInspectStock }: GeopoliticsDesk
                       <div className="flex items-center justify-between gap-2">
                         <span className="text-xs font-semibold">{sec.name}</span>
                         <div className="flex items-center gap-1.5">
-                          <span className={cn("tabular text-[11px] font-semibold", deltaTone(sec.livePct))}>
-                            {fmtSign(sec.livePct)}%
+                          {typeof sec.impact === "number" && (
+                            <span
+                              className={cn("tabular text-[11px] font-bold", deltaTone(sec.impact))}
+                              title={sec.lowConfidence ? "Modelled impact, low confidence" : "Modelled impact"}
+                            >
+                              {fmtSign(sec.impact)}%{sec.lowConfidence ? "*" : ""}
+                            </span>
+                          )}
+                          <span className={cn("tabular text-[10px] text-muted-foreground")} title="Live session move">
+                            {fmtSign(sec.livePct)}% today
                           </span>
                           {dirBadge(sec.direction)}
                         </div>
@@ -239,7 +278,7 @@ export function GeopoliticsDesk({ stocks = [], onInspectStock }: GeopoliticsDesk
               {/* Stage 3: Live Hydrated CSE Equities */}
               <div>
                 <div className="mb-2 font-mono text-[10.5px] font-semibold uppercase tracking-wider text-muted-foreground">
-                  3. Directly Exposed CSE Equities (Live Quotes)
+                  3. Largest modelled moves among the 60 largest stocks (own β)
                 </div>
                 <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
                   {activeScenario.stocks.map((st) => (
@@ -274,6 +313,11 @@ export function GeopoliticsDesk({ stocks = [], onInspectStock }: GeopoliticsDesk
                         <span className="font-semibold">
                           {st.price > 0 ? `LKR ${fmtNum(st.price)}` : "Quote pending"}
                         </span>
+                        {typeof st.impact === "number" && (
+                          <span className={cn("font-bold", deltaTone(st.impact))} title={st.lowConfidence ? "Modelled impact, low confidence" : "Modelled impact"}>
+                            model {fmtSign(st.impact)}%{st.lowConfidence ? "*" : ""}
+                          </span>
+                        )}
                         {st.price > 0 && (
                           <span
                             className={cn(
@@ -287,8 +331,20 @@ export function GeopoliticsDesk({ stocks = [], onInspectStock }: GeopoliticsDesk
                       </div>
                     </button>
                   ))}
+                  {activeScenario.stocks.length === 0 && (
+                    <div className="text-[11px] text-muted-foreground">
+                      No large stock has its own measured sensitivity to this scenario&apos;s shocks.
+                    </div>
+                  )}
                 </div>
               </div>
+
+              <p className="border-t border-border/60 pt-2 text-[10.5px] leading-snug text-muted-foreground">
+                {activeScenario.basis ||
+                  "Impacts come from the scenario engine's measured sensitivities."}{" "}
+                * low confidence (|t| below 2 or few observations). Build custom shocks and see the impact on a portfolio on the
+                Research desk (Scenario Engine).
+              </p>
             </div>
           )}
         </Card>

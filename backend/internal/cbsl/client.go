@@ -273,3 +273,13 @@ func colombo() *time.Location {
 	}
 	return time.FixedZone("Asia/Colombo", 5*3600+1800)
 }
+
+// FetchPolicyRateHistory returns the Overnight Policy Rate history (effective
+// dates, ascending) from CBSL's historical policy-rate workbook.
+func (c *Client) FetchPolicyRateHistory(ctx context.Context) ([]RatePoint, error) {
+	xl, err := c.do(ctx, http.MethodGet, c.URL(PathPolicyRateHistory), nil, 8<<20)
+	if err != nil {
+		return nil, err
+	}
+	return ParseHistoricalPolicyRates(xl, "OPR")
+}

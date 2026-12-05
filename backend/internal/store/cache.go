@@ -691,7 +691,7 @@ func (s *MarketStore) Geopolitics(ctx context.Context) *intel.GeopoliticsPayload
 		s.intelMu.Unlock()
 	}
 
-	return intel.BuildGeopoliticsPayload(events, s.Stocks(), s.Sectors())
+	return intel.BuildGeopoliticsPayload(events, s.EngineScenarios(ctx), s.Stocks(), s.Sectors())
 }
 
 // Backtest runs a trading strategy simulation on full daily bars (stored candles,

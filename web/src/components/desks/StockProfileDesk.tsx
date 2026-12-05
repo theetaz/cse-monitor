@@ -24,6 +24,7 @@ import {
   TrendingUp,
   Users,
   X,
+  FlaskConical,
 } from "lucide-react";
 import {
   api,
@@ -56,6 +57,7 @@ import { AISummaryPanel } from "@/components/ai/AISummaryPanel";
 import { StockChatPanel } from "@/components/ai/StockChatPanel";
 import { FilingSummaryButton } from "@/components/ai/FilingSummaryButton";
 import { StockNewsPanel } from "@/components/news/StockNewsPanel";
+import { StockStudiesTab } from "@/components/studies/StockStudiesTab";
 
 interface StockProfileDeskProps {
   symbol: string;
@@ -70,7 +72,7 @@ interface StockProfileDeskProps {
   onTabChange?: (tab: ProfileTab) => void;
 }
 
-export type ProfileTab = "summary" | "charts" | "signals" | "financials" | "valuation" | "shareholders" | "peers";
+export type ProfileTab = "summary" | "charts" | "signals" | "financials" | "valuation" | "shareholders" | "peers" | "studies";
 type DocTab = "quarterly" | "annual" | "other";
 type WireTab = "announcements" | "media";
 type Period = "1D" | "1W" | "1M" | "3M" | "1Y";
@@ -577,6 +579,7 @@ export function StockProfileDesk({
                   { id: "valuation", label: "Valuation", icon: Scale },
                   { id: "shareholders", label: "Shareholders", icon: Users },
                   { id: "peers", label: "Peers", icon: TrendingUp },
+                  { id: "studies", label: "Studies", icon: FlaskConical },
                 ] as const
               ).map(({ id, label, icon: Icon }) => (
                 <button
@@ -1196,6 +1199,9 @@ export function StockProfileDesk({
                     }
                   />
                 )}
+
+                {/* TAB 7: PRICE REACTION (F8) AND SEASONALITY (C9) */}
+                {tab === "studies" && <StockStudiesTab symbol={symbol} />}
               </>
             ) : null}
           </div>

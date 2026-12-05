@@ -84,6 +84,18 @@ type CompanyProfileSummary struct {
 	FinYearEnd  string `json:"finYearEnd"`
 	Established string `json:"established"`
 	QuarterDate string `json:"quarterDate"`
+	// RegisteredOffice is the registered office address; CSE sends it under
+	// both keys.
+	RegisteredOffice string `json:"registeredOffice"`
+	RegisterOffice   string `json:"registerOffice"`
+}
+
+// Office returns the registered office address, trimmed.
+func (p CompanyProfileSummary) Office() string {
+	if o := strings.TrimSpace(p.RegisteredOffice); o != "" {
+		return o
+	}
+	return strings.TrimSpace(p.RegisterOffice)
 }
 
 // FetchCompanyProfileSummary returns the company summary (sector, board) for

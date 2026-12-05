@@ -1,0 +1,50 @@
+{
+  "filters": {
+    "title": "Market & Value Filters",
+    "all": "All Equities",
+    "watchlist": "Watchlist",
+    "active": "Top Turnover",
+    "gainers": "Top Gainers",
+    "losers": "Top Losers",
+    "crossings": "Crossings Today",
+    "dividend": "Top Dividend Yield",
+    "bestPe": "Best P/E (Low)",
+    "bestPb": "Best P/B (Low)",
+    "sectors": "GICS Sectors ({count})"
+  },
+  "table": {
+    "badge": "SCREENER",
+    "title": "CSE Equities Tape",
+    "count": "{shown} of {total}",
+    "excluded": "{count} excluded: no {field} data",
+    "excludedTitle": "{count} stocks have no {field} value and are not shown. Missing data is not the same as failing the filter.",
+    "filterPlaceholder": "Filter symbol or company...",
+    "toggleStar": "Toggle {symbol} watchlist",
+    "empty": "No matching CSE equities found.",
+    "coverage": "{label}: {count}/{total} stocks have a value. {note}.",
+    "coverageSpan": " Source dates {from} to {to}."
+  },
+  "col": {
+    "symbolCompany": "Symbol / Company",
+    "last": "Last ({currency})",
+    "chgPct": "Chg %",
+    "dayRange": "Day Range",
+    "trend90": "90D Trend",
+    "return1y": "1Y %",
+    "dy": "DY %",
+    "volume": "Volume",
+    "turnover": "Turnover",
+    "mktCap": "Mkt Cap"
+  },
+  "views": {
+    "tape": "Explorer + Tape",
+    "screener": "Custom Screener",
+    "insights": "Market Insights",
+    "heatmap": "GICS Heatmap",
+    "unlocked": "All Pal Plus Screener & Insights features unlocked · Free",
+    "filters": "Filters",
+    "filtersTitle": "Show or hide the filter sidebar",
+    "pulse": "Pulse",
+    "pulseTitle": "Show or hide the pulse and wire panels"
+  }
+}

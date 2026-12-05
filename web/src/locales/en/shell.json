@@ -100,5 +100,13 @@
       "SIN": "Language: Sinhala (සිංහල, beta)",
       "TAM": "Language: Tamil (தமிழ், beta)"
     }
+  },
+  "popout": {
+    "syncTitle": "Cycle cross-monitor sync Link Group",
+    "sync": "SYNC: {group}",
+    "independent": "INDEPENDENT",
+    "group": "GROUP {group}",
+    "light": "LIGHT",
+    "dark": "DARK"
   }
 }

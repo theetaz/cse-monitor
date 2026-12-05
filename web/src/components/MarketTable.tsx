@@ -19,6 +19,8 @@ import { dividendYieldTitle, type StockQuote } from "@/lib/api";
 import { NA, coverageApi, countWith, shortDate } from "@/lib/coverage";
 import { deltaBg, deltaTone, fmtCompact, fmtNum, fmtSign, rangePct } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { useT } from "@/lib/i18n";
+import { lkrSymbol } from "@/lib/format";
 import type { ScreenerPreset } from "./FilterSidebar";
 import { sameSector } from "@/lib/sectors";
 
@@ -78,6 +80,7 @@ export function MarketTable({
   onSelectStock,
   onOpenProfile,
 }: MarketTableProps) {
+  const t = useT();
   const [search, setSearch] = useState("");
   const [sorting, setSorting] = useState<SortingState>([{ id: "turnover", desc: true }]);
 
@@ -91,12 +94,12 @@ export function MarketTable({
     for (const f of coverageQuery.data?.fields || []) {
       const span =
         f.oldestAsOf && f.newestAsOf
-          ? ` Source dates ${shortDate(f.oldestAsOf)} to ${shortDate(f.newestAsOf)}.`
+          ? t("markets.table.coverageSpan", { from: shortDate(f.oldestAsOf), to: shortDate(f.newestAsOf) })
           : "";
-      m.set(f.field, `${f.label}: ${f.count}/${f.total} stocks have a value. ${f.note || ""}.${span}`);
+      m.set(f.field, t("markets.table.coverage", { label: f.label, count: f.count, total: f.total, note: f.note || "" }) + span);
     }
     return m;
-  }, [coverageQuery.data]);
+  }, [coverageQuery.data, t]);
 
   // Per-column coverage over the whole universe, e.g. "P/E 22/288".
   const cov = useMemo(
@@ -175,7 +178,7 @@ export function MarketTable({
                 e.stopPropagation();
                 onToggleStar(sym);
               }}
-              aria-label={`Toggle ${sym} watchlist`}
+              aria-label={t("markets.table.toggleStar", { symbol: sym })}
               className="p-0.5 text-muted-foreground hover:text-amber-500 cursor-pointer"
             >
               <Star
@@ -190,7 +193,7 @@ export function MarketTable({
       },
       {
         accessorKey: "shortSymbol",
-        header: "Symbol / Company",
+        header: t("markets.col.symbolCompany"),
         cell: ({ row }) => (
           <div className="flex flex-col min-w-[140px] max-w-[230px]">
             <TickerLink
@@ -206,14 +209,14 @@ export function MarketTable({
       },
       {
         accessorKey: "price",
-        header: "Last (LKR)",
+        header: t("markets.col.last", { currency: lkrSymbol() }),
         cell: ({ row }) => (
           <div className="text-right tabular font-semibold">{fmtNum(row.original.price)}</div>
         ),
       },
       {
         accessorKey: "pct",
-        header: "Chg %",
+        header: t("markets.col.chgPct"),
         cell: ({ row }) => (
           <div className="text-right">
             <span
@@ -229,7 +232,7 @@ export function MarketTable({
       },
       {
         id: "dayRange",
-        header: "Day Range",
+        header: t("markets.col.dayRange"),
         enableSorting: false,
         cell: ({ row }) => {
           const { low, high, price } = row.original;
@@ -254,7 +257,7 @@ export function MarketTable({
         id: "sparkline",
         header: () => (
           <span title={coverageNote.get("sparkline90d")}>
-            90D Trend <span className="font-normal opacity-60">{cov.sparkline}/{cov.total}</span>
+            {t("markets.col.trend90")} <span className="font-normal opacity-60">{cov.sparkline}/{cov.total}</span>
           </span>
         ),
         enableSorting: false,
@@ -289,7 +292,7 @@ export function MarketTable({
         accessorKey: "return1Y",
         header: () => (
           <span title={coverageNote.get("return1Y")}>
-            1Y % <span className="font-normal opacity-60">{cov.return1Y}/{cov.total}</span>
+            {t("markets.col.return1y")} <span className="font-normal opacity-60">{cov.return1Y}/{cov.total}</span>
           </span>
         ),
         cell: ({ row }) => {
@@ -308,7 +311,7 @@ export function MarketTable({
         accessorKey: "dividendYield",
         header: () => (
           <span title={coverageNote.get("dividendYield")}>
-            DY % <span className="font-normal opacity-60">{cov.dividendYield}/{cov.total}</span>
+            {t("markets.col.dy")} <span className="font-normal opacity-60">{cov.dividendYield}/{cov.total}</span>
           </span>
         ),
         cell: ({ row }) => {
@@ -343,7 +346,7 @@ export function MarketTable({
       },
       {
         accessorKey: "volume",
-        header: "Volume",
+        header: t("markets.col.volume"),
         cell: ({ row }) => (
           <div className="text-right tabular text-muted-foreground">
             {fmtCompact(row.original.volume)}
@@ -352,7 +355,7 @@ export function MarketTable({
       },
       {
         accessorKey: "turnover",
-        header: "Turnover",
+        header: t("markets.col.turnover"),
         cell: ({ row }) => (
           <div className="text-right tabular font-medium">
             {fmtCompact(row.original.turnover)}
@@ -361,7 +364,7 @@ export function MarketTable({
       },
       {
         accessorKey: "marketCap",
-        header: "Mkt Cap",
+        header: t("markets.col.mktCap"),
         cell: ({ row }) => (
           <div className="hidden sm:block text-right tabular text-muted-foreground">
             {fmtCompact(row.original.marketCap)}
@@ -369,7 +372,7 @@ export function MarketTable({
         ),
       },
     ],
-    [isStarred, onToggleStar, cov, coverageNote]
+    [isStarred, onToggleStar, cov, coverageNote, t]
   );
 
   const table = useReactTable({
@@ -385,17 +388,17 @@ export function MarketTable({
     <Card className="flex-1 min-h-[280px] lg:min-h-0">
       <CardHeader>
         <div className="flex items-center gap-2 flex-wrap">
-          <Badge variant="amber">SCREENER</Badge>
-          <CardTitle>CSE Equities Tape</CardTitle>
+          <Badge variant="amber">{t("markets.table.badge")}</Badge>
+          <CardTitle>{t("markets.table.title")}</CardTitle>
           <span className="font-mono text-[11px] text-muted-foreground">
-            {filtered.length} of {stocks.length}
+            {t("markets.table.count", { shown: filtered.length, total: stocks.length })}
           </span>
           {excludedMissing > 0 && (
             <span
               className="font-mono text-[10.5px] text-amber-600 dark:text-amber-400"
-              title={`${excludedMissing} stocks have no ${presetField} value and are not shown. Missing data is not the same as failing the filter.`}
+              title={t("markets.table.excludedTitle", { count: excludedMissing, field: presetField })}
             >
-              {excludedMissing} excluded: no {presetField} data
+              {t("markets.table.excluded", { count: excludedMissing, field: presetField })}
             </span>
           )}
           {activeSector && (
@@ -413,7 +416,7 @@ export function MarketTable({
           <Input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Filter symbol or company..."
+            placeholder={t("markets.table.filterPlaceholder")}
             className="pl-7 font-mono text-xs"
           />
         </div>
@@ -507,7 +510,7 @@ export function MarketTable({
               {table.getRowModel().rows.length === 0 && (
                 <tr>
                   <td colSpan={8} className="py-8 text-center text-muted-foreground">
-                    No matching CSE equities found.
+                    {t("markets.table.empty")}
                   </td>
                 </tr>
               )}

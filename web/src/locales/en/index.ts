@@ -3,9 +3,10 @@
 import common from "./common.json";
 import desks from "./desks.json";
 import help from "./help.json";
+import markets from "./markets.json";
 import shell from "./shell.json";
 import tour from "./tour.json";
 
-const messages = { common, desks, help, shell, tour };
+const messages = { common, desks, help, markets, shell, tour };
 
 export default messages;

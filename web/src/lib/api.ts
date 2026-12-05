@@ -824,14 +824,6 @@ export interface ShareholderRecord {
   status?: "ok" | "needs_review";
 }
 
-export interface StockSignal {
-  category: "TECHNICAL" | "VALUATION" | "LIQUIDITY" | "CATALYST" | string;
-  name: string;
-  value: string;
-  status: "BULLISH" | "NEUTRAL" | "BEARISH" | string;
-  detail: string;
-}
-
 export interface EnrichedAnnouncement extends Announcement {
   tag: string;
   tone: "emerald" | "amber" | "sky" | "rose" | "slate" | string;
@@ -877,7 +869,6 @@ export interface StockProfilePayload {
   brief: ExecutiveBrief;
   documents: ProfileDocument[];
   financials: QuarterlyFinancial[];
-  signals: StockSignal[];
   shareholders: ShareholderRecord[];
   shareholdersAsOf?: string;
   shareholderPeriods?: string[];

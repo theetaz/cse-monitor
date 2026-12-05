@@ -37,6 +37,7 @@ import { ChartEventList, EventCard } from "./ChartEvents";
 import { Dropdown, ToolButton } from "./Dropdown";
 import { useChartSettings } from "./useChartSettings";
 import { COMPARE_COLORS, EVENT_STYLE, PALETTE, formatNum, useIsDark } from "./chartUtils";
+import { AIChartRead } from "@/components/charts/AIChartRead";
 
 const RANGES = ["1M", "3M", "6M", "YTD", "1Y", "2Y", "3Y", "5Y", "MAX"];
 const INTERVALS: { id: ChartInterval; label: string }[] = [
@@ -395,6 +396,7 @@ export function ChartWorkspace({ symbol, height = 380, compact = false, classNam
         )}
         <div className="ml-auto flex items-center gap-1">
           {chartQ.isFetching && <span className="font-mono text-[10px] text-muted-foreground">updating…</span>}
+          <AIChartRead symbol={symbol} indicators={settings.indicators} />
           <ToolButton title={fullscreen ? "Exit full screen (Esc)" : "Full screen"} onClick={() => setFullscreen((f) => !f)}>
             {fullscreen ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
           </ToolButton>

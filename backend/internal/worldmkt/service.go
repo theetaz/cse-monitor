@@ -148,7 +148,7 @@ type PartialError struct{ Errs []error }
 func (e *PartialError) Error() string { return "partial sync: " + joinErrs(e.Errs).Error() }
 
 func (s *Service) deriveINR(ctx context.Context) error {
-	usd, err := s.repo.MacroSeries(ctx, SeriesCBSLUSDLKR, 500)
+	usd, err := s.repo.MacroSeries(ctx, TTSeriesID("USD"), 500)
 	if err != nil {
 		return fmt.Errorf("inr cross: %w", err)
 	}

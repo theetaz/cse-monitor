@@ -101,7 +101,7 @@ var FREDSpecs = []Spec{
 	{ID: "wm.idx.djia", Label: "Dow Jones Industrial Average", Group: GroupIndices, Unit: "pts", Frequency: FreqDaily, Upstream: "DJIA", AsOfBasis: "US trade date (close)"},
 	{ID: "wm.idx.nikkei225", Label: "Nikkei 225", Group: GroupIndices, Unit: "pts", Frequency: FreqDaily, Upstream: "NIKKEI225", AsOfBasis: "Tokyo trade date (close)"},
 	{ID: "wm.idx.vix", Label: "CBOE VIX", Group: GroupIndices, Unit: "pts", Frequency: FreqDaily, Upstream: "VIXCLS", AsOfBasis: "US trade date (close)"},
-	{ID: SeriesFREDINRUSD, Label: "INR per USD (H.10 noon buying rate)", Group: GroupRegional, Unit: "inr_per_usd", Frequency: FreqDaily, Upstream: "DEXINUS", AsOfBasis: "New York business day", Region: "India",
+	{ID: SeriesFREDINRUSD, Label: "INR per USD (H.10 noon buying rate)", Group: GroupRegional, Unit: "inr_per_usd", Frequency: FreqWeekly, Upstream: "DEXINUS", AsOfBasis: "New York business day", Region: "India",
 		Note: "Federal Reserve H.10 release; published weekly with a lag of several days."},
 	{ID: "wm.idx.india_oecd", Label: "India share prices (OECD, all shares)", Group: GroupRegional, Unit: "index_2015", Frequency: FreqMonthly, Upstream: "SPASTT01INM661N", AsOfBasis: "month (average)", Region: "India",
 		Note: "OECD Main Economic Indicators total share price index, 2015=100, monthly average. Not the Nifty or Sensex level."},
@@ -147,8 +147,8 @@ func FXSpecs() []Spec {
 		out = append(out, Spec{ID: TTSeriesID(c.Code), Label: label, Group: GroupFX, Unit: "lkr", Frequency: FreqDaily,
 			Source: SourceCBSLTT, SourceURL: SourceCBSLTTURL, AsOfBasis: "Colombo business day", Note: note, Upstream: c.Option})
 	}
-	out = append(out, Spec{ID: SeriesINRLKR, Label: "INR/LKR", Group: GroupFX, Unit: "lkr", Frequency: FreqDaily, Derived: true, Region: "India",
-		Source:    "Derived: CBSL indicative USD/LKR spot ÷ FRED DEXINUS (INR per USD), same date",
+	out = append(out, Spec{ID: SeriesINRLKR, Label: "INR/LKR", Group: GroupFX, Unit: "lkr", Frequency: FreqWeekly, Derived: true, Region: "India",
+		Source:    "Derived: CBSL TT USD/LKR mid ÷ FRED DEXINUS (INR per USD), same date",
 		SourceURL: "https://fred.stlouisfed.org/series/DEXINUS", AsOfBasis: "date both rates were published",
 		Note: "CBSL does not publish an INR rate; this cross is computed from two official rates on the same day."})
 	return out

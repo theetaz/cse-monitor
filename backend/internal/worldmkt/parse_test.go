@@ -162,17 +162,19 @@ func TestParseComtrade(t *testing.T) {
 
 func TestExposureFor(t *testing.T) {
 	universe := []ListedCompany{
-		{Symbol: "AAA.N0000", Sector: "Food, Beverage & Tobacco", MarketCap: 10},
-		{Symbol: "BBB.N0000", Sector: "Food, Beverage & Tobacco", MarketCap: 30},
-		{Symbol: "CCC.N0000", Sector: "Banks", MarketCap: 99},
-		{Symbol: "DDD.N0000", Sector: "Food, Beverage & Tobacco", MarketCap: 0},
+		{Symbol: "KVAL.N0000", Sector: "Food, Beverage & Tobacco", MarketCap: 10},
+		{Symbol: "CTEA.N0000", Sector: "Food, Beverage & Tobacco", MarketCap: 30},
+		{Symbol: "CTC.N0000", Sector: "Food, Beverage & Tobacco", MarketCap: 999}, // tobacco, not tea
 	}
 	e := ExposureFor("09", universe, 4)
-	if e == nil || len(e.Companies) != 2 || e.Companies[0].Symbol != "BBB.N0000" {
+	if e == nil || len(e.Companies) != 2 || e.Companies[0].Symbol != "CTEA.N0000" || e.Theme == "" {
 		t.Fatalf("exposure = %+v", e)
 	}
-	if ExposureFor("71", universe, 4) != nil {
-		t.Fatal("chapter 71 has no defensible listed-company mapping")
+	if ExposureFor("84", universe, 4) != nil {
+		t.Fatal("chapter 84 has no defensible listed-company link")
+	}
+	if ExposureFor("27", universe, 4) != nil {
+		t.Fatal("no linked company in the universe: nil")
 	}
 }
 

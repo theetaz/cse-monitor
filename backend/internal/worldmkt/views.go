@@ -144,10 +144,14 @@ func (s *Service) Board(ctx context.Context) (Board, error) {
 		}
 	}
 	com := BoardGroup{ID: GroupCommodities, Title: "Commodities"}
-	com.Items = append(com.Items, buildItem(Spec{ID: SeriesFREDBrent, Label: "Brent crude (spot)", Group: GroupCommodities, Unit: "usd_bbl",
-		Frequency: FreqDaily, Source: macro.SourceFRED, SourceURL: macro.FREDBrentPage, AsOfBasis: "trade date"}, brent, 60, now))
+	// Daily Brent comes from the macro-external job; the Pink Sheet monthly
+	// average stands in until that series exists.
+	if len(brent) > 0 {
+		com.Items = append(com.Items, buildItem(Spec{ID: SeriesFREDBrent, Label: "Brent crude (spot)", Group: GroupCommodities, Unit: "usd_bbl",
+			Frequency: FreqDaily, Source: macro.SourceFRED, SourceURL: macro.FREDBrentPage, AsOfBasis: "trade date"}, brent, 60, now))
+	}
 	for _, sp := range PinkSpecs {
-		if sp.Group != GroupCommodities || sp.ID == "wb.brent_usd_bbl" {
+		if sp.Group != GroupCommodities || (sp.ID == "wb.brent_usd_bbl" && len(brent) > 0) {
 			continue
 		}
 		com.Items = append(com.Items, buildItem(sp, wb[sp.ID], 24, now))

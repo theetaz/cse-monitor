@@ -6,41 +6,28 @@ import (
 )
 
 // ExposureNote labels every product-to-company link on the trade view.
-const ExposureNote = "Editorial mapping from HS chapter to CSE industry group, then the largest listed companies in that group by market capitalisation. It marks where exposure is plausible; it is not measured from company revenue and is not advice."
+const ExposureNote = "Editorial mapping: each HS chapter is linked only to listed companies whose main business is producing, exporting, importing or distributing that product (for example tea plantations for chapter 09). It marks plausible exposure; it is not measured from company revenue and is not advice."
 
-// chapterGroups maps HS chapters with a clear link to a CSE industry group.
-// Chapters without a defensible listed-company link are left out.
-var chapterGroups = map[string]struct {
-	Group  string
-	Reason string
+// chapterLinks lists, per HS chapter, CSE companies whose core business is
+// that product. Chapters without a clear listed producer or user (machinery,
+// electronics, pharmaceuticals) are deliberately left out. Symbols missing
+// from the live universe are skipped at runtime.
+var chapterLinks = map[string]struct {
+	Theme   string
+	Symbols []string
 }{
-	"03": {"Food, Beverage & Tobacco", "fish and seafood processors"},
-	"08": {"Food, Beverage & Tobacco", "coconut and fruit processors, plantations"},
-	"09": {"Food, Beverage & Tobacco", "tea plantations and tea exporters"},
-	"10": {"Food, Beverage & Tobacco", "rice millers and food processors"},
-	"15": {"Food, Beverage & Tobacco", "coconut and palm oil producers"},
-	"17": {"Food, Beverage & Tobacco", "sugar users and producers"},
-	"19": {"Food, Beverage & Tobacco", "food manufacturers"},
-	"22": {"Food, Beverage & Tobacco", "beverage producers"},
-	"24": {"Food, Beverage & Tobacco", "tobacco"},
-	"27": {"Energy", "fuel importers and distributors"},
-	"30": {"Health Care Equipment & Services", "pharmaceutical importers and hospitals"},
-	"39": {"Materials", "plastics manufacturers"},
-	"40": {"Materials", "rubber product manufacturers"},
-	"52": {"Consumer Durables & Apparel", "textile and apparel makers"},
-	"55": {"Consumer Durables & Apparel", "textile and apparel makers"},
-	"60": {"Consumer Durables & Apparel", "fabric makers"},
-	"61": {"Consumer Durables & Apparel", "apparel exporters"},
-	"62": {"Consumer Durables & Apparel", "apparel exporters"},
-	"64": {"Consumer Durables & Apparel", "footwear makers"},
-	"72": {"Materials", "steel users and fabricators"},
-	"73": {"Capital Goods", "steel product fabricators"},
-	"84": {"Capital Goods", "machinery and engineering"},
-	"85": {"Capital Goods", "electrical engineering and cables"},
-	"87": {"Retailing", "vehicle importers and dealers"},
-	"25": {"Materials", "cement and construction materials"},
-	"31": {"Materials", "fertiliser distributors"},
-	"48": {"Materials", "paper and packaging"},
+	"08": {"coconut growers and processors", []string{"MCPL.N0000", "COCO.N0000", "RAL.N0000"}},
+	"09": {"tea plantations, packers and brokers", []string{"CTEA.N0000", "KVAL.N0000", "TPL.N0000", "BOPL.N0000", "MASK.N0000", "UDPL.N0000", "AGAL.N0000", "BALA.N0000", "KOTA.N0000", "HPL.N0000", "MADU.N0000", "TSML.N0000", "CTBL.N0000"}},
+	"10": {"grain importers and millers", []string{"GRAN.N0000"}},
+	"15": {"palm and coconut oil producers", []string{"WATA.N0000", "COCO.N0000", "RAL.N0000", "MCPL.N0000"}},
+	"25": {"cement manufacturers", []string{"TKYO.N0000"}},
+	"27": {"fuel importers and distributors", []string{"LIOC.N0000"}},
+	"40": {"rubber growers and rubber product makers", []string{"DIPD.N0000", "REXP.N0000", "TYRE.N0000", "KGAL.N0000", "NAMU.N0000"}},
+	"60": {"knitted fabric makers", []string{"MGT.N0000", "TJL.N0000"}},
+	"61": {"apparel and fabric exporters", []string{"TJL.N0000", "HELA.N0000", "MGT.N0000"}},
+	"62": {"apparel exporters", []string{"HELA.N0000", "TJL.N0000"}},
+	"71": {"gem and jewellery exporters", []string{"RGEM.N0000"}},
+	"87": {"vehicle importers and dealers", []string{"UML.N0000", "DIMO.N0000", "SMOT.N0000"}},
 }
 
 // ListedCompany is a candidate company for an exposure link.
@@ -51,25 +38,27 @@ type ListedCompany struct {
 	MarketCap float64 `json:"marketCap"`
 }
 
-// Exposure links an HS chapter to a CSE industry group and its largest
-// listed companies.
+// Exposure links an HS chapter to listed companies in that business.
 type Exposure struct {
-	Group     string          `json:"group"`
-	Reason    string          `json:"reason"`
+	Theme     string          `json:"theme"`
 	Companies []ListedCompany `json:"companies"`
 }
 
-// ExposureFor returns the exposure link of an HS chapter, picking up to
-// `n` companies of the mapped group by market capitalisation, or nil when
-// the chapter has no defensible mapping or no company in the group.
+// ExposureFor returns up to n linked companies of an HS chapter that are in
+// the universe, largest market capitalisation first, or nil when the chapter
+// has no curated link or none of its companies is listed today.
 func ExposureFor(chapter string, universe []ListedCompany, n int) *Exposure {
-	g, ok := chapterGroups[chapter]
+	link, ok := chapterLinks[chapter]
 	if !ok {
 		return nil
 	}
+	want := map[string]bool{}
+	for _, s := range link.Symbols {
+		want[strings.ToUpper(s)] = true
+	}
 	var picks []ListedCompany
 	for _, c := range universe {
-		if strings.EqualFold(c.Sector, g.Group) && c.MarketCap > 0 {
+		if want[strings.ToUpper(c.Symbol)] {
 			picks = append(picks, c)
 		}
 	}
@@ -80,5 +69,5 @@ func ExposureFor(chapter string, universe []ListedCompany, n int) *Exposure {
 	if n > 0 && len(picks) > n {
 		picks = picks[:n]
 	}
-	return &Exposure{Group: g.Group, Reason: g.Reason, Companies: picks}
+	return &Exposure{Theme: link.Theme, Companies: picks}
 }

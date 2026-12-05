@@ -153,11 +153,6 @@ func testService(t *testing.T, srv *httptest.Server, repo Repo) *Service {
 func TestSyncFXAndBoard(t *testing.T) {
 	srv, calls := testServer(t)
 	repo := newMemRepo()
-	// The CBSL indicative USD/LKR series is written by internal/cbsl.
-	_ = repo.UpsertMacroObservations(context.Background(), []db.MacroObservation{
-		{SeriesID: SeriesCBSLUSDLKR, ObsDate: "2026-12-03", Value: 330},
-		{SeriesID: SeriesCBSLUSDLKR, ObsDate: "2026-12-04", Value: 331.86},
-	})
 	svc := testService(t, srv, repo)
 	if err := svc.SyncFX(context.Background()); err != nil {
 		t.Fatal(err)
@@ -165,9 +160,10 @@ func TestSyncFXAndBoard(t *testing.T) {
 	if *calls != 1+len(FREDSpecs) {
 		t.Fatalf("requests = %d, want %d", *calls, 1+len(FREDSpecs))
 	}
-	// INR/LKR: 330 / 88 = 3.75 and 331.86 / 88.5 = 3.7498.
+	// INR/LKR from the TT USD mid: 2026-12-03 mid (328.5395+337.4844)/2 = 333.012,
+	// / 88 = 3.7842; 2026-12-04 mid 332.9789 / 88.5 = 3.7625.
 	inr, _ := repo.MacroSeries(context.Background(), SeriesINRLKR, 5)
-	if len(inr) != 2 || inr[0].Value != 3.7498 || inr[1].Value != 3.75 {
+	if len(inr) != 2 || inr[0].Value != 3.7625 || inr[1].Value != 3.7842 {
 		t.Fatalf("inr cross = %+v", inr)
 	}
 	india, _ := repo.MacroSeries(context.Background(), "wm.idx.india_oecd", 5)
@@ -268,7 +264,7 @@ func TestSyncTradeAndView(t *testing.T) {
 	if *calls != 1+1+3+4 {
 		t.Fatalf("requests = %d", *calls)
 	}
-	universe := []ListedCompany{{Symbol: "TEA.N0000", Name: "Tea Plc", Sector: "Food, Beverage & Tobacco", MarketCap: 5e9}}
+	universe := []ListedCompany{{Symbol: "TPL.N0000", Name: "Talawakelle Tea Estates", Sector: "Food, Beverage & Tobacco", MarketCap: 5e9}}
 	v, err := svc.Trade(context.Background(), universe, 5)
 	if err != nil {
 		t.Fatal(err)
@@ -292,7 +288,7 @@ func TestSyncTradeAndView(t *testing.T) {
 			tea = &v.Exports.Products[i]
 		}
 	}
-	if tea == nil || tea.Exposure == nil || tea.Exposure.Companies[0].Symbol != "TEA.N0000" {
+	if tea == nil || tea.Exposure == nil || tea.Exposure.Companies[0].Symbol != "TPL.N0000" {
 		t.Fatalf("tea exposure = %+v", tea)
 	}
 	if v.Exports.Partners[0].YoYPct == nil || *v.Exports.Partners[0].YoYPct != 0 {
@@ -304,5 +300,32 @@ func TestServiceWithoutRepo(t *testing.T) {
 	svc := NewService(nil, NewClient())
 	if err := svc.SyncFX(context.Background()); err == nil {
 		t.Fatal("want error without a repository")
+	}
+}
+
+func TestClientRetriesRateLimit(t *testing.T) {
+	t.Setenv("WORLDMKT_MIN_REQUEST_INTERVAL_MS", "0")
+	hits := 0
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		hits++
+		if hits == 1 {
+			w.Header().Set("Retry-After", "1")
+			http.Error(w, "slow down", http.StatusTooManyRequests)
+			return
+		}
+		_, _ = w.Write(readFixture(t, "comtrade_products_x_2024.json"))
+	}))
+	defer srv.Close()
+	c := NewClient().WithURLs(URLs{ComtradePreview: srv.URL})
+	rows, err := c.FetchComtrade(context.Background(), 2024, FlowExport, KindProduct)
+	if err != nil || len(rows) == 0 || hits != 2 {
+		t.Fatalf("rows=%d hits=%d err=%v", len(rows), hits, err)
+	}
+	srv2 := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		http.Error(w, "gone", http.StatusNotFound)
+	}))
+	defer srv2.Close()
+	if _, err := NewClient().WithURLs(URLs{ComtradePreview: srv2.URL}).FetchComtrade(context.Background(), 2024, FlowExport, KindProduct); err == nil {
+		t.Fatal("404 must fail without retry")
 	}
 }

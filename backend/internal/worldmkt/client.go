@@ -2,10 +2,12 @@ package worldmkt
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
 	"net/url"
+	"strconv"
 	"strings"
 	"time"
 
@@ -74,7 +76,39 @@ func (c *Client) WithClock(now func() time.Time) *Client {
 	return c
 }
 
+// errTooMany marks an HTTP 429 answer; wait is the server's hint.
+type errTooMany struct {
+	host string
+	wait time.Duration
+}
+
+func (e errTooMany) Error() string { return e.host + ": http 429: rate limited" }
+
+// do performs one request through the per-host limiter. An HTTP 429 answer
+// is retried up to twice after the server's Retry-After hint (or 3 s, then
+// 6 s); nothing else is retried.
 func (c *Client) do(ctx context.Context, method, rawURL string, form url.Values, maxBytes int64) ([]byte, error) {
+	for attempt := 0; ; attempt++ {
+		raw, err := c.doOnce(ctx, method, rawURL, form, maxBytes)
+		var tm errTooMany
+		if !errors.As(err, &tm) || attempt >= 2 {
+			return raw, err
+		}
+		wait := tm.wait
+		if wait <= 0 || wait > 30*time.Second {
+			wait = time.Duration(3*(attempt+1)) * time.Second
+		}
+		t := time.NewTimer(wait)
+		select {
+		case <-ctx.Done():
+			t.Stop()
+			return nil, ctx.Err()
+		case <-t.C:
+		}
+	}
+}
+
+func (c *Client) doOnce(ctx context.Context, method, rawURL string, form url.Values, maxBytes int64) ([]byte, error) {
 	if err := c.limiter.Wait(ctx, rawURL); err != nil {
 		return nil, err
 	}
@@ -95,6 +129,10 @@ func (c *Client) do(ctx context.Context, method, rawURL string, form url.Values,
 		return nil, err
 	}
 	defer resp.Body.Close()
+	if resp.StatusCode == http.StatusTooManyRequests {
+		secs, _ := strconv.Atoi(strings.TrimSpace(resp.Header.Get("Retry-After")))
+		return nil, errTooMany{host: hostOf(rawURL), wait: time.Duration(secs) * time.Second}
+	}
 	if resp.StatusCode != http.StatusOK {
 		snippet, _ := io.ReadAll(io.LimitReader(resp.Body, 200))
 		return nil, fmt.Errorf("%s: http %d: %s", hostOf(rawURL), resp.StatusCode, strings.TrimSpace(string(snippet)))

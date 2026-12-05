@@ -16,6 +16,7 @@ import {
   type WidgetType,
 } from "@/lib/workspace/state";
 import { cn } from "@/lib/utils";
+import { t, tDynamic } from "@/lib/i18n";
 
 const ROW_PX = 76;
 const GAP_PX = 6;
@@ -30,7 +31,7 @@ interface DashboardDeskProps {
 }
 
 function labelOf(t: WidgetType) {
-  return WIDGET_CATALOGUE.find((c) => c.type === t)?.label ?? t;
+  return tDynamic(`dashboard.widget.${t}`, WIDGET_CATALOGUE.find((c) => c.type === t)?.label ?? t);
 }
 
 function newId(widgets: WidgetSpec[]) {
@@ -144,9 +145,9 @@ export function DashboardDesk({ stocks, stocksLoading, overview, selectedSymbol,
     <div className="flex min-h-full flex-col gap-1.5">
       <div className="flex flex-wrap items-center justify-between gap-2 border border-border bg-card px-2.5 py-1.5">
         <span className="inline-flex items-center gap-1.5 font-mono text-[10.5px] font-bold uppercase tracking-wider text-primary">
-          <LayoutDashboard className="h-3.5 w-3.5" /> Dashboard
+          <LayoutDashboard className="h-3.5 w-3.5" /> {t("dashboard.title")}
           <span className="font-normal normal-case tracking-normal text-muted-foreground">
-            · {ws.active?.name ?? "this browser"} · {widgets.length} widget{widgets.length === 1 ? "" : "s"}
+            {t("dashboard.summary", { name: ws.active?.name ?? t("dashboard.thisBrowser"), count: widgets.length })}
           </span>
         </span>
         <div className="flex flex-wrap items-center gap-1.5">
@@ -155,32 +156,32 @@ export function DashboardDesk({ stocks, stocksLoading, overview, selectedSymbol,
               <select
                 value={adding}
                 onChange={(e) => setAdding(e.target.value as WidgetType)}
-                aria-label="Widget to add"
+                aria-label={t("dashboard.widgetToAdd")}
                 className="h-6 border border-input bg-background px-1.5 text-[11px]"
               >
                 {WIDGET_CATALOGUE.map((c) => (
                   <option key={c.type} value={c.type}>
-                    {c.label}
+                    {labelOf(c.type)}
                   </option>
                 ))}
               </select>
               <Button size="xs" disabled={widgets.length >= MAX_WIDGETS} onClick={add} className="h-6 rounded-[2px] text-[11px]">
-                <Plus className="h-3 w-3" /> Add
+                <Plus className="h-3 w-3" /> {t("dashboard.add")}
               </Button>
-              <Button variant="outline" size="xs" onClick={resetToTemplate} disabled={ws.templates.length === 0} className="h-6 rounded-[2px] text-[11px]" title="Replace the widgets with the role template's set">
-                <RotateCcw className="h-3 w-3" /> Template
+              <Button variant="outline" size="xs" onClick={resetToTemplate} disabled={ws.templates.length === 0} className="h-6 rounded-[2px] text-[11px]" title={t("dashboard.templateTitle")}>
+                <RotateCcw className="h-3 w-3" /> {t("dashboard.template")}
               </Button>
             </>
           )}
           <Button variant={editing ? "default" : "outline"} size="xs" onClick={() => setEditing(!editing)} className="h-6 rounded-[2px] text-[11px]" aria-pressed={editing}>
-            <Pencil className="h-3 w-3" /> {editing ? "Done" : "Edit"}
+            <Pencil className="h-3 w-3" /> {editing ? t("dashboard.done") : t("dashboard.edit")}
             <span className="hidden font-mono text-[9.5px] opacity-70 sm:inline">{prettyCombo(ws.bindings["dashboard.edit"] ?? "")}</span>
           </Button>
         </div>
       </div>
       {editing && (
         <p className="border border-dashed border-border px-2.5 py-1 text-[10.5px] text-muted-foreground">
-          Drag a title bar to reorder or use the arrows; drag the corner to resize. With a widget focused: arrow keys move it, Shift + arrows resize it, Delete removes it. The grid packs itself so no gaps remain.
+          {t("dashboard.editHint")}
         </p>
       )}
       <span className="sr-only" role="status" aria-live="polite">
@@ -190,15 +191,15 @@ export function DashboardDesk({ stocks, stocksLoading, overview, selectedSymbol,
       <div ref={gridRef} className="min-w-0">
         {widgets.length === 0 ? (
           <div className="flex flex-col items-center gap-2 border border-dashed border-border py-12 text-center text-[12px] text-muted-foreground">
-            <span>The dashboard is empty.</span>
+            <span>{t("dashboard.empty")}</span>
             <Button size="xs" onClick={() => setEditing(true)} className="h-6 rounded-[2px] text-[11px]">
-              <Plus className="h-3 w-3" /> Add widgets
+              <Plus className="h-3 w-3" /> {t("dashboard.addWidgets")}
             </Button>
           </div>
         ) : (
           <div
             role="list"
-            aria-label="Dashboard widgets"
+            aria-label={t("dashboard.widgets")}
             className="grid"
             style={{
               gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`,
@@ -258,7 +259,7 @@ export function DashboardDesk({ stocks, stocksLoading, overview, selectedSymbol,
                         {editing && <GripVertical className="h-3 w-3 shrink-0" />}
                         <span className="truncate">
                           {labelOf(w.type)}
-                          {w.type === "movers" && cat?.modes && ` · ${cat.modes.find((m) => m.id === w.config.mode)?.label ?? ""}`}
+                          {w.type === "movers" && cat?.modes && ` · ${tDynamic(`dashboard.mode.${w.config.mode}`, cat.modes.find((m) => m.id === w.config.mode)?.label ?? "")}`}
                           {w.type === "minichart" && ` · ${w.config.symbol || selectedSymbol}`}
                         </span>
                       </span>
@@ -268,7 +269,7 @@ export function DashboardDesk({ stocks, stocksLoading, overview, selectedSymbol,
                             <select
                               value={w.config.mode}
                               onChange={(e) => patch(w.id, { config: { ...w.config, mode: e.target.value } })}
-                              aria-label="Widget mode"
+                              aria-label={t("dashboard.widgetMode")}
                               className="h-5 border border-input bg-background px-1 text-[10px]"
                             >
                               {cat.modes.map((m) => (
@@ -287,25 +288,25 @@ export function DashboardDesk({ stocks, stocksLoading, overview, selectedSymbol,
                               className="h-5 w-20 border border-input bg-background px-1 text-[10px] uppercase"
                             />
                           )}
-                          <button type="button" disabled={idx === 0} onClick={() => moveBy(w.id, -1)} className="p-0.5 enabled:hover:text-foreground disabled:opacity-30" aria-label="Move earlier">
+                          <button type="button" disabled={idx === 0} onClick={() => moveBy(w.id, -1)} className="p-0.5 enabled:hover:text-foreground disabled:opacity-30" aria-label={t("dashboard.moveEarlier")}>
                             <ArrowLeft className="h-3 w-3" />
                           </button>
                           <button type="button" disabled={idx === widgets.length - 1} onClick={() => moveBy(w.id, 1)} className="p-0.5 enabled:hover:text-foreground disabled:opacity-30" aria-label="Move later">
                             <ArrowRight className="h-3 w-3" />
                           </button>
-                          <button type="button" onClick={() => patch(w.id, { w: stepWidth(w.w, -1) })} className="p-0.5 hover:text-foreground" aria-label="Narrower">
+                          <button type="button" onClick={() => patch(w.id, { w: stepWidth(w.w, -1) })} className="p-0.5 hover:text-foreground" aria-label={t("dashboard.narrower")}>
                             <Minus className="h-3 w-3" />
                           </button>
                           <span className="w-8 text-center tabular text-muted-foreground" title="width × height">
                             {w.w}×{w.h}
                           </span>
-                          <button type="button" onClick={() => patch(w.id, { w: stepWidth(w.w, 1) })} className="p-0.5 hover:text-foreground" aria-label="Wider">
+                          <button type="button" onClick={() => patch(w.id, { w: stepWidth(w.w, 1) })} className="p-0.5 hover:text-foreground" aria-label={t("dashboard.wider")}>
                             <Plus className="h-3 w-3" />
                           </button>
-                          <button type="button" onClick={() => patch(w.id, { h: Math.max(1, w.h - 1) })} className="px-0.5 hover:text-foreground" aria-label="Shorter">
+                          <button type="button" onClick={() => patch(w.id, { h: Math.max(1, w.h - 1) })} className="px-0.5 hover:text-foreground" aria-label={t("dashboard.shorter")}>
                             ▴
                           </button>
-                          <button type="button" onClick={() => patch(w.id, { h: Math.min(MAX_WIDGET_HEIGHT, w.h + 1) })} className="px-0.5 hover:text-foreground" aria-label="Taller">
+                          <button type="button" onClick={() => patch(w.id, { h: Math.min(MAX_WIDGET_HEIGHT, w.h + 1) })} className="px-0.5 hover:text-foreground" aria-label={t("dashboard.taller")}>
                             ▾
                           </button>
                           <button type="button" onClick={() => remove(w.id)} className="p-0.5 hover:text-rose-500" aria-label={`Remove ${labelOf(w.type)}`}>

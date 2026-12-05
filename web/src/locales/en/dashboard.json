@@ -1,0 +1,39 @@
+{
+  "widget": {
+    "indices": "Index strip",
+    "movers": "Top movers",
+    "watchlist": "Watchlist",
+    "portfolio": "Portfolio summary",
+    "minichart": "Mini chart",
+    "heatmap": "Sector heatmap",
+    "macro": "Macro ticker",
+    "sentiment": "Sentiment gauge",
+    "notifications": "Notifications",
+    "news": "News wire",
+    "events": "Upcoming events"
+  },
+  "mode": {
+    "gainers": "Gainers",
+    "losers": "Losers",
+    "active": "Most traded"
+  },
+  "title": "Dashboard",
+  "summary": "· {name} · {count, plural, one {# widget} other {# widgets}}",
+  "thisBrowser": "this browser",
+  "add": "Add",
+  "template": "Template",
+  "templateTitle": "Replace the widgets with the role template's set",
+  "done": "Done",
+  "edit": "Edit",
+  "editHint": "Drag a title bar to reorder or use the arrows; drag the corner to resize. With a widget focused: arrow keys move it, Shift + arrows resize it, Delete removes it. The grid packs itself so no gaps remain.",
+  "widgetToAdd": "Widget to add",
+  "empty": "The dashboard is empty.",
+  "widgets": "Dashboard widgets",
+  "widgetMode": "Widget mode",
+  "moveEarlier": "Move earlier",
+  "narrower": "Narrower",
+  "wider": "Wider",
+  "shorter": "Shorter",
+  "taller": "Taller",
+  "addWidgets": "Add widgets"
+}

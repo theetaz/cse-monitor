@@ -4,6 +4,7 @@ import alerts from "./alerts.json";
 import calendar from "./calendar.json";
 import chart from "./chart.json";
 import common from "./common.json";
+import dashboard from "./dashboard.json";
 import desks from "./desks.json";
 import economics from "./economics.json";
 import financials from "./financials.json";
@@ -20,7 +21,7 @@ import shell from "./shell.json";
 import tour from "./tour.json";
 import glossary from "./glossary.json";
 
-export const messages = { alerts, calendar, chart, common, desks, economics, financials, help, investors, markets, news, ownership, profile, reports, research, screener, shell, tour };
+export const messages = { alerts, calendar, chart, common, dashboard, desks, economics, financials, help, investors, markets, news, ownership, profile, reports, research, screener, shell, tour };
 
 const catalogue: Catalogue = { messages, glossary };
 

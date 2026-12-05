@@ -18,8 +18,13 @@ import (
 // "Rupees '000s" / "Rupees Thousands" unit notes and no longer reads "Mrs. M" as Rs million;
 // version 5 reads two-digit-year, ISO and month-first column dates, "2Q"/"6M"/"YTD" and month-range
 // period labels, side-by-side statements, day-month lines above year columns and separate EPS and
-// continuing-operations blocks, and adds the OCR fallback for scanned filings.
-const StatementParserVersion = 5
+// continuing-operations blocks, and adds the OCR fallback for scanned filings; version 6 reads the
+// statement of cash flows (net cash from operating, investing and financing activities, purchases
+// of property, plant and equipment and of intangible assets) and the balance-sheet and income lines
+// used by the ratio library (current assets and liabilities, total liabilities, inventories, cash,
+// finance cost, and the bank lines: interest income and expense, total operating income, operating
+// expenses, loans to customers and deposits).
+const StatementParserVersion = 6
 
 // Entity values for facts.
 const (
@@ -97,7 +102,20 @@ func isStatementHeading(line string) bool {
 		return false
 	}
 	l := strings.ToLower(line)
+	if m := statementsOfRe.FindStringSubmatch(strings.TrimSpace(l)); m != nil && !statementNameWords[m[1]] {
+		// The wrapped end of a row label ("… translating the Financial / Statements of foreign
+		// operations"), not a statement title.
+		return false
+	}
 	return strings.Contains(l, "statement") || strings.Contains(l, "balance sheet")
+}
+
+var statementsOfRe = regexp.MustCompile(`^statements?\s+of\s+(?:the\s+)?([a-z]+)`)
+
+// statementNameWords start the name of a primary statement after "Statement of".
+var statementNameWords = map[string]bool{
+	"financial": true, "profit": true, "comprehensive": true, "income": true, "cash": true,
+	"changes": true, "other": true, "operations": true, "affairs": true, "assets": true,
 }
 
 func isHeadingLine(line string) bool {
@@ -478,15 +496,15 @@ type rawFact struct {
 
 type parsedSegment struct {
 	page   int
-	kind   string // income | balance
+	kind   string // income | balance | cashflow
 	cols   []colMeta
 	facts  []rawFact
 	scale  float64
 	scaleS string // how the scale was determined
 }
 
-// ParseStatements reads income statements and statements of financial position from pdftotext
-// -layout output. Every value is tied to a column whose entity (group/company), period length and
+// ParseStatements reads income statements, statements of financial position and statements of cash
+// flows from pdftotext -layout output. Every value is tied to a column whose entity (group/company), period length and
 // period end come from the column headers; values that cannot be tied to a column are dropped.
 func ParseStatements(title string, text string) *StatementParse {
 	res := &StatementParse{}
@@ -510,6 +528,12 @@ func ParseStatements(title string, text string) *StatementParse {
 			for _, s := range findSegments(pi+1, lines) {
 				ps, ok := analyseSegment(s, docHasGroup)
 				if !ok {
+					continue
+				}
+				if ps.kind == "cashflow" {
+					// Cash flow statements take the document's unit and year end but do not vote
+					// on them, so the income and balance-sheet reading is the same as before v6.
+					segs = append(segs, ps)
 					continue
 				}
 				if ps.scale > 0 {
@@ -624,7 +648,7 @@ func ParseStatements(title string, text string) *StatementParse {
 		}
 		for _, rf := range ps.facts {
 			c := ps.cols[rf.col]
-			if c.months == 0 && ps.kind == "income" {
+			if c.months == 0 && ps.kind != "balance" {
 				continue // period length unknown
 			}
 			if c.periodEnd.IsZero() {
@@ -689,6 +713,17 @@ func ParseStatements(title string, text string) *StatementParse {
 		res.Layout = "insurance"
 	case has[FieldGrossIncome] || has[FieldNetInterest]:
 		res.Layout = "bank"
+	}
+	if res.Layout != "bank" {
+		// Bank lines read from a corporate filing come from notes (a finance-income note's
+		// "Interest income"), where columns are least reliable; the ratios that use them are bank-only.
+		kept := res.Facts[:0]
+		for _, f := range res.Facts {
+			if !BankOnlyField(f.Field) {
+				kept = append(kept, f)
+			}
+		}
+		res.Facts = kept
 	}
 	if has[FieldProfit] || has[FieldPBT] || has[FieldProfitParent] {
 		res.Supported = true
@@ -836,10 +871,10 @@ func analyseSegment(s segment, docHasGroup bool) (parsedSegment, bool) {
 	}
 	hl := strings.ToLower(heading)
 	region := strings.ToLower(strings.Join(lines[headerFrom:s.firstData], "\n"))
-	if strings.Contains(hl, "cash flow") || strings.Contains(hl, "changes in equity") || strings.Contains(region, "segment") ||
-		strings.Contains(region, "cash flow") || strings.Contains(region, "changes in equity") {
+	if strings.Contains(hl, "changes in equity") || strings.Contains(region, "segment") || strings.Contains(region, "changes in equity") {
 		return ps, false
 	}
+	cashFlow := strings.Contains(hl, "cash flow") || strings.Contains(region, "cash flow")
 	// Convenience translations ("All amounts in United States Dollars") repeat the statements in
 	// another currency; only rupee statements are read.
 	if hdr := strings.Join(lines[s.headStart:s.firstData], "\n"); foreignCurrencyRe.MatchString(hdr) && !rupeeRe.MatchString(hdr) {
@@ -856,6 +891,8 @@ func analyseSegment(s segment, docHasGroup bool) (parsedSegment, bool) {
 		}
 	}
 	switch {
+	case cashFlow:
+		ps.kind = "cashflow"
 	case strings.Contains(hl, "financial position") || strings.Contains(hl, "balance sheet"):
 		ps.kind = "balance"
 	case strings.Contains(hl, "income") || strings.Contains(hl, "profit") || strings.Contains(hl, "loss") ||
@@ -1064,7 +1101,13 @@ func analyseSegment(s segment, docHasGroup bool) (parsedSegment, bool) {
 		}
 		var fieldName string
 		prio := 0
-		if fn, p, ok := matchEPS(norm, i <= epsUntil); ok {
+		if ps.kind == "cashflow" {
+			// Only cash-flow lines: "Profit before tax" and "Dividend paid to equity holders of the
+			// parent" in a cash flow statement are not income-statement or attributable figures.
+			if fn, p, ok := matchStatementField(norm, "cashflow"); ok {
+				fieldName, prio = fn, p
+			}
+		} else if fn, p, ok := matchEPS(norm, i <= epsUntil); ok {
 			fieldName, prio = fn, p
 			if !hasRealValue(rc) {
 				epsUntil = i + 4
@@ -1079,10 +1122,14 @@ func analyseSegment(s segment, docHasGroup bool) (parsedSegment, bool) {
 				fieldName, prio = fn, p
 			}
 		} else {
-			if fn, p, ok := matchStatementField(norm, "income"); ok {
+			// A table without a statement heading (a note, a continuation page) is classified by
+			// the core fields only: ratio-library lines such as "Inventories" or "Finance costs" are
+			// read only under a statement heading, so they neither come from notes nor change how
+			// a note is classified.
+			if fn, p, ok := matchStatementField(norm, "income"); ok && !RatioLibraryField(fn) {
 				fieldName, prio = fn, p
 				matchedKinds["income"]++
-			} else if fn, p, ok := matchStatementField(norm, "balance"); ok {
+			} else if fn, p, ok := matchStatementField(norm, "balance"); ok && !RatioLibraryField(fn) {
 				fieldName, prio = fn, p
 				matchedKinds["balance"]++
 			}
@@ -1395,6 +1442,19 @@ func resolveColumn(c *colMeta, kind string, docEnd time.Time, hasDocEnd bool, fy
 			m = 12
 		}
 		return m
+	}
+	// Statements of cash flows are always cumulative from the start of the financial year; with a
+	// known year end the period length follows from the column date, which is more reliable than
+	// the nearest header phrase. A prior fiscal-year-end column is the audited full year.
+	if kind == "cashflow" {
+		if isPriorFYEnd(c.periodEnd, fye, docEnd, hasDocEnd) {
+			c.months = 12
+			return
+		}
+		if cm := cumulative(); cm != 0 {
+			c.months = cm
+			return
+		}
 	}
 	// A column dated at the fiscal year end that is not under its (nearest) period phrase is the
 	// audited prior-year column printed beside the interim columns ("Audited 31/03/26").

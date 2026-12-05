@@ -35,7 +35,8 @@ type QuoteRef struct {
 
 func revenueLike(f string) bool {
 	switch f {
-	case pdf.FieldRevenue, pdf.FieldGrossIncome, pdf.FieldGWP, pdf.FieldNetEarnedPremium, pdf.FieldNetInterest:
+	case pdf.FieldRevenue, pdf.FieldGrossIncome, pdf.FieldGWP, pdf.FieldNetEarnedPremium, pdf.FieldNetInterest,
+		pdf.FieldInterestIncome, pdf.FieldTotalOpIncome:
 		return true
 	}
 	return false
@@ -102,6 +103,16 @@ func CheckFacts(facts []pdf.Fact, q QuoteRef, history []db.FilingFact) (string, 
 				case r > 20:
 					f.AddNote(pdf.StatusNeedsReview, fmt.Sprintf("annualised %s is %.2g× market cap", f.Field, r))
 				}
+			case pdf.CashFlowField(f.Field) && f.Value != 0:
+				// Cash flows swing more than profit (working capital, a bank's deposits and loans),
+				// so the bounds are wider; beyond them the unit or the column is wrong.
+				r := math.Abs(annualise(f.Value, f.Months)) / q.MarketCap
+				switch {
+				case r > 5000:
+					f.AddNote(pdf.StatusRejected, fmt.Sprintf("annualised %s is %.2g× market cap", f.Field, r))
+				case r > 200:
+					f.AddNote(pdf.StatusNeedsReview, fmt.Sprintf("annualised %s is %.2g× market cap", f.Field, r))
+				}
 			case f.Field == pdf.FieldTotalAssets && f.Value <= 0:
 				f.AddNote(pdf.StatusRejected, "total assets must be positive")
 			case (f.Field == pdf.FieldEquityParent || f.Field == pdf.FieldTotalEquity) && f.Value > 0:
@@ -152,6 +163,16 @@ func CheckFacts(facts []pdf.Fact, q QuoteRef, history []db.FilingFact) (string, 
 		case f.Field == pdf.FieldGrossProfit:
 			if rev := get(pdf.FieldRevenue, f.Entity, f.Months, f.PeriodEnd); rev != nil && rev.Value > 0 && f.Value > rev.Value*1.001 {
 				f.AddNote(pdf.StatusNeedsReview, "gross profit exceeds revenue")
+			}
+		case f.Field == pdf.FieldTotalLiabilities || f.Field == pdf.FieldCurrentAssets || f.Field == pdf.FieldCurrentLiabilities ||
+			f.Field == pdf.FieldInventories || f.Field == pdf.FieldCash || f.Field == pdf.FieldLoansToCustomers:
+			// Parts of the balance sheet cannot exceed its total.
+			if ta := get(pdf.FieldTotalAssets, f.Entity, 0, f.PeriodEnd); ta != nil && ta.Value > 0 && math.Abs(f.Value) > ta.Value*1.001 {
+				f.AddNote(pdf.StatusNeedsReview, f.Field+" exceeds total assets")
+			}
+		case f.Field == pdf.FieldCustomerDeposits:
+			if tl := get(pdf.FieldTotalLiabilities, f.Entity, 0, f.PeriodEnd); tl != nil && tl.Value > 0 && f.Value > tl.Value*1.001 {
+				f.AddNote(pdf.StatusNeedsReview, "customer deposits exceed total liabilities")
 			}
 		case revenueLike(f.Field) && f.Months > 3 && f.Value > 0:
 			// A cumulative period cannot have less revenue than its own last quarter.
@@ -239,6 +260,11 @@ func docStatus(facts []pdf.Fact) (string, string) {
 	var notes []string
 	for _, f := range facts {
 		if f.Comparative {
+			continue
+		}
+		if pdf.CashFlowField(f.Field) || pdf.RatioLibraryField(f.Field) {
+			// Supplementary lines (parser version 6) carry their own status but do not change the
+			// document's: a doubtful capex figure should not hold back the EPS of the same filing.
 			continue
 		}
 		if coreField(f.Field) {

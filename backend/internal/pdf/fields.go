@@ -24,7 +24,58 @@ const (
 	FieldTotalEquity      = "total_equity"
 	FieldNCI              = "non_controlling_interest"
 	FieldTotalAssets      = "total_assets"
+
+	// Added in parser version 6: cash-flow statement lines and the balance-sheet and income
+	// lines needed by the ratio library (liquidity, leverage, bank and insurer sets).
+	FieldCFO                = "net_cash_from_operating" // net cash flow from operating activities
+	FieldCFI                = "net_cash_from_investing" // net cash flow from investing activities
+	FieldCFF                = "net_cash_from_financing" // net cash flow from financing activities
+	FieldCapexPPE           = "capex_ppe"               // purchase of property, plant and equipment (as printed, usually negative)
+	FieldCapexIntangible    = "capex_intangibles"       // purchase of intangible assets (as printed, usually negative)
+	FieldFinanceCost        = "finance_cost"
+	FieldInterestIncome     = "interest_income"        // banks / finance companies
+	FieldInterestExpense    = "interest_expense"       // banks / finance companies
+	FieldTotalOpIncome      = "total_operating_income" // banks
+	FieldOperatingExpenses  = "operating_expenses"     // banks
+	FieldCurrentAssets      = "total_current_assets"
+	FieldCurrentLiabilities = "total_current_liabilities"
+	FieldTotalLiabilities   = "total_liabilities"
+	FieldInventories        = "inventories"
+	FieldCash               = "cash_and_cash_equivalents"
+	FieldLoansToCustomers   = "loans_to_customers" // banks: loans and advances to customers
+	FieldCustomerDeposits   = "customer_deposits"  // banks: due to depositors
 )
+
+// RatioLibraryField reports whether a field was added in parser version 6 for the ratio library
+// (everything except the cash-flow lines and the original valuation fields).
+func RatioLibraryField(f string) bool {
+	switch f {
+	case FieldFinanceCost, FieldInterestIncome, FieldInterestExpense, FieldTotalOpIncome, FieldOperatingExpenses,
+		FieldCurrentAssets, FieldCurrentLiabilities, FieldTotalLiabilities, FieldInventories, FieldCash,
+		FieldLoansToCustomers, FieldCustomerDeposits:
+		return true
+	}
+	return false
+}
+
+// BankOnlyField reports whether a field is kept only for bank and finance-company layouts.
+func BankOnlyField(f string) bool {
+	switch f {
+	case FieldInterestIncome, FieldInterestExpense, FieldTotalOpIncome, FieldOperatingExpenses, FieldLoansToCustomers, FieldCustomerDeposits:
+		return true
+	}
+	return false
+}
+
+// CashFlowField reports whether a field is read from the statement of cash flows (always a
+// cumulative period from the start of the financial year).
+func CashFlowField(f string) bool {
+	switch f {
+	case FieldCFO, FieldCFI, FieldCFF, FieldCapexPPE, FieldCapexIntangible:
+		return true
+	}
+	return false
+}
 
 // PerShareField reports whether a field is quoted per share (and therefore never scaled by Rs.'000).
 func PerShareField(f string) bool {
@@ -34,7 +85,9 @@ func PerShareField(f string) bool {
 // IsBalanceField reports whether a field is a point-in-time (statement of financial position) value.
 func IsBalanceField(f string) bool {
 	switch f {
-	case FieldNAVPS, FieldEquityParent, FieldTotalEquity, FieldNCI, FieldTotalAssets:
+	case FieldNAVPS, FieldEquityParent, FieldTotalEquity, FieldNCI, FieldTotalAssets,
+		FieldCurrentAssets, FieldCurrentLiabilities, FieldTotalLiabilities, FieldInventories, FieldCash,
+		FieldLoansToCustomers, FieldCustomerDeposits:
 		return true
 	}
 	return false
@@ -89,7 +142,7 @@ func rules(pairs ...any) []labelRule {
 // statementField describes which statement a field lives in and how its row labels look.
 type statementField struct {
 	Name  string
-	Kind  string // "income" | "balance"
+	Kind  string // "income" | "balance" | "cashflow"
 	Rules []labelRule
 }
 
@@ -143,6 +196,39 @@ var statementFields = []statementField{
 	{FieldTotalEquity, "balance", rules(`^total equity$`, 0, `^total shareholders'? equity$`, 0)},
 	{FieldNCI, "balance", rules(`^non[- ]?controlling interests?$`, 0, `^minority interests?$`, 0)},
 	{FieldTotalAssets, "balance", rules(`^total assets$`, 0)},
+	{FieldCurrentAssets, "balance", rules(`^total current assets$`, 0)},
+	{FieldCurrentLiabilities, "balance", rules(`^total current liabilities$`, 0)},
+	{FieldTotalLiabilities, "balance", rules(`^total liabilities$`, 0)},
+	{FieldInventories, "balance", rules(`^inventor(?:y|ies)$`, 0, `^stocks?$`, 1)},
+	{FieldCash, "balance", rules(`^cash and cash equivalents$`, 0, `^cash (?:in hand )?and (?:at )?bank(?: balances)?$`, 1, `^cash and bank balances$`, 1)},
+	{FieldLoansToCustomers, "balance", rules(
+		`^(?:financial assets (?:at|measured at) amortised cost - )?loans and (?:advances|receivables) to (?:other )?customers$`, 0,
+		`^financial assets (?:at|measured at) amortised cost - loans and (?:advances|receivables)$`, 1,
+		`^loans and (?:advances|receivables)$`, 2,
+	)},
+	{FieldCustomerDeposits, "balance", rules(
+		`^(?:financial liabilities (?:at|measured at) amortised cost - )?due to (?:other )?(?:depositors|customers)$`, 0,
+		`^deposits from customers$`, 0,
+		`^customer deposits$`, 1,
+		`^deposits$`, 2,
+	)},
+	{FieldFinanceCost, "income", rules(`^finance (?:costs?|expenses?)$`, 0)},
+	{FieldInterestIncome, "income", rules(`^(?:total )?interest income$`, 0)},
+	{FieldInterestExpense, "income", rules(`^(?:total )?interest expenses?$`, 0)},
+	{FieldTotalOpIncome, "income", rules(`^total operating income$`, 0)},
+	{FieldOperatingExpenses, "income", rules(`^(?:total )?operating expenses$`, 0, `^expenses$`, 1)}, // banks: "Less: Expenses"
+	{FieldCFO, "cashflow", rules(
+		`^net cash\b.*\boperating activities$`, 0,
+		`^net cash\b.*\b(?:from|in) operations$`, 1,
+	)},
+	{FieldCFI, "cashflow", rules(`^net cash\b.*\binvesting activities$`, 0)},
+	{FieldCFF, "cashflow", rules(`^net cash\b.*\bfinancing activities$`, 0)},
+	{FieldCapexPPE, "cashflow", rules(
+		`^(?:purchases?|acquisitions?|additions?|purchase and construction|acquisition and construction|investments?|expenditure)(?: to| of| in| on)? (?:property,? plant,? (?:and )?equipment|ppe|fixed assets)$`, 0,
+		`^capital expenditure$`, 1,
+		`^(?:purchases?|acquisitions?|additions?)(?: to| of| in)? (?:property,? plant,? (?:and )?equipment|ppe|fixed assets)\b`, 2,
+	)},
+	{FieldCapexIntangible, "cashflow", rules(`^(?:purchases?|acquisitions?|additions?)(?: to| of| in)? intangible assets$`, 0)},
 }
 
 var (
@@ -204,7 +290,7 @@ func matchStatementField(norm, kind string) (string, int, bool) {
 		if f.Rules == nil {
 			continue
 		}
-		if f.Kind != kind && !(f.Name == FieldNAVPS) {
+		if f.Kind != kind && !(f.Name == FieldNAVPS && kind != "cashflow") {
 			continue
 		}
 		for _, r := range f.Rules {

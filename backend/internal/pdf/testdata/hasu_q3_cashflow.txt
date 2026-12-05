@@ -1,0 +1,151 @@
+2        HNB Life PLC      Condensed Consolidated Interim Financial Statements For the period ended 30th September 2026
+
+
+
+
+STATEMENT OF FINANCIAL POSITION
+
+                                                                                GROUP                        COMPANY
+
+                                                                        Unaudited         Audited      Unaudited       Audited
+As at,                                                                30th Sep 2026 31st Dec 2025 30th Sep 2026 31st Dec 2025
+                                                               Note       Rs. '000        Rs. '000       Rs. '000      Rs. '000
+Assets
+Property, Plant and Equipment                                              956,717         787,860        640,393       498,995
+Right of Use Assets                                                        918,145         506,140        575,445       373,134
+Intangible Assets                                                          611,706         522,369        382,425       279,995
+Deferred Tax Assets                                                         43,841           9,124              -             -
+Financial Investments                                             3     76,595,646      68,717,058     70,216,060    62,493,446
+Investment in Subsidiary                                                         -               -      1,150,000     1,150,000
+Loans to Life Policyholders                                                470,980         504,018        470,980       504,018
+Reinsurance Receivables                                                  4,702,079       3,478,110        714,625       446,736
+Premium Receivables                                                      2,207,444       3,135,922        701,157       767,241
+Other Assets                                                             1,774,179       1,386,352      1,458,186       966,006
+Insurance Contract - Deferred Expenses                                       1,441          11,128              -             -
+Cash in Hand and at Bank                                                 1,209,722       1,592,686        791,177       961,692
+Total Assets                                                            89,491,900      80,650,767     77,100,448    68,441,263
+
+Equity and Liabilities
+Equity Attributable to the Equity Holders
+Stated Capital                                                           1,171,875       1,171,875      1,171,875     1,171,875
+Retained Earnings                                                       12,172,031      12,151,456     10,080,009    10,227,698
+Available for Sale Reserve                                                  73,564         249,706         59,762       186,065
+Other Reserves                                                            (160,701)       (160,701)      (113,126)     (113,126)
+Life Policyholders' Available for Sale Reserve Fund               5       (407,527)        339,844       (407,527)      339,844
+Restricted Regulatory Reserve                                     6        381,156         381,156        381,156       381,156
+Equity Attributable to the Equity Holders                               13,230,398      14,133,336     11,172,149    12,193,512
+Non-Controlling Interest                                                         -               -              -             -
+Total Equity                                                            13,230,398      14,133,336     11,172,149    12,193,512
+
+Liabilities
+Insurance Contract Liabilities - Life Insurance                   7     60,056,493      49,248,002     60,056,493    49,248,002
+Insurance Contract Liabilities - General Insurance                8      6,428,543       6,788,998              -             -
+Employee Benefit Liabilities                                               691,714         605,262        429,114       355,947
+Current Tax Liabilities                                                    280,398         596,470        239,079       561,275
+Reinsurance Payable                                                      2,447,485       1,847,886        923,110       572,591
+Lease Creditors                                                            996,477         593,622        645,483       456,184
+Other Liabilities                                                        5,091,165       6,495,355      3,436,546     4,828,542
+Bank Overdrafts                                                            269,227         341,836        198,474       225,210
+Total Liabilities                                                       76,261,502      66,517,431     65,928,299    56,247,751
+Total Equity and Liabilities                                            89,491,900      80,650,767     77,100,448    68,441,263
+
+The Notes form an integral part of these Condensed Consolidated Interim Financial Statements.
+These Condensed Consolidated Interim Financial Statements are in compliance with the requirements of the Companies Act, No.
+07 of 2007.						
+
+
+
+Ruwan Rodrigo
+Chief Financial Officer
+The Board of Directors is responsible for these Condensed Consolidated Interim Financial Statements.
+Signed and on behalf of the Board;
+
+
+
+Stuart Chapman 							Ashoka Goonesekere
+Chairman 							Senior Independent Director
+Colombo, Sri Lanka
+30th October 2026
+6          HNB Life PLC         Condensed Consolidated Interim Financial Statements For the period ended 30th September 2026
+
+
+
+
+STATEMENT OF CASH FLOWS
+
+                                                                                               GROUP                             COMPANY
+
+                                                                                      Unaudited         Unaudited        Unaudited        Unaudited
+For the Period Ended 30th September,                                                        2026              2025             2026             2025
+                                                                              Note       Rs.’000           Rs.’000          Rs.’000          Rs.’000
+
+Cash Flows From Operating Activities
+Profit Before Tax                                                                      1,082,291         1,128,168          862,592          875,760
+
+Adjustments for:
+Interest Income                                                                 10     (6,744,825)      (6,001,594)       (6,213,022)      (5,460,794)
+Dividend Income                                                                 10        (29,523)         (38,667)          (29,523)         (38,667)
+Amortisation of Intangible Assets                                                          66,164           37,192            47,720           34,849
+Depreciation of Property, Plant and Equipment                                             186,126          156,753           137,105          116,574
+Net Depreciation of Right of Use Assets                                                   219,115          163,376           173,289          147,356
+Interest Expense of Lease Creditors                                                        88,478           68,721            60,982           58,475
+Provision for Employee Benefit Liabilities                                                114,024          105,678            83,574           75,228
+Net Realised Gains                                                                        (71,035)        (440,562)          (39,436)        (419,553)
+Net Fair Value (Gains) / Losses                                                           (21,272)         (45,973)          (11,251)         (34,594)
+(Gains) / Losses on Disposal of Property, Plant and Equipment                               9,800             (330)            9,977             (262)
+                                                                                       (5,100,657)      (4,867,238)       (4,917,993)      (4,645,628)
+Net Change in Operating Assets                                                  A        (613,729)      (1,022,053)         (670,075)        (788,723)
+Net Change in Operating Liabilities                                             B       9,618,544       10,731,980         9,767,014        9,896,755
+Cash Flows from Operating Activities                                                    3,904,158        4,842,689         4,178,946        4,462,404
+Gratuity Paid                                                                             (27,572)         (19,358)          (10,407)          (5,426)
+Income Tax Paid                                                                          (639,820)        (633,398)         (582,477)        (551,116)
+Payment of Lease Interest                                                                 (88,478)         (68,721)          (60,982)         (58,475)
+Capital Gain Tax Paid                                                                      (1,326)          (2,666)                -                -
+Net Cash Generated from Operating Activities                                            3,146,962        4,118,546         3,525,080        3,847,387
+
+Cash Flows from Investing Activities
+Acquisition of Financial Investments                                                 (196,118,939)     (141,654,696)    (168,739,949)    (105,407,895)
+Proceeds from Maturity of Financial Investments                                       186,741,679       132,217,446      159,703,149       96,728,888
+Proceeds from Sale of Financial Investments                                               690,152         1,248,489          507,529        1,034,479
+Interest Received                                                                       6,701,723         5,469,071        6,197,633        4,936,346
+Dividend Received                                                                          28,582            34,433           28,582           34,433
+Acquisition of Intangible Assets                                                         (155,501)         (172,132)        (150,150)        (158,583)
+Acquisition of Property, Plant and Equipment                                             (366,104)         (158,783)        (289,503)         (86,021)
+Proceeds from the Disposal of Property, Plant and Equipment                                 1,321               686            1,023              561
+Advance Paid to Right of Use asset                                                        (36,629)          (20,760)         (14,491)         (10,560)
+Net Cash Used in Investing Activities                                                  (2,513,716)       (3,036,246)      (2,756,177)      (2,928,352)
+
+Cash Flows from Financing Activities
+Dividend Paid                                                                             (750,000)         (585,000)        (750,000)        (585,000)
+Payment of Lease Creditors                                                               (193,601)         (134,326)        (162,682)        (127,796)
+Net Cash Used in Financing Activities                                                    (943,601)         (719,326)        (912,682)        (712,796)
+
+Net Increase in Cash and Cash Equivalents (Net of Book OD)                              (310,355)          362,974          (143,779)        206,239
+Cash and Cash Equivalents at the beginning of the Period (Net of Book OD)              1,250,850           983,433           736,482         647,397
+Cash and Cash Equivalents at the end of the Period (Net of Book OD)             C        940,495         1,346,407           592,703         853,636
+
+Notes to the Cash Flow Statement
+A. Change in Operating Assets
+Decrease in Deferred Expenses                                                               9,687             7,314                -                -
+Decrease /(Increase) in Loans to Life Policyholders                                        33,038           (37,100)          33,038          (37,100)
+(Increase)/Decrease in Reinsurance Receivables                                         (1,223,969)         (457,478)        (267,889)        (328,726)
+Decrease / (Increase) in Premium Receivables                                              928,478          (383,499)          66,084         (367,517)
+Increase in Other Assets                                                                 (360,963)         (151,290)        (501,308)         (55,380)
+Net Change in Operating Assets                                                           (613,729)       (1,022,053)        (670,075)        (788,723)
+
+B. Change in Operating Liabilities
+(Decrease)/Increase in Other Liabilities                                              (1,429,091)          157,267       (1,391,996)         188,284
+Increase in Insurance Contract Liabilities - Life Insurance                           10,808,491         9,135,458       10,808,491        9,135,458
+Increase / (Decrease) in Insurance Contract Liabilities - General Insurance             (360,455)          477,553                -                -
+Increasein Reinsurance Creditors                                                         599,599           961,702          350,519          573,013
+Net Change in Operating Liabilities                                                    9,618,544        10,731,980        9,767,014        9,896,755
+
+C. Cash and Cash Equivalents at the end of the Period
+Cash in Hand and at Bank                                                               1,209,722         1,600,321           791,177       1,020,295
+Bank Overdrafts                                                                         (269,227)         (253,914)         (198,474)       (166,659)
+Cash and Cash Equivalents (Net of Book OD)                                               940,495         1,346,407           592,703         853,636
+
+For the purpose of the cash flow statement, cash and cash equivalents consist of cash in hand and at bank, net of outstanding bank
+overdraft as shown above.
+
+The Notes form an integral part of these Condensed Consolidated Interim Financial Statements.

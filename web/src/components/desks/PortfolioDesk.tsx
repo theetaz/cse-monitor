@@ -4,7 +4,8 @@ import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { StockQuote } from "@/lib/api";
 import { portfolioApi } from "@/lib/api/portfolio";
-import { PortfolioAIChatPanel } from "@/components/PortfolioAdvancedPanels";
+import { MarketChatPanel } from "@/components/ai/MarketChatPanel";
+import { DiversificationPanel } from "@/components/portfolio/DiversificationPanel";
 import { PaperTradingPanel } from "@/components/portfolio/PaperTradingPanel";
 import { AlertsCard } from "@/components/portfolio/AlertsCard";
 import { AnalyticsPanel, ValueHistoryCard } from "@/components/portfolio/AnalyticsPanel";
@@ -49,6 +50,8 @@ function readActive(): number | null {
 export function PortfolioDesk({ stocks, onInspectStock, onOpenAlerts }: PortfolioDeskProps) {
   const [tab, setTab] = useState<Tab>("overview");
   const [chosen, setChosen] = useState<number | null>(readActive);
+  // The Portfolio AI tab opens on the risk-manager persona; the user can switch it.
+  const [aiPersona, setAiPersona] = useState("risk");
 
   const listQuery = useQuery({ queryKey: ["portfolios"], queryFn: portfolioApi.list, staleTime: 30_000 });
   const portfolios = useMemo(() => listQuery.data?.portfolios ?? [], [listQuery.data]);
@@ -70,16 +73,6 @@ export function PortfolioDesk({ stocks, onInspectStock, onOpenAlerts }: Portfoli
     refetchInterval: 60_000,
   });
   const s = summaryQuery.data;
-
-  const aiSummary = useMemo(() => {
-    if (!s || s.holdings.length === 0) return "No current real holdings recorded.";
-    return s.holdings
-      .map(
-        (h) =>
-          `${h.symbol}: ${h.shares} shares @ avg LKR ${h.avgCost.toFixed(2)}, LTP ${h.price === null ? "n/a" : `LKR ${h.price.toFixed(2)}`}, value LKR ${h.marketValue.toFixed(0)}, unrealised ${h.unrealisedPct === null ? "n/a" : `${h.unrealisedPct.toFixed(1)}%`}, net dividends LKR ${h.dividends.toFixed(0)}`
-      )
-      .join("\n");
-  }, [s]);
 
   const tabBar = (
     <div className="flex flex-wrap items-center justify-between gap-2 border border-border bg-card px-2.5 py-1.5">
@@ -133,7 +126,12 @@ export function PortfolioDesk({ stocks, onInspectStock, onOpenAlerts }: Portfoli
       )}
 
       {tab === "paper" && <PaperTradingPanel stocks={stocks} onInspectStock={onInspectStock} />}
-      {tab === "ai" && <PortfolioAIChatPanel summaryText={aiSummary} topSymbol={s?.holdings[0]?.symbol || "JKH.N0000"} />}
+      {tab === "ai" && (
+        <div className="grid gap-2.5 xl:grid-cols-[minmax(0,3fr)_minmax(360px,2fr)]">
+          <DiversificationPanel />
+          <MarketChatPanel persona={aiPersona} onPersonaChange={setAiPersona} className="h-[720px] xl:sticky xl:top-2" />
+        </div>
+      )}
 
       {needsBook && active && (
         <>

@@ -9,16 +9,11 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { Bot, Send, TrendingUp, Upload } from "lucide-react";
+import { TrendingUp, Upload } from "lucide-react";
 import { api } from "@/lib/api";
-import { aiErrorText, aiReplyText } from "@/lib/aiReply";
-import { requestLLMConfig } from "@/lib/llmConfig";
 import { formatLKR, formatPct, formatPrice } from "@/lib/format";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-
-// The same model settings as every other AI caller: BYOK when set, else the server's model.
-const loadBYOKConfig = requestLLMConfig;
 
 /** 400-Day Actual Portfolio Value History Chart powered by TimescaleDB historical candles */
 export function PortfolioHistoryChart({ account = "real" }: { account?: "real" | "paper" }) {
@@ -256,110 +251,5 @@ export function ATradImportPanel() {
         </div>
       </Card>
     </div>
-  );
-}
-
-/** Portfolio Analysis AI Chat */
-export function PortfolioAIChatPanel({
-  summaryText,
-  topSymbol,
-}: {
-  summaryText: string;
-  topSymbol: string;
-}) {
-  const [input, setInput] = useState("");
-  const [messages, setMessages] = useState<{ role: "user" | "assistant"; text: string }[]>([]);
-
-  const chatMut = useMutation({
-    mutationFn: (q: string) =>
-      api.aiChat({
-        persona: "portfolio_manager",
-        symbol: topSymbol || "JKH.N0000",
-        prompt: `Portfolio Context:\n${summaryText}\n\nQuestion: ${q}`,
-        llm: loadBYOKConfig(),
-      }),
-    onSuccess: (res) => {
-      setMessages((prev) => [...prev, { role: "assistant", text: aiReplyText(res) }]);
-    },
-    onError: (err) => {
-      setMessages((prev) => [...prev, { role: "assistant", text: aiErrorText(err) }]);
-    },
-  });
-
-  const send = (preset?: string) => {
-    const q = (preset ?? input).trim();
-    if (!q || chatMut.isPending) return;
-    setMessages((prev) => [...prev, { role: "user", text: q }]);
-    if (!preset) setInput("");
-    chatMut.mutate(q);
-  };
-
-  return (
-    <Card className="flex h-[420px] flex-col">
-      <CardHeader className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <Bot className="h-4 w-4 text-sky-500" />
-          <CardTitle>Portfolio Analysis AI Chat</CardTitle>
-        </div>
-        <div className="flex flex-wrap gap-1">
-          {[
-            "Analyze my sector concentration & Sri Lanka macro risk",
-            "Which position has the weakest risk/reward?",
-            "Suggest rebalancing ideas for CSE dividend income",
-          ].map((p) => (
-            <button
-              key={p}
-              type="button"
-              onClick={() => send(p)}
-              className="border border-border bg-background px-2 py-0.5 font-mono text-[10px] text-muted-foreground hover:text-foreground"
-            >
-              {p}
-            </button>
-          ))}
-        </div>
-      </CardHeader>
-      <div className="flex-1 space-y-2 overflow-y-auto p-3 text-xs">
-        {messages.length === 0 ? (
-          <div className="font-mono text-xs text-muted-foreground">
-            Ask the Portfolio Risk Manager to audit your CSE holdings, concentration, dividend
-            yield, FX/rate exposure, or rebalancing options.
-          </div>
-        ) : (
-          messages.map((m, i) => (
-            <div
-              key={i}
-              className={`max-w-[90%] whitespace-pre-line border p-2.5 ${
-                m.role === "user"
-                  ? "ml-auto border-amber-500/40 bg-amber-500/10"
-                  : "border-border bg-background"
-              }`}
-            >
-              {m.text}
-            </div>
-          ))
-        )}
-      </div>
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          send();
-        }}
-        className="flex items-center gap-2 border-t border-border p-2"
-      >
-        <input
-          value={input}
-          onChange={(e) => setInput(e.target.value)}
-          placeholder="Ask about your portfolio allocation, P&L drivers, or CSE hedges..."
-          className="flex-1 border border-border bg-background px-2.5 py-1.5 font-mono text-xs outline-none focus:border-sky-500"
-        />
-        <button
-          type="submit"
-          disabled={chatMut.isPending || !input.trim()}
-          className="inline-flex items-center gap-1 bg-sky-500 px-3 py-1.5 font-mono text-xs font-semibold text-white disabled:opacity-50"
-        >
-          <Send className="h-3.5 w-3.5" /> Analyze
-        </button>
-      </form>
-    </Card>
   );
 }

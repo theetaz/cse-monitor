@@ -17,6 +17,7 @@ import {
   Search,
   Send,
   Sparkles,
+  Scale,
   Star,
   Table2,
   TrendingUp,
@@ -46,6 +47,8 @@ import { TickerLink } from "@/components/TickerLink";
 import { InvestorLink } from "@/components/InvestorLink";
 import { FilingStatusBadge, filingPeriodLabel, isUsableFiling } from "@/components/FilingStatusBadge";
 import { Skeleton, TopProgressBar } from "@/components/ui/skeleton";
+import { FinancialsPanel } from "@/components/financials/FinancialsPanel";
+import { ValuationPanel } from "@/components/financials/ValuationPanel";
 
 interface StockProfileDeskProps {
   symbol: string;
@@ -57,7 +60,7 @@ interface StockProfileDeskProps {
   onSelectInvestor?: (investorName: string) => void;
 }
 
-type ProfileTab = "summary" | "charts" | "signals" | "financials" | "shareholders" | "peers";
+type ProfileTab = "summary" | "charts" | "signals" | "financials" | "valuation" | "shareholders" | "peers";
 type DocTab = "quarterly" | "annual" | "other";
 type WireTab = "announcements" | "media";
 type Period = "1D" | "1W" | "1M" | "3M" | "1Y";
@@ -641,6 +644,7 @@ export function StockProfileDesk({
                   { id: "charts", label: "Charts", icon: BarChart3 },
                   { id: "signals", label: "Signals", icon: Activity },
                   { id: "financials", label: "Financials", icon: Table2 },
+                  { id: "valuation", label: "Valuation", icon: Scale },
                   { id: "shareholders", label: "Shareholders", icon: Users },
                   { id: "peers", label: "Peers", icon: TrendingUp },
                 ] as const
@@ -1139,6 +1143,8 @@ export function StockProfileDesk({
                       </button>
                     </div>
 
+                    <FinancialsPanel symbol={symbol} />
+
                     {/* Multi-Quarter Revenue / Net Profit / Margin & EPS / NAV Charts */}
                     <FinancialsVisualCharts
                       financials={profile.financials.filter((f) => isUsableFiling(f) && f.months === 3)}
@@ -1247,6 +1253,8 @@ export function StockProfileDesk({
                     </div>
                   </div>
                 )}
+
+                {tab === "valuation" && <ValuationPanel symbol={symbol} />}
 
                 {/* TAB 5: TOP 20 SHAREHOLDERS + CROSS-CSE SEARCH */}
                 {tab === "shareholders" && (

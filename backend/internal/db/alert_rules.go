@@ -6,11 +6,14 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"sort"
 	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/theetaz/cse-monitor/backend/internal/alerts"
+	"github.com/theetaz/cse-monitor/backend/internal/portfolio"
+	"github.com/theetaz/cse-monitor/backend/internal/tz"
 )
 
 //go:embed migrations/014_alerts.sql
@@ -474,9 +477,71 @@ func (r *Repo) WatchlistMembers(ctx context.Context, userIDs []string) (map[stri
 	return r.membersQuery(ctx, `SELECT user_id, symbol FROM watchlist_items WHERE user_id = ANY($1) ORDER BY added_at`, userIDs)
 }
 
-// PortfolioMembers returns each user's held symbols.
+// PortfolioMembers returns the symbols each user currently holds across
+// their named portfolios. Holdings live in the trade ledger (the legacy
+// portfolio_holdings table is no longer written), so each portfolio is
+// replayed with its corporate actions and positions with shares left count.
 func (r *Repo) PortfolioMembers(ctx context.Context, userIDs []string) (map[string][]string, error) {
-	return r.membersQuery(ctx, `SELECT DISTINCT user_id, symbol FROM portfolio_holdings WHERE user_id = ANY($1) AND shares > 0`, userIDs)
+	out := map[string][]string{}
+	if len(userIDs) == 0 {
+		return out, nil
+	}
+	rows, err := r.pool.Query(ctx, `SELECT id, user_id, wht_pct FROM portfolios WHERE user_id = ANY($1) ORDER BY user_id, id`, userIDs)
+	if err != nil {
+		return nil, err
+	}
+	type pf struct {
+		id  int64
+		uid string
+		wht *float64
+	}
+	var list []pf
+	for rows.Next() {
+		var p pf
+		if err := rows.Scan(&p.id, &p.uid, &p.wht); err != nil {
+			rows.Close()
+			return nil, err
+		}
+		list = append(list, p)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	today := tz.Today()
+	seen := map[string]bool{}
+	for _, p := range list {
+		trades, err := r.ListPortfolioTrades(ctx, p.uid, p.id)
+		if err != nil {
+			return nil, err
+		}
+		if len(trades) == 0 {
+			continue
+		}
+		actions, err := r.ListPortfolioActions(ctx, p.uid, p.id)
+		if err != nil {
+			return nil, err
+		}
+		wht := 0.0
+		if p.wht != nil {
+			wht = *p.wht
+		}
+		res := portfolio.Replay(trades, actions, today, wht)
+		syms := make([]string, 0, len(res.Positions))
+		for sym, pos := range res.Positions {
+			if pos.Shares > 1e-9 {
+				syms = append(syms, normSymbol(sym))
+			}
+		}
+		sort.Strings(syms)
+		for _, sym := range syms {
+			if k := p.uid + "|" + sym; !seen[k] {
+				seen[k] = true
+				out[p.uid] = append(out[p.uid], sym)
+			}
+		}
+	}
+	return out, nil
 }
 
 func (r *Repo) membersQuery(ctx context.Context, q string, userIDs []string) (map[string][]string, error) {

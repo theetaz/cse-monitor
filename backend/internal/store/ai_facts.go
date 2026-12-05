@@ -593,44 +593,6 @@ type ChatTurnResult struct {
 // MaxChatQuestion bounds a question's length.
 const MaxChatQuestion = 2000
 
-// ChatTurn answers a question in a saved thread and stores both turns with the cited facts.
-func (s *MarketStore) ChatTurn(ctx context.Context, userID string, threadID int64, question string, cfg llm.Config) (*ChatTurnResult, error) {
-	if s.repo == nil {
-		return nil, ErrNoDatabase
-	}
-	question = strings.TrimSpace(question)
-	if question == "" {
-		return nil, errors.New("question is required")
-	}
-	if len(question) > MaxChatQuestion {
-		return nil, fmt.Errorf("question longer than %d characters", MaxChatQuestion)
-	}
-	th, err := s.repo.GetChatThread(ctx, userID, threadID)
-	if err != nil {
-		return nil, err
-	}
-	p, err := s.ChatFactPack(ctx, th.Symbols)
-	if err != nil {
-		return nil, err
-	}
-	var hist []llm.Message
-	for _, m := range th.Messages {
-		hist = append(hist, llm.Message{Role: m.Role, Content: m.Content})
-	}
-	reply := llm.Chat(ctx, cfg, p, hist, question)
-	q, err := s.repo.AppendChatMessage(ctx, userID, threadID, db.ChatMessage{Role: "user", Content: question, Citations: json.RawMessage("[]")})
-	if err != nil {
-		return nil, err
-	}
-	cites, _ := json.Marshal(reply.Citations)
-	a, err := s.repo.AppendChatMessage(ctx, userID, threadID, db.ChatMessage{Role: "assistant", Content: reply.Text,
-		Citations: cites, UsedLLM: reply.UsedLLM, Model: reply.Model})
-	if err != nil {
-		return nil, err
-	}
-	return &ChatTurnResult{Question: q, Answer: a, Label: reply.Label, Reason: reply.Reason, Unknown: reply.Unknown}, nil
-}
-
 // ChatThreadMarkdown exports a thread as Markdown.
 func (s *MarketStore) ChatThreadMarkdown(ctx context.Context, userID string, threadID int64) (string, string, error) {
 	if s.repo == nil {

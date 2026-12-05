@@ -56,6 +56,10 @@ type ImpactStock struct {
 	Reason    string  `json:"reason"`
 	Price     float64 `json:"price"`
 	Pct       float64 `json:"pct"`
+	// Impact is the modelled return (%) from the scenario engine; nil when
+	// the stock's sensitivity could not be measured.
+	Impact        *float64 `json:"impact"`
+	LowConfidence bool     `json:"lowConfidence,omitempty"`
 }
 
 // ImpactSector connects a shock channel to a CSE GICS sector.
@@ -64,6 +68,10 @@ type ImpactSector struct {
 	Direction string  `json:"direction"` // "positive" | "negative" | "mixed"
 	Mechanism string  `json:"mechanism"`
 	LivePct   float64 `json:"livePct"`
+	// Code is the sector index code; Impact the modelled return (%).
+	Code          string   `json:"code,omitempty"`
+	Impact        *float64 `json:"impact"`
+	LowConfidence bool     `json:"lowConfidence,omitempty"`
 }
 
 // ShockScenario models how a Sri Lankan political or geopolitical event translates into CSE sectors & stocks.
@@ -76,6 +84,13 @@ type ShockScenario struct {
 	MacroChannels []string       `json:"macroChannels"`
 	Sectors       []ImpactSector `json:"sectors"`
 	Stocks        []ImpactStock  `json:"stocks"`
+	// Engine output: the shocks applied, the modelled ASPI move, notes on
+	// unmeasured factors and a note when impacts are unavailable.
+	Shocks     []string `json:"shocks,omitempty"`
+	ASPIImpact *float64 `json:"aspiImpact"`
+	Notes      []string `json:"notes,omitempty"`
+	Note       string   `json:"note,omitempty"`
+	Basis      string   `json:"basis,omitempty"`
 }
 
 // GeopoliticsPayload powers the Sri Lanka Geopolitics & Shock Impact Map desk.

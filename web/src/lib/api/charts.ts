@@ -112,7 +112,7 @@ export interface ChartCatalog {
 export interface CompareSeries {
   key: string;
   label: string;
-  kind: "stock" | "index";
+  kind: "stock" | "index" | "basket";
   baseDate?: string;
   baseClose?: number;
   lastClose?: number;

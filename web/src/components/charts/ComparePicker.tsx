@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { X } from "lucide-react";
 import { api } from "@/lib/api";
 import { chartsApi } from "@/lib/api/charts";
+import { quantApi } from "@/lib/api/quant";
 import { Input } from "@/components/ui/input";
 import { COMPARE_COLORS } from "./chartUtils";
 
@@ -21,6 +22,9 @@ export function ComparePicker({
   const [q, setQ] = useState("");
   const stocksQ = useQuery({ queryKey: ["stocks"], queryFn: api.stocks, staleTime: 60_000 });
   const indicesQ = useQuery({ queryKey: ["chart-indices"], queryFn: chartsApi.indices, staleTime: 10 * 60_000 });
+  // The user's custom baskets (Portfolio → Quant lab) compare as "@B<id>".
+  const basketsQ = useQuery({ queryKey: ["baskets"], queryFn: quantApi.baskets, staleTime: 60_000 });
+  const basketName = (key: string) => basketsQ.data?.baskets.find((b) => `@B${b.id}` === key)?.name;
   const f = q.trim().toUpperCase();
   const full = selected.length >= max;
 
@@ -58,7 +62,7 @@ export function ComparePicker({
             className="inline-flex items-center gap-1 border px-1.5 py-0.5"
             style={{ borderColor: COMPARE_COLORS[(i + 1) % COMPARE_COLORS.length], color: COMPARE_COLORS[(i + 1) % COMPARE_COLORS.length] }}
           >
-            {s}
+            {basketName(s) ?? s}
             <button type="button" title="Remove" onClick={() => onChange(selected.filter((x) => x !== s))}>
               <X className="h-3 w-3" />
             </button>
@@ -94,6 +98,27 @@ export function ComparePicker({
             <span className="ml-auto shrink-0 text-[9.5px] text-muted-foreground">{ix.days}d</span>
           </button>
         ))
+      )}
+      {(basketsQ.data?.baskets.length ?? 0) > 0 && (
+        <>
+          <div className="bg-muted/30 px-2.5 py-1 text-[9.5px] uppercase tracking-wider text-muted-foreground">My baskets (base 1000)</div>
+          {basketsQ.data!.baskets
+            .filter((b) => !f || b.name.toUpperCase().includes(f))
+            .map((b) => (
+              <button
+                key={b.id}
+                type="button"
+                disabled={full || selected.includes(`@B${b.id}`)}
+                onClick={() => add(`@B${b.id}`)}
+                className="flex w-full items-center gap-2 px-2.5 py-1 text-left hover:bg-muted/50 disabled:opacity-40"
+              >
+                <span className="w-24 shrink-0 truncate font-semibold text-foreground">{b.name}</span>
+                <span className="truncate font-sans text-muted-foreground">
+                  {b.symbols.length} stocks · {b.weighting}
+                </span>
+              </button>
+            ))}
+        </>
       )}
       <div className="bg-muted/30 px-2.5 py-1 text-[9.5px] uppercase tracking-wider text-muted-foreground">Stocks</div>
       {stocksQ.isLoading ? (

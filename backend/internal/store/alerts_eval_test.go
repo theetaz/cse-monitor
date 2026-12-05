@@ -11,6 +11,7 @@ import (
 	"github.com/theetaz/cse-monitor/backend/internal/alerts"
 	"github.com/theetaz/cse-monitor/backend/internal/cse"
 	"github.com/theetaz/cse-monitor/backend/internal/db"
+	"github.com/theetaz/cse-monitor/backend/internal/tz"
 )
 
 func setQuotes(s *MarketStore, quotes ...cse.StockQuote) map[string]cse.StockQuote {
@@ -69,7 +70,11 @@ func TestEvaluateLiveAlertsEndToEnd(t *testing.T) {
 	s := NewMarketStore(nil, nil)
 	s.SetRepo(repo)
 	s.screener.sl20Source = func(context.Context) ([]cse.IndexConstituent, error) { return nil, nil }
-	s.overview.TradeDateMs = time.Date(2026, 12, 4, 9, 30, 0, 0, time.UTC).UnixMilli()
+	// The trade date and announcement dates follow the clock: announcements
+	// older than three days are ignored as stale, so a fixed date would make
+	// the test fail a few days after it was written.
+	now := tz.Now()
+	s.overview.TradeDateMs = time.Date(now.Year(), now.Month(), now.Day(), 9, 30, 0, 0, tz.Colombo).UnixMilli()
 
 	const uid = "gst_eval"
 	if _, err := repo.CreateGuestUser(ctx, uid); err != nil {
@@ -104,7 +109,7 @@ func TestEvaluateLiveAlertsEndToEnd(t *testing.T) {
 	sse := s.SubscribeAlerts(uid)
 	defer s.UnsubscribeAlerts(uid, sse)
 
-	today := "2026-12-04"
+	today := tz.Today()
 	s.announcements = []cse.Announcement{{AnnouncementID: 1, Symbol: "AAA.N0000", Category: "CASH DIVIDEND", DateISO: today}}
 	quotes := setQuotes(s,
 		cse.StockQuote{Symbol: "AAA.N0000", Price: 101, PrevClose: 95, Pct: 6.3},

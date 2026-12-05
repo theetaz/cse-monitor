@@ -15,6 +15,7 @@ import { ImportPanel } from "@/components/portfolio/ImportPanel";
 import { ActionForm, LedgerTable, TradeForm } from "@/components/portfolio/LedgerPanel";
 import { PortfolioSwitcher } from "@/components/portfolio/PortfolioSwitcher";
 import { StatementPanel } from "@/components/portfolio/StatementPanel";
+import { QuantLab } from "@/components/quant/QuantLab";
 import { bookKey } from "@/components/portfolio/common";
 import { cn } from "@/lib/utils";
 
@@ -25,12 +26,13 @@ interface PortfolioDeskProps {
   onOpenAlerts?: (symbol: string) => void;
 }
 
-type Tab = "overview" | "ledger" | "analytics" | "statement" | "import" | "paper" | "ai";
+type Tab = "overview" | "ledger" | "analytics" | "quant" | "statement" | "import" | "paper" | "ai";
 
 const TABS: { id: Tab; label: string }[] = [
   { id: "overview", label: "Overview" },
   { id: "ledger", label: "Ledger & corporate actions" },
   { id: "analytics", label: "Analytics & risk" },
+  { id: "quant", label: "Quant lab" },
   { id: "statement", label: "Activity statement" },
   { id: "import", label: "Import" },
   { id: "paper", label: "Paper trading" },
@@ -99,7 +101,7 @@ export function PortfolioDesk({ stocks, onInspectStock, onOpenAlerts }: Portfoli
     </div>
   );
 
-  const needsBook = tab !== "paper" && tab !== "ai";
+  const needsBook = tab !== "paper" && tab !== "ai" && tab !== "quant";
 
   return (
     <div className="flex flex-col gap-2.5">
@@ -125,6 +127,10 @@ export function PortfolioDesk({ stocks, onInspectStock, onOpenAlerts }: Portfoli
         <PortfolioSwitcher data={listQuery.data} activeId={activeId} onSelect={setChosen} />
       )}
 
+      {tab === "quant" && listQuery.data && active && (
+        <PortfolioSwitcher data={listQuery.data} activeId={activeId} onSelect={setChosen} />
+      )}
+      {tab === "quant" && !listQuery.isLoading && <QuantLab portfolioId={activeId} onInspectStock={onInspectStock} />}
       {tab === "paper" && <PaperTradingPanel stocks={stocks} onInspectStock={onInspectStock} />}
       {tab === "ai" && (
         <div className="grid gap-2.5 xl:grid-cols-[minmax(0,3fr)_minmax(360px,2fr)]">

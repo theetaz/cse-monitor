@@ -103,9 +103,12 @@ func (s *Server) handleChart(w http.ResponseWriter, r *http.Request) {
 }
 
 // compareInput loads one comparison series: "^CODE" is a stored index,
-// anything else a stock symbol.
+// "@B<id>" a saved custom basket, anything else a stock symbol.
 func (s *Server) compareInput(r *http.Request, key string, names map[string]string) prices.CompareInput {
 	key = strings.ToUpper(strings.TrimSpace(key))
+	if strings.HasPrefix(key, "@B") {
+		return s.basketCompareInput(r, key)
+	}
 	if strings.HasPrefix(key, "^") {
 		code := strings.TrimPrefix(key, "^")
 		in := prices.CompareInput{Key: "^" + code, Label: names[code], Kind: "index"}

@@ -72,5 +72,9 @@ func newScheduler(st *store.MarketStore) *jobs.Scheduler {
 	sched.MustAdd("calendar-notices", jobs.MustCron("30 10-18/2 * * 1-5"), st.CalendarNoticesJob, jobs.Timeout(30*time.Minute))
 	// AI briefs: per-user morning brief (05:00-09:25) and news digest (14:35-21:00) when due.
 	sched.MustAdd("ai-briefs", jobs.MustCron("*/5 5-21 * * 1-5"), st.BriefsJob, jobs.TradingDaysOnly(), jobs.Timeout(20*time.Minute))
+	// End-of-day scanner rules and workflows scheduled "after close": database
+	// only, after candles (15:25) and technicals (15:40); 0 requests.
+	sched.MustAdd("eod-scans", jobs.MustCron("0 16 * * 1-5"), st.EODScansJob, jobs.TradingDaysOnly(), jobs.Timeout(30*time.Minute),
+		jobs.Description("Run after-close scanner rules and workflows on stored daily bars (0 requests)"))
 	return sched
 }

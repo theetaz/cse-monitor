@@ -472,9 +472,20 @@ func (r *Repo) PruneAlertData(ctx context.Context, keepEvents, keepSeen time.Dur
 
 // ---- Bulk-alert members ----
 
-// WatchlistMembers returns each user's watchlist symbols.
+// WatchlistMembers returns the symbols on any of each user's named
+// watchlists. Users who never opened a named watchlist still have only the
+// legacy single-list rows, which are used for them.
 func (r *Repo) WatchlistMembers(ctx context.Context, userIDs []string) (map[string][]string, error) {
-	return r.membersQuery(ctx, `SELECT user_id, symbol FROM watchlist_items WHERE user_id = ANY($1) ORDER BY added_at`, userIDs)
+	return r.membersQuery(ctx, `
+		SELECT user_id, symbol FROM (
+			SELECT w.user_id, s.symbol, MIN(s.added_at) AS added_at
+			FROM watchlist_symbols s JOIN watchlists w ON w.id = s.watchlist_id
+			WHERE w.user_id = ANY($1)
+			GROUP BY w.user_id, s.symbol
+			UNION ALL
+			SELECT i.user_id, i.symbol, i.added_at FROM watchlist_items i
+			WHERE i.user_id = ANY($1) AND NOT EXISTS (SELECT 1 FROM watchlists w WHERE w.user_id = i.user_id)
+		) m ORDER BY user_id, added_at, symbol`, userIDs)
 }
 
 // PortfolioMembers returns each user's held symbols: the open positions of all their portfolios,

@@ -1,16 +1,11 @@
 package api
 
 import (
-	"context"
-	"encoding/json"
 	"fmt"
 	"net/http"
 	"sort"
-	"strconv"
 	"strings"
 	"time"
-
-	"github.com/theetaz/cse-monitor/backend/internal/db"
 )
 
 // PredictedEvent is a projected CSE corporate catalyst date (earnings release,
@@ -144,74 +139,4 @@ func (s *Server) handleEventPredictions(w http.ResponseWriter, _ *http.Request) 
 		"count":       len(preds),
 		"predictions": preds,
 	})
-}
-
-func (s *Server) handleListWorkflows(w http.ResponseWriter, r *http.Request) {
-	repo := s.store.Repo()
-	if repo == nil {
-		writeJSON(w, http.StatusOK, map[string]any{"workflows": []db.SavedWorkflow{}})
-		return
-	}
-	uid := s.currentUserID(r)
-	if uid == "" {
-		writeJSON(w, http.StatusOK, map[string]any{"workflows": []db.SavedWorkflow{}, "personal": false})
-		return
-	}
-	ctx, cancel := context.WithTimeout(r.Context(), 8*time.Second)
-	defer cancel()
-	items, err := repo.ListSavedWorkflows(ctx, uid)
-	if err != nil {
-		writeError(w, http.StatusInternalServerError, err.Error())
-		return
-	}
-	if items == nil {
-		items = []db.SavedWorkflow{}
-	}
-	writeJSON(w, http.StatusOK, map[string]any{"workflows": items})
-}
-
-func (s *Server) handleSaveWorkflow(w http.ResponseWriter, r *http.Request) {
-	repo := s.store.Repo()
-	if repo == nil {
-		writeError(w, http.StatusServiceUnavailable, "PostgreSQL is required")
-		return
-	}
-	var body db.SavedWorkflow
-	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
-		writeError(w, http.StatusBadRequest, "invalid JSON")
-		return
-	}
-	if strings.TrimSpace(body.Name) == "" {
-		writeError(w, http.StatusBadRequest, "workflow name is required")
-		return
-	}
-	body.UserID = s.currentUserID(r)
-	ctx, cancel := context.WithTimeout(r.Context(), 8*time.Second)
-	defer cancel()
-	saved, err := repo.SaveWorkflow(ctx, body)
-	if err != nil {
-		writeError(w, http.StatusInternalServerError, err.Error())
-		return
-	}
-	writeJSON(w, http.StatusOK, saved)
-}
-
-func (s *Server) handleDeleteWorkflow(w http.ResponseWriter, r *http.Request) {
-	repo := s.store.Repo()
-	if repo == nil {
-		writeError(w, http.StatusServiceUnavailable, "PostgreSQL is required")
-		return
-	}
-	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
-	if err != nil || id <= 0 {
-		writeError(w, http.StatusBadRequest, "invalid workflow id")
-		return
-	}
-	ctx, cancel := context.WithTimeout(r.Context(), 8*time.Second)
-	defer cancel()
-	if err := repo.DeleteWorkflow(ctx, s.currentUserID(r), id); err != nil {
-		writeError(w, http.StatusInternalServerError, err.Error())
-		return
-	}
-	writeJSON(w, http.StatusOK, map[string]any{"deleted": id})
 }

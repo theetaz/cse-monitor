@@ -299,6 +299,11 @@ func (s *MarketStore) loadStories(ctx context.Context, days int) storySet {
 	set := storySet{stories: []newsintel.Story{}, tags: map[string][]NewsTag{}, loaded: time.Now()}
 	if s.repo == nil {
 		set.stories = newsintel.BuildStories(toIntelItems(s.memoryNewsItems(), set.tags))
+		for _, st := range set.stories {
+			if age := time.Since(st.FirstSeen); age > set.history {
+				set.history = age
+			}
+		}
 		h.mu.Lock()
 		h.stories = ttlEntry[storySet]{value: set, expiresAt: time.Now().Add(2 * time.Minute)}
 		h.mu.Unlock()
@@ -427,7 +432,7 @@ func (s *MarketStore) NewsStories(ctx context.Context, q StoriesQuery) StoriesPa
 		q.Limit = 60
 	}
 	set := s.loadStories(ctx, 30)
-	sig := newsintel.ComputeSignals(set.stories, time.Now(), newsintel.SignalOptions{})
+	sig := newsintel.ComputeSignals(set.stories, time.Now(), newsintel.SignalOptions{History: set.history})
 	code := ""
 	if q.Symbol != "" {
 		code = cse.CompanyCode(q.Symbol)
@@ -561,7 +566,7 @@ func colombo() *time.Location {
 // monitors can call it to alert on coverage bursts.
 func (s *MarketStore) NewsSignals(ctx context.Context) newsintel.Signals {
 	set := s.loadStories(ctx, 30)
-	return newsintel.ComputeSignals(set.stories, time.Now(), newsintel.SignalOptions{})
+	return newsintel.ComputeSignals(set.stories, time.Now(), newsintel.SignalOptions{History: set.history})
 }
 
 // RecentNewsStories returns stored public stories last updated since the given time, newest

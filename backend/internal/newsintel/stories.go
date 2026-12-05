@@ -126,7 +126,7 @@ func buildStory(key string, members []Item) Story {
 			st.Topic, best = t, topics[t]
 		}
 	}
-	if th, ok := ThemeFor(st.Topic); ok {
+	if th, ok := ThemeFor(st.Topic); ok && (st.Topic != TopicTrade || mentionsTradePolicy(members)) {
 		st.Theme = th
 	}
 	for t := range severe {
@@ -134,6 +134,22 @@ func buildStory(key string, members []Item) Story {
 	}
 	sort.Strings(st.Severe)
 	return st
+}
+
+var tradePolicyWords = setOf(`export exports exporter exporters import imports tariff tariffs trade gsp fta fdi
+customs duty duties quota quotas`)
+
+// mentionsTradePolicy reports whether a trade-and-industry story is about trade policy or flows
+// (exports, tariffs, FDI) rather than one company's factory or launch.
+func mentionsTradePolicy(members []Item) bool {
+	for _, it := range members {
+		for _, t := range Tokens(it.Title) {
+			if tradePolicyWords[t] {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 // severePhrases mark events that move country risk on their own, whatever the tone.

@@ -127,6 +127,11 @@ func (s *MarketStore) ValidateUserFeed(ctx context.Context, raw string) (FeedPre
 	if p.Title == "" {
 		p.Title = hostOf(raw)
 	}
+	for i := range p.Sample {
+		if p.Sample[i].Source == "feed" {
+			p.Sample[i].Source = p.Title
+		}
+	}
 	return p, nil
 }
 
@@ -358,7 +363,7 @@ func (s *MarketStore) UserNews(ctx context.Context, userID string, q StoriesQuer
 			picked = append(picked, st)
 		}
 	}
-	sig := newsintel.ComputeSignals(set.stories, time.Now(), newsintel.SignalOptions{})
+	sig := newsintel.ComputeSignals(set.stories, time.Now(), newsintel.SignalOptions{History: set.history})
 	out.Stories = s.storyViews(ctx, picked, tags, sig)
 	out.Count = len(out.Stories)
 	out.Topics = sortedCounts(topics)

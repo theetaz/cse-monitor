@@ -23,6 +23,10 @@ type SignalOptions struct {
 	MinBaseline    float64       // 0.5 stories a day
 	TriWindow      time.Duration // 72h
 	MinIndependent int           // 3
+	// History is how far back stored stories reach. The baseline uses at most History minus the
+	// recent window; under 3 days of baseline no spikes are reported. Zero means the full
+	// baseline window is available.
+	History time.Duration
 }
 
 func (o SignalOptions) withDefaults() SignalOptions {
@@ -95,6 +99,9 @@ type Signals struct {
 	Spikes       []VelocitySpike `json:"spikes"`
 	Triangulated []Triangulated  `json:"triangulated"`
 	Method       string          `json:"method"`
+	// BaselineDays is the length of the baseline actually used; Note explains a missing one.
+	BaselineDays float64 `json:"baselineDays"`
+	Note         string  `json:"note,omitempty"`
 }
 
 // ComputeSignals finds velocity spikes and triangulated stories among stories, as of now.
@@ -102,8 +109,17 @@ func ComputeSignals(stories []Story, now time.Time, opt SignalOptions) Signals {
 	opt = opt.withDefaults()
 	out := Signals{AsOf: now.UTC(), RecentFrom: now.Add(-opt.Recent).UTC(), Spikes: []VelocitySpike{}, Triangulated: []Triangulated{}, Method: SignalsMethod}
 	recentFrom := now.Add(-opt.Recent)
-	baseFrom := recentFrom.Add(-opt.Baseline)
-	baseDays := opt.Baseline.Hours() / 24
+	baseline := opt.Baseline
+	if opt.History > 0 && opt.History-opt.Recent < baseline {
+		baseline = opt.History - opt.Recent
+	}
+	baseFrom := recentFrom.Add(-baseline)
+	baseDays := baseline.Hours() / 24
+	out.BaselineDays = round2(math.Max(baseDays, 0))
+	spikesOK := baseDays >= 3
+	if !spikesOK {
+		out.Note = "velocity spikes need at least 3 days of stored stories before the last 24 hours"
+	}
 
 	type acc struct {
 		recent []Story
@@ -138,7 +154,7 @@ func ComputeSignals(stories []Story, now time.Time, opt SignalOptions) Signals {
 	}
 	for k, a := range counts {
 		n := len(a.recent)
-		if n < opt.MinStories {
+		if !spikesOK || n < opt.MinStories {
 			continue
 		}
 		perDay := float64(a.base) / baseDays

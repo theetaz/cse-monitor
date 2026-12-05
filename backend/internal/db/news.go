@@ -248,10 +248,12 @@ func (r *Repo) PruneNewsItems(ctx context.Context, before time.Time, perUserFeed
 	return n, nil
 }
 
-// NewsHistoryStart returns the time of the oldest stored public item (zero when none).
+// NewsHistoryStart returns when the oldest stored public item was first seen (zero when none):
+// the start of continuous collection. Publish times can be older (search feeds backfill a
+// month), so they do not show how long coverage has been complete.
 func (r *Repo) NewsHistoryStart(ctx context.Context) (time.Time, error) {
 	var t *time.Time
-	err := r.pool.QueryRow(ctx, `SELECT MIN(COALESCE(published_at, first_seen_at)) FROM news_items
+	err := r.pool.QueryRow(ctx, `SELECT MIN(first_seen_at) FROM news_items
 		WHERE feed_kind IN ('wire', 'policy')`).Scan(&t)
 	if err != nil || t == nil {
 		return time.Time{}, err

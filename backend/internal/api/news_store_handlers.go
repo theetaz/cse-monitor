@@ -58,13 +58,11 @@ func (s *Server) handleNewsSignals(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleNewsSentimentTrend(w http.ResponseWriter, r *http.Request) {
-	by := r.URL.Query().Get("by")
-	if by != "sector" {
-		by = "category"
-	}
-	bucket := r.URL.Query().Get("bucket")
-	if bucket != "week" {
-		bucket = "day"
+	by := orDefaultParam(r.URL.Query().Get("by"), "category")
+	bucket := orDefaultParam(r.URL.Query().Get("bucket"), "day")
+	if (by != "category" && by != "sector") || (bucket != "day" && bucket != "week") {
+		writeError(w, http.StatusBadRequest, "by must be category or sector, bucket must be day or week")
+		return
 	}
 	days := queryInt(r, "days", 30, 7, 365)
 	ctx, cancel := context.WithTimeout(r.Context(), 20*time.Second)
@@ -120,7 +118,7 @@ func (s *Server) handleValidateUserFeed(w http.ResponseWriter, r *http.Request) 
 }
 
 func (s *Server) handleAddUserFeed(w http.ResponseWriter, r *http.Request) {
-	_, uid, ok := s.userRepo(w, r)
+	_, uid, ok := s.feedRepo(w, r)
 	if !ok {
 		return
 	}
@@ -144,6 +142,22 @@ func (s *Server) handleAddUserFeed(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+func orDefaultParam(v, def string) string {
+	if v = strings.TrimSpace(v); v == "" {
+		return def
+	}
+	return v
+}
+
+// feedRepo is userRepo with a message about feeds rather than portfolios.
+func (s *Server) feedRepo(w http.ResponseWriter, r *http.Request) (*db.Repo, string, bool) {
+	if s.store.Repo() == nil {
+		writeError(w, http.StatusServiceUnavailable, "PostgreSQL is required for personal feeds")
+		return nil, "", false
+	}
+	return s.userRepo(w, r)
+}
+
 func feedID(w http.ResponseWriter, r *http.Request) (int64, bool) {
 	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
 	if err != nil || id <= 0 {
@@ -154,7 +168,7 @@ func feedID(w http.ResponseWriter, r *http.Request) (int64, bool) {
 }
 
 func (s *Server) handlePatchUserFeed(w http.ResponseWriter, r *http.Request) {
-	repo, uid, ok := s.userRepo(w, r)
+	repo, uid, ok := s.feedRepo(w, r)
 	if !ok {
 		return
 	}
@@ -182,7 +196,7 @@ func (s *Server) handlePatchUserFeed(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleRefreshUserFeed(w http.ResponseWriter, r *http.Request) {
-	_, uid, ok := s.userRepo(w, r)
+	_, uid, ok := s.feedRepo(w, r)
 	if !ok {
 		return
 	}
@@ -201,7 +215,7 @@ func (s *Server) handleRefreshUserFeed(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleDeleteUserFeed(w http.ResponseWriter, r *http.Request) {
-	repo, uid, ok := s.userRepo(w, r)
+	repo, uid, ok := s.feedRepo(w, r)
 	if !ok {
 		return
 	}

@@ -87,6 +87,11 @@ func TestSignalsVelocityAndTriangulation(t *testing.T) {
 	if len(sig.Triangulated) != 1 || sig.Triangulated[0].Key != "tri" || sig.Triangulated[0].Independent != 4 {
 		t.Fatalf("triangulated %+v", sig.Triangulated)
 	}
+	// with only two days of history the baseline is too short for spikes
+	short := ComputeSignals(stories, t0, SignalOptions{History: 48 * time.Hour})
+	if len(short.Spikes) != 0 || short.Note == "" {
+		t.Errorf("spikes reported without a baseline: %+v", short.Spikes)
+	}
 	flags := sig.Flags(stories[0])
 	// the corporate topic also spiked (4 today vs 0.5 a day)
 	if len(flags) != 2 || flags[0] != "spike:Corporate" || flags[1] != "spike:JKH.N0000" {

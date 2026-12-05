@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { Bot, Check, Copy, KeyRound, Send, Sparkles } from "lucide-react";
+import { Bot, Check, Copy, Globe2, KeyRound, Plug, Send, Sparkles, Sunrise } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
@@ -10,6 +10,10 @@ import { aiReplyText, hasLlmReply } from "@/lib/aiReply";
 import { fmtCompact, fmtNum, fmtSign } from "@/lib/format";
 import { LLM_PRESETS, loadLLMConfig, saveLLMConfig, type LLMConfig } from "@/lib/llmConfig";
 import { cn } from "@/lib/utils";
+import { MarketChatPanel } from "@/components/ai/MarketChatPanel";
+import { BriefsPanel } from "@/components/ai/BriefsPanel";
+import { ConnectAgentsPanel } from "@/components/ai/ConnectAgentsPanel";
+import { hasPendingBrief, onBriefLink } from "@/lib/briefLink";
 
 type AgentPersona = "equity" | "macro" | "geopolitics" | "tutor";
 
@@ -36,7 +40,54 @@ interface AIDeskProps {
   onInspectStock: (sym: string) => void;
 }
 
-export function AIDesk({ selectedSymbol, overview, stocks, sectors, onInspectStock }: AIDeskProps) {
+type AITab = "market" | "briefs" | "connect" | "personas";
+
+const AI_TABS: { id: AITab; label: string; icon: typeof Bot; hint: string }[] = [
+  { id: "market", label: "Market chat", icon: Globe2, hint: "Tool-calling research chat over the whole market and your portfolio" },
+  { id: "briefs", label: "Briefs", icon: Sunrise, hint: "Morning brief and end-of-day news digest" },
+  { id: "connect", label: "Connect agents", icon: Plug, hint: "API tokens and MCP set-up for Claude and other agents" },
+  { id: "personas", label: "Persona desk", icon: Sparkles, hint: "Specialist personas and your own model key (BYOK)" },
+];
+
+/** The AI desk: market chat, briefs, MCP connections and the persona desk. */
+export function AIDesk(props: AIDeskProps) {
+  const [tab, setTab] = useState<AITab>(() => (hasPendingBrief() ? "briefs" : "market"));
+  useEffect(() => onBriefLink(() => setTab("briefs")), []);
+  return (
+    <div className="space-y-2">
+      <div className="flex flex-wrap items-center gap-1 border-b border-border pb-1.5">
+        {AI_TABS.map((t) => {
+          const Icon = t.icon;
+          return (
+            <button
+              key={t.id}
+              type="button"
+              title={t.hint}
+              onClick={() => setTab(t.id)}
+              className={cn(
+                "inline-flex items-center gap-1.5 border px-2.5 py-1 font-mono text-[10.5px] font-semibold uppercase tracking-wide",
+                tab === t.id
+                  ? "border-sky-500/60 bg-sky-500/10 text-sky-600 dark:text-sky-400"
+                  : "border-transparent text-muted-foreground hover:border-border hover:text-foreground"
+              )}
+            >
+              <Icon className="h-3.5 w-3.5" /> {t.label}
+            </button>
+          );
+        })}
+        <span className="ml-auto hidden font-mono text-[9.5px] text-muted-foreground md:inline">
+          AI output is labelled, cites its data and is not financial advice.
+        </span>
+      </div>
+      {tab === "market" && <MarketChatPanel className="h-[calc(100vh-190px)] min-h-[520px]" />}
+      {tab === "briefs" && <BriefsPanel className="h-[calc(100vh-190px)] min-h-[560px]" />}
+      {tab === "connect" && <ConnectAgentsPanel />}
+      {tab === "personas" && <PersonaDesk {...props} />}
+    </div>
+  );
+}
+
+function PersonaDesk({ selectedSymbol, overview, stocks, sectors, onInspectStock }: AIDeskProps) {
   const [persona, setPersona] = useState<AgentPersona>("equity");
   const [input, setInput] = useState("");
   const [copiedPrompt, setCopiedPrompt] = useState(false);

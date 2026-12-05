@@ -12,6 +12,9 @@ const (
 	KindStock   = "stock"   // one company (I1)
 	KindFiling  = "filing"  // one filing PDF, from its parsed facts (I10)
 	KindCompare = "compare" // two companies side by side (I2)
+	KindChart   = "chart"   // technical read of one daily chart (C8)
+	KindMorning = "morning" // pre-open morning brief (I9)
+	KindDigest  = "digest"  // end-of-day news digest (I12)
 )
 
 // Labels shown with every answer, so a reader always knows whether a model wrote it.
@@ -56,6 +59,19 @@ func summaryInstruction(kind string) string {
 	case KindFiling:
 		return "Summarise this interim financial filing for an equity analyst: headline results versus the comparative period, " +
 			"balance sheet and per-share figures, and any figures flagged for review. Mention which pages the figures came from."
+	case KindChart:
+		return "Write a short technical read of this daily chart for a retail investor, with sections: Trend, Momentum, " +
+			"Volatility and volume, Support and resistance, and Recent events. Use the moving averages, RSI, MACD, Bollinger " +
+			"and ADX values, the heuristic signal readings and the support/resistance zones in the facts. Keep it under 200 words. " +
+			"Say plainly that these are heuristic readings of past prices, not forecasts or trading signals."
+	case KindMorning:
+		return "Write a pre-open morning brief for a Colombo Stock Exchange investor, with sections: Overnight and macro, " +
+			"Yesterday's market, Movers, Foreign flow, Today's events, and Your holdings and watchlist. One to three short " +
+			"bullets per section; skip a section with no facts. Keep it under 300 words."
+	case KindDigest:
+		return "Write an end-of-day news digest for a Colombo Stock Exchange investor, with sections: Market close, " +
+			"Top stories, Company announcements, and Your holdings and watchlist. Group related headlines, one bullet each, " +
+			"and say which companies they name. Keep it under 300 words."
 	case KindCompare:
 		return "Compare the two companies for an equity analyst: size, growth, profitability, valuation, dividends, ownership " +
 			"and upcoming events. Put the key numbers side by side in a Markdown table, then a few bullet points on the main differences."

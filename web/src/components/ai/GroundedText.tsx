@@ -14,7 +14,7 @@ interface GroundedTextProps {
   className?: string;
 }
 
-const CITE_RE = /\[(F\d+(?:\s*[,;]\s*F\d+)*)\]/g;
+const CITE_RE = /\[([FT]\d+(?:\s*[,;]\s*[FT]\d+)*)\]/g;
 
 function factTitle(f?: AIFact): string {
   if (!f) return "Not in the fact list: the model cited an id that does not exist.";
@@ -43,7 +43,7 @@ function inline(text: string, ctx: Omit<GroundedTextProps, "text" | "className">
   };
   for (const m of text.matchAll(CITE_RE)) {
     pushStyled(text.slice(last, m.index));
-    const ids = m[1].match(/F\d+/g) || [];
+    const ids = m[1].match(/[FT]\d+/g) || [];
     ids.forEach((id) => {
       const fact = ctx.facts?.find((f) => f.id === id);
       out.push(

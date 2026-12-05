@@ -323,6 +323,7 @@ type ChatThread struct {
 	ID        int64         `json:"id"`
 	Title     string        `json:"title"`
 	Symbols   []string      `json:"symbols"`
+	Scope     string        `json:"scope"` // stock | market
 	CreatedAt time.Time     `json:"createdAt"`
 	UpdatedAt time.Time     `json:"updatedAt"`
 	Messages  []ChatMessage `json:"messages,omitempty"`
@@ -337,6 +338,7 @@ type ChatMessage struct {
 	Citations json.RawMessage `json:"citations"`
 	UsedLLM   bool            `json:"usedLlm"`
 	Model     string          `json:"model,omitempty"`
+	ToolCalls json.RawMessage `json:"toolCalls,omitempty"` // tools the answer called (see llm.ToolCallRecord)
 	CreatedAt time.Time       `json:"createdAt"`
 }
 
@@ -345,14 +347,25 @@ const MaxChatThreadsPerUser = 100
 
 // CreateChatThread creates a thread for the user.
 func (r *Repo) CreateChatThread(ctx context.Context, userID, title string, symbols []string) (ChatThread, error) {
-	t := ChatThread{Title: title, Symbols: symbols}
+	return r.CreateScopedChatThread(ctx, userID, title, "stock", symbols)
+}
+
+// CreateScopedChatThread creates a stock thread (one or two symbols) or a market-wide thread.
+func (r *Repo) CreateScopedChatThread(ctx context.Context, userID, title, scope string, symbols []string) (ChatThread, error) {
+	if symbols == nil {
+		symbols = []string{}
+	}
+	if scope != "market" {
+		scope = "stock"
+	}
+	t := ChatThread{Title: title, Symbols: symbols, Scope: scope}
 	if strings.TrimSpace(userID) == "" {
 		return t, errors.New("a user is required")
 	}
 	err := r.pool.QueryRow(ctx, `
-		INSERT INTO ai_chat_threads (user_id, title, symbols) VALUES ($1, $2, $3)
+		INSERT INTO ai_chat_threads (user_id, title, symbols, scope) VALUES ($1, $2, $3, $4)
 		RETURNING id, created_at, updated_at
-	`, userID, title, symbols).Scan(&t.ID, &t.CreatedAt, &t.UpdatedAt)
+	`, userID, title, symbols, scope).Scan(&t.ID, &t.CreatedAt, &t.UpdatedAt)
 	if err != nil {
 		return t, err
 	}
@@ -366,13 +379,19 @@ func (r *Repo) CreateChatThread(ctx context.Context, userID, title string, symbo
 // ListChatThreads lists the user's threads, newest first, optionally only
 // those that include symbol.
 func (r *Repo) ListChatThreads(ctx context.Context, userID, symbol string) ([]ChatThread, error) {
+	return r.ListScopedChatThreads(ctx, userID, symbol, "")
+}
+
+// ListScopedChatThreads lists the user's threads, optionally only those of one scope
+// (stock | market) or that include symbol.
+func (r *Repo) ListScopedChatThreads(ctx context.Context, userID, symbol, scope string) ([]ChatThread, error) {
 	rows, err := r.pool.Query(ctx, `
-		SELECT t.id, t.title, t.symbols, t.created_at, t.updated_at,
+		SELECT t.id, t.title, t.symbols, t.scope, t.created_at, t.updated_at,
 		       (SELECT COUNT(*) FROM ai_chat_messages m WHERE m.thread_id = t.id)
 		FROM ai_chat_threads t
-		WHERE t.user_id = $1 AND ($2 = '' OR $2 = ANY(t.symbols))
+		WHERE t.user_id = $1 AND ($2 = '' OR $2 = ANY(t.symbols)) AND ($3 = '' OR t.scope = $3)
 		ORDER BY t.updated_at DESC LIMIT 200
-	`, userID, normSymbol(symbol))
+	`, userID, normSymbol(symbol), scope)
 	if err != nil {
 		return nil, err
 	}
@@ -380,7 +399,7 @@ func (r *Repo) ListChatThreads(ctx context.Context, userID, symbol string) ([]Ch
 	out := []ChatThread{}
 	for rows.Next() {
 		var t ChatThread
-		if err := rows.Scan(&t.ID, &t.Title, &t.Symbols, &t.CreatedAt, &t.UpdatedAt, &t.Count); err != nil {
+		if err := rows.Scan(&t.ID, &t.Title, &t.Symbols, &t.Scope, &t.CreatedAt, &t.UpdatedAt, &t.Count); err != nil {
 			return nil, err
 		}
 		out = append(out, t)
@@ -392,8 +411,8 @@ func (r *Repo) ListChatThreads(ctx context.Context, userID, symbol string) ([]Ch
 func (r *Repo) GetChatThread(ctx context.Context, userID string, id int64) (*ChatThread, error) {
 	var t ChatThread
 	err := r.pool.QueryRow(ctx, `
-		SELECT id, title, symbols, created_at, updated_at FROM ai_chat_threads WHERE id = $1 AND user_id = $2
-	`, id, userID).Scan(&t.ID, &t.Title, &t.Symbols, &t.CreatedAt, &t.UpdatedAt)
+		SELECT id, title, symbols, scope, created_at, updated_at FROM ai_chat_threads WHERE id = $1 AND user_id = $2
+	`, id, userID).Scan(&t.ID, &t.Title, &t.Symbols, &t.Scope, &t.CreatedAt, &t.UpdatedAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, ErrNotFound
 	}
@@ -401,7 +420,7 @@ func (r *Repo) GetChatThread(ctx context.Context, userID string, id int64) (*Cha
 		return nil, err
 	}
 	rows, err := r.pool.Query(ctx, `
-		SELECT id, role, content, citations, used_llm, model, created_at
+		SELECT id, role, content, citations, used_llm, model, tool_calls, created_at
 		FROM ai_chat_messages WHERE thread_id = $1 ORDER BY id
 	`, id)
 	if err != nil {
@@ -411,11 +430,14 @@ func (r *Repo) GetChatThread(ctx context.Context, userID string, id int64) (*Cha
 	t.Messages = []ChatMessage{}
 	for rows.Next() {
 		var m ChatMessage
-		var cites []byte
-		if err := rows.Scan(&m.ID, &m.Role, &m.Content, &cites, &m.UsedLLM, &m.Model, &m.CreatedAt); err != nil {
+		var cites, calls []byte
+		if err := rows.Scan(&m.ID, &m.Role, &m.Content, &cites, &m.UsedLLM, &m.Model, &calls, &m.CreatedAt); err != nil {
 			return nil, err
 		}
 		m.Citations = cites
+		if len(calls) > 2 {
+			m.ToolCalls = calls
+		}
 		t.Messages = append(t.Messages, m)
 	}
 	t.Count = len(t.Messages)
@@ -428,14 +450,18 @@ func (r *Repo) AppendChatMessage(ctx context.Context, userID string, threadID in
 	if len(cites) == 0 {
 		cites = []byte("[]")
 	}
+	calls := []byte(m.ToolCalls)
+	if len(calls) == 0 {
+		calls = []byte("[]")
+	}
 	err := r.pool.QueryRow(ctx, `
 		WITH owned AS (
 			UPDATE ai_chat_threads SET updated_at = NOW() WHERE id = $1 AND user_id = $2 RETURNING id
 		)
-		INSERT INTO ai_chat_messages (thread_id, role, content, citations, used_llm, model)
-		SELECT id, $3, $4, $5, $6, $7 FROM owned
+		INSERT INTO ai_chat_messages (thread_id, role, content, citations, used_llm, model, tool_calls)
+		SELECT id, $3, $4, $5, $6, $7, $8 FROM owned
 		RETURNING id, created_at
-	`, threadID, userID, m.Role, m.Content, cites, m.UsedLLM, m.Model).Scan(&m.ID, &m.CreatedAt)
+	`, threadID, userID, m.Role, m.Content, cites, m.UsedLLM, m.Model, calls).Scan(&m.ID, &m.CreatedAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return m, ErrNotFound
 	}

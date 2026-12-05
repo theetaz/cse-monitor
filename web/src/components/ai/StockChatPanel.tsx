@@ -1,12 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Bot, Download, GitCompare, MessageSquarePlus, Send, Trash2, X } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { StockQuote } from "@/lib/api";
-import { aiApi, type ChatMessage } from "@/lib/api/ai";
-import { loadLLMConfig } from "@/lib/llmConfig";
-import { GroundedText } from "@/components/ai/GroundedText";
+import { aiApi } from "@/lib/api/ai";
+import type { AgentChatMessage } from "@/lib/api/agents";
+import { AgentAnswer, LiveTurnView, TurnNote, useAgentAsk } from "@/components/ai/AgentChatParts";
 import { cn } from "@/lib/utils";
 
 interface StockChatPanelProps {
@@ -17,21 +16,11 @@ interface StockChatPanelProps {
 
 const SUGGESTIONS = ["Summarise the latest results", "How is the dividend record?", "Who owns the company?", "What events are coming up?"];
 
-function AnswerBubble({ m }: { m: ChatMessage }) {
-  const cites = m.citations || [];
-  return (
-    <div className="max-w-[94%] border border-border bg-card px-2.5 py-1.5">
-      <div className="mb-1 flex flex-wrap items-center gap-1.5 font-mono text-[9px] text-muted-foreground">
-        <Badge variant={m.usedLlm ? "sky" : "outline"}>{m.usedLlm ? "AI answer" : "Fact lookup (no AI)"}</Badge>
-        {m.model && <span>{m.model}</span>}
-        <span>· {cites.length} fact{cites.length === 1 ? "" : "s"} cited</span>
-      </div>
-      <GroundedText text={m.content} facts={cites} />
-    </div>
-  );
-}
-
-/** Multi-turn stock chat (I2): saved threads per user, grounded and cited, with two-stock compare. */
+/**
+ * Multi-turn stock chat (I2, I7): saved threads per user, grounded and cited, with two-stock compare.
+ * Answers run the tool-calling loop, so the model can fetch peers, the market, macro or chart data,
+ * and the tool calls stream in while it works.
+ */
 export function StockChatPanel({ symbol, stocks = [], onClose }: StockChatPanelProps) {
   const qc = useQueryClient();
   const [threadId, setThreadId] = useState<number | null>(null);
@@ -55,11 +44,6 @@ export function StockChatPanel({ symbol, stocks = [], onClose }: StockChatPanelP
   });
   const thread = threadQ.data;
 
-  const refresh = (id: number) => {
-    qc.invalidateQueries({ queryKey: ["ai-thread", id] });
-    qc.invalidateQueries({ queryKey: ["ai-threads"] });
-  };
-
   const create = useMutation({
     mutationFn: (symbols: string[]) => aiApi.createThread(symbols),
     onSuccess: (th) => {
@@ -70,18 +54,13 @@ export function StockChatPanel({ symbol, stocks = [], onClose }: StockChatPanelP
     },
   });
 
-  const ask = useMutation({
-    mutationFn: async (text: string) => {
-      let id = activeId;
-      if (id === null) {
-        const th = await aiApi.createThread([symbol]);
-        id = th.id;
-        setThreadId(id);
-      }
-      return { id, turn: await aiApi.ask(id, text, loadLLMConfig()) };
-    },
-    onSuccess: ({ id }) => refresh(id),
-  });
+  const ensureThread = useCallback(async () => {
+    if (activeId !== null) return activeId;
+    const th = await aiApi.createThread([symbol]);
+    setThreadId(th.id);
+    return th.id;
+  }, [activeId, symbol]);
+  const ask = useAgentAsk(ensureThread);
 
   const remove = useMutation({
     mutationFn: (id: number) => aiApi.deleteThread(id),
@@ -93,13 +72,13 @@ export function StockChatPanel({ symbol, stocks = [], onClose }: StockChatPanelP
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ block: "end" });
-  }, [thread?.messages?.length, ask.isPending]);
+  }, [thread?.messages?.length, ask.live?.calls.length, ask.pending]);
 
   const send = (text?: string) => {
     const q = (text ?? input).trim();
-    if (!q || ask.isPending) return;
+    if (!q || ask.pending) return;
     setInput("");
-    ask.mutate(q);
+    void ask.ask(q);
   };
 
   const compareOptions = useMemo(
@@ -112,8 +91,7 @@ export function StockChatPanel({ symbol, stocks = [], onClose }: StockChatPanelP
     create.mutate([symbol, other.includes(".") ? other : `${other}.N0000`]);
   };
 
-  const messages = thread?.messages ?? [];
-  const lastReason = ask.data?.turn.reason;
+  const messages = (thread?.messages ?? []) as AgentChatMessage[];
 
   return (
     <div className="flex h-[380px] shrink-0 flex-col border-t-2 border-sky-500/60 bg-background">
@@ -236,11 +214,13 @@ export function StockChatPanel({ symbol, stocks = [], onClose }: StockChatPanelP
           <div className="flex-1 space-y-2 overflow-y-auto p-2.5 text-xs">
             {threadQ.isLoading && activeId !== null ? (
               <Skeleton className="h-16 w-2/3" />
-            ) : messages.length === 0 && !ask.isPending ? (
+            ) : messages.length === 0 && !ask.pending ? (
               <div className="space-y-2 font-mono text-[11px] text-muted-foreground">
                 <p>
                   Answers use only stored data on {thread ? thread.symbols.join(" and ") : symbol} (filings, valuation,
-                  ownership, dividends, events, announcements, tagged news) and cite each fact used.
+                  ownership, dividends, events, announcements, tagged news). With an AI model the answer can also call
+                  read-only tools (peers, market, macro, chart technicals, your portfolio) and cites every fact and tool
+                  result used. AI answers are not financial advice.
                 </p>
                 <div className="flex flex-wrap gap-1">
                   {SUGGESTIONS.map((q) => (
@@ -265,20 +245,13 @@ export function StockChatPanel({ symbol, stocks = [], onClose }: StockChatPanelP
                     {m.content}
                   </div>
                 ) : (
-                  <AnswerBubble key={m.id} m={m} />
+                  <AgentAnswer key={m.id} m={m} />
                 )
               )
             )}
-            {ask.isPending && (
-              <>
-                <div className="ml-auto max-w-[85%] border border-amber-500/40 bg-amber-500/10 px-2.5 py-1.5 opacity-70">{ask.variables}</div>
-                <div className="font-mono text-[11px] text-sky-500">Reading the stored facts…</div>
-              </>
-            )}
-            {ask.isError && <div className="font-mono text-[11px] text-rose-500">{(ask.error as Error).message}</div>}
-            {lastReason && !ask.isPending && (
-              <div className="font-mono text-[10px] text-amber-600 dark:text-amber-400">{lastReason}</div>
-            )}
+            {ask.live && <LiveTurnView live={ask.live} />}
+            {ask.error && <div className="font-mono text-[11px] text-rose-500">{ask.error}</div>}
+            {!ask.pending && <TurnNote turn={ask.last} />}
             <div ref={bottomRef} />
           </div>
           <form
@@ -297,7 +270,7 @@ export function StockChatPanel({ symbol, stocks = [], onClose }: StockChatPanelP
             />
             <button
               type="submit"
-              disabled={ask.isPending || !input.trim()}
+              disabled={ask.pending || !input.trim()}
               className="inline-flex items-center gap-1 bg-sky-500 px-3 py-1 font-mono text-xs font-semibold text-white hover:bg-sky-600 disabled:opacity-50"
             >
               <Send className="h-3 w-3" /> Send

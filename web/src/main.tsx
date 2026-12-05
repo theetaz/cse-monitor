@@ -8,6 +8,7 @@ import { HelpPanel } from "@/components/help/HelpPanel";
 import { WelcomeTour } from "@/components/help/WelcomeTour";
 import { WorkspaceProvider } from "@/hooks/useWorkspace";
 import { registerServiceWorker } from "@/lib/pwa";
+import "@/lib/briefLink";
 import "./index.css";
 
 const queryClient = new QueryClient({

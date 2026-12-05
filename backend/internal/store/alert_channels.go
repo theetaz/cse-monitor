@@ -459,6 +459,7 @@ func (s *MarketStore) StartAlertChannels(ctx context.Context) {
 		go s.telegramPollLoop(ctx, tg)
 	}
 	go s.keywordMonitorLoop(ctx)
+	s.registerBriefChannels()
 }
 
 func (s *MarketStore) deliveryLoop(ctx context.Context) {

@@ -39,6 +39,7 @@ type aiRequest struct {
 	Symbols []string   `json:"symbols"`
 	Content string     `json:"content"`
 	Title   string     `json:"title"`
+	Scope   string     `json:"scope"` // stock (default) | market
 }
 
 func decodeAIRequest(w http.ResponseWriter, r *http.Request) (aiRequest, llm.Config, bool) {
@@ -200,7 +201,12 @@ func (s *Server) handleListChatThreads(w http.ResponseWriter, r *http.Request) {
 	if sym != "" {
 		sym = s.resolveSymbol(sym)
 	}
-	list, err := repo.ListChatThreads(r.Context(), uid, sym)
+	scope := r.URL.Query().Get("scope")
+	if scope != "" && scope != "stock" && scope != "market" {
+		writeError(w, http.StatusBadRequest, "scope must be stock or market")
+		return
+	}
+	list, err := repo.ListScopedChatThreads(r.Context(), uid, sym, scope)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, err.Error())
 		return
@@ -232,18 +238,25 @@ func (s *Server) handleCreateChatThread(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 	syms := s.normalizeSymbols(body.Symbols)
-	if len(syms) < 1 || len(syms) > 2 {
-		writeError(w, http.StatusBadRequest, "symbols must name one stock, or two to compare")
+	scope := "stock"
+	if body.Scope == "market" {
+		scope, syms = "market", []string{}
+	} else if len(syms) < 1 || len(syms) > 2 {
+		writeError(w, http.StatusBadRequest, "symbols must name one stock, or two to compare (or set scope to market)")
 		return
 	}
 	title := strings.TrimSpace(body.Title)
 	if title == "" {
-		title = defaultThreadTitle(syms)
+		if scope == "market" {
+			title = "Market chat · " + time.Now().In(time.FixedZone("+0530", 19800)).Format("2 Jan 15:04")
+		} else {
+			title = defaultThreadTitle(syms)
+		}
 	}
 	if len(title) > 120 {
 		title = title[:120]
 	}
-	th, err := repo.CreateChatThread(r.Context(), uid, title, syms)
+	th, err := repo.CreateScopedChatThread(r.Context(), uid, title, scope, syms)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, err.Error())
 		return
@@ -322,9 +335,9 @@ func (s *Server) handleChatMessage(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	ctx, cancel := context.WithTimeout(r.Context(), 90*time.Second)
+	ctx, cancel := context.WithTimeout(r.Context(), 150*time.Second)
 	defer cancel()
-	res, err := s.store.ChatTurn(ctx, uid, id, body.Content, cfg)
+	res, err := s.agentService().Turn(ctx, uid, id, body.Content, cfg, nil)
 	if err != nil {
 		writeAIError(w, err)
 		return

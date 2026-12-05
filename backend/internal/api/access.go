@@ -57,6 +57,12 @@ func classifyRoute(r *http.Request) routeClass {
 	if p == "/api/v1/channels/telegram/webhook" {
 		c.exempt = true
 	}
+	if p == MCPPath {
+		// Read-only JSON-RPC over POST from agents: the handler authenticates the API token,
+		// rate limits per token and checks the Origin, and no session cookie is involved.
+		c.exempt = true
+		return c
+	}
 	if strings.HasPrefix(p, "/api/v1/auth/") {
 		c.exempt = true
 		c.session = r.Method == http.MethodPost && p == "/api/v1/auth/guest"
@@ -68,7 +74,8 @@ func classifyRoute(r *http.Request) routeClass {
 			p == "/api/v1/fundamentals/sync",
 			strings.HasPrefix(p, "/api/v1/stocks/") && (strings.HasSuffix(p, "/summary") ||
 				strings.HasSuffix(p, "/analyze-pdf") || strings.HasSuffix(p, "/parse-filings")),
-			strings.HasPrefix(p, "/api/v1/ai/") && (strings.HasSuffix(p, "/summary") || strings.HasSuffix(p, "/messages")):
+			strings.HasPrefix(p, "/api/v1/ai/") && (strings.HasSuffix(p, "/summary") || strings.HasSuffix(p, "/messages")),
+			isAgentExpensivePath(p):
 			c.expensive = true
 		}
 	}

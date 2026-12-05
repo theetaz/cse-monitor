@@ -4,10 +4,12 @@ import (
 	"context"
 	_ "embed"
 	"fmt"
+	"log"
 	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/theetaz/cse-monitor/backend/internal/cse"
 )
@@ -80,6 +82,10 @@ type FundamentalRecord struct {
 // Repo manages PostgreSQL / TimescaleDB persistence via pgxpool.
 type Repo struct {
 	pool *pgxpool.Pool
+	// intradayDroppedByPolicy is true when a TimescaleDB retention policy drops
+	// old stock_intraday chunks (set by migrateStorage); otherwise the recorder
+	// deletes old rows itself.
+	intradayDroppedByPolicy bool
 }
 
 // Connect opens a PostgreSQL connection pool and runs idempotent schema migrations.
@@ -91,6 +97,13 @@ func Connect(ctx context.Context, databaseURL string) (*Repo, error) {
 	cfg.MaxConns = 12
 	cfg.MinConns = 2
 	cfg.MaxConnLifetime = 30 * time.Minute
+	// Migrations report storage steps they had to skip as WARNINGs (see
+	// 028_storage.sql); routine NOTICEs ("already exists, skipping") are dropped.
+	cfg.ConnConfig.OnNotice = func(_ *pgconn.PgConn, n *pgconn.Notice) {
+		if n.SeverityUnlocalized == "WARNING" || n.Severity == "WARNING" {
+			log.Printf("postgres: %s", n.Message)
+		}
+	}
 
 	pool, err := pgxpool.NewWithConfig(ctx, cfg)
 	if err != nil {
@@ -212,6 +225,9 @@ func (r *Repo) migrateAll(ctx context.Context) error {
 		return err
 	}
 	if err := r.migratePreferences(ctx); err != nil {
+		return err
+	}
+	if err := r.migrateStorage(ctx); err != nil {
 		return err
 	}
 	// The default blue-chip watchlist is seeded per user when a user is

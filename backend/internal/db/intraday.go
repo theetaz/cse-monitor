@@ -30,8 +30,9 @@ var (
 
 // RecordStockIntraday stores one sample per line that traded today (Colombo) into the minute
 // containing capturedAt. A line is written only when its cumulative volume moved since the
-// latest stored sample of the session, so idle lines and post-close polls add no rows. Rows
-// older than IntradayRetention are pruned at most once an hour.
+// latest stored sample of the session, so idle lines and post-close polls add no rows. On
+// TimescaleDB a retention policy drops days older than IntradayRetention (028_storage.sql);
+// on plain PostgreSQL old rows are deleted here at most once an hour.
 func (r *Repo) RecordStockIntraday(ctx context.Context, capturedAt time.Time, sessionStart time.Time, stocks []cse.StockQuote) error {
 	if len(stocks) == 0 {
 		return nil
@@ -81,7 +82,7 @@ func (r *Repo) RecordStockIntraday(ctx context.Context, capturedAt time.Time, se
 			sess_high = EXCLUDED.sess_high,
 			sess_low = EXCLUDED.sess_low`,
 		minute, syms, price, vol, turn, trades, open, high, low, sessionStart)
-	if err != nil {
+	if err != nil || r.intradayDroppedByPolicy {
 		return err
 	}
 	intradayPruneMu.Lock()

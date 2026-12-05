@@ -1,0 +1,232 @@
+Statement of Profit or Loss and Other
+Comprehensive Income - Company
+Unaudited Financial Statements for the six months ended 30th September 2026
+(All figures are in Sri Lankan Rupees Thousands)
+
+
+                                                                2Q             2Q         Change             6M              6M         Change
+                                                           2026/27        2025/26             %          2026/27         2025/26            %
+
+Revenue                                                    668,675       1,237,662             (46)      696,008       1,270,632             (45)
+
+Administrative expenses                                     (20,031)          (17,836)          12        (40,853)       (33,738)            21
+
+Profit from operations                                     648,644       1,219,826             (47)      655,155       1,236,894             (47)
+
+Income tax expense                                          (1,775)         (3,597)            (51)       (1,941)         (3,797)            (49)
+Profit for the period                                      646,869       1,216,229             (47)      653,214       1,233,097             (47)
+
+Other Comprehensive Income
+Items that will not be reclassified to profit or
+   loss
+Changes in fair value of equity securities at              140,075             7,800        1,696        197,600         278,850             (29)
+   FVOCI
+Other Comprehensive income for the period                  140,075             7,800        1,696        197,600         278,850             (29)
+
+Total Comprehensive Income for the period                  786,944       1,224,029             (36)      850,814       1,511,947             (44)
+
+Basic earnings per share (Rs.)                                 5.52            11.92           (54)          5.58          12.09             (54)
+Dividend per ordinary share (Rs.)                              5.73                -             -           5.73              -               -
+
+Figures in brackets indicate deductions.
+The Notes from pages 12 to 22 form an integral part of these financial statements.
+
+11th November 2026
+
+
+
+
+                                     Condensed Interim Financial Statements For the six months ended 30th September 2026 | Bukit Darah PLC     3
+Statement of Financial Position - Company
+Unaudited Financial Statements for the six months ended 30th September 2026
+(All figures are in Sri Lankan Rupees Thousands)
+
+
+As at                                                                                                            30.09.2026    31.03.2026
+                                                                                                                 (Unaudited)     (Audited)
+
+ASSETS
+Non - Current Assets
+Investments in subsidiaries                                                                                       7,026,770     7,026,770
+Investments in equity securities at FVOCI                                                                         2,416,375     2,218,775
+Total non - current assets                                                                                        9,443,145     9,245,545
+
+Current Assets
+Other non financial receivables                                                                                         901         3,649
+Cash and cash equivalents                                                                                           164,296       156,502
+Total current assets                                                                                                165,197       160,151
+Total assets                                                                                                      9,608,342     9,405,696
+
+EQUITY AND LIABILITIES
+EQUITY
+Stated capital                                                                                                      412,635       412,635
+Capital reserves                                                                                                     40,000        40,000
+Revenue reserves                                                                                                  8,946,674     8,764,383
+Total equity                                                                                                      9,399,309     9,217,018
+
+Current Liabilities
+Other financial liabilities                                                                                         207,787       187,868
+Current tax payable                                                                                                   1,246           810
+Total current liabilities                                                                                           209,033       188,678
+Total liabilities                                                                                                   209,033       188,678
+Total equity and liabilities                                                                                      9,608,342     9,405,696
+Net assets per ordinary share (Rs.)                                                                                   91.75         89.96
+
+I certify that these financial statements have been prepared in compliance with the requirements of Companies Act No. 7 of 2007.
+
+(Sgd.)
+V. R. Wijesinghe
+Director- Finance
+Carsons Management Services (Pvt) Ltd
+
+The Board of Directors is responsible for the preparation and presentation of these financial statements. These financial statements were
+approved by the Board on 11th November 2026.
+
+(Sgd.)                                                                                (Sgd.)
+M. Selvanathan                                                                        D.C.R. Gunawardena
+Director                                                                              Director
+
+The Notes from pages 12 to 22 form an integral part of these financial statements.
+
+
+
+
+4        Bukit Darah PLC | Condensed Interim Financial Statements For the six months ended 30th September 2026
+Consolidated Statement of Profit or Loss
+Unaudited Financial Statements for the six months ended 30th September 2026
+(All figures are in Sri Lankan Rupees Thousands)
+
+
+                                                                2Q             2Q         Change             6M              6M         Change
+                                                           2026/27        2025/26             %          2026/27         2025/26            %
+
+Revenue                                               103,276,153      90,584,943               14 192,822,724 175,357,464                    10
+Direct operating expenses                              (73,495,672) (66,791,054)                10 (136,309,351) (125,964,710)                  8
+Gross profit                                            29,780,481     23,793,889               25    56,513,373     49,392,754               14
+
+
+Other income                                               495,483            738,195          (33)    1,247,920       1,622,783              (23)
+
+
+Administrative expenses                                 (5,729,674)     (5,764,743)             (1) (12,890,104) (11,233,951)                 15
+Distribution expenses                                   (5,067,110)     (3,705,648)             37    (9,359,112)     (7,001,271)             34
+Write-offs of business assets                                      -                -            -      (440,082)               -               -
+Foreign exchange gains/(losses)                             (48,254)           50,983         (195)     (219,405)        166,550             (232)
+Profit from operations                                  19,430,926     15,112,676               29    34,852,590     32,946,865                 6
+Finance income                                             812,110            687,734           18     1,569,871       1,355,849              16
+Finance costs                                           (2,144,269)     (1,706,671)             26    (4,084,796)     (3,494,613)             17
+Changes in fair value of financial assets -               (354,192)      1,182,930            (130)       25,102       3,081,508              (99)
+ FVTPL
+Share of net results of equity accounted                           -             314          (100)        (3,104)          4,126            (175)
+ investee
+Profit before tax                                       17,744,575     15,276,983               16    32,359,663     33,893,735                (5)
+
+
+Income tax expenses
+Current tax expense                                     (4,148,436)     (4,307,316)             (4)   (7,269,258)     (9,392,961)             (23)
+Deferred tax expense                                    (1,147,765)       (217,343)           428     (2,511,898)       (398,665)            530
+                                                        (5,296,201)     (4,524,659)             17    (9,781,156)     (9,791,626)            (0.1)
+Profit for the period                                   12,448,374     10,752,324               16    22,578,507      24,102,109               (6)
+
+
+Profit attributable to:
+Owners of the Company                                    5,866,941       4,355,498              35    10,261,868      10,222,274              0.4
+Non-controlling interests                                6,581,433       6,396,826               3    12,316,639      13,879,835              (11)
+                                                        12,448,374     10,752,324               16    22,578,507      24,102,109               (6)
+
+
+Basic earnings per share (Rs.)                                56.69             42.70           33          99.78         100.22             (0.4)
+Dividend per ordinary share (Rs.)                              5.73                 -            -           5.73               -               -
+
+Figures in brackets indicate deductions.
+The Notes from pages 12 to 22 form an integral part of these financial statements.
+
+11th November 2026
+
+
+
+
+                                     Condensed Interim Financial Statements For the six months ended 30th September 2026 | Bukit Darah PLC      7
+Consolidated Statement of Financial Position
+Unaudited Financial Statements for the six months ended 30th September 2026
+(All figures are in Sri Lankan Rupees Thousands)
+
+
+As at                                                                                                               30.09.2026        31.03.2026
+                                                                                                                    (Unaudited)         (Audited)
+ASSETS
+Non - Current Assets
+Property, plant & equipment                                                                                         109,733,146      108,130,871
+Bearer plants                                                                                                        32,909,941       33,087,441
+Investment properties                                                                                                 7,289,786        7,258,564
+Intangible assets                                                                                                     9,145,305        9,156,685
+Investment in equity accounted investee                                                                                       -          876,570
+Investments in equity securities                                                                                     19,345,931                -
+Deferred tax assets                                                                                                   7,874,677        9,013,632
+Other financial receivables                                                                                           6,091,357        6,618,448
+Other non financial receivables                                                                                      19,828,296       17,753,858
+Total non - current assets                                                                                          212,218,439      191,896,069
+
+Current Assets
+Inventories                                                                                                          29,015,631       23,078,255
+Trade and other receivables                                                                                          14,591,884       12,330,446
+Other financial receivables                                                                                           5,273,883        4,454,070
+Other non financial receivables                                                                                      13,567,371        8,004,757
+Investments in equity and debt securities                                                                             6,074,459        6,919,879
+Derivative financial instruments                                                                                        107,641          214,964
+Biological assets                                                                                                     5,862,611        5,922,687
+Investment in fixed deposits                                                                                          8,787,317       15,112,768
+Cash and cash equivalents                                                                                            66,869,839       67,666,671
+Total current assets                                                                                                150,150,636      143,704,497
+Total assets                                                                                                        362,369,075      335,600,566
+
+EQUITY AND LIABILITIES
+EQUITY
+Stated capital                                                                                                          412,635          412,635
+Capital reserves                                                                                                      5,279,339        5,283,071
+Revenue reserves                                                                                                     77,370,675       67,625,187
+Equity attributable to owners of the Company                                                                         83,062,649       73,320,893
+Non-controlling interests                                                                                           113,170,989      102,281,677
+Total equity                                                                                                        196,233,638      175,602,570
+Investment through subsidiary                                                                                           (10,688)         (10,688)
+Total equity                                                                                                        196,222,950      175,591,882
+
+LIABILITIES
+Non - Current Liabilities
+Loans and borrowings                                                                                                 53,050,617       52,490,546
+Lease liabilities                                                                                                       379,088          467,666
+Other financial liabilities                                                                                             133,775          138,636
+Other non financial liabilities                                                                                       3,128,264        2,871,985
+Employee benefits                                                                                                     4,929,519        4,784,375
+Deferred tax liabilities                                                                                             20,450,302       18,876,796
+Total non - current liabilities                                                                                      82,071,565       79,630,004
+
+Current Liabilities
+Trade payables                                                                                                       9,782,809         8,880,033
+Other financial liabilities                                                                                         30,130,272        36,340,576
+Other non financial liabilities                                                                                      6,172,774         5,232,427
+Current tax liabilities                                                                                              3,655,762         5,322,552
+Loans and borrowings                                                                                                34,152,655        24,430,074
+Lease liabilities                                                                                                      180,288           173,018
+Total current liabilities                                                                                           84,074,560        80,378,680
+Total liabilities                                                                                                  166,146,125       160,008,684
+Total equity and liabilities                                                                                       362,369,075       335,600,566
+Net assets per ordinary share (Rs.)                                                                                     813.94            718.43
+I certify that these financial statements have been prepared in compliance with the requirements of Companies Act No. 7 of 2007.
+(Sgd.)
+V. R. Wijesinghe
+Director- Finance
+Carsons Management Services (Pvt) Ltd
+
+The Board of Directors is responsible for the preparation and presentation of these financial statements. These financial statements were
+approved by the Board on 11th November 2026.
+(Sgd.)                                                                             (Sgd.)
+M. Selvanathan                                                                     D.C.R. Gunawardena
+Director                                                                           Director
+
+Figures in brackets indicate deductions.
+The Notes from pages 12 to 22 form an integral part of these financial statements.
+
+
+
+                                     Condensed Interim Financial Statements For the six months ended 30th September 2026 | Bukit Darah PLC     9

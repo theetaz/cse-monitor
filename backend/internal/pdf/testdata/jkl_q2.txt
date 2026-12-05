@@ -1,0 +1,241 @@
+John Keells PLC
+
+CONSOLIDATED
+INCOME STATEMENT
+                                                         Quarter ended 30th September           Six months ended 30th September
+
+                                                            2026          2025    Change %         2026           2025    Change %
+Continuing operations
+Services transferred at a point of time                 255,709        355,482           (28)   504,178        615,264            (18)
+Revenue from contracts with customers                   255,709        355,482           (28)   504,178        615,264            (18)
+
+Cost of sales                                          (125,335)      (134,536)            7    (241,927)     (244,196)             1
+Gross profit                                            130,374        220,946           (41)    262,251       371,068            (29)
+
+Other operating income                                      449            139          223        1,269           433            193
+Other operating expense                                  (3,259)        (3,087)          (6)      (7,073)       (6,125)           (15)
+Distribution expenses                                    (2,778)        (3,404)          18       (2,894)       (5,293)            45
+Administrative expenses                                (103,069)      (109,366)           6     (201,132)     (201,396)             -
+Results from operating activities                        21,717        105,228          (79)      52,420       158,687            (67)
+
+Finance expenses                                         (12,005)       (1,966)         (511)    (15,153)       (3,541)       (328)
+Finance income                                            19,097        18,196             5      41,004        35,221          16
+Net finance income / (expense)                             7,092        16,230           (56)     25,851        31,680         (18)
+
+Share of results of equity-accounted investees               514         5,825           (91)       922          6,022            (85)
+
+Profit before tax                                        29,323        127,283           (77)    79,193        196,389            (60)
+Tax (expense) / Reversal                                  (9,253)      (40,266)          77      (28,775)      (63,045)            54
+
+Profit for the period                                    20,070         87,017           (77)    50,418        133,344            (62)
+
+
+Attributable to :
+Equity holders of the parent                             24,255         74,694          (68)     53,658        119,220            (55)
+Non-controlling interests                                (4,186)        12,323          134      (3,241)        14,124            123
+                                                         20,070         87,017          (77)     50,418        133,344            (62)
+
+
+
+Earnings per share                                          Rs.           Rs.                    Rs.              Rs.
+Basic                                                       0.40          1.23                      0.88          1.96
+Diluted                                                     0.40          1.23                      0.88          1.96
+Dividend per share                                          0.33          0.45                     0.33           2.50
+
+
+Note: All values are in Rupees '000s, unless otherwise stated.
+      Figures in brackets indicate deductions.
+      The above figures are not audited.
+
+
+                                                                                                                                    1
+
+
+
+
+     #   John Keells Group - Confidential
+John Keells PLC
+
+CONSOLIDATED STATEMENT OF
+COMPREHENSIVE INCOME
+                                                                                                  Quarter ended 30th September    Six months ended 30th September
+
+                                                                                                     2026                  2025           2026              2025
+Profit for the period                                                                              20,070                87,017         50,418           133,344
+
+Other comprehensive income not to be reclassified to income statement in subsequent periods
+Net (Loss)/gain on equity instruments at fair value through other comprehensive income            (64,680)               34,970        (96,845)         (129,255)
+Revaluation gain of buildings on leasehold land                                                        -                      -             -                 -
+Re-measurement gain /(loss) on defined benefit plans                                                   -                      -             -                 -
+Net other comprehensive income not to be reclassified to income statement in subsequent periods                                        (96,845)         (129,255)
+                                                                                                  (64,680)               34,970
+
+Tax on other comprehensive income                                                                      -                     -              -                 -
+
+Other comprehensive income for the period, net of tax                                             (64,680)               34,970        (96,845)         (129,255)
+
+Total comprehensive income for the period, net of tax                                             (44,610)              121,987        (46,427)            4,089
+
+Attributable to :
+Equity holders of the parent                                                                      (40,424)              109,664        (43,186)          (10,035)
+Non-controlling interests                                                                          (4,186)               12,323         (3,241)           14,124
+                                                                                                  (44,610)              121,987        (46,427)            4,089
+
+
+Note: All values are in Rupees '000s, unless otherwise stated.
+      Figures in brackets indicate deductions.
+      The above figures are not audited.
+
+
+
+
+                                                                                                                                                                  2
+
+
+
+
+ #   John Keells Group - Confidential
+John Keells PLC
+
+CONSOLIDATED
+STATEMENT OF FINANCIAL POSITION
+As at 30th September                                                                        2026                        2025     31.03.2026
+ASSETS
+Non-current assets
+Property, plant and equipment                                                            901,149                    874,336        919,949
+Right of use asset                                                                        27,679                     28,768         28,223
+Investment property                                                                      557,650                    544,750        557,650
+Intangible assets                                                                         16,390                     12,846         13,588
+Investments in associates                                                                 24,803                     70,443         24,156
+Non-current financial assets                                                           2,227,442                  2,948,634      2,316,312
+Other non-current assets                                                                  12,035                     13,876         10,872
+Deferred tax assets                                                                       16,473                     11,805         12,686
+                                                                                       3,783,621                  4,505,458      3,883,436
+Current assets
+Inventories                                                                                1,305                      1,426          1,316
+Trade and other receivables                                                            1,627,297                  1,258,734      1,370,995
+Amounts due from related parties                                                          42,685                      8,639         25,244
+Other current assets                                                                      61,139                     22,612         14,505
+Short term investments                                                                   586,599                    635,498        822,538
+Cash in hand and at bank                                                                 149,746                    789,341        847,369
+                                                                                       2,468,771                  2,716,250      3,081,967
+Total assets                                                                           6,252,392                  7,221,708      6,965,403
+
+EQUITY AND LIABILITIES
+Attributable to equity holders of the parent
+Stated capital                                                                           152,000                    152,000        152,000
+Revenue reserves                                                                       2,898,114                  3,016,786      2,961,800
+Other components of equity                                                               852,954                  1,427,329        945,037
+                                                                                       3,903,068                  4,596,115      4,058,837
+Non-controlling interests                                                                 68,265                       72,844       70,854
+Total equity                                                                           3,971,333                  4,668,959      4,129,691
+
+Non-current liabilities
+Deferred tax liabilities                                                                 289,335                      281,524      284,711
+Long Term Borrowing                                                                          -                         13,200          -
+Employee benefit liabilities                                                             103,642                       81,424       97,678
+                                                                                         392,977                      376,148      382,389
+Current liabilities
+Trade and other payables                                                               1,324,847                  2,062,504      2,299,533
+Amounts due to related parties                                                            32,564                     23,098         16,357
+Income tax payable                                                                        20,714                     49,337         47,746
+Other current liabilities                                                                  7,768                      2,911         24,690
+Short term borrowings                                                                     18,800                     36,400         32,800
+Bank overdrafts                                                                          483,389                      2,351         32,197
+                                                                                       1,888,082                  2,176,601      2,453,323
+Total equity and liabilities                                                           6,252,392                  7,221,708      6,965,403
+
+                                                                                              Rs.                          Rs.          Rs.
+Net assets per share                                                                       64.20                        75.59        66.76
+
+Note: All values are in Rupees '000s, unless otherwise stated.
+      The above figures are not audited.
+
+I certify that the financial statements comply with the requirements of the Companies Act No.7 of 2007.
+
+
+
+N. W. R. Wijewantha
+Chief Financial Officer
+
+The Board of Directors is responsible for these financial statements.
+
+
+
+K. N. J. Balendra                                                                                   J. G. A. Cooray
+Chairperson                                                                                         Director
+
+02nd November 2026
+                                                                                                                                         3
+       #   John Keells Group - Confidential
+John Keells PLC
+NOTES TO THE INTERIM CONDENSED FINANCIAL STATEMENTS
+8         SHARE INFORMATION
+8.1       Stated capital
+          Stated capital is represented by number of shares in issue as given below:
+          As at                                                                                                               30-09-2026                      30-06-2026
+          Ordinary shares                                                                                                     60,800,000                      60,800,000
+8.2       Public share holdings
+          Percentage of shares held by the public and the number of public shareholders is as given below:
+          As at                                                                                                               30-09-2026                      30-06-2026
+          The percentage of shares held by the public                                                                             13.10%                          13.10%
+          The number of Public Shareholders                                                                                        2,602                           2,487
+          Compliant under Rule 7.13.1 (b) option 2 - Float adjusted market capitalization (Rs Bn )                                  0.58                            0.63
+
+8.3       Directors' and CEO's share holdings
+          The number of shares held by the Board of Directors/CEO are as follows:
+          As at                                                                                                                30-09-2026                     30-06-2026
+          K. N. J. Balendra - Chairperson                                                                                             Nil                            Nil
+          J. G. A. Cooray                                                                                                             Nil                            Nil
+          A. Z. Hashim                                                                                                                Nil                            Nil
+          N. W. R. Wijewantha                                                                                                         Nil                            Nil
+          P. D. Samarasinghe                                                                                                          Nil                            Nil
+          P. T. Wanigesekara                                                                                                          Nil                            Nil
+          N. A. S. Akuratiyagama                                                                                                      Nil                            Nil
+          H. G. R. de Mel - CEO                                                                                                       Nil                            Nil
+8.4       Twenty largest shareholders of the company are as follows:
+          As at                                                                                                             30-09-2026                       30-06-2026
+                                                                                                                        Number of shares            %    Number of shares        %
+          1           John Keells Holdings PLC                                                                              52,834,784          86.90%       52,834,784     86.90%
+          2           People's Leasing & Finance PLC/L.P. Hapangama                                                             884,909          1.46%          884,909      1.46%
+          3           Dr. H.S.D.Soysa                                                                                           625,611          1.03%          625,611      1.03%
+          4           People's Leasing & Finance PLC/Dr.H.S.D. Soysa & Mrs.G. Soysa                                             456,581          0.75%          456,581      0.75%
+          5           Mrs. H.G.S. Ansell                                                                                        240,000          0.39%          240,000      0.39%
+          6           People's Leasing & Finance PLC/L.H.L.M.P. Haradasa                                                        238,145          0.39%          238,145      0.39%
+          7           Mrs. M.L. De Silva                                                                                        207,872          0.34%          207,872      0.34%
+          8           Bank Of Ceylon No. 1 Account                                                                              197,048          0.32%          197,048      0.32%
+          9           Mr. A.M. Weerasinghe                                                                                      179,792          0.30%          179,792      0.30%
+          10          Catholic Bishops Conference In Sri Lanka                                                                  171,416          0.28%          171,416      0.28%
+          11          Employees Trust Fund Board                                                                                169,988          0.28%          169,988      0.28%
+          12          Mr. A.J.M. Jinadasa                                                                                       151,000          0.25%          133,000      0.22%
+          13          Miss N.S. De Mel                                                                                          137,115          0.23%          137,115      0.23%
+          14          Miss. M.P.Radhakrishnan                                                                                   136,400          0.22%          136,400      0.22%
+          15          Miss. A.Radhakrishnan                                                                                     136,400          0.22%          136,400      0.22%
+          16          Colombo Fort Investments PLC                                                                              114,000          0.19%          114,000      0.19%
+          17          Mrs. G. Soysa                                                                                             105,000          0.17%          105,000      0.17%
+          18          Colombo Investment Trust PLC                                                                              102,848          0.17%          102,848      0.17%
+          19          Mr. H.P.N. Soysa                                                                                          100,000          0.16%          100,000      0.16%
+          20          Ms. W.K Pitiyage                                                                                          100,000          0.16%          100,000      0.16%
+                                                                                                                             57,288,909         94.23%       57,270,909     94.20%
+8.5       Net assets per share
+          Net assets per share have been calculated, for all periods, based on the number of shares in issue as at 30th September 2026
+
+8.6       Market price per share
+          For the quarter ended 30th September                                                                                        2026                           2025
+                                                                                                                                       Rs.                            Rs.
+          Highest                                                                                                                    82.00                          90.00
+          Lowest                                                                                                                     71.10                          81.10
+          Last traded                                                                                                                73.20                          87.50
+9         CONTINGENCIES, CAPITAL AND OTHER COMMITMENTS
+          There has been no significant change in the nature of the contingencies and other commitments, which were disclosed in the annual report for the year ended 31 March
+          2026 and no circumstances have arisen since the Statement of Financial Position date, which would require adjustments to or disclosure in the financial statements.
+
+10        EVENTS AFTER THE REPORTING PERIOD
+          There have been no events subsequent to the reporting date, which require disclosure in the interim condensed financial statements.
+
+                                                                                                                                                                                16
+
+
+
+
+ #   John Keells Group - Confidential

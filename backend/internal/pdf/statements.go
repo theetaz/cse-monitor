@@ -12,8 +12,9 @@ import (
 
 // StatementParserVersion identifies the column-aware statement parser. Documents parsed by an
 // older version are re-parsed by the filings sync job. Version 1 was the legacy regex parser;
-// version 3 skips segment notes, reads Q4 fiscal year ends and ".00" share counts.
-const StatementParserVersion = 3
+// version 3 skips segment notes, reads Q4 fiscal year ends and ".00" share counts; version 4 reads
+// "Rupees '000s" / "Rupees Thousands" unit notes and no longer reads "Mrs. M" as Rs million.
+const StatementParserVersion = 4
 
 // Entity values for facts.
 const (
@@ -405,10 +406,19 @@ var otherAnchorRe = regexp.MustCompile(`(?i)^(?:%|change|changes|variance|var|va
 
 // ---- scale ----
 
+// Check notes the parser attaches to monetary facts whose statement states no unit. The filings
+// package may later replace NoteUnitAssumed with a unit inferred from per-share cross-checks.
+const (
+	NoteUnitAssumed       = "unit not stated; assumed rupees"
+	NoteUnitFromElsewhere = "unit not stated on this statement; using the unit stated elsewhere in the document"
+)
+
 var (
-	scaleThousandsRe = regexp.MustCompile(`(?i)(?:rs|lkr)\.?\s*['’‘` + "`" + `]?\s*000|in\s+thousands|rs\.?\s*thousands?|\(\s*'000\s*\)|lkr\s*thousands?`)
-	scaleMillionsRe  = regexp.MustCompile(`(?i)(?:rs|lkr)\.?\s*(?:mn|million|mio)\b|in\s+millions|lkr\s*m\b|rs\.?\s*m\b`)
-	scaleRupeesRe    = regexp.MustCompile(`(?i)(?:^|\s)(?:rs|lkr)\.?(?:\s|$)`)
+	// "Rs '000", "Rs.000'", "LKR '000", "Rupees '000s", "Sri Lankan Rupees Thousands", "in thousands".
+	scaleThousandsRe = regexp.MustCompile(`(?i)\b(?:rs|lkr)\.?\s*['’‘` + "`" + `]?\s*000|\brupees\s*(?:in\s*)?['’‘` + "`" + `]?\s*000|in\s+thousands|\b(?:rs|lkr|rupees)\.?\s*thousands?|\(\s*'000\s*\)`)
+	// Word boundaries keep "Mrs. M.L." in a shareholder list from reading as "Rs. M".
+	scaleMillionsRe = regexp.MustCompile(`(?i)\b(?:rs|lkr|rupees)\.?\s*(?:mn|millions?|mio)\b|in\s+millions|\blkr\s*m\b|\brs\.?\s*m\b`)
+	scaleRupeesRe   = regexp.MustCompile(`(?i)(?:^|\s)(?:rs|lkr)\.?(?:\s|$)`)
 )
 
 // detectScale returns the unit multiplier stated in a block of text (0 when not stated).
@@ -566,10 +576,10 @@ func ParseStatements(title string, text string) *StatementParse {
 		if scale == 0 {
 			if docScale > 0 {
 				scale = docScale
-				scaleNote = "unit not stated on this statement; using the unit stated elsewhere in the document"
+				scaleNote = NoteUnitFromElsewhere
 			} else {
 				scale = 1
-				scaleNote = "unit not stated; assumed rupees"
+				scaleNote = NoteUnitAssumed
 			}
 		}
 		for i := range ps.cols {

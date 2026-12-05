@@ -1,0 +1,138 @@
+CEYLON HOTELS CORPORATION PLC
+Statement of financial position
+(All amounts in Sri Lankan Rupees thousands)
+                                                                                      Group                          Company
+                                                                         30 Sep 2026       31 Mar 2026       30 Sep 2026     31 Mar 2026
+                                                                         (Unaudited)        (Audited)        (Unaudited)      (Audited)
+ASSETS
+Non - Current Assets
+Property, plant and equipment                                                 12,248,402      12,296,773             -                 -
+Intangible assets                                                                  2,755           3,232             -                 -
+Right of use assets                                                               96,559          98,221             -                 -
+Other financial investments                                                      982,219         955,352             -                 -
+Investment in subsidiaries                                                           -               -         2,037,725         2,037,725
+Investment in joint venture                                                      695,534         727,562         125,330           125,330
+Deferred tax assets                                                               42,259          35,179          42,259            43,662
+                                                                              14,067,728      14,116,319       2,205,314         2,206,717
+Current Assets
+Inventories                                                                      162,107         155,749             -                 -
+Trade and other receivables                                                      265,115         345,050             327               601
+Amounts due from related companies                                               647,215         538,264         670,933           592,249
+Income tax recoverable                                                             1,752           1,752             -                 -
+Advances and prepayments                                                             -               -               -                 -
+Cash and cash equivalents                                                        363,234         409,672           1,731                50
+                                                                               1,439,423       1,450,487         672,991           592,900
+TOTAL ASSETS                                                                  15,507,151      15,566,806       2,878,305         2,799,617
+
+EQUITY AND LIABILITIES
+Equity
+Stated capital                                                                   362,611         362,611         362,611           362,611
+Reserves                                                                       5,573,889       5,657,248       2,403,059         2,403,059
+Retained earnings                                                              2,292,130       2,115,874          47,296            24,560
+Total equity attributable to equity holders of the company                     8,228,630       8,135,733       2,812,966         2,790,230
+
+Non controlling interest                                                       2,953,286       3,008,641             -                 -
+Total Equity                                                                  11,181,915      11,144,374       2,812,966         2,790,230
+
+Non - Current Liabilities
+Interest-bearing borrowings                                                      781,208         808,309             -                   -
+Employee benefit obligation                                                       28,954          25,886             -                   -
+Deferred tax liabilities                                                       2,303,435       2,313,770             -                   -
+Lease liabilities                                                                100,281         103,719             -                   -
+                                                                               3,213,877       3,251,684             -                   -
+Current Liabilities
+Trade and other payables                                                         532,245         535,738           3,841             2,939
+Contract liabilities                                                               4,546          10,636             -                 -
+Interest-bearing borrowings                                                      175,557         220,962             -                 -
+Lease liabilities                                                                 21,587          20,879             -                 -
+Amounts due to related companies                                                  59,921          73,168          61,498               -
+Income tax payable                                                                54,444          63,559             -                 -
+Bank overdrafts                                                                  263,058         245,806             -               6,448
+                                                                               1,111,359       1,170,748          65,339             9,387
+TOTAL EQUITY AND LIABILITIES                                                  15,507,151      15,566,806       2,878,305         2,799,617
+
+Net Assets per Share (Rs.)                                                         45.71             45.18         15.62             15.50
+
+The notes on pages 6 to 8 form an integral part of these financial statements.
+I certify that these financial statements have been prepared in compliance with the requirements of the Companies Act, No. 07 of 2007.
+
+
+……………………….......
+Kowshika Vijithan
+Finance Manager
+
+The Board of Directors is responsible for the preparation and presentation of these financial statements.
+Approved and signed for and on behalf of the Board of Directors.
+
+
+………………………...................                                          ………………………...................
+Sanjeev Gardiner                                                      Shalike Karunasena
+Chairman                                                              Director
+November 6, 2026
+
+                                                                     - 01 -
+CEYLON HOTELS CORPORATION PLC
+Statement of comprehensive income
+(All amounts in Sri Lankan Rupees thousands)
+
+                                                                                      Group                                                Company                          Variance
+                                                       Three Months Ended 30th              Six Months Ended 30th       Three Months Ended 30th    Six Months Ended 30th
+                                                                                                                                                                             Group
+                                                              September                           September                    September                 September
+                                                          2026          2025                  2026          2025            2026         2025         2026        2025
+                                                                                                                                                                               %
+                                                       (Unaudited)   (Unaudited)          (Unaudited)    (Unaudited)    (Unaudited)   (Unaudited) (Unaudited) (Unaudited)
+
+Revenue                                                     673,165         568,246           1,111,200      918,368             -           -           -           -             21%
+Less: Cost of sales                                        (153,988)       (146,365)           (273,833)    (258,700)            -           -           -           -              6%
+Gross profit                                                519,177         421,881             837,367      659,668             -           -           -           -             27%
+
+Other operating income                                        1,445              297              2,780        1,154             -           -           -           -             141%
+
+Less : Operating expenses
+Selling and distribution expenses                           (45,340)        (49,569)            (95,890)     (72,838)                        -           -           -            32%
+Administration expenses                                    (349,790)       (321,952)           (667,675)    (615,665)         (7,602)     (5,491)     (9,410)     (8,226)          8%
+Other operating expenses                                       (800)            -                  (861)       1,140             -           -           -           -          -176%
+Profit/(loss) from operations                               124,692          50,657              75,721      (26,541)         (7,602)     (5,491)     (9,410)     (8,226)
+
+Finance income                                               65,527          54,443             135,798      104,359         17,315      11,324       34,699      22,973            30%
+Less: Finance costs                                         (62,931)        (58,416)           (126,141)    (116,876)        (1,150)       (663)      (1,150)       (784)            8%
+Net foreign exchange (loss)/ gain                            (8,462)          4,851              32,494       14,184            -           -            -           -             129%
+Net finance income/(costs)                                   (5,866)            878              42,151        1,667         16,166      10,661       33,549      22,189
+
+Share of loss of equity accounted investees, net of
+tax                                                          21,224         (19,363)            (32,028)     (24,792)            -           -           -           -             29%
+
+Profit/(loss) before income tax                             140,050          32,172              85,844      (49,666)         8,564       5,170       24,139      13,963        -273%
+Less: Income tax (expense)/reversal                         (31,837)         17,255             (48,283)      48,472           (820)      1,682       (1,403)      4,290        -200%
+Profit/(loss) for the period                                108,213          49,428             37,561        (1,194)         7,744       6,852       22,736      18,253
+
+Other comprehensive income                                       -
+Other comprehensive income for the period, net of
+                                                                 -                -                 -            -               -           -
+tax                                                                                                                                                      -           -
+
+Total comprehensive income / expense for the
+                                                            108,213          49,428             37,561        (1,194)         7,744       6,852       22,736      18,253
+period, net of tax
+
+Profit/(loss) for the period attributable to:
+Equity holders of the Company                                85,149          31,055             23,491        (2,763)         7,744       6,852       22,736      18,253
+Non controlling interest                                     23,064          18,372             14,070         1,569            -           -            -           -
+Profit/(loss) for the period                                108,212          49,427             37,561        (1,194)         7,744       6,852       22,736      18,253
+
+Total comprehensive income/expense attributable
+to:
+Equity holders of the Company                                85,149          31,055             23,491        (2,763)         7,744       6,852       22,736      18,253
+Non controlling interest                                     23,064          18,372             14,070         1,569            -           -            -           -
+Total comprehensive income/expense for the                  108,212          49,427             37,561        (1,194)         7,744       6,852       22,736      18,253
+
+Basic and diluted earnings/ (loss) per share                    0.47             0.17              0.13        (0.02)          0.04        0.04         0.13        0.10
+
+
+The notes on pages 6 to 8 form an integral part of these financial statements.
+
+
+
+
+                                                                                                  - 02 -

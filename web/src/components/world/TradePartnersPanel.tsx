@@ -22,7 +22,7 @@ function ShareBar({ pct, tone }: { pct: number; tone: string }) {
 function PartnerList({ side, flow }: { side: TradeSide; flow: Flow }) {
   const max = Math.max(...side.partners.map((p) => p.sharePct), 1);
   return (
-    <ol className="space-y-1.5">
+    <ol className="flex flex-1 flex-col justify-between gap-1.5">
       {side.partners.map((p, i) => (
         <li key={p.code} className="grid grid-cols-[18px_minmax(0,1fr)_72px_56px] items-center gap-2 text-[11.5px]">
           <span className="font-mono text-[10px] text-muted-foreground">{i + 1}</span>
@@ -66,7 +66,7 @@ function ProductRow({ p, onInspectStock }: { p: TradeEntry; onInspectStock?: (sy
           </div>
         )}
       </td>
-      <td className="py-1.5 pr-2 text-right font-mono text-[11px] tabular">{fmtUSDCompact(p.valueUsd)}</td>
+      <td className="py-1.5 pr-2 text-right font-mono text-[11px] whitespace-nowrap tabular">{fmtUSDCompact(p.valueUsd)}</td>
       <td className="py-1.5 pr-2 text-right font-mono text-[10.5px] text-muted-foreground">{fmtNum(p.sharePct, 1)}%</td>
       <td className={cn("py-1.5 text-right font-mono text-[10.5px] tabular", deltaTone(p.yoyPct))}>
         {p.yoyPct != null ? `${fmtSign(p.yoyPct, 1)}%` : "n/a"}
@@ -142,7 +142,7 @@ export function TradePartnersPanel({ onInspectStock }: { onInspectStock?: (sym: 
               <h4 className="mb-1.5 font-mono text-[9.5px] font-semibold uppercase tracking-wider text-primary">Top products (HS chapter)</h4>
               <table className="w-full border-collapse">
                 <tbody>
-                  {side.products.map((p) => (
+                  {side.products.slice(0, 12).map((p) => (
                     <ProductRow key={p.code} p={p} onInspectStock={onInspectStock} />
                   ))}
                 </tbody>

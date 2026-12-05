@@ -28,9 +28,27 @@ function Kpi({ label, value, tone }: { label: string; value: string; tone?: stri
   );
 }
 
+/**
+ * One bar slot per calendar month from the first to the last stored month
+ * (at most `max`), so months CBSL never stated show as gaps, not as
+ * neighbouring bars.
+ */
+function monthAxis(series: { date: string; value: number }[], max: number) {
+  if (series.length === 0) return [];
+  const byKey = new Map(series.map((p) => [p.date.slice(0, 7), p.value]));
+  const first = new Date(`${series[0].date.slice(0, 7)}-01T00:00:00Z`);
+  const last = new Date(`${series[series.length - 1].date.slice(0, 7)}-01T00:00:00Z`);
+  const out: { month: string; arrivals: number | null }[] = [];
+  for (let d = new Date(last); d >= first && out.length < max; d.setUTCMonth(d.getUTCMonth() - 1)) {
+    const key = d.toISOString().slice(0, 7);
+    out.unshift({ month: fmtMonth(`${key}-01`), arrivals: byKey.get(key) ?? null });
+  }
+  return out;
+}
+
 function TourismCard({ d }: { d: FoodTourism }) {
   const t = d.tourism;
-  const data = t.series.slice(-24).map((p) => ({ month: fmtMonth(p.date), arrivals: p.value }));
+  const data = useMemo(() => monthAxis(t.series, 24), [t.series]);
   return (
     <Card className="flex h-full flex-col">
       <div className="flex items-center gap-2 border-b border-border px-3 py-2">
@@ -175,8 +193,9 @@ function GlobalFoodCard({ d }: { d: FoodTourism }) {
       {d.global.every((g) => g.value == null) ? (
         <div className="flex-1 p-3 text-xs text-muted-foreground">n/a: not synced yet (world-commodities job).</div>
       ) : (
-        <div className="flex-1 px-3 py-1">
-          <table className="w-full border-collapse text-[11.5px]">
+        <div className="flex flex-1 flex-col px-3 py-1">
+          <div className="flex-1">
+          <table className="h-full w-full border-collapse text-[11.5px]">
             <tbody>
               {d.global.map((it) => (
                 <tr key={it.id} className="border-b border-border/50 last:border-0" title={`${it.label}: ${it.asOfBasis}. Source: ${it.source}`}>
@@ -193,6 +212,7 @@ function GlobalFoodCard({ d }: { d: FoodTourism }) {
               ))}
             </tbody>
           </table>
+          </div>
           <p className="py-1.5 text-[10.5px] text-muted-foreground">
             Tea is the Colombo auction average; change is against the previous month.
           </p>

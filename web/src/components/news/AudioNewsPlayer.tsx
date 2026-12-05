@@ -70,6 +70,7 @@ export function AudioNewsPlayer({ news }: { news: NewsItem[] }) {
   const [state, setState] = useState<State>("idle");
   const [index, setIndex] = useState(0);
   const [rate, setRate] = useState(1);
+  const [error, setError] = useState("");
   const token = useRef(0);
 
   const stop = useCallback(() => {
@@ -96,10 +97,13 @@ export function AudioNewsPlayer({ news }: { news: NewsItem[] }) {
         if (i + 1 < script.length) speakFrom(i + 1);
         else setState("idle");
       };
-      u.onerror = () => {
-        if (token.current === my) setState("idle");
+      u.onerror = (e) => {
+        if (token.current !== my) return;
+        setState("idle");
+        if (e.error !== "interrupted" && e.error !== "canceled") setError(`speech failed: ${e.error}`);
       };
       setIndex(i);
+      setError("");
       setState("playing");
       window.speechSynthesis.speak(u);
     },
@@ -170,6 +174,7 @@ export function AudioNewsPlayer({ news }: { news: NewsItem[] }) {
           </option>
         ))}
       </select>
+      {error && state === "idle" && <span className="ml-1 font-mono text-[10px] text-rose-500">{error}</span>}
       {state !== "idle" && current && (
         <span className="ml-1 hidden max-w-[220px] truncate font-mono text-[10px] text-muted-foreground xl:inline" aria-live="polite" title={current.label}>
           {index + 1}/{script.length} {current.label}

@@ -17,7 +17,7 @@ import {
   type Time,
 } from "lightweight-charts";
 import type { ChartBar, ChartEvent, ChartStyle, CompareResponse, IndicatorResult } from "@/lib/api/charts";
-import { COMPARE_COLORS, EVENT_STYLE, chartTheme, eventsByBar } from "./chartUtils";
+import { COMPARE_COLORS, EVENT_STYLE, chartTheme, eventsByBar, toChartTime } from "./chartUtils";
 
 export interface HoverInfo {
   bar?: ChartBar;
@@ -80,6 +80,7 @@ export function PriceChart({
     const el = containerRef.current;
     if (!el || bars.length === 0) return;
     const th = chartTheme(dark);
+    const intraday = bars[0].t.length > 10; // 1D: "YYYY-MM-DDTHH:MM" bar times
     const chart = createChart(el, {
       autoSize: true,
       layout: {
@@ -96,12 +97,12 @@ export function PriceChart({
         horzLine: { color: th.crosshair, style: LineStyle.Dashed },
       },
       rightPriceScale: { borderColor: th.border, scaleMargins: { top: 0.08, bottom: showVolume && !comparing ? 0.22 : 0.06 } },
-      timeScale: { borderColor: th.border, timeVisible: false, rightOffset: 4 },
+      timeScale: { borderColor: th.border, timeVisible: intraday, secondsVisible: false, rightOffset: 4 },
     });
 
     const lookup: { series: ISeriesApi<SeriesType>; key: string }[] = [];
     let main: ISeriesApi<SeriesType>;
-    const byTime = new Map(bars.map((b, i) => [b.t, i]));
+    const byTime = new Map(bars.map((b, i) => [String(toChartTime(b.t)), i]));
 
     if (comparing && compare) {
       const fmt = { type: "custom" as const, formatter: (v: number) => v.toFixed(1), minMove: 0.01 };
@@ -115,7 +116,7 @@ export function PriceChart({
           title: s.label,
           priceLineVisible: false,
         });
-        ser.setData(s.points.map((p) => ({ time: p.t as Time, value: p.v })));
+        ser.setData(s.points.map((p) => ({ time: toChartTime(p.t), value: p.v })));
         lookup.push({ series: ser, key: `cmp:${s.key}` });
         if (!first) {
           first = ser;
@@ -131,7 +132,7 @@ export function PriceChart({
         main = chart.addSeries(CandlestickSeries, {
           upColor: th.up, downColor: th.down, borderUpColor: th.up, borderDownColor: th.down, wickUpColor: th.up, wickDownColor: th.down,
         });
-        main.setData(bars.map((b) => ({ time: b.t as Time, open: b.o as number, high: b.h, low: b.l, close: b.c })));
+        main.setData(bars.map((b) => ({ time: toChartTime(b.t), open: b.o as number, high: b.h, low: b.l, close: b.c })));
       } else if (style === "candles" || style === "bars") {
         // Bars without a real open are high-low-close bars coloured by the
         // close-to-close change; the open tick is hidden, never invented.
@@ -143,7 +144,7 @@ export function PriceChart({
         // made transparent here and drawn by the candle series below.
         main.setData(
           bars.map((b, i) => ({
-            time: b.t as Time,
+            time: toChartTime(b.t),
             open: ohlcBars ? (b.o as number) : b.c,
             high: b.h,
             low: b.l,
@@ -160,13 +161,13 @@ export function PriceChart({
           // The transparent bar would otherwise colour the last-value label.
           if (lastHasOpen) main.applyOptions({ lastValueVisible: false, priceLineVisible: false });
           candles.setData(
-            bars.map((b) => (b.o !== null ? { time: b.t as Time, open: b.o, high: b.h, low: b.l, close: b.c } : { time: b.t as Time }))
+            bars.map((b) => (b.o !== null ? { time: toChartTime(b.t), open: b.o, high: b.h, low: b.l, close: b.c } : { time: toChartTime(b.t) }))
           );
         }
       } else if (style === "line") {
         const pos = bars[bars.length - 1].c >= bars[0].c;
         main = chart.addSeries(LineSeries, { color: pos ? th.up : th.down, lineWidth: 2 });
-        main.setData(bars.map((b) => ({ time: b.t as Time, value: b.c })));
+        main.setData(bars.map((b) => ({ time: toChartTime(b.t), value: b.c })));
       } else {
         const pos = bars[bars.length - 1].c >= bars[0].c;
         main = chart.addSeries(AreaSeries, {
@@ -175,13 +176,13 @@ export function PriceChart({
           bottomColor: "rgba(0,0,0,0)",
           lineWidth: 2,
         });
-        main.setData(bars.map((b) => ({ time: b.t as Time, value: b.c })));
+        main.setData(bars.map((b) => ({ time: toChartTime(b.t), value: b.c })));
       }
 
       if (showVolume && bars.some((b) => b.v > 0)) {
         const vol = chart.addSeries(HistogramSeries, { priceFormat: { type: "volume" }, priceScaleId: "vol", lastValueVisible: false, priceLineVisible: false });
         vol.priceScale().applyOptions({ scaleMargins: { top: 0.82, bottom: 0 } });
-        vol.setData(bars.map((b, i) => ({ time: b.t as Time, value: b.v, color: colorFor(i) === th.up ? th.upVol : th.downVol })));
+        vol.setData(bars.map((b, i) => ({ time: toChartTime(b.t), value: b.v, color: colorFor(i) === th.up ? th.upVol : th.downVol })));
       }
 
       for (const ind of overlays) addIndicator(chart, ind, colors[ind.key] ?? "#38bdf8", 0, th.level, lookup);
@@ -279,7 +280,7 @@ function addIndicator(
     let ser: ISeriesApi<SeriesType>;
     if (line.style === "histogram") {
       ser = chart.addSeries(HistogramSeries, { ...common, color }, pane);
-      ser.setData(line.points.map((p) => ({ time: p.t as Time, value: p.v, color: p.v >= 0 ? "rgba(16,185,129,0.55)" : "rgba(244,63,94,0.55)" })));
+      ser.setData(line.points.map((p) => ({ time: toChartTime(p.t), value: p.v, color: p.v >= 0 ? "rgba(16,185,129,0.55)" : "rgba(244,63,94,0.55)" })));
     } else {
       // Secondary lines of multi-line indicators are drawn in a lighter shade.
       const shade = li === 0 || line.style === "dashed" ? color : shadeOf(color, li);
@@ -297,7 +298,7 @@ function addIndicator(
         },
         pane
       );
-      ser.setData(line.points.map((p) => ({ time: p.t as Time, value: p.v })));
+      ser.setData(line.points.map((p) => ({ time: toChartTime(p.t), value: p.v })));
     }
     lookup.push({ series: ser, key });
     if (!first) first = ser;

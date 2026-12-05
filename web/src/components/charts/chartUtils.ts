@@ -1,5 +1,18 @@
 import { useEffect, useState } from "react";
+import type { Time, UTCTimestamp } from "lightweight-charts";
 import type { ChartBar, ChartEvent } from "@/lib/api/charts";
+
+/**
+ * Converts a server bar time to a chart time. Daily bars use "YYYY-MM-DD"; 1D bars use Colombo
+ * wall-clock minutes "YYYY-MM-DDTHH:MM", drawn as if UTC so the axis shows Colombo time.
+ */
+export function toChartTime(t: string): Time {
+  if (t.length <= 10) return t as Time;
+  const [d, hm] = t.split("T");
+  const [y, mo, da] = d.split("-").map(Number);
+  const [h, mi] = hm.split(":").map(Number);
+  return (Date.UTC(y, mo - 1, da, h, mi) / 1000) as UTCTimestamp;
+}
 
 /** Tracks the app's dark-mode class on <html>. */
 export function useIsDark(): boolean {

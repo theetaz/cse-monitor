@@ -263,9 +263,7 @@ func (s *Service) fetchDividendRecord(ctx context.Context, code string, ref cse.
 		if perr != nil {
 			return nil, perr.Error(), nil
 		}
-		if rec.AnnouncedOn == "" {
-			rec.AnnouncedOn = ref.DateISO
-		}
+		rec.AnnouncedOn = cse.PublicationDate(rec.AnnouncedOn, ref.DateISO)
 		return &rec, "", nil
 	}
 	d, err := cse.Paced(ctx, s.pacer, 3, 2*time.Second, func(ctx context.Context) (*cse.DividendDetail, error) {
@@ -285,9 +283,7 @@ func (s *Service) fetchDividendRecord(ctx context.Context, code string, ref cse.
 		return nil, perr.Error(), nil
 	}
 	rec.CompanyCode = code
-	if rec.AnnouncedOn == "" {
-		rec.AnnouncedOn = ref.DateISO
-	}
+	rec.AnnouncedOn = cse.PublicationDate(rec.AnnouncedOn, ref.DateISO)
 	return &rec, "", nil
 }
 
@@ -311,9 +307,7 @@ func (s *Service) fetchShareSplitRecord(ctx context.Context, code string, ref cs
 		return nil, perr.Error(), nil
 	}
 	sp.CompanyCode = code
-	if sp.AnnouncedOn == "" {
-		sp.AnnouncedOn = ref.DateISO
-	}
+	sp.AnnouncedOn = cse.PublicationDate(sp.AnnouncedOn, ref.DateISO)
 	return &cse.DividendRecord{
 		AnnouncementID: ref.AnnouncementID, CompanyCode: code, CompanyName: d.CompanyName, DType: d.DType,
 		Kind: cse.KindSplit, AnnouncedOn: sp.AnnouncedOn, Remarks: sp.Remarks, Method: "cse_detail_structured", Split: &sp,

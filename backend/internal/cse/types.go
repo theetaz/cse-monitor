@@ -4,18 +4,18 @@ import "time"
 
 // MarketOverview combines headline CSE status, indices, market breadth, and macro FX.
 type MarketOverview struct {
-	CapturedAt    time.Time      `json:"capturedAt"`
-	MarketStatus  string         `json:"marketStatus"`
-	IsOpen        bool           `json:"isOpen"`
-	Turnover      float64        `json:"turnover"`
-	ShareVolume   int64          `json:"shareVolume"`
-	Trades        int64          `json:"trades"`
-	TradeDateMs   int64          `json:"tradeDateMs"`
-	ASPI          IndexQuote     `json:"aspi"`
-	SNP           IndexQuote     `json:"snp"`
-	ASPIChart     []ChartPoint   `json:"aspiChart"`
-	Breadth       MarketBreadth  `json:"breadth"`
-	FXUSD         *FXRate        `json:"fxUsd,omitempty"`
+	CapturedAt   time.Time     `json:"capturedAt"`
+	MarketStatus string        `json:"marketStatus"`
+	IsOpen       bool          `json:"isOpen"`
+	Turnover     float64       `json:"turnover"`
+	ShareVolume  int64         `json:"shareVolume"`
+	Trades       int64         `json:"trades"`
+	TradeDateMs  int64         `json:"tradeDateMs"`
+	ASPI         IndexQuote    `json:"aspi"`
+	SNP          IndexQuote    `json:"snp"`
+	ASPIChart    []ChartPoint  `json:"aspiChart"`
+	Breadth      MarketBreadth `json:"breadth"`
+	FXUSD        *FXRate       `json:"fxUsd,omitempty"`
 }
 
 // IndexQuote represents a benchmark index (ASPI or S&P SL20).
@@ -49,41 +49,41 @@ type FXRate struct {
 
 // StockQuote is a normalized equity row from CSE tradeSummary.
 type StockQuote struct {
-	ID              int64   `json:"id"`
-	Symbol          string    `json:"symbol"`
-	ShortSymbol     string    `json:"shortSymbol"`
-	Name            string    `json:"name"`
-	Sector          string    `json:"sector,omitempty"`
-	Price           float64   `json:"price"`
-	PrevClose       float64 `json:"prevClose"`
-	Open            float64 `json:"open"`
-	High            float64 `json:"high"`
-	Low             float64 `json:"low"`
-	Change          float64 `json:"change"`
-	Pct             float64 `json:"pct"`
-	Volume          int64   `json:"volume"`
-	Trades          int64   `json:"trades"`
-	Turnover        float64 `json:"turnover"`
-	MarketCap       float64 `json:"marketCap"`
-	CrossingVolume  int64     `json:"crossingVolume"`
-	CrossingTrades  int64     `json:"crossingTrades"`
+	ID             int64   `json:"id"`
+	Symbol         string  `json:"symbol"`
+	ShortSymbol    string  `json:"shortSymbol"`
+	Name           string  `json:"name"`
+	Sector         string  `json:"sector,omitempty"`
+	Price          float64 `json:"price"`
+	PrevClose      float64 `json:"prevClose"`
+	Open           float64 `json:"open"`
+	High           float64 `json:"high"`
+	Low            float64 `json:"low"`
+	Change         float64 `json:"change"`
+	Pct            float64 `json:"pct"`
+	Volume         int64   `json:"volume"`
+	Trades         int64   `json:"trades"`
+	Turnover       float64 `json:"turnover"`
+	MarketCap      float64 `json:"marketCap"`
+	CrossingVolume int64   `json:"crossingVolume"`
+	CrossingTrades int64   `json:"crossingTrades"`
 	// CrossingValue is the LKR value of today's crossings. CrossingValueSource is
 	// "detailedTrades" when derived from the per-price trade breakdown, or
 	// "lastPriceEstimate" when only the crossing quantity is known.
-	CrossingValue       float64 `json:"crossingValue,omitempty"`
-	CrossingValueSource string  `json:"crossingValueSource,omitempty"`
-	LastTradedTime  int64     `json:"lastTradedTime"`
-	LogoURL         string    `json:"logoUrl,omitempty"`
-	RSI14           *float64  `json:"rsi14,omitempty"`
-	SMA50DiffPct    *float64  `json:"sma50DiffPct,omitempty"`
-	Return1M        *float64  `json:"return1M,omitempty"`
-	Return1Y        *float64  `json:"return1Y,omitempty"`
-	Sparkline90D    []float64 `json:"sparkline90d,omitempty"`
-	EPSTTM          *float64  `json:"epsTtm,omitempty"`
-	NAVPerShare     *float64  `json:"navPerShare,omitempty"`
-	PE              *float64  `json:"pe,omitempty"`
-	PB              *float64  `json:"pb,omitempty"`
-	DividendYield   *float64  `json:"dividendYield,omitempty"`
+	CrossingValue       float64   `json:"crossingValue,omitempty"`
+	CrossingValueSource string    `json:"crossingValueSource,omitempty"`
+	LastTradedTime      int64     `json:"lastTradedTime"`
+	LogoURL             string    `json:"logoUrl,omitempty"`
+	RSI14               *float64  `json:"rsi14,omitempty"`
+	SMA50DiffPct        *float64  `json:"sma50DiffPct,omitempty"`
+	Return1M            *float64  `json:"return1M,omitempty"`
+	Return1Y            *float64  `json:"return1Y,omitempty"`
+	Sparkline90D        []float64 `json:"sparkline90d,omitempty"`
+	EPSTTM              *float64  `json:"epsTtm,omitempty"`
+	NAVPerShare         *float64  `json:"navPerShare,omitempty"`
+	PE                  *float64  `json:"pe,omitempty"`
+	PB                  *float64  `json:"pb,omitempty"`
+	DividendYield       *float64  `json:"dividendYield,omitempty"`
 	// Reference data (security master, dividend history); see internal/refdata.
 	SectorSource       string   `json:"sectorSource,omitempty"`
 	ShareClass         string   `json:"shareClass,omitempty"`
@@ -240,14 +240,14 @@ type Announcement struct {
 
 // AnnouncementDetail holds the expanded disclosure fetched via getAnnouncementById.
 type AnnouncementDetail struct {
-	ID        int64  `json:"id"`
-	Type      string `json:"type"`
-	Date      string `json:"date"`
-	Remarks   string `json:"remarks"`
-	Record    string `json:"recordDate,omitempty"`
-	XDDate    string `json:"xdDate,omitempty"`
-	PayDate   string `json:"paymentDate,omitempty"`
-	AGMDate   string `json:"agmDate,omitempty"`
+	ID      int64  `json:"id"`
+	Type    string `json:"type"`
+	Date    string `json:"date"`
+	Remarks string `json:"remarks"`
+	Record  string `json:"recordDate,omitempty"`
+	XDDate  string `json:"xdDate,omitempty"`
+	PayDate string `json:"paymentDate,omitempty"`
+	AGMDate string `json:"agmDate,omitempty"`
 }
 
 // FinancialReport is an annual or quarterly interim PDF report hosted on cdn.cse.lk.
@@ -279,22 +279,22 @@ type NewsItem struct {
 
 // TechnicalSummary holds computed technical indicators and plain-English interpretations.
 type TechnicalSummary struct {
-	RSI14          float64 `json:"rsi14"`
-	RSILabel       string  `json:"rsiLabel"`
-	SMA20          float64 `json:"sma20"`
-	SMA50          float64 `json:"sma50"`
-	SMA50DiffPct   float64 `json:"sma50DiffPct"`
-	MACD           float64 `json:"macd"`
-	MACDSignal     float64 `json:"macdSignal"`
-	MACDHist       float64 `json:"macdHist"`
-	MACDBias       string  `json:"macdBias"`
-	ATR14Pct       float64 `json:"atr14Pct"`
-	Return1W       float64 `json:"return1W"`
-	Return1M       float64 `json:"return1M"`
-	Return3M       float64 `json:"return3M"`
-	Return1Y       float64 `json:"return1Y"`
-	VolumeRatio    float64 `json:"volumeRatio"`
-	TurnoverMedian float64 `json:"turnoverMedian"`
+	RSI14          float64   `json:"rsi14"`
+	RSILabel       string    `json:"rsiLabel"`
+	SMA20          float64   `json:"sma20"`
+	SMA50          float64   `json:"sma50"`
+	SMA50DiffPct   float64   `json:"sma50DiffPct"`
+	MACD           float64   `json:"macd"`
+	MACDSignal     float64   `json:"macdSignal"`
+	MACDHist       float64   `json:"macdHist"`
+	MACDBias       string    `json:"macdBias"`
+	ATR14Pct       float64   `json:"atr14Pct"`
+	Return1W       float64   `json:"return1W"`
+	Return1M       float64   `json:"return1M"`
+	Return3M       float64   `json:"return3M"`
+	Return1Y       float64   `json:"return1Y"`
+	VolumeRatio    float64   `json:"volumeRatio"`
+	TurnoverMedian float64   `json:"turnoverMedian"`
 	Sparkline90D   []float64 `json:"sparkline90d,omitempty"`
 	// AsOfDate and Bars describe the daily bars the indicators were computed on.
 	AsOfDate string `json:"asOfDate,omitempty"`
@@ -320,20 +320,20 @@ type CorrelatedEvent struct {
 
 // StockExplorerPayload is the complete payload for the Stock Explorer page.
 type StockExplorerPayload struct {
-	Symbol        string            `json:"symbol"`
-	Period        string            `json:"period"`
-	Quote         *StockQuote       `json:"quote,omitempty"`
-	Detail        *CompanyDetail    `json:"detail,omitempty"`
-	Chart         []ChartPoint      `json:"chart"`
-	ChartMeta     *ChartMeta        `json:"chartMeta,omitempty"`
+	Symbol    string         `json:"symbol"`
+	Period    string         `json:"period"`
+	Quote     *StockQuote    `json:"quote,omitempty"`
+	Detail    *CompanyDetail `json:"detail,omitempty"`
+	Chart     []ChartPoint   `json:"chart"`
+	ChartMeta *ChartMeta     `json:"chartMeta,omitempty"`
 	// Benchmark is the stored daily ASPI close series over the same dates as a
 	// daily Chart (empty for intraday charts or when no index history is stored).
-	Benchmark      []ChartPoint `json:"benchmark,omitempty"`
-	BenchmarkLabel string       `json:"benchmarkLabel,omitempty"`
-	Technicals    *TechnicalSummary `json:"technicals,omitempty"`
-	Events        []CorrelatedEvent `json:"events"`
-	Announcements []Announcement    `json:"announcements"`
-	Financials    []FinancialReport `json:"financials"`
-	News          []NewsItem        `json:"news"`
-	CapturedAt    time.Time         `json:"capturedAt"`
+	Benchmark      []ChartPoint      `json:"benchmark,omitempty"`
+	BenchmarkLabel string            `json:"benchmarkLabel,omitempty"`
+	Technicals     *TechnicalSummary `json:"technicals,omitempty"`
+	Events         []CorrelatedEvent `json:"events"`
+	Announcements  []Announcement    `json:"announcements"`
+	Financials     []FinancialReport `json:"financials"`
+	News           []NewsItem        `json:"news"`
+	CapturedAt     time.Time         `json:"capturedAt"`
 }

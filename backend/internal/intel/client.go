@@ -256,7 +256,9 @@ func (c *Client) FetchGeopoliticalEvents(ctx context.Context) []GeoEvent {
 		var posts []struct {
 			Date  string `json:"date"`
 			Link  string `json:"link"`
-			Title struct{ Rendered string `json:"rendered"` } `json:"title"`
+			Title struct {
+				Rendered string `json:"rendered"`
+			} `json:"title"`
 		}
 		if err := json.NewDecoder(resp.Body).Decode(&posts); err != nil {
 			return

@@ -49,7 +49,6 @@ func fmtValue(v *float64, unit string) string {
 	return fmt.Sprintf("%.2f", *v)
 }
 
-
 // StockFactPack gathers the stored facts about one company.
 func (s *MarketStore) StockFactPack(ctx context.Context, symbol string) (*llm.FactPack, error) {
 	sym := strings.ToUpper(strings.TrimSpace(symbol))

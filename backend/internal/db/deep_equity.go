@@ -66,14 +66,14 @@ func scanShareholder(rows pgx.Rows) (ShareholderRecord, error) {
 
 // CrossingRecord stores a daily off-market block crossing summary for a CSE symbol.
 type CrossingRecord struct {
-	TradeDate      string    `json:"tradeDate"`
-	Symbol         string    `json:"symbol"`
-	Name           string    `json:"name"`
-	Sector         string    `json:"sector,omitempty"`
-	Price          float64   `json:"price"`
-	CrossingVolume int64     `json:"crossingVolume"`
-	CrossingTrades int64     `json:"crossingTrades"`
-	CrossingValue  float64   `json:"crossingValue"`
+	TradeDate      string  `json:"tradeDate"`
+	Symbol         string  `json:"symbol"`
+	Name           string  `json:"name"`
+	Sector         string  `json:"sector,omitempty"`
+	Price          float64 `json:"price"`
+	CrossingVolume int64   `json:"crossingVolume"`
+	CrossingTrades int64   `json:"crossingTrades"`
+	CrossingValue  float64 `json:"crossingValue"`
 	// ValueSource is "detailedTrades" (exact) or "lastPriceEstimate".
 	ValueSource string    `json:"valueSource,omitempty"`
 	CapturedAt  time.Time `json:"capturedAt"`

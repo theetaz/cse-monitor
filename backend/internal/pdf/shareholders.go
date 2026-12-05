@@ -28,7 +28,7 @@ type ShareholderTable struct {
 }
 
 var (
-	shSectionRe = regexp.MustCompile(`(?i)(?:\b(?:twenty|20|top\s*20|top\s*twenty|first\s+twenty|first\s+20)\b[^\n]{0,40}\bshare\s*holders?\b|\b(?:largest|major)\s+(?:\w+\s+){0,3}share\s*holders\b)`)
+	shSectionRe    = regexp.MustCompile(`(?i)(?:\b(?:twenty|20|top\s*20|top\s*twenty|first\s+twenty|first\s+20)\b[^\n]{0,40}\bshare\s*holders?\b|\b(?:largest|major)\s+(?:\w+\s+){0,3}share\s*holders\b)`)
 	shNotSectionRe = regexp.MustCompile(`(?i)director|public|percentage|number of share\s*holders|float`)
 	shStopRe       = regexp.MustCompile(`(?i)^\s*(?:\d{1,2}\.?\s+)?(?:sub[\s-]*total|total|others?\b|other share\s*holders|balance|shares held by|public|directors?'?|percentage)`)
 	shNonVotingRe  = regexp.MustCompile(`(?i)non[\s-]*voting`)

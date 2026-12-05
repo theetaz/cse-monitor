@@ -63,11 +63,11 @@ type MarketStore struct {
 	filings filingsHub // valuations derived from parsed filings (valuations.go)
 
 	screener screenerState // screener inputs and rows (screener_view.go)
-	own ownershipHub // top-20 tables, float and foreign estimates (ownership.go)
+	own      ownershipHub  // top-20 tables, float and foreign estimates (ownership.go)
 
-	intelMu      sync.RWMutex
-	econCache    ttlEntry[*intel.EconomicsPayload]
-	geoEvents    ttlEntry[[]intel.GeoEvent]
+	intelMu   sync.RWMutex
+	econCache ttlEntry[*intel.EconomicsPayload]
+	geoEvents ttlEntry[[]intel.GeoEvent]
 
 	subMu       sync.Mutex
 	subscribers map[chan []byte]struct{}
@@ -157,23 +157,23 @@ func (s *MarketStore) pollLoop(ctx context.Context) {
 // and the news wire are refreshed on their own cadence (SyncCBSL, SyncNews).
 func (s *MarketStore) RefreshAll(ctx context.Context) error {
 	var (
-		wg          sync.WaitGroup
-		statusStr   string
-		isOpen      bool
-		turnover    float64
-		shareVol    int64
-		trades      int64
-		tradeDate   int64
-		aspi        cse.IndexQuote
-		snp         cse.IndexQuote
-		aspiChart   []cse.ChartPoint
-		stocks      []cse.StockQuote
-		breadth     cse.MarketBreadth
-		sectors     []cse.SectorQuote
-		annc        []cse.Announcement
-		fins        []cse.FinancialReport
-		errMu       sync.Mutex
-		firstErr    error
+		wg        sync.WaitGroup
+		statusStr string
+		isOpen    bool
+		turnover  float64
+		shareVol  int64
+		trades    int64
+		tradeDate int64
+		aspi      cse.IndexQuote
+		snp       cse.IndexQuote
+		aspiChart []cse.ChartPoint
+		stocks    []cse.StockQuote
+		breadth   cse.MarketBreadth
+		sectors   []cse.SectorQuote
+		annc      []cse.Announcement
+		fins      []cse.FinancialReport
+		errMu     sync.Mutex
+		firstErr  error
 	)
 
 	recordErr := func(label string, err error) {

@@ -138,6 +138,7 @@ func (s *Server) registerRoutes() {
 	s.registerCalendarRoutes()
 	s.registerAIRoutes()
 	s.registerNewsRoutes()
+	s.registerChannelRoutes()
 }
 
 func (s *Server) handleHealth(w http.ResponseWriter, _ *http.Request) {

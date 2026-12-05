@@ -1,5 +1,6 @@
 import { fetchJSON } from "@/lib/api";
 import { apiFetch } from "@/lib/session";
+import type { ChannelName, DeliveryRecord } from "@/lib/api/channels";
 
 // Alert rules, notification centre, public topics and Web Push devices
 // (backend: internal/api/alerts_handlers.go, internal/alerts).
@@ -90,6 +91,8 @@ export interface AlertRule {
   lastFiredAt?: string;
   createdAt: string;
   summary?: string;
+  /** External channels the rule delivers to (besides in-app and push). */
+  channels?: ChannelName[];
 }
 
 export interface NewAlertRule {
@@ -103,12 +106,13 @@ export interface NewAlertRule {
   note?: string;
   webhookUrl?: string;
   push?: boolean;
+  channels?: ChannelName[];
 }
 
 export interface AlertEventRecord {
   id: number;
   alertId?: number;
-  source: "alert" | "topic" | "test";
+  source: "alert" | "topic" | "test" | "monitor";
   kind: string;
   symbol?: string;
   title: string;
@@ -119,6 +123,8 @@ export interface AlertEventRecord {
   createdAt: string;
   readAt?: string;
   note?: string;
+  /** External delivery attempts (Telegram, e-mail, WhatsApp, webhook). */
+  deliveries?: DeliveryRecord[];
 }
 
 export interface PushConfig {
@@ -153,7 +159,7 @@ export const alertsApi = {
   catalog: () => fetchJSON<AlertCatalog>("/api/v1/alerts/catalog"),
   rules: () => fetchJSON<{ alerts: AlertRule[]; personal: boolean; limit: number }>("/api/v1/alerts"),
   create: (rule: NewAlertRule) => fetchJSON<AlertRule>("/api/v1/alerts", { method: "POST", ...json(rule) }),
-  update: (id: number, patch: { active?: boolean; push?: boolean; note?: string; repeat?: AlertRepeat }) =>
+  update: (id: number, patch: { active?: boolean; push?: boolean; note?: string; repeat?: AlertRepeat; channels?: ChannelName[] }) =>
     fetchJSON<AlertRule>(`/api/v1/alerts/${id}`, { method: "PATCH", ...json(patch) }),
   remove: async (id: number) => {
     const res = await apiFetch(`/api/v1/alerts/${id}`, { method: "DELETE" });
@@ -227,10 +233,12 @@ export const KIND_LABEL: Record<string, string> = {
   filing: "Filing",
   crossing: "Crossing",
   test: "Test",
+  keyword: "Keyword monitor",
 };
 
 export function eventLabel(ev: { source?: string; kind?: string }): string {
   if (ev.source === "test") return "Test notification";
   if (ev.source === "topic") return `Topic · ${KIND_LABEL[ev.kind ?? ""] ?? ev.kind ?? "news"}`;
+  if (ev.source === "monitor") return "Keyword monitor";
   return KIND_LABEL[ev.kind ?? ""] ?? "Alert";
 }

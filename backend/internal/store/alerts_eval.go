@@ -60,6 +60,9 @@ type alertHub struct {
 	pushOnce sync.Once
 	push     *webpush.Sender
 	pushErr  string
+
+	// channels: external delivery (Telegram, e-mail, WhatsApp, webhook).
+	channels channelState
 }
 
 // SubscribeAlerts registers an SSE channel that receives alert events for userID.
@@ -470,9 +473,12 @@ func ruleEvent(row db.AlertRule, sym, key, title, msg string, value *float64, da
 	if title == "" {
 		title = alerts.Describe(row.Rule())
 	}
+	if row.Note != "" && data != nil {
+		data["note"] = row.Note
+	}
 	return db.AlertEvent{UserID: row.UserID, AlertID: &id, Source: "alert", Kind: row.Kind, Symbol: sym, Title: title,
 		Message: msg, Value: value, Link: stockLink(sym), DedupeKey: alerts.DedupeKey(id, sym, key), Data: data,
-		Repeat: row.Repeat, Note: row.Note, WebhookURL: row.WebhookURL, Push: row.Push}
+		Repeat: row.Repeat, Note: row.Note, WebhookURL: row.WebhookURL, Push: row.Push, Channels: row.Channels}
 }
 
 // topicEvents notifies followers of public topics about new items.
@@ -540,4 +546,5 @@ func (s *MarketStore) deliverAlertEvents(evs []db.AlertEvent, stockMap map[strin
 	if len(pushUsers) > 0 {
 		s.queuePush(evs, pushUsers)
 	}
+	s.enqueueChannelDeliveries(evs)
 }

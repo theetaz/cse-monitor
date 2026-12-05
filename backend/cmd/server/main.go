@@ -67,6 +67,7 @@ func main() {
 
 	log.Println("warming CSE, CBSL, and financial news snapshot...")
 	st.Start(ctx)
+	st.StartAlertChannels(ctx)
 
 	sched := newScheduler(st)
 	sched.Start(ctx)

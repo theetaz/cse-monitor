@@ -4,6 +4,7 @@ import { Bell, CheckCheck, FileText } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { alertKeys, alertsApi, eventLabel, type AlertEventRecord } from "@/lib/api/alerts";
 import { openAppLink } from "@/lib/pwa";
+import { DeliveryBadges, Highlighted, monitorSpans } from "./DeliveryBadges";
 import { cn } from "@/lib/utils";
 
 export function timeAgo(iso: string | undefined): string {
@@ -41,7 +42,11 @@ export function NotificationRow({
       <span className={cn("mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full", unread ? "bg-primary" : "bg-transparent")} />
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-1.5 font-mono text-[9.5px] uppercase tracking-wider text-muted-foreground">
-          <span className={cn(ev.source === "topic" ? "text-sky-600 dark:text-sky-400" : "text-amber-600 dark:text-amber-400")}>
+          <span
+            className={cn(
+              ev.source === "topic" ? "text-sky-600 dark:text-sky-400" : ev.source === "monitor" ? "text-violet-600 dark:text-violet-400" : "text-amber-600 dark:text-amber-400"
+            )}
+          >
             {eventLabel(ev)}
           </span>
           {ev.symbol && <span className="truncate">{ev.symbol}</span>}
@@ -58,8 +63,11 @@ export function NotificationRow({
           {ev.title}
         </button>
         {ev.message && ev.message !== ev.title && (
-          <p className="break-words text-[11px] text-muted-foreground">{ev.message}</p>
+          <p className="break-words text-[11px] text-muted-foreground">
+            {monitorSpans(ev) ? <Highlighted text={ev.message} spans={monitorSpans(ev) ?? []} /> : ev.message}
+          </p>
         )}
+        <DeliveryBadges deliveries={ev.deliveries} />
         <div className="mt-0.5 flex items-center gap-2 text-[10px]">
           {pdf && (
             <a href={pdf} target="_blank" rel="noreferrer noopener" className="inline-flex items-center gap-0.5 text-sky-600 hover:underline dark:text-sky-400">

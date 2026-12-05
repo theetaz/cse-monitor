@@ -10,6 +10,7 @@ import (
 
 	"github.com/theetaz/cse-monitor/backend/internal/alerts"
 	"github.com/theetaz/cse-monitor/backend/internal/db"
+	"github.com/theetaz/cse-monitor/backend/internal/notify"
 	"github.com/theetaz/cse-monitor/backend/internal/store"
 	"github.com/theetaz/cse-monitor/backend/internal/webpush"
 )
@@ -52,6 +53,7 @@ type alertRequest struct {
 	Note        string        `json:"note"`
 	WebhookURL  string        `json:"webhookUrl"`
 	Push        *bool         `json:"push"`
+	Channels    []string      `json:"channels"`
 }
 
 func withSummary(items []db.AlertRule) []db.AlertRule {
@@ -119,9 +121,14 @@ func (s *Server) handleAddAlert(w http.ResponseWriter, r *http.Request) {
 	if body.Push != nil {
 		push = *body.Push
 	}
+	channels, err := notify.NormalizeChannels(body.Channels)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, err.Error())
+		return
+	}
 	created, err := repo.CreateAlertRule(r.Context(), s.currentUserID(r), db.AlertRule{
 		Kind: rule.Kind, Scope: rule.Scope, Symbol: rule.Symbol, Condition: rule.Condition, Threshold: rule.Threshold,
-		Params: rule.Params, Repeat: rule.Repeat, Push: push, Note: rule.Note, WebhookURL: webhook,
+		Params: rule.Params, Repeat: rule.Repeat, Push: push, Note: rule.Note, WebhookURL: webhook, Channels: channels,
 	})
 	if errors.Is(err, db.ErrAlertLimit) {
 		writeError(w, http.StatusBadRequest, fmt.Sprintf("alert limit reached (%d per user); delete old alerts first", db.MaxAlertsPerUser))
@@ -157,6 +164,14 @@ func (s *Server) handleUpdateAlert(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		p.Repeat = &v
+	}
+	if p.Channels != nil {
+		chans, err := notify.NormalizeChannels(*p.Channels)
+		if err != nil {
+			writeError(w, http.StatusBadRequest, err.Error())
+			return
+		}
+		p.Channels = &chans
 	}
 	if p.Note != nil && len(*p.Note) > 300 {
 		v := (*p.Note)[:300]
@@ -292,6 +307,16 @@ func (s *Server) handleListNotifications(w http.ResponseWriter, r *http.Request)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, err.Error())
 		return
+	}
+	// External delivery status (Telegram, e-mail, WhatsApp, webhook) per notification.
+	ids := make([]int64, 0, len(evs))
+	for _, e := range evs {
+		ids = append(ids, e.ID)
+	}
+	if ds, err := repo.DeliveriesForEvents(r.Context(), uid, ids); err == nil {
+		for i := range evs {
+			evs[i].Deliveries = ds[evs[i].ID]
+		}
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"events": evs, "unread": n})
 }

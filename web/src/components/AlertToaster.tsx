@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { BellRing, X } from "lucide-react";
 import { onAlert, type AlertNotice } from "@/lib/alertBus";
+import { eventLabel } from "@/lib/api/alerts";
+import { openAppLink } from "@/lib/pwa";
 
 const MAX_VISIBLE = 4;
 const AUTO_DISMISS_MS = 15_000;
 
-/** In-app toasts for price alerts fired by the backend (alert_triggered SSE events). */
+/** In-app toasts for price alerts fired by the backend (alert_triggered SSE events): rules, topics and test sends. */
 export function AlertToaster() {
   const [notices, setNotices] = useState<AlertNotice[]>([]);
   const timers = useRef(new Map<string, number>());
@@ -49,10 +51,23 @@ export function AlertToaster() {
             <BellRing className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-500" />
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-wider text-amber-600 dark:text-amber-400">
-                <span className="font-semibold">Price alert</span>
+                <span className="font-semibold">{eventLabel(n)}</span>
                 <span className="truncate text-muted-foreground">{n.symbol}</span>
               </div>
-              <div className="mt-0.5 break-words text-foreground">{n.message}</div>
+              {n.title && n.title !== n.message && (
+                <button
+                  type="button"
+                  disabled={!n.link}
+                  onClick={() => {
+                    if (n.link) openAppLink(n.link);
+                    dismiss(n.key);
+                  }}
+                  className="mt-0.5 block text-left font-semibold text-foreground enabled:cursor-pointer enabled:hover:text-primary"
+                >
+                  {n.title}
+                </button>
+              )}
+              <div className="mt-0.5 break-words text-foreground/85">{n.message}</div>
               {n.name && <div className="truncate text-[10px] text-muted-foreground">{n.name}</div>}
               {n.note && <div className="mt-0.5 break-words text-[10px] text-muted-foreground">{n.note}</div>}
             </div>

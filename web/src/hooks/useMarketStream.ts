@@ -52,6 +52,7 @@ export function useMarketStream() {
         const notice = parseAlertFrame(ev.data);
         if (notice) emitAlert(notice);
         void queryClient.invalidateQueries({ queryKey: ["alerts"] });
+        void queryClient.invalidateQueries({ queryKey: ["notifications"] });
       });
     });
 

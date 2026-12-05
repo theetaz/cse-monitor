@@ -3,7 +3,6 @@ package api
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"net/http"
 	"sort"
@@ -117,9 +116,6 @@ func (s *Server) registerRoutes() {
 	s.mux.HandleFunc("GET /api/v1/paper/summary", s.handlePaperSummary)
 	s.mux.HandleFunc("POST /api/v1/paper/orders", s.handlePlacePaperOrder)
 	s.mux.HandleFunc("POST /api/v1/paper/reset", s.handleResetPaperAccount)
-	s.mux.HandleFunc("GET /api/v1/alerts", s.handleListAlerts)
-	s.mux.HandleFunc("POST /api/v1/alerts", s.handleAddAlert)
-	s.mux.HandleFunc("DELETE /api/v1/alerts/{id}", s.handleDeleteAlert)
 	s.mux.HandleFunc("GET /api/v1/context", s.handleContext)
 	s.mux.HandleFunc("GET /api/v1/stream", s.handleStream)
 	s.mux.HandleFunc("GET /api/v1/auth/me", s.handleAuthMe)
@@ -136,6 +132,7 @@ func (s *Server) registerRoutes() {
 	s.registerOwnershipRoutes()
 	s.registerChartRoutes(s.mux)
 	s.registerPortfolioRoutes()
+	s.registerAlertRoutes()
 }
 
 func (s *Server) handleHealth(w http.ResponseWriter, _ *http.Request) {
@@ -432,74 +429,6 @@ func (s *Server) handleDeletePortfolio(w http.ResponseWriter, r *http.Request) {
 	if err := repo.DeleteHolding(r.Context(), s.currentUserID(r), id); err != nil {
 		if isNotFound(err) {
 			writeError(w, http.StatusNotFound, "holding not found")
-			return
-		}
-		writeError(w, http.StatusInternalServerError, err.Error())
-		return
-	}
-	w.WriteHeader(http.StatusNoContent)
-}
-
-func (s *Server) handleListAlerts(w http.ResponseWriter, r *http.Request) {
-	repo := s.requireRepo(w)
-	if repo == nil {
-		return
-	}
-	uid := s.currentUserID(r)
-	if uid == "" {
-		writeJSON(w, http.StatusOK, map[string]any{"alerts": []db.PriceAlert{}, "personal": false})
-		return
-	}
-	items, err := repo.ListAlerts(r.Context(), uid)
-	if err != nil {
-		writeError(w, http.StatusInternalServerError, err.Error())
-		return
-	}
-	writeJSON(w, http.StatusOK, map[string]any{"alerts": items, "personal": true})
-}
-
-func (s *Server) handleAddAlert(w http.ResponseWriter, r *http.Request) {
-	repo := s.requireRepo(w)
-	if repo == nil {
-		return
-	}
-	var body db.PriceAlert
-	if err := json.NewDecoder(r.Body).Decode(&body); err != nil || body.Symbol == "" || body.TargetPrice <= 0 || (body.Condition != "above" && body.Condition != "below") {
-		writeError(w, http.StatusBadRequest, "symbol, condition ('above'|'below'), and targetPrice (>0) are required")
-		return
-	}
-	body.Symbol = s.resolveSymbol(body.Symbol)
-	webhook, err := store.ValidateWebhookURL(r.Context(), body.WebhookURL)
-	if err != nil {
-		writeError(w, http.StatusBadRequest, "webhookUrl rejected: "+err.Error())
-		return
-	}
-	body.WebhookURL = webhook
-	created, err := repo.AddAlert(r.Context(), s.currentUserID(r), body)
-	if errors.Is(err, db.ErrAlertLimit) {
-		writeError(w, http.StatusBadRequest, fmt.Sprintf("alert limit reached (%d per user); delete old alerts first", db.MaxAlertsPerUser))
-		return
-	}
-	if err != nil {
-		writeError(w, http.StatusInternalServerError, err.Error())
-		return
-	}
-	writeJSON(w, http.StatusCreated, created)
-}
-
-func (s *Server) handleDeleteAlert(w http.ResponseWriter, r *http.Request) {
-	repo := s.requireRepo(w)
-	if repo == nil {
-		return
-	}
-	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
-	if err != nil || id <= 0 {
-		writeError(w, http.StatusBadRequest, "invalid alert id")
-		return
-	}
-	if err := repo.DeleteAlert(r.Context(), s.currentUserID(r), id); err != nil {
-		if isNotFound(err) {
-			writeError(w, http.StatusNotFound, "alert not found")
 			return
 		}
 		writeError(w, http.StatusInternalServerError, err.Error())

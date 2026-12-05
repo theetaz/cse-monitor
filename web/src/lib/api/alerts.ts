@@ -1,0 +1,236 @@
+import { fetchJSON } from "@/lib/api";
+import { apiFetch } from "@/lib/session";
+
+// Alert rules, notification centre, public topics and Web Push devices
+// (backend: internal/api/alerts_handlers.go, internal/alerts).
+
+export type AlertKind =
+  | "price"
+  | "level"
+  | "round_level"
+  | "pct_move"
+  | "volume_spike"
+  | "high_52w"
+  | "low_52w"
+  | "ma_cross"
+  | "rsi"
+  | "graham"
+  | "pe_below"
+  | "pb_below"
+  | "pe_below_sector"
+  | "pb_below_sector"
+  | "dy_above"
+  | "announcement"
+  | "filing"
+  | "crossing";
+
+export type AlertScope = "symbol" | "watchlist" | "portfolio" | "market";
+export type AlertRepeat = "once" | "every" | "daily";
+
+export interface AlertOption {
+  value: string;
+  label: string;
+}
+
+export interface AlertKindSpec {
+  kind: AlertKind;
+  group: "price" | "technical" | "valuation" | "event";
+  label: string;
+  description: string;
+  conditions?: AlertOption[];
+  threshold: boolean;
+  thresholdLabel?: string;
+  unit?: string;
+  defaultThreshold?: number;
+  min: number;
+  max?: number;
+  scopes: AlertScope[];
+  defaultRepeat: AlertRepeat;
+  basis: string;
+  eventDriven?: boolean;
+}
+
+export interface AlertTopic {
+  key: string;
+  label: string;
+  description: string;
+  subscribed?: boolean;
+}
+
+export interface AlertCatalog {
+  kinds: AlertKindSpec[];
+  categories: AlertOption[];
+  topics: AlertTopic[];
+  repeatModes: AlertOption[];
+  scopes: AlertOption[];
+  limit: number;
+  minMarketCrossingValue: number;
+  evaluation: string;
+}
+
+export interface AlertRule {
+  id: number;
+  kind: AlertKind;
+  scope: AlertScope;
+  symbol: string;
+  condition: string;
+  threshold: number;
+  targetPrice: number;
+  params: { label?: string };
+  repeat: AlertRepeat;
+  active: boolean;
+  push: boolean;
+  note?: string;
+  webhookUrl?: string;
+  webhookStatus?: string;
+  triggerMsg?: string;
+  triggered: boolean;
+  triggeredAt?: string;
+  fireCount: number;
+  lastFiredAt?: string;
+  createdAt: string;
+  summary?: string;
+}
+
+export interface NewAlertRule {
+  kind: AlertKind;
+  scope: AlertScope;
+  symbol?: string;
+  condition?: string;
+  threshold?: number;
+  params?: { label?: string };
+  repeat?: AlertRepeat;
+  note?: string;
+  webhookUrl?: string;
+  push?: boolean;
+}
+
+export interface AlertEventRecord {
+  id: number;
+  alertId?: number;
+  source: "alert" | "topic" | "test";
+  kind: string;
+  symbol?: string;
+  title: string;
+  message: string;
+  value?: number;
+  link?: string;
+  data?: Record<string, unknown>;
+  createdAt: string;
+  readAt?: string;
+  note?: string;
+}
+
+export interface PushConfig {
+  enabled: boolean;
+  publicKey?: string;
+  reason?: string;
+}
+
+export interface PushDevice {
+  id: number;
+  endpointHost: string;
+  userAgent?: string;
+  createdAt: string;
+  lastSuccessAt?: string;
+  lastError?: string;
+  failures: number;
+}
+
+export interface PushTestResponse {
+  event?: AlertEventRecord;
+  devices?: { deviceId: number; endpointHost: string; ok: boolean; status?: number; removed?: boolean; error?: string }[];
+  pushEnabled: boolean;
+  reason?: string;
+}
+
+const json = (body: unknown): RequestInit => ({
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify(body),
+});
+
+export const alertsApi = {
+  catalog: () => fetchJSON<AlertCatalog>("/api/v1/alerts/catalog"),
+  rules: () => fetchJSON<{ alerts: AlertRule[]; personal: boolean; limit: number }>("/api/v1/alerts"),
+  create: (rule: NewAlertRule) => fetchJSON<AlertRule>("/api/v1/alerts", { method: "POST", ...json(rule) }),
+  update: (id: number, patch: { active?: boolean; push?: boolean; note?: string; repeat?: AlertRepeat }) =>
+    fetchJSON<AlertRule>(`/api/v1/alerts/${id}`, { method: "PATCH", ...json(patch) }),
+  remove: async (id: number) => {
+    const res = await apiFetch(`/api/v1/alerts/${id}`, { method: "DELETE" });
+    if (!res.ok && res.status !== 404) throw new Error(`DELETE alert ${res.status}`);
+  },
+  topics: () => fetchJSON<{ topics: AlertTopic[] }>("/api/v1/alerts/topics"),
+  setTopic: (topic: string, subscribed: boolean) =>
+    fetchJSON<{ topic: string; subscribed: boolean }>(`/api/v1/alerts/topics/${encodeURIComponent(topic)}`, {
+      method: "POST",
+      ...json({ subscribed }),
+    }),
+
+  notifications: (opts: { limit?: number; before?: number; unread?: boolean } = {}) => {
+    const q = new URLSearchParams();
+    if (opts.limit) q.set("limit", String(opts.limit));
+    if (opts.before) q.set("before", String(opts.before));
+    if (opts.unread) q.set("unread", "1");
+    return fetchJSON<{ events: AlertEventRecord[]; unread: number }>(`/api/v1/notifications?${q}`);
+  },
+  unread: () => fetchJSON<{ unread: number }>("/api/v1/notifications/unread"),
+  markRead: (ids: number[] | "all") =>
+    fetchJSON<{ marked: number; unread: number }>("/api/v1/notifications/read", {
+      method: "POST",
+      ...json(ids === "all" ? { all: true } : { ids }),
+    }),
+  clearRead: () => fetchJSON<{ deleted: number }>("/api/v1/notifications", { method: "DELETE" }),
+
+  pushConfig: () => fetchJSON<PushConfig>("/api/v1/push/config"),
+  devices: () => fetchJSON<{ devices: PushDevice[] }>("/api/v1/push/subscriptions"),
+  addDevice: (sub: PushSubscriptionJSON) =>
+    fetchJSON<PushDevice>("/api/v1/push/subscriptions", { method: "POST", ...json(sub) }),
+  removeDevice: async (id: number) => {
+    const res = await apiFetch(`/api/v1/push/subscriptions/${id}`, { method: "DELETE" });
+    if (!res.ok && res.status !== 404) throw new Error(`DELETE device ${res.status}`);
+  },
+  unsubscribeEndpoint: (endpoint: string) =>
+    fetchJSON<{ removed: number }>("/api/v1/push/unsubscribe", { method: "POST", ...json({ endpoint }) }),
+  testPush: (deviceId?: number) =>
+    fetchJSON<PushTestResponse>("/api/v1/push/test", { method: "POST", ...json(deviceId ? { deviceId } : {}) }),
+};
+
+/** Query keys shared by the alert views, the bell and the SSE hook. */
+export const alertKeys = {
+  rules: ["alerts"] as const,
+  catalog: ["alerts-catalog"] as const,
+  topics: ["alerts-topics"] as const,
+  notifications: ["notifications"] as const,
+  unread: ["notifications", "unread"] as const,
+  devices: ["push-devices"] as const,
+  pushConfig: ["push-config"] as const,
+};
+
+/** Short labels for toasts and the bell (the catalog has the full specs). */
+export const KIND_LABEL: Record<string, string> = {
+  price: "Price",
+  level: "Level break",
+  round_level: "Round level",
+  pct_move: "% move",
+  volume_spike: "Volume spike",
+  high_52w: "52W high",
+  low_52w: "52W low",
+  ma_cross: "MA cross",
+  rsi: "RSI",
+  graham: "Graham value",
+  pe_below: "P/E",
+  pb_below: "P/B",
+  pe_below_sector: "P/E vs sector",
+  pb_below_sector: "P/B vs sector",
+  dy_above: "Dividend yield",
+  announcement: "Announcement",
+  filing: "Filing",
+  crossing: "Crossing",
+  test: "Test",
+};
+
+export function eventLabel(ev: { source?: string; kind?: string }): string {
+  if (ev.source === "test") return "Test notification";
+  if (ev.source === "topic") return `Topic · ${KIND_LABEL[ev.kind ?? ""] ?? ev.kind ?? "news"}`;
+  return KIND_LABEL[ev.kind ?? ""] ?? "Alert";
+}

@@ -18,6 +18,9 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { CBSLYieldsPanel } from "@/components/desks/CBSLYieldsPanel";
 import { MacroSnapshotPanel } from "@/components/macro/MacroSnapshotPanel";
 import { EconomicCalendarPanel } from "@/components/macro/EconomicCalendarPanel";
+import { WorldMarketsPanel } from "@/components/world/WorldMarketsPanel";
+import { FoodTourismPanel } from "@/components/world/FoodTourismPanel";
+import { TradePartnersPanel } from "@/components/world/TradePartnersPanel";
 import { api } from "@/lib/api";
 import { deltaTone, fmtNum, fmtSign } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -289,6 +292,11 @@ export function EconomicsDesk({ onInspectStock }: { onInspectStock?: (sym: strin
           <div className="p-4 text-xs text-muted-foreground">CBSL yields unavailable: {String(yieldsQuery.error)}</div>
         </Card>
       )}
+
+      {/* World markets and FX, food prices and tourism, trade partners (roadmap 4.4) */}
+      <WorldMarketsPanel />
+      <FoodTourismPanel />
+      <TradePartnersPanel onInspectStock={onInspectStock} />
     </div>
   );
 }

@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <title>Bootstrap Example</title>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/3.3.7/css/bootstrap.min.css">
+  <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.1.1/jquery.min.js"></script>
+  <script src="https://maxcdn.bootstrapcdn.com/bootstrap/3.3.7/js/bootstrap.min.js"></script>
+  <script type="text/javascript" src="javascript/zebra_datepicker.js"></script>
+  <script type="text/javascript" src="./javascript/iframeResizer.contentWindow.min.js"></script>
+  <link rel="stylesheet" href="css/default.css" type="text/css">
+  <style>
+  	.btn-link{
+	  border:none;
+	  outline:none;
+	  background:none;
+	  cursor:pointer;
+	  color:#0FA7F8;
+	  padding:0;
+	  text-decoration:underline;
+	  font-family:inherit;
+	  font-size:inherit;
+	  text-decoration: none;
+	}
+  </style>
+</head>
+<body>
+<form name="form" action="" method="post">
+<input id="startDate" name="startDate" type="hidden">
+<input id="endDate" name="endDate" type="hidden">
+<div class="container">
+
+<div class="row">
+
+<b>Terms and Conditions</b>
+<p>All exchange rates in this website are indicative rates only, obtained
+ from averages of transaction prices and price quotes from financial 
+institutions. </p>
+</div><p></p><!-- KOHANA LOOKUP CONTENT --><span class="export">
+View or save this data in:	
+  <!--button class="btn-link" type="submit" value="xml" name="btnXML">XML</button>,--> 
+ 	<button class="btn-link" type="submit" value="csv" name="btnCSV">CSV</button>
+	</span>
+
+<h2>View data for the past: </h2><ul class="quick_dates">
+<li><button class="btn-link" type="submit" value="Submit" name="submit_button" onclick="setDateValues_1week();">1 Week</button></li>
+<li><button class="btn-link" type="submit" value="Submit" name="submit_button" onclick="setDateValues_2week();">2 Week</button></li>
+<li><button class="btn-link" type="submit" value="Submit" name="submit_button" onclick="setDateValues_1month();">1 Month</button></li>
+<li><button class="btn-link" type="submit" value="Submit" name="submit_button" onclick="setDateValues_3months();">3 Months</button></li>
+<li><button class="btn-link" type="submit" value="Submit" name="submit_button" onclick="setDateValues_6months();">6 Months</button></li>
+<li><button class="btn-link" type="submit" value="Submit" name="submit_button" onclick="setDateValues_1year();">1 Year</button></li>
+</ul><p></p>
+
+<h2 id="LOOKUPS_IEXE0101"> Australian Dollar </h2><div class="table-responsive"></div><div class="table-responsive"><table class="table table-bordered table-striped table-hover rates sortable series"><thead><tr class="odd">	<th class="header headerSortDown">Date</th>	<th class="header">Buy Rate (LKR)</th>	<th class="header">Sell Rate (LKR) </th></tr></thead><tbody><tr class="odd"><td> 2026-12-04 </td><td> 215.1487 </td><td> 225.3282 </td></tr><tr class="odd"><td> 2026-12-03 </td><td> 215.5512 </td><td> 225.8201 </td></tr><tr class="odd"><td> 2026-12-02 </td><td> 215.2540 </td><td> 225.5061 </td></tr><tr class="odd"><td> 2026-12-01 </td><td> 215.6458 </td><td> 225.8957 </td></tr></tbody></table><h2 id="LOOKUPS_IEXE0101"> Renminbi </h2><div class="table-responsive"></div><div class="table-responsive"><table class="table table-bordered table-striped table-hover rates sortable series"><thead><tr class="odd">	<th class="header headerSortDown">Date</th>	<th class="header">Buy Rate (LKR)</th>	<th class="header">Sell Rate (LKR) </th></tr></thead><tbody><tr class="odd"><td> 2026-12-04 </td><td> 48.7104 </td><td> 51.2684 </td></tr><tr class="odd"><td> 2026-12-03 </td><td> 48.7340 </td><td> 51.2939 </td></tr><tr class="odd"><td> 2026-12-02 </td><td> 48.7030 </td><td> 51.2679 </td></tr><tr class="odd"><td> 2026-12-01 </td><td> 48.8083 </td><td> 51.3707 </td></tr></tbody></table><h2 id="LOOKUPS_IEXE0101"> Euro </h2><div class="table-responsive"></div><div class="table-responsive"><table class="table table-bordered table-striped table-hover rates sortable series"><thead><tr class="odd">	<th class="header headerSortDown">Date</th>	<th class="header">Buy Rate (LKR)</th>	<th class="header">Sell Rate (LKR) </th></tr></thead><tbody><tr class="odd"><td> 2026-12-04 </td><td> 353.4955 </td><td> 366.4902 </td></tr><tr class="odd"><td> 2026-12-03 </td><td> 353.9529 </td><td> 366.9629 </td></tr><tr class="odd"><td> 2026-12-02 </td><td> 354.9071 </td><td> 367.9286 </td></tr><tr class="odd"><td> 2026-12-01 </td><td> 356.2874 </td><td> 369.2718 </td></tr></tbody></table><h2 id="LOOKUPS_IEXE0101"> British Pound </h2><div class="table-responsive"></div><div class="table-responsive"><table class="table table-bordered table-striped table-hover rates sortable series"><thead><tr class="odd">	<th class="header headerSortDown">Date</th>	<th class="header">Buy Rate (LKR)</th>	<th class="header">Sell Rate (LKR) </th></tr></thead><tbody><tr class="odd"><td> 2026-12-04 </td><td> 424.5313 </td><td> 438.8090 </td></tr><tr class="odd"><td> 2026-12-03 </td><td> 425.2702 </td><td> 439.6349 </td></tr><tr class="odd"><td> 2026-12-02 </td><td> 426.2889 </td><td> 440.6189 </td></tr><tr class="odd"><td> 2026-12-01 </td><td> 427.6057 </td><td> 441.9169 </td></tr></tbody></table><h2 id="LOOKUPS_IEXE0101"> Yen </h2><div class="table-responsive"></div><div class="table-responsive"><table class="table table-bordered table-striped table-hover rates sortable series"><thead><tr class="odd">	<th class="header headerSortDown">Date</th>	<th class="header">Buy Rate (LKR)</th>	<th class="header">Sell Rate (LKR) </th></tr></thead><tbody><tr class="odd"><td> 2026-12-04 </td><td> 2.0347 </td><td> 2.1082 </td></tr><tr class="odd"><td> 2026-12-03 </td><td> 2.0355 </td><td> 2.1092 </td></tr><tr class="odd"><td> 2026-12-02 </td><td> 2.0352 </td><td> 2.1102 </td></tr><tr class="odd"><td> 2026-12-01 </td><td> 2.0508 </td><td> 2.1241 </td></tr></tbody></table><h2 id="LOOKUPS_IEXE0101"> Singapore Dollar </h2><div class="table-responsive"></div><div class="table-responsive"><table class="table table-bordered table-striped table-hover rates sortable series"><thead><tr class="odd">	<th class="header headerSortDown">Date</th>	<th class="header">Buy Rate (LKR)</th>	<th class="header">Sell Rate (LKR) </th></tr></thead><tbody><tr class="odd"><td> 2026-12-04 </td><td> 251.9123 </td><td> 262.2769 </td></tr><tr class="odd"><td> 2026-12-03 </td><td> 251.9999 </td><td> 262.3368 </td></tr><tr class="odd"><td> 2026-12-02 </td><td> 252.1716 </td><td> 262.5346 </td></tr><tr class="odd"><td> 2026-12-01 </td><td> 252.8898 </td><td> 263.2712 </td></tr></tbody></table><h2 id="LOOKUPS_IEXE0101"> United States Dollar </h2><div class="table-responsive"></div><div class="table-responsive"><table class="table table-bordered table-striped table-hover rates sortable series"><thead><tr class="odd">	<th class="header headerSortDown">Date</th>	<th class="header">Buy Rate (LKR)</th>	<th class="header">Sell Rate (LKR) </th></tr></thead><tbody><tr class="odd"><td> 2026-12-04 </td><td> 328.5068 </td><td> 337.4510 </td></tr><tr class="odd"><td> 2026-12-03 </td><td> 328.5395 </td><td> 337.4844 </td></tr><tr class="odd"><td> 2026-12-02 </td><td> 328.5240 </td><td> 337.4771 </td></tr><tr class="odd"><td> 2026-12-01 </td><td> 328.6232 </td><td> 337.5232 </td></tr></tbody></table><h2 id="LOOKUPS_IEXE0101"> Swiss Franc </h2><div class="table-responsive"></div><div class="table-responsive"><table class="table table-bordered table-striped table-hover rates sortable series"><thead><tr class="odd">	<th class="header headerSortDown">Date</th>	<th class="header">Buy Rate (LKR)</th>	<th class="header">Sell Rate (LKR) </th></tr></thead><tbody><tr class="odd"><td> 2026-12-04 </td><td> 382.4231 </td><td> 398.8286 </td></tr><tr class="odd"><td> 2026-12-03 </td><td> 383.2875 </td><td> 399.5248 </td></tr><tr class="odd"><td> 2026-12-02 </td><td> 384.9676 </td><td> 401.2578 </td></tr><tr class="odd"><td> 2026-12-01 </td><td> 387.8424 </td><td> 404.2502 </td></tr></tbody></table><h2 id="LOOKUPS_IEXE0101"> Canadian Dollar </h2><div class="table-responsive"></div><div class="table-responsive"><table class="table table-bordered table-striped table-hover rates sortable series"><thead><tr class="odd">	<th class="header headerSortDown">Date</th>	<th class="header">Buy Rate (LKR)</th>	<th class="header">Sell Rate (LKR) </th></tr></thead><tbody><tr class="odd"><td> 2026-12-04 </td><td> 228.8788 </td><td> 237.6116 </td></tr><tr class="odd"><td> 2026-12-03 </td><td> 229.2238 </td><td> 237.9651 </td></tr><tr class="odd"><td> 2026-12-02 </td><td> 228.8704 </td><td> 237.6005 </td></tr><tr class="odd"><td> 2026-12-01 </td><td> 228.9165 </td><td> 237.6501 </td></tr></tbody></table></div><!-- END KOHANA LOOKUP CONTENT --></div></div>
+        </div>
+    </div>
+</div>
+
+</div> <!-- Closes Main Container div -->
+
+<script>
+	$(document).ready(function() {
+
+    // assuming the controls you want to attach the plugin to
+    // have the "datepicker" class set
+    $('input.datepicker').Zebra_DatePicker();
+
+});
+
+function formatDate(date) {
+    var d = new Date(date),
+        month = '' + (d.getMonth() + 1),
+        day = '' + d.getDate(),
+        year = d.getFullYear();
+
+    if (month.length < 2) month = '0' + month;
+    if (day.length < 2) day = '0' + day;
+
+    return [year, month, day].join('-');
+}
+
+function setDateValues_1week()
+{
+	var now = new Date();
+	document.getElementById("startDate").value = formatDate(now.setDate(now.getDate() - 6));
+    document.getElementById("endDate").value = formatDate(new Date());
+    //alert(document.getElementById("startDate").value);
+}
+
+function setDateValues_2week()
+{
+	var now = new Date();
+	document.getElementById("startDate").value = formatDate(now.setDate(now.getDate() - 13));
+    document.getElementById("endDate").value = formatDate(new Date());
+    //alert(document.getElementById("startDate").value);
+}
+
+function setDateValues_1month()
+{
+	var now = new Date();
+	document.getElementById("startDate").value = formatDate(now.setDate(now.getDate() - 29));
+    document.getElementById("endDate").value = formatDate(new Date());
+    //alert(document.getElementById("startDate").value);
+}
+
+function setDateValues_3months()
+{
+	var now = new Date();
+	document.getElementById("startDate").value = formatDate(now.setDate(now.getDate() - 89));
+    document.getElementById("endDate").value = formatDate(new Date());
+    //alert(document.getElementById("startDate").value);
+}
+
+function setDateValues_6months()
+{
+	var now = new Date();
+	document.getElementById("startDate").value = formatDate(now.setDate(now.getDate() - 179));
+    document.getElementById("endDate").value = formatDate(new Date());
+    //alert(document.getElementById("startDate").value);
+}
+
+function setDateValues_1year()
+{
+	var now = new Date();
+	document.getElementById("startDate").value = formatDate(now.setDate(now.getDate() - 364));
+    document.getElementById("endDate").value = formatDate(new Date());
+    //alert(document.getElementById("startDate").value);
+}
+</script>
+</form>
+</body>
+</html>

@@ -64,7 +64,7 @@ export interface WorkspaceState {
   linkGroup: LinkGroup;
   symbol?: string;
   pinnedDesks: DeskId[];
-  panels: { sidebar: boolean; aside: boolean };
+  panels: { sidebar: boolean; aside: boolean; ticker?: boolean };
   multiview: { layout: GridLayoutId; panes: PaneConfig[] };
   popouts: PopoutConfig[];
   dashboard: { widgets: WidgetSpec[] };
@@ -128,7 +128,7 @@ export function defaultState(symbol = "JKH.N0000"): WorkspaceState {
     linkGroup: "A",
     symbol,
     pinnedDesks: [],
-    panels: { sidebar: true, aside: true },
+    panels: { sidebar: true, aside: true, ticker: false },
     multiview: { layout: "quad", panes: defaultPanes(symbol) },
     popouts: [],
     dashboard: {

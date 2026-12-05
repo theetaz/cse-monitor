@@ -8,6 +8,7 @@ import { api, type Announcement, type FinancialReport, type NewsItem, type Stock
 import { cn } from "@/lib/utils";
 import { TaggedNewsList } from "@/components/news/TaggedNewsList";
 import { WireStories } from "@/components/news/WireStories";
+import { AudioNewsPlayer } from "@/components/news/AudioNewsPlayer";
 
 interface WirePanelProps {
   announcements: Announcement[];
@@ -77,6 +78,11 @@ export function WirePanel({
           ))}
         </div>
       </CardHeader>
+      {tab === "news" && (
+        <div className="flex items-center border-b border-border px-3 py-1">
+          <AudioNewsPlayer news={newsQuery.data?.news?.length ? newsQuery.data.news : news} />
+        </div>
+      )}
 
       <div className="flex-1 min-h-0 divide-y divide-border/60 overflow-y-auto">
         {tab === "announcements" &&

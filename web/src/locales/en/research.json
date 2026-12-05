@@ -154,5 +154,17 @@
     "pegTitle": "P/E ÷ growth (per cent)",
     "regime": "Regime",
     "aggregate": "Aggregate {value}"
+  },
+  "notes": {
+    "loadErr": "Could not load the note",
+    "notSaved": "Not saved: {message}",
+    "unsaved": "Unsaved changes",
+    "private": "Private to you",
+    "placeholder": "Thesis, levels to watch, questions for the AGM…",
+    "needSession": "Notes need a session; reload to start one.",
+    "edit": "Edit your note on this stock",
+    "add": "Add a private note",
+    "title": "Private note · {symbol}",
+    "saved": "Saved {when}"
   }
 }

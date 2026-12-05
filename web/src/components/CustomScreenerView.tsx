@@ -220,7 +220,7 @@ export function CustomScreenerView({
 
         <div className="flex items-center gap-1.5">
           <ShareMenu
-            title="Share this screen"
+            title={t("screener.ai.shareTitle")}
             label=""
             resolve={() => ({
               url: screenerLink(spec),
@@ -245,8 +245,7 @@ export function CustomScreenerView({
                 : "border-sky-500/50 bg-sky-500/15 text-sky-600 dark:text-sky-400"
             }`}
           >
-            <Bot className="h-3 w-3" /> Screener AI
-          </button>
+            <Bot className="h-3 w-3" />{" "}{t("screener.ai.title")}</button>
         </div>
       </div>
 
@@ -306,11 +305,9 @@ export function CustomScreenerView({
       {aiOpen && (
         <div className="flex h-52 shrink-0 flex-col border-t-2 border-sky-500/60 bg-background">
           <div className="flex items-center justify-between border-b border-border bg-sky-500/10 px-3 py-1">
-            <span className="font-mono text-[10.5px] font-semibold text-sky-600 dark:text-sky-400">
-              STOCK SCREENER AI CHAT ({matchedCount} MATCHED EQUITIES)
-            </span>
+            <span className="font-mono text-[10.5px] font-semibold text-sky-600 dark:text-sky-400">{t("screener.ai.chatTitle", { count: matchedCount })}</span>
             <div className="flex items-center gap-1.5">
-              {["Top 3 picks by value/momentum", "Compare sector concentration"].map((q) => (
+              {[t("screener.ai.q1"), t("screener.ai.q2")].map((q) => (
                 <button
                   key={q}
                   type="button"
@@ -327,9 +324,7 @@ export function CustomScreenerView({
           </div>
           <div className="flex-1 space-y-1.5 overflow-y-auto p-2 text-xs">
             {aiMessages.length === 0 ? (
-              <div className="font-mono text-[11px] text-muted-foreground">
-                Ask AI to rank, compare, or screen the {matchedCount} currently matched CSE stocks.
-              </div>
+              <div className="font-mono text-[11px] text-muted-foreground">{t("screener.ai.intro", { count: matchedCount })}</div>
             ) : (
               aiMessages.map((m, i) => (
                 <div
@@ -355,7 +350,7 @@ export function CustomScreenerView({
             <input
               value={aiPrompt}
               onChange={(e) => setAiPrompt(e.target.value)}
-              placeholder="Ask AI about this screened stock list..."
+              placeholder={t("screener.ai.placeholder")}
               className="flex-1 border border-border bg-card px-2 py-1 font-mono text-xs outline-none focus:border-sky-500"
             />
             <button
@@ -363,8 +358,7 @@ export function CustomScreenerView({
               disabled={aiMut.isPending || !aiPrompt.trim()}
               className="inline-flex items-center gap-1 bg-sky-500 px-2.5 py-1 font-mono text-xs font-semibold text-white disabled:opacity-50"
             >
-              <Send className="h-3 w-3" /> Ask
-            </button>
+              <Send className="h-3 w-3" />{" "}{t("screener.ai.ask")}</button>
           </form>
         </div>
       )}

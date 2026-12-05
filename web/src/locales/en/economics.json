@@ -70,7 +70,8 @@
     "basis": "Basis",
     "noReleases": "No releases in this filter.",
     "high": "High importance for the market",
-    "failed": "Last fetch failed for {sources}; their previously stored dates are kept."
+    "failed": "Last fetch failed for {sources}; their previously stored dates are kept.",
+    "source": "Source: {url}"
   },
   "snap": {
     "badge": "LIVE MACRO",

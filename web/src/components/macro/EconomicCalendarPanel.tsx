@@ -56,7 +56,7 @@ function EventRow({ e, today }: { e: EconEvent; today: string }) {
         <div className="font-semibold text-foreground">{shortDate(e.date)}</div>
         <div className="text-[9.5px] text-muted-foreground">
           {weekday(e.date)}
-          {d === 0 ? " · today" : d > 0 && d <= 14 ? ` · in ${d}d` : ""}
+          {d === 0 ? ` · ${t("economics.cal.today")}` : d > 0 && d <= 14 ? ` · ${t("economics.cal.inDays", { count: d })}` : ""}
         </div>
       </td>
       <td className="px-2 py-1">
@@ -71,7 +71,7 @@ function EventRow({ e, today }: { e: EconEvent; today: string }) {
         <div className="flex items-center gap-1">
           <StatusChip status={e.status} />
           {e.sourceUrl && (
-            <a href={e.sourceUrl} target="_blank" rel="noreferrer" className="text-muted-foreground hover:text-foreground" title={`Source: ${e.sourceUrl}`}>
+            <a href={e.sourceUrl} target="_blank" rel="noreferrer" className="text-muted-foreground hover:text-foreground" title={t("economics.cal.source", { url: e.sourceUrl })}>
               <ExternalLink className="h-3 w-3" />
             </a>
           )}

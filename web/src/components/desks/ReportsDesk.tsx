@@ -116,9 +116,7 @@ function TearSheetCard({ stocks, selectedSymbol, onSelectStock }: ReportsDeskPro
             {t("reports.preview")}
           </Button>
           {selectedSymbol !== symbol && (
-            <Button type="button" variant="ghost" size="xs" className="h-7 rounded-[2px] text-[11px]" onClick={() => { setSymbol(selectedSymbol); setInput(selectedSymbol); }}>
-              Use {selectedSymbol}
-            </Button>
+            <Button type="button" variant="ghost" size="xs" className="h-7 rounded-[2px] text-[11px]" onClick={() => { setSymbol(selectedSymbol); setInput(selectedSymbol); }}>{t("reports.ts.use", { symbol: selectedSymbol })}</Button>
           )}
           <Button type="button" size="xs" disabled={!symbol} onClick={() => downloadUrl(reportsApi.tearSheetPdfUrl(symbol))} className="ml-auto h-7 rounded-[2px] text-[11px]">
             <Download className="h-3 w-3" /> {t("reports.download")}
@@ -131,7 +129,7 @@ function TearSheetCard({ stocks, selectedSymbol, onSelectStock }: ReportsDeskPro
               <Skeleton className="h-40 w-full" />
             </div>
           ) : q.isError ? (
-            <p className="text-[11.5px] text-rose-500">Could not build the tear-sheet: {(q.error as Error).message.replace(/^API \d+: /, "")}</p>
+            <p className="text-[11.5px] text-rose-500">{t("reports.ts.err", { msg: (q.error as Error).message.replace(/^API \d+: /, "") })}</p>
           ) : ts ? (
             <div className="space-y-2">
               <div className="flex items-baseline justify-between gap-2">
@@ -151,7 +149,7 @@ function TearSheetCard({ stocks, selectedSymbol, onSelectStock }: ReportsDeskPro
               {ts.valuation.available ? (
                 <ValueGrid items={[...ts.valuation.graham.slice(0, 2), ...ts.valuation.dcf.slice(0, 2)]} />
               ) : (
-                <p className="text-[11px] text-muted-foreground">Valuation: {(ts.valuation.reasons ?? []).join("; ")}</p>
+                <p className="text-[11px] text-muted-foreground">{t("reports.ts.valuation", { reasons: (ts.valuation.reasons ?? []).join("; ") })}</p>
               )}
               <div>
                 <div className="mb-1 font-mono text-[10px] uppercase tracking-wider text-muted-foreground">{t("reports.sections")}</div>
@@ -161,7 +159,7 @@ function TearSheetCard({ stocks, selectedSymbol, onSelectStock }: ReportsDeskPro
                 {ts.sources.map((s) => (
                   <li key={s.section + s.text}>
                     <span className="text-foreground">{s.section}:</span> {s.text}
-                    {s.asOf && ` (as of ${s.asOf})`}
+                    {s.asOf && t("reports.ts.asOf", { asOf: s.asOf })}
                   </li>
                 ))}
               </ul>
@@ -196,9 +194,7 @@ function MarketWrapCard({ onSelectStock }: { onSelectStock: (s: string) => void 
         </div>
       </CardHeader>
       <div className="flex min-h-0 flex-1 flex-col gap-2 p-2.5">
-        <p className="text-[11px] text-muted-foreground">
-          Index performance, breadth, sector rotation, top movers, net foreign flow, notable announcements and dividends, and the next two weeks' events.
-        </p>
+        <p className="text-[11px] text-muted-foreground">{t("reports.wrapIntro")}</p>
         <div className="flex flex-wrap items-center gap-1.5">
           <CalendarRange className="h-3.5 w-3.5 text-muted-foreground" />
           <select
@@ -210,8 +206,8 @@ function MarketWrapCard({ onSelectStock }: { onSelectStock: (s: string) => void 
           >
             {(weeks.data?.weeks ?? []).map((wk) => (
               <option key={wk.weekStart} value={wk.weekStart}>
-                Week of {wk.weekStart} · {wk.sessions} session{wk.sessions === 1 ? "" : "s"}
-                {wk.complete ? "" : " (in progress)"}
+                {t("reports.wrap.weekOf", { date: wk.weekStart, count: wk.sessions })}
+                {wk.complete ? "" : ` ${t("reports.wrap.inProgress")}`}
               </option>
             ))}
           </select>
@@ -229,7 +225,7 @@ function MarketWrapCard({ onSelectStock }: { onSelectStock: (s: string) => void 
               <Skeleton className="h-40 w-full" />
             </div>
           ) : q.isError ? (
-            <p className="text-[11.5px] text-rose-500">Could not build the market wrap: {(q.error as Error).message.replace(/^API \d+: /, "")}</p>
+            <p className="text-[11.5px] text-rose-500">{t("reports.wrap.err", { msg: (q.error as Error).message.replace(/^API \d+: /, "") })}</p>
           ) : w ? (
             <div className="space-y-2">
               <div className="grid grid-cols-2 gap-1">
@@ -238,14 +234,14 @@ function MarketWrapCard({ onSelectStock }: { onSelectStock: (s: string) => void 
                     <div className="text-[10px] text-muted-foreground">{ix.name}</div>
                     <div className="font-mono text-[13px] font-semibold tabular">{ix.close == null ? "n/a" : fmtNum(ix.close)}</div>
                     <div className={cn("font-mono text-[10.5px] tabular", deltaTone(ix.weekPct))}>
-                      {ix.weekPct == null ? ix.reason ?? "n/a" : `${fmtSign(ix.weekPct)}% week`}
-                      {ix.ytdPct != null && <span className="text-muted-foreground"> · {fmtSign(ix.ytdPct)}% YTD</span>}
+                      {ix.weekPct == null ? ix.reason ?? "n/a" : t("reports.wrap.week", { v: fmtSign(ix.weekPct) })}
+                      {ix.ytdPct != null && <span className="text-muted-foreground">{" "}{t("reports.wrap.ytd", { v: fmtSign(ix.ytdPct) })}</span>}
                     </div>
                   </div>
                 ))}
               </div>
               <div className="grid grid-cols-2 gap-2 text-[11px] md:grid-cols-3">
-                {([["Gainers", w.movers.gainers], ["Losers", w.movers.losers], ["Most traded", w.movers.active]] as const).map(([title, list]) => (
+                {([[t("common.gainers"), w.movers.gainers], [t("common.losers"), w.movers.losers], [t("dashboard.mode.active"), w.movers.active]] as const).map(([title, list]) => (
                   <div key={title} className="min-w-0 last:col-span-2 md:last:col-span-1">
                     <div className="mb-0.5 font-mono text-[10px] uppercase tracking-wider text-muted-foreground">{title}</div>
                     {list.length === 0 ? (
@@ -266,8 +262,7 @@ function MarketWrapCard({ onSelectStock }: { onSelectStock: (s: string) => void 
                 ))}
               </div>
               <p className="text-[11px] text-muted-foreground">
-                Breadth: {w.breadth.weekAdvancers} up, {w.breadth.weekDecliners} down of {w.breadth.traded} traded. Net foreign flow:{" "}
-                {w.foreign.net == null ? w.foreign.reason ?? "n/a" : `LKR ${fmtCompact(w.foreign.net)}`}.
+                {t("reports.wrap.breadth", { up: w.breadth.weekAdvancers, down: w.breadth.weekDecliners, traded: w.breadth.traded, flow: w.foreign.net == null ? w.foreign.reason ?? "n/a" : `LKR ${fmtCompact(w.foreign.net)}` })}
               </p>
               <div>
                 <div className="mb-1 font-mono text-[10px] uppercase tracking-wider text-muted-foreground">{t("reports.sections")}</div>

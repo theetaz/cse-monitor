@@ -107,6 +107,10 @@ export interface StockQuote {
   dpsTtm?: number;
   dividendYieldAsOf?: string;
   dividendYieldBasis?: string;
+  /** How P/E and P/B were computed (TTM EPS / NAV per share from parsed filings). */
+  peBasis?: string;
+  pbBasis?: string;
+  fundamentalsUnverified?: boolean;
 }
 
 /** Hover text explaining a dividend yield figure, or undefined when there is none. */
@@ -723,6 +727,18 @@ export interface ProfileKPIs {
   roe?: number;
   dy?: number;
   note: string;
+  /** Provenance of the filing-derived values (absent when a value is unavailable). */
+  epsBasis?: string;
+  peBasis?: string;
+  navBasis?: string;
+  pbBasis?: string;
+  roeBasis?: string;
+  epsPeriodEnd?: string;
+  navAsOf?: string;
+  entity?: string;
+  unverified?: boolean;
+  reasons?: string[];
+  sources?: string[];
 }
 
 export interface ProfileDocument {
@@ -733,6 +749,9 @@ export interface ProfileDocument {
   uploadedDate: string;
   pdfUrl: string;
   parsed: boolean;
+  status?: FilingStatus;
+  statusReason?: string;
+  periodEnd?: string;
   revenueLkr?: number;
   grossProfitLkr?: number;
   pbtLkr?: number;
@@ -748,6 +767,16 @@ export interface ProfileDocument {
   epsYoyPct?: number;
 }
 
+export type FilingStatus =
+  | "ok"
+  | "needs_review"
+  | "rejected"
+  | "unsupported"
+  | "no_text"
+  | "failed"
+  | "missing";
+
+/** One parsed filing: current-period figures of the reporting entity (see backend store.FinancialRow). */
 export interface QuarterlyFinancial {
   symbol: string;
   pdfUrl: string;
@@ -755,6 +784,14 @@ export interface QuarterlyFinancial {
   title: string;
   filingDate: string;
   uploadedDate: string;
+  periodEnd?: string;
+  months?: number;
+  entity?: "group" | "company";
+  layout?: "corporate" | "bank" | "insurance";
+  status?: FilingStatus;
+  statusReason?: string;
+  revenueLabel?: string;
+  flags?: string[];
   revenueLkr?: number;
   grossProfitLkr?: number;
   pbtLkr?: number;
@@ -769,7 +806,7 @@ export interface QuarterlyFinancial {
   npYoyPct?: number;
   epsYoyPct?: number;
   summaryText?: string;
-  parsedAt: string;
+  parsedAt?: string;
 }
 
 export interface ShareholderRecord {
@@ -781,6 +818,10 @@ export interface ShareholderRecord {
   pctHolding: number;
   sourcePdfUrl?: string;
   updatedAt: string;
+  holderKey?: string;
+  holderType?: string;
+  asOfDate?: string;
+  status?: "ok" | "needs_review";
 }
 
 export interface StockSignal {
@@ -838,6 +879,8 @@ export interface StockProfilePayload {
   financials: QuarterlyFinancial[];
   signals: StockSignal[];
   shareholders: ShareholderRecord[];
+  shareholdersAsOf?: string;
+  shareholderPeriods?: string[];
   peers: PeerComparison;
   announcements: EnrichedAnnouncement[];
   news: ScoredNewsItem[];

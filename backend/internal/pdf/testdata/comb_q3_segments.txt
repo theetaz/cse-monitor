@@ -1,0 +1,87 @@
+                                                                STATEMENT OF FINANCIAL POSITION                                                                     5
+                                                                                                                Group                                          Bank
+As at                                                                            30.09.2026       31.12.2025    Change        30.09.2026       31.12.2025    Change
+                                                                                                    (Audited)                                    (Audited)
+                                                                                     Rs.'000          Rs.'000          %          Rs.'000          Rs.'000          %
+ASSETS
+Cash and cash equivalents                                                       86,682,549       88,857,011      (2.45)      83,079,456       84,937,446      (2.19)
+Balances with Central Banks                                                    102,314,244       47,890,989     113.64       90,307,508       38,802,321     132.74
+Placements with banks                                                           93,216,195      110,223,171     (15.43)      80,902,065      102,457,000     (21.04)
+Securities purchased under resale agreements                                    38,473,429       21,746,102      76.92       38,473,429       20,353,118      89.03
+Derivative financial assets                                                      8,447,369        5,422,850      55.77        8,447,369        5,422,850      55.77
+Financial assets recognised through profit or loss – measured at fair value    132,507,449      111,753,532      18.57      132,507,449      111,753,532      18.57
+Financial assets at amortised cost – Loans and advances to other customers    2,287,416,633    1,958,360,596     16.80     2,220,077,737    1,903,430,445     16.64
+Financial assets at amortised cost – Debt and other financial instruments      738,523,155      732,853,697       0.77      682,177,182      689,347,677      (1.04)
+Financial assets measured at fair value through other comprehensive income     292,028,157      219,011,462      33.34      288,850,997      217,991,351      32.51
+Investments in subsidiaries                                                             -                -         -          7,129,279        6,958,229       2.46
+Property, plant and equipment and right-of-use assets                           33,809,706       31,652,401       6.82       30,849,630       28,674,833       7.58
+Investment properties                                                              748,560          775,060      (3.42)              -                -         -
+Intangible assets                                                                5,535,533        5,008,060      10.53        4,933,109        4,464,103      10.51
+Deferred tax assets                                                             21,009,823       14,409,667      45.80       20,366,467       13,829,232      47.27
+Other assets                                                                    34,232,371       30,899,808      10.79       33,296,303       29,526,075      12.77
+Total Assets                                                                  3,874,945,173    3,378,864,406     14.68     3,721,397,980    3,257,948,212     14.23
+
+
+LIABILITIES
+Due to banks                                                                    68,227,822       43,098,281      58.31       49,196,082       29,724,059      65.51
+Derivative financial liabilities                                                 2,316,244        1,263,165      83.37        2,316,244        1,263,165      83.37
+Securities sold under repurchase agreements                                     96,834,366      107,950,168     (10.30)     101,340,708      110,462,494      (8.26)
+Financial liabilities at amortised cost – due to depositors                   3,119,003,813    2,700,027,141     15.52     3,001,358,114    2,608,851,844     15.05
+Financial liabilities at amortised cost – other borrowings                      24,260,377       14,426,414      68.17       24,260,377       14,426,414      68.17
+Current tax liabilities                                                         29,867,090       26,360,346      13.30       29,412,740       25,758,993      14.18
+Deferred tax liabilities                                                           387,069          508,080     (23.82)              -                -         -
+Other liabilities and provisions                                                66,029,891       73,058,414      (9.62)      63,208,616       69,681,255      (9.29)
+Due to subsidiaries                                                                     -                -         -            430,098          138,542     210.45
+Subordinated liabilities                                                        89,698,537       74,586,565      20.26       88,324,200       73,322,023      20.46
+Total Liabilities                                                             3,496,625,209    3,041,278,574     14.97     3,359,847,179    2,933,628,789     14.53
+                                                                                                                           OPERATING SEGMENTS - GROUP                                                                                                                                                 17
+                                                                               Personal Banking                Corporate Banking            International Operations           Dealing/Treasury             NBFI, Real Estate & Services    Unallocated/Eliminations           Total/Consolidated
+
+For the nine months ended September 30,                                            2026              2025          2026            2025            2026           2025            2026               2025            2026          2025           2026             2025            2026                2025
+                                                                                Rs.'000           Rs.'000       Rs.'000         Rs.'000         Rs.'000        Rs.'000         Rs.'000            Rs.'000         Rs.'000       Rs.'000        Rs.'000          Rs.'000         Rs.'000             Rs.'000
+External operating income :
+Net interest income                                                         56,426,425       45,496,927      16,315,914      14,638,385     21,521,599     18,803,254      15,643,488       15,928,551         1,717,327     1,092,073      9,432,512        7,524,238     121,057,265      103,483,428
+Foreign exchange profit                                                        782,100            477,740       (82,651)       575,835       2,296,752       3,927,765      2,556,852        3,097,554             5,132         1,610      7,414,742        2,146,665      12,972,927       10,227,169
+Net fee and commission income                                               15,650,900       12,702,039       4,274,493       4,984,676      2,712,228       2,354,252          (7,393)           (6,176)        401,386       201,400      1,026,459          488,489      24,058,073       20,724,680
+Other income                                                                   124,816            137,895       (51,005)       878,515         440,630       1,255,080        723,921        2,717,047         1,818,454     1,177,270        (815,520)       (414,730)      2,241,296        5,751,077
+Total operating income                                                      72,984,241       58,814,601      20,456,751      21,077,411     26,971,209     26,340,351      18,916,868       21,736,976         3,942,299     2,472,353     17,058,193        9,744,662     160,329,561      140,186,354
+Impairment charges and other losses                                         (11,656,748)      (9,429,590)    (1,254,096)     (6,527,518)    (5,731,584)      3,126,209      2,360,162        (1,081,165)        (381,579)     (148,420)        95,236              -        (16,568,609)     (14,060,484)
+Net operating income                                                        61,327,493       49,385,011      19,202,655      14,549,893     21,239,625     29,466,560      21,277,030       20,655,811         3,560,720     2,323,933     17,153,429        9,744,662     143,760,952      126,125,870
+Segment result                                                              30,001,704       22,659,212      12,831,752       9,954,968     14,802,808     23,778,454      17,014,121       16,579,304         1,107,719       748,222      3,978,921         (369,369)     79,737,025       73,350,791
+Profit from operations                                                                                                                                                                                                                                                      79,737,025       73,350,791
+Share of profit/(loss) of associate, net of tax                                                                                                                                                                                                                                     -                 (143)
+Income tax expense                                                                                                                                                                                                                                                          (27,572,992)     (25,329,106)
+Non-controlling Interest                                                                                                                                                                                                                                                       (794,463)        (669,177)
+Net profit for the period, attributable to equity holders of the parent                                                                                                                                                                                                     51,369,570      47,352,365
+
+
+As at September 30,                                                                2026              2025          2026            2025            2026           2025            2026               2025            2026          2025           2026             2025            2026                2025
+                                                                                Rs.'000           Rs.'000       Rs.'000         Rs.'000         Rs.'000        Rs.'000         Rs.'000            Rs.'000         Rs.'000       Rs.'000        Rs.'000          Rs.'000         Rs.'000             Rs.'000
+Other information
+Segment assets                                                            1,175,345,849     920,407,280     847,101,455     710,488,980    630,793,268    504,840,844    1,134,693,543    1,077,272,477      49,965,862     29,628,567     37,045,196      (10,010,646)   3,874,945,173    3,232,627,502
+Investment in associate                                                             -                 -             -               -               -              -               -                 -                -             -              -            58,647              -               58,647
+
+
+Total assets                                                              1,175,345,849     920,407,280     847,101,455     710,488,980    630,793,268    504,840,844    1,134,693,543    1,077,272,477      49,965,862     29,628,567     37,045,196       (9,951,999)   3,874,945,173    3,232,686,149
+
+
+Segment liabilities                                                       2,184,504,743    1,899,923,376    657,958,509     540,546,556    523,250,026    413,668,122     128,768,921      118,735,879       41,661,000     22,731,064     (39,517,990)    (85,359,326)   3,496,625,209    2,910,245,671
+
+
+Total liabilities                                                         2,184,504,743    1,899,923,376    657,958,509     540,546,556    523,250,026    413,668,122     128,768,921      118,735,879       41,661,000     22,731,064     (39,517,990)    (85,359,326)   3,496,625,209    2,910,245,671
+
+
+For the nine months ended September 30,                                                                                                                                                                                                                                            2026                2025
+                                                                                                                                                                                                                                                                                Rs.'000             Rs.'000
+Information on cash flows
+Cash flows from operating activities                                                                                                                                                                                                                                         5,039,823       23,894,570
+Cash flows from investing activities                                                                                                                                                                                                                                         5,917,133              (2,177)
+Cash flows from financing activities                                                                                                                                                                                                                                         (8,537,605)      (4,525,834)
+Proceeds from disposal/(capital expenditure)
+       Property, Plant & Equipment                                                                                                                                                                                                                                           (2,910,449)      (1,904,484)
+       Investment Properties                                                                                                                                                                                                                                                    28,809              16,000
+       Intangible assets                                                                                                                                                                                                                                                     (1,737,997)      (1,222,600)
+
+
+Net cash flow generated during the period                                                                                                                                                                                                                                    (2,200,286)     16,255,475
+

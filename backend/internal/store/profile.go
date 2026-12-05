@@ -10,6 +10,7 @@ import (
 
 	"github.com/theetaz/cse-monitor/backend/internal/cse"
 	"github.com/theetaz/cse-monitor/backend/internal/db"
+	"github.com/theetaz/cse-monitor/backend/internal/filings"
 	"github.com/theetaz/cse-monitor/backend/internal/llm"
 	"github.com/theetaz/cse-monitor/backend/internal/pdf"
 )
@@ -23,6 +24,19 @@ type ProfileKPIs struct {
 	ROE  *float64 `json:"roe,omitempty"`
 	DY   *float64 `json:"dy,omitempty"`
 	Note string   `json:"note"`
+	// Provenance of the filing-derived values: how each was computed, the period it covers,
+	// whether any input is flagged for review, why a value is unavailable, and the source PDFs.
+	EPSBasis     string   `json:"epsBasis,omitempty"`
+	PEBasis      string   `json:"peBasis,omitempty"`
+	NAVBasis     string   `json:"navBasis,omitempty"`
+	PBBasis      string   `json:"pbBasis,omitempty"`
+	ROEBasis     string   `json:"roeBasis,omitempty"`
+	EPSPeriodEnd string   `json:"epsPeriodEnd,omitempty"`
+	NAVAsOf      string   `json:"navAsOf,omitempty"`
+	Entity       string   `json:"entity,omitempty"`
+	Unverified   bool     `json:"unverified,omitempty"`
+	Reasons      []string `json:"reasons,omitempty"`
+	Sources      []string `json:"sources,omitempty"`
 }
 
 // ProfileDocument combines a CSE filing entry with parsed YoY financial badges if available.
@@ -34,6 +48,9 @@ type ProfileDocument struct {
 	UploadedDate   string   `json:"uploadedDate"`
 	PDFURL         string   `json:"pdfUrl"`
 	Parsed         bool     `json:"parsed"`
+	Status         string   `json:"status,omitempty"` // parse status from filing_documents
+	StatusReason   string   `json:"statusReason,omitempty"`
+	PeriodEnd      string   `json:"periodEnd,omitempty"`
 	RevenueLKR     *float64 `json:"revenueLkr,omitempty"`
 	GrossProfitLKR *float64 `json:"grossProfitLkr,omitempty"`
 	PBTLKR         *float64 `json:"pbtLkr,omitempty"`
@@ -101,9 +118,12 @@ type StockProfilePayload struct {
 	TurnoverSurge *float64               `json:"turnoverSurge,omitempty"`
 	Brief         ExecutiveBrief         `json:"brief"`
 	Documents     []ProfileDocument      `json:"documents"`
-	Financials    []db.QuarterlyFinancial `json:"financials"`
+	Financials    []FinancialRow         `json:"financials"`
 	Signals       []StockSignal          `json:"signals"`
 	Shareholders  []db.ShareholderRecord `json:"shareholders"`
+	// Dates of every stored Top-20 snapshot (newest first) and the one shown.
+	ShareholdersAsOf   string   `json:"shareholdersAsOf,omitempty"`
+	ShareholderPeriods []string `json:"shareholderPeriods"`
 	Peers         PeerComparison         `json:"peers"`
 	Announcements []EnrichedAnnouncement `json:"announcements"`
 	News          []ScoredNewsItem       `json:"news"`
@@ -201,60 +221,35 @@ func (s *MarketStore) StockProfile(ctx context.Context, symbol, period string) (
 		}
 	}
 
-	// Load already-parsed quarterly financials and shareholders from PostgreSQL.
-	var parsedFins []db.QuarterlyFinancial
+	// Parsed filings, facts and shareholders come from PostgreSQL only. PDFs are downloaded and
+	// parsed by the SyncFilings / SyncShareholders batch jobs, never on this read path.
+	var parsedDocs []db.FilingDocument
+	var facts []db.FilingFact
 	var shareholders []db.ShareholderRecord
+	var shPeriods []string
 	if s.repo != nil {
-		parsedFins, _ = s.repo.ListQuarterlyFinancials(ctx, sym)
+		parsedDocs, _ = s.repo.ListFilingDocuments(ctx, sym)
+		facts, _ = s.repo.ListFilingFacts(ctx, sym)
 		shareholders, _ = s.repo.ListShareholders(ctx, sym)
+		shPeriods, _ = s.repo.ListShareholderPeriods(ctx, sym)
 	}
-
-	// If no parsed quarterly financials or shareholders exist yet, parse the latest 1 interim PDF inline
-	// (bounded to 12s) so the profile immediately shows real extracted metrics & Top 20 shareholders.
-	if len(parsedFins) == 0 && len(exp.Financials) > 0 {
-		for i := 0; i < len(exp.Financials) && i < 2; i++ {
-			f := exp.Financials[i]
-			if !strings.HasPrefix(f.PDFURL, "https://cdn.cse.lk/") {
-				continue
-			}
-			pCtx, cancel := context.WithTimeout(ctx, 12*time.Second)
-			res, pErr := pdf.DeepParseCSEPDF(pCtx, sym, f.Title, f.DateISO, f.UploadedDate, f.PDFURL)
-			cancel()
-			if pErr == nil && res != nil {
-				parsedFins = append(parsedFins, res.Financial)
-				if s.repo != nil {
-					_ = s.repo.UpsertQuarterlyFinancial(ctx, res.Financial)
-				}
-				if len(res.Shareholders) > 0 && len(shareholders) == 0 {
-					shareholders = res.Shareholders
-					if s.repo != nil {
-						_ = s.repo.ReplaceShareholders(ctx, sym, res.Shareholders)
-					}
-				}
-				// Also update headline fundamentals cache if EPS/NAV extracted.
-				if res.Financial.EPS != nil || res.Financial.NAV != nil {
-					s.RecordFundamental(ctx, db.FundamentalRecord{
-						Symbol:       sym,
-						PeriodLabel:  res.Financial.Title,
-						RevenueLKR:   res.Financial.RevenueLKR,
-						NetProfitLKR: res.Financial.NetProfitLKR,
-						EPSTTM:       res.Financial.EPS,
-						NAVPerShare:  res.Financial.NAV,
-						ROEPct:       res.Financial.ROEPct,
-						Summary:      res.Financial.SummaryText,
-						SourcePDFURL: res.Financial.PDFURL,
-						UpdatedAt:    time.Now().UTC(),
-					})
-				}
-				break
-			}
+	val := s.Valuation(sym)
+	entity := pdf.EntityGroup
+	if val != nil && val.Entity != "" {
+		entity = val.Entity
+	}
+	parsedFins := BuildFinancialRows(parsedDocs, facts, entity)
+	rowByURL := make(map[string]FinancialRow, len(parsedFins))
+	for _, r := range parsedFins {
+		rowByURL[r.PDFURL] = r
+	}
+	shAsOf := ""
+	if len(shareholders) > 0 {
+		if shareholders[0].AsOfDate != nil {
+			shAsOf = shareholders[0].AsOfDate.Format("2006-01-02")
+		} else {
+			shAsOf = shareholders[0].AsOfLabel
 		}
-	}
-
-	// Map parsed financials by PDF URL for fast merge with live CSE document list.
-	parsedByURL := make(map[string]db.QuarterlyFinancial, len(parsedFins))
-	for _, pf := range parsedFins {
-		parsedByURL[pf.PDFURL] = pf
 	}
 
 	var docs []ProfileDocument
@@ -267,8 +262,11 @@ func (s *MarketStore) StockProfile(ctx context.Context, symbol, period string) (
 			UploadedDate: f.UploadedDate,
 			PDFURL:       f.PDFURL,
 		}
-		if pf, ok := parsedByURL[f.PDFURL]; ok {
-			doc.Parsed = true
+		if pf, ok := rowByURL[f.PDFURL]; ok {
+			doc.Parsed = pf.Status == "ok" || pf.Status == "needs_review"
+			doc.Status = pf.Status
+			doc.StatusReason = pf.StatusReason
+			doc.PeriodEnd = pf.PeriodEnd
 			doc.RevenueLKR = pf.RevenueLKR
 			doc.GrossProfitLKR = pf.GrossProfitLKR
 			doc.PBTLKR = pf.PBTLKR
@@ -286,12 +284,7 @@ func (s *MarketStore) StockProfile(ctx context.Context, symbol, period string) (
 		docs = append(docs, doc)
 	}
 
-	// Refresh quote after possible new fundamentals parse.
-	if fresh, ok := s.StockBySymbol(sym); ok {
-		quote = fresh
-	}
-
-	kpis := computeProfileKPIs(quote, parsedFins)
+	kpis := computeProfileKPIs(quote, val)
 	surge := s.computeTurnoverSurgeForSymbol(ctx, sym, quote.Turnover)
 	enrichedAnnc := enrichAnnouncements(exp.Announcements)
 	scoredNews := scoreNewsItems(exp.News, []cse.StockQuote{quote})
@@ -299,8 +292,8 @@ func (s *MarketStore) StockProfile(ctx context.Context, symbol, period string) (
 	signals, smartScore, smartLabel := buildStockSignals(quote, exp.Detail, exp.Technicals, kpis, surge, enrichedAnnc)
 	brief := buildExecutiveBrief(quote, exp.Detail, exp.Technicals, kpis, parsedFins, enrichedAnnc, peers)
 
-	if parsedFins == nil {
-		parsedFins = []db.QuarterlyFinancial{}
+	if shPeriods == nil {
+		shPeriods = []string{}
 	}
 	if shareholders == nil {
 		shareholders = []db.ShareholderRecord{}
@@ -343,6 +336,8 @@ func (s *MarketStore) StockProfile(ctx context.Context, symbol, period string) (
 		Financials:    parsedFins,
 		Signals:       signals,
 		Shareholders:  shareholders,
+		ShareholdersAsOf:   shAsOf,
+		ShareholderPeriods: shPeriods,
 		Peers:         peers,
 		Announcements: enrichedAnnc,
 		News:          scoredNews,
@@ -355,56 +350,21 @@ func (s *MarketStore) StockProfile(ctx context.Context, symbol, period string) (
 	}, nil
 }
 
-// ParseCompanyFilings parses up to maxDocs historical CSE quarterly/annual PDFs for a symbol
-// and persists extracted financials + Top 20 shareholders to PostgreSQL.
+// ParseCompanyFilings runs the filings sync job for one symbol (up to maxDocs recent interim
+// filings) and returns the number of documents parsed and shareholder snapshots stored.
 func (s *MarketStore) ParseCompanyFilings(ctx context.Context, symbol string, maxDocs int) (int, int, error) {
 	sym := strings.ToUpper(strings.TrimSpace(symbol))
 	if maxDocs <= 0 || maxDocs > 8 {
 		maxDocs = 4
 	}
-	fins, err := s.cseClient.CompanyFinancials(ctx, sym)
-	if err != nil {
-		return 0, 0, err
+	if s.repo == nil {
+		return 0, 0, fmt.Errorf("PostgreSQL is not configured; parsed filings cannot be stored")
 	}
-	parsedCount := 0
-	shCount := 0
-	for i := 0; i < len(fins) && parsedCount < maxDocs; i++ {
-		f := fins[i]
-		if !strings.HasPrefix(f.PDFURL, "https://cdn.cse.lk/") {
-			continue
-		}
-		pCtx, cancel := context.WithTimeout(ctx, 18*time.Second)
-		res, pErr := pdf.DeepParseCSEPDF(pCtx, sym, f.Title, f.DateISO, f.UploadedDate, f.PDFURL)
-		cancel()
-		if pErr != nil || res == nil {
-			continue
-		}
-		parsedCount++
-		if s.repo != nil {
-			_ = s.repo.UpsertQuarterlyFinancial(ctx, res.Financial)
-		}
-		if len(res.Shareholders) > 0 && shCount == 0 {
-			shCount = len(res.Shareholders)
-			if s.repo != nil {
-				_ = s.repo.ReplaceShareholders(ctx, sym, res.Shareholders)
-			}
-		}
-		if parsedCount == 1 && (res.Financial.EPS != nil || res.Financial.NAV != nil) {
-			s.RecordFundamental(ctx, db.FundamentalRecord{
-				Symbol:       sym,
-				PeriodLabel:  res.Financial.Title,
-				RevenueLKR:   res.Financial.RevenueLKR,
-				NetProfitLKR: res.Financial.NetProfitLKR,
-				EPSTTM:       res.Financial.EPS,
-				NAVPerShare:  res.Financial.NAV,
-				ROEPct:       res.Financial.ROEPct,
-				Summary:      res.Financial.SummaryText,
-				SourcePDFURL: res.Financial.PDFURL,
-				UpdatedAt:    time.Now().UTC(),
-			})
-		}
+	rep := s.SyncFilings(ctx, []string{sym}, filings.Options{MaxDocs: maxDocs})
+	if rep.Parsed == 0 && rep.Skipped == 0 && len(rep.Errors) > 0 {
+		return 0, 0, fmt.Errorf("%s", rep.Errors[0])
 	}
-	return parsedCount, shCount, nil
+	return rep.Parsed + rep.Skipped, rep.Shareholders, nil
 }
 
 // GenerateStockSummary produces an LLM-enhanced (or rich deterministic) executive brief for a ticker.
@@ -652,35 +612,42 @@ func (s *MarketStore) computeTurnoverSurgeForSymbol(ctx context.Context, symbol 
 	return &ratio
 }
 
-func computeProfileKPIs(q cse.StockQuote, fins []db.QuarterlyFinancial) ProfileKPIs {
+// computeProfileKPIs takes EPS, NAV, P/E, P/B and ROE only from the valuation derived from
+// stored filings, each with its basis; anything not derivable stays nil with a reason.
+func computeProfileKPIs(q cse.StockQuote, v *filings.Valuation) ProfileKPIs {
 	k := ProfileKPIs{
-		EPS:  q.EPSTTM,
-		PE:   q.PE,
-		NAV:  q.NAVPerShare,
-		PB:   q.PB,
 		DY:   q.DividendYield,
-		Note: "Based on parsed CSE filings & TTM dividends",
+		Note: "EPS is trailing 12 months, ROE annualised, NAV the latest reported; from parsed CSE filings",
 	}
-
-	if k.EPS == nil && len(fins) > 0 && fins[0].EPS != nil {
-		k.EPS = fins[0].EPS
+	if v == nil {
+		k.Note = "No parsed filings for this symbol yet; EPS, P/E, NAV, P/B and ROE unavailable"
+		k.Reasons = []string{"no parsed filings stored"}
+		return k
 	}
-	if k.NAV == nil && len(fins) > 0 && fins[0].NAV != nil {
-		k.NAV = fins[0].NAV
+	k.EPS, k.EPSBasis = v.EPSTTM, v.EPSBasis
+	k.NAV, k.NAVBasis = v.NAVPS, v.NAVBasis
+	k.ROE, k.ROEBasis = v.ROE, v.ROEBasis
+	if v.EPSPeriodEnd != nil {
+		k.EPSPeriodEnd = v.EPSPeriodEnd.Format("2006-01-02")
 	}
-	if k.PE == nil && k.EPS != nil && *k.EPS > 0 && q.Price > 0 {
-		v := math.Round((q.Price / *k.EPS)*100) / 100
-		k.PE = &v
+	if v.NAVAsOf != nil {
+		k.NAVAsOf = v.NAVAsOf.Format("2006-01-02")
 	}
-	if k.PB == nil && k.NAV != nil && *k.NAV > 0 && q.Price > 0 {
-		v := math.Round((q.Price / *k.NAV)*100) / 100
-		k.PB = &v
+	k.Entity, k.Unverified, k.Sources = v.Entity, v.Unverified, v.Sources
+	k.Reasons = append(k.Reasons, v.Reasons...)
+	var why string
+	if k.PE, why = v.PE(q.Price); k.PE != nil {
+		k.PEBasis = why
+	} else if v.EPSTTM != nil {
+		k.Reasons = append(k.Reasons, "P/E: "+why)
 	}
-	if len(fins) > 0 && fins[0].ROEPct != nil {
-		k.ROE = fins[0].ROEPct
-	} else if k.EPS != nil && k.NAV != nil && *k.NAV > 0 {
-		v := math.Round((*k.EPS / *k.NAV * 100)*100) / 100
-		k.ROE = &v
+	if k.PB, why = v.PB(q.Price); k.PB != nil {
+		k.PBBasis = why
+	} else if v.NAVPS != nil {
+		k.Reasons = append(k.Reasons, "P/B: "+why)
+	}
+	if k.Unverified {
+		k.Note += "; some inputs are flagged for review"
 	}
 	return k
 }
@@ -1078,7 +1045,7 @@ func buildExecutiveBrief(
 	comp *cse.CompanyDetail,
 	tech *cse.TechnicalSummary,
 	kpis ProfileKPIs,
-	fins []db.QuarterlyFinancial,
+	fins []FinancialRow,
 	annc []EnrichedAnnouncement,
 	peers PeerComparison,
 ) ExecutiveBrief {
@@ -1095,18 +1062,24 @@ func buildExecutiveBrief(
 		overview += fmt.Sprintf(" It represents %.2f%% of total CSE market capitalization.", comp.MarketCapPct)
 	}
 
-	finText := "No interim PDF financial statements have been parsed for this ticker yet. Click 'Parse Latest Filings' to extract Revenue, PBT, Net Profit, EPS, NAV, and Top 20 Shareholders directly from official CSE PDFs."
-	if len(fins) > 0 {
-		latest := fins[0]
+	finText := "No interim financial statements have been parsed for this ticker yet; revenue, profit, EPS, NAV and the Top 20 shareholders are unavailable until the filings sync runs."
+	var usable []FinancialRow
+	for _, f := range fins {
+		if f.Status == "ok" || f.Status == "needs_review" {
+			usable = append(usable, f)
+		}
+	}
+	if len(usable) > 0 {
+		latest := usable[0]
 		parts := []string{fmt.Sprintf("Latest parsed filing: %s (%s).", latest.Title, latest.FilingDate)}
 		if latest.RevenueLKR != nil {
-			parts = append(parts, fmt.Sprintf("Reported Revenue: LKR %.2fM.", *latest.RevenueLKR/1e6))
+			parts = append(parts, fmt.Sprintf("%s (%dM): LKR %.2fM.", latest.RevenueLabel, latest.Months, *latest.RevenueLKR/1e6))
 		}
 		if latest.NetProfitLKR != nil {
 			parts = append(parts, fmt.Sprintf("Net Profit: LKR %.2fM.", *latest.NetProfitLKR/1e6))
 		}
 		if latest.EPS != nil {
-			epsLine := fmt.Sprintf("EPS: LKR %.2f", *latest.EPS)
+			epsLine := fmt.Sprintf("Basic EPS for the %d months: LKR %.2f", latest.Months, *latest.EPS)
 			if latest.EPSYoYPct != nil {
 				epsLine += fmt.Sprintf(" (%+.1f%% YoY)", *latest.EPSYoYPct)
 			}
@@ -1114,6 +1087,9 @@ func buildExecutiveBrief(
 		}
 		if latest.NAV != nil {
 			parts = append(parts, fmt.Sprintf("Net Asset Value per share: LKR %.2f.", *latest.NAV))
+		}
+		if latest.Status == "needs_review" {
+			parts = append(parts, "Some of these values are flagged for review.")
 		}
 		finText = strings.Join(parts, " ")
 	}

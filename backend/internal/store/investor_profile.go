@@ -9,6 +9,7 @@ import (
 
 	"github.com/theetaz/cse-monitor/backend/internal/cse"
 	"github.com/theetaz/cse-monitor/backend/internal/db"
+	"github.com/theetaz/cse-monitor/backend/internal/holders"
 )
 
 // InvestorHolding details one CSE company position held by a major shareholder.
@@ -87,15 +88,18 @@ type InvestorProfilePayload struct {
 	UpdatedAt            string                `json:"updatedAt"`
 }
 
+// normalizeInvestorKey resolves a printed shareholder name to the holder identity used to join
+// the same investor across companies and quarters (see internal/holders).
 func normalizeInvestorKey(name string) string {
-	s := strings.ToLower(strings.TrimSpace(name))
-	replacer := strings.NewReplacer("'", "", "’", "", ".", "", ",", "", "  ", " ")
-	s = replacer.Replace(s)
-	// Unify common CSE EPF spellings ("employees provident fund" / "employee's provident fund")
-	if strings.Contains(s, "employee") && strings.Contains(s, "provident fund") {
-		return "employees provident fund"
+	return holders.Key(name)
+}
+
+// recordInvestorKey prefers the key resolved when the row was stored by the filings sync.
+func recordInvestorKey(r db.ShareholderRecord) string {
+	if r.HolderKey != "" {
+		return r.HolderKey
 	}
-	return strings.Join(strings.Fields(s), " ")
+	return holders.Key(r.ShareholderName)
 }
 
 func classifyInvestorType(name string) string {
@@ -149,7 +153,7 @@ func (s *MarketStore) InvestorLeaderboard(ctx context.Context, limit int) ([]Inv
 	for _, r := range rows {
 		sym := strings.ToUpper(r.Symbol)
 		companySet[sym] = true
-		key := normalizeInvestorKey(r.ShareholderName)
+		key := recordInvestorKey(r)
 		if key == "" {
 			continue
 		}
@@ -253,7 +257,7 @@ func (s *MarketStore) InvestorProfile(ctx context.Context, investorName string) 
 	seenSym := make(map[string]bool)
 
 	for _, r := range allRows {
-		k := normalizeInvestorKey(r.ShareholderName)
+		k := recordInvestorKey(r)
 		if k == targetKey || (len(targetKey) >= 4 && strings.Contains(k, targetKey)) {
 			sym := strings.ToUpper(r.Symbol)
 			if seenSym[sym] {
@@ -461,7 +465,7 @@ func computeCoInvestors(
 	wealthByKey := make(map[string]float64)
 
 	for _, r := range allRows {
-		k := normalizeInvestorKey(r.ShareholderName)
+		k := recordInvestorKey(r)
 		if k == "" || k == targetKey {
 			continue
 		}

@@ -91,6 +91,10 @@ type StockQuote struct {
 	DPSTTM             *float64 `json:"dpsTtm,omitempty"`
 	DividendYieldAsOf  string   `json:"dividendYieldAsOf,omitempty"`
 	DividendYieldBasis string   `json:"dividendYieldBasis,omitempty"`
+	// How P/E and P/B were computed (TTM EPS / NAV per share from parsed filings).
+	PEBasis                string `json:"peBasis,omitempty"`
+	PBBasis                string `json:"pbBasis,omitempty"`
+	FundamentalsUnverified bool   `json:"fundamentalsUnverified,omitempty"`
 }
 
 // CalendarEvent is a structured corporate event for the Corporate Calendar desk.

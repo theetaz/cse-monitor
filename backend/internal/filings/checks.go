@@ -1,0 +1,248 @@
+// Package filings turns CSE interim filings into stored, checked facts, derives trailing
+// valuations (TTM EPS, NAVPS, ROE) from them and keeps period-dated Top-20 shareholder snapshots.
+//
+// Parsing (internal/pdf) is pure; this package owns downloads, rate limiting, sanity checks,
+// persistence and the batch job functions SyncFilings / SyncShareholders.
+package filings
+
+import (
+	"fmt"
+	"math"
+	"strings"
+	"time"
+
+	"github.com/theetaz/cse-monitor/backend/internal/db"
+	"github.com/theetaz/cse-monitor/backend/internal/pdf"
+)
+
+// Document statuses stored in filing_documents.status.
+const (
+	DocOK          = "ok"
+	DocNeedsReview = "needs_review"
+	DocRejected    = "rejected"
+	DocUnsupported = "unsupported" // layout not recognised; nothing stored
+	DocNoText      = "no_text"     // scanned PDF, no text layer
+	DocFailed      = "failed"      // download or extraction error (retried next run)
+	DocMissing     = "missing"     // HTTP 404 on cdn.cse.lk (not retried unless forced)
+)
+
+// QuoteRef is the market data used to sanity-check filing values. Zero values disable a check.
+type QuoteRef struct {
+	Price     float64
+	MarketCap float64
+	Shares    float64 // issued shares of this share class (market cap / price)
+}
+
+func revenueLike(f string) bool {
+	switch f {
+	case pdf.FieldRevenue, pdf.FieldGrossIncome, pdf.FieldGWP, pdf.FieldNetEarnedPremium, pdf.FieldNetInterest:
+		return true
+	}
+	return false
+}
+
+func profitLike(f string) bool {
+	switch f {
+	case pdf.FieldProfit, pdf.FieldProfitParent, pdf.FieldPBT, pdf.FieldOperatingProfit, pdf.FieldGrossProfit:
+		return true
+	}
+	return false
+}
+
+func annualise(v float64, months int) float64 {
+	if months <= 0 {
+		return v
+	}
+	return v * 12 / float64(months)
+}
+
+// CheckFacts applies sanity checks to the facts of one document in place and returns the
+// document status and a short reason. history holds facts already stored for the symbol
+// (other documents) and is used for prior-period comparisons.
+func CheckFacts(facts []pdf.Fact, q QuoteRef, history []db.FilingFact) (string, string) {
+	if len(facts) == 0 {
+		return DocUnsupported, "no statement values recognised"
+	}
+	idx := map[string]int{}
+	for i, f := range facts {
+		idx[f.Key()] = i
+	}
+	get := func(field, entity string, months int, end time.Time) *pdf.Fact {
+		k := pdf.Fact{Field: field, Entity: entity, Months: months, PeriodEnd: end}.Key()
+		if i, ok := idx[k]; ok {
+			return &facts[i]
+		}
+		return nil
+	}
+
+	for i := range facts {
+		f := &facts[i]
+		if math.IsNaN(f.Value) || math.IsInf(f.Value, 0) {
+			f.AddNote(pdf.StatusRejected, "not a finite number")
+			continue
+		}
+		// Scale checks against market capitalisation.
+		if q.MarketCap > 0 {
+			switch {
+			case revenueLike(f.Field) && f.Value > 0:
+				r := annualise(f.Value, f.Months) / q.MarketCap
+				switch {
+				case r < 1e-6 || r > 500:
+					f.AddNote(pdf.StatusRejected, fmt.Sprintf("annualised %s is %.2g× market cap (unit or column error)", f.Field, r))
+				case r < 1e-4 || r > 100:
+					f.AddNote(pdf.StatusNeedsReview, fmt.Sprintf("annualised %s is %.2g× market cap", f.Field, r))
+				}
+			case profitLike(f.Field) && f.Value != 0:
+				r := math.Abs(annualise(f.Value, f.Months)) / q.MarketCap
+				switch {
+				case r > 1000:
+					f.AddNote(pdf.StatusRejected, fmt.Sprintf("annualised %s is %.2g× market cap", f.Field, r))
+				case r > 20:
+					f.AddNote(pdf.StatusNeedsReview, fmt.Sprintf("annualised %s is %.2g× market cap", f.Field, r))
+				}
+			case f.Field == pdf.FieldTotalAssets && f.Value <= 0:
+				f.AddNote(pdf.StatusRejected, "total assets must be positive")
+			case (f.Field == pdf.FieldEquityParent || f.Field == pdf.FieldTotalEquity) && f.Value > 0:
+				pb := q.MarketCap / f.Value
+				switch {
+				case pb < 0.001 || pb > 1000:
+					f.AddNote(pdf.StatusRejected, fmt.Sprintf("market cap / %s = %.3g (unit error)", f.Field, pb))
+				case pb < 0.02 || pb > 50:
+					f.AddNote(pdf.StatusNeedsReview, fmt.Sprintf("market cap / %s = %.3g", f.Field, pb))
+				}
+			}
+		}
+		// Per-share checks against price.
+		if q.Price > 0 {
+			switch f.Field {
+			case pdf.FieldEPSBasic, pdf.FieldEPSDiluted:
+				r := math.Abs(annualise(f.Value, f.Months)) / q.Price
+				switch {
+				case r > 100:
+					f.AddNote(pdf.StatusRejected, fmt.Sprintf("annualised EPS is %.3g× the share price", r))
+				case r > 5:
+					f.AddNote(pdf.StatusNeedsReview, fmt.Sprintf("annualised EPS is %.3g× the share price", r))
+				}
+			case pdf.FieldNAVPS:
+				if f.Value <= 0 {
+					f.AddNote(pdf.StatusNeedsReview, "non-positive net assets per share")
+					break
+				}
+				pb := q.Price / f.Value
+				switch {
+				case pb < 0.001 || pb > 1000:
+					f.AddNote(pdf.StatusRejected, fmt.Sprintf("price / NAV per share = %.3g", pb))
+				case pb < 0.02 || pb > 50:
+					f.AddNote(pdf.StatusNeedsReview, fmt.Sprintf("price / NAV per share = %.3g", pb))
+				}
+			}
+		}
+	}
+
+	// Internal consistency within the document.
+	for i := range facts {
+		f := &facts[i]
+		switch {
+		case f.Field == pdf.FieldGrossProfit:
+			if rev := get(pdf.FieldRevenue, f.Entity, f.Months, f.PeriodEnd); rev != nil && rev.Value > 0 && f.Value > rev.Value*1.001 {
+				f.AddNote(pdf.StatusNeedsReview, "gross profit exceeds revenue")
+			}
+		case revenueLike(f.Field) && f.Months > 3 && f.Value > 0:
+			// A cumulative period cannot have less revenue than its own last quarter.
+			if qf := get(f.Field, f.Entity, 3, f.PeriodEnd); qf != nil && qf.Value > f.Value*1.01 {
+				f.AddNote(pdf.StatusNeedsReview, fmt.Sprintf("%d-month value is below the quarter value (column mix-up?)", f.Months))
+				qf.AddNote(pdf.StatusNeedsReview, fmt.Sprintf("quarter value exceeds the %d-month value (column mix-up?)", f.Months))
+			}
+		case f.Field == pdf.FieldEPSBasic && q.Shares > 0:
+			np := get(pdf.FieldProfitParent, f.Entity, f.Months, f.PeriodEnd)
+			if np == nil {
+				np = get(pdf.FieldProfit, f.Entity, f.Months, f.PeriodEnd)
+			}
+			if np == nil || np.Status == pdf.StatusRejected {
+				break
+			}
+			implied := np.Value / q.Shares
+			if math.Abs(implied) < 0.05 && math.Abs(f.Value) < 0.05 {
+				break // both near zero
+			}
+			if implied == 0 || f.Value == 0 || (implied > 0) != (f.Value > 0) {
+				f.AddNote(pdf.StatusNeedsReview, fmt.Sprintf("EPS %.2f disagrees in sign with profit / issued shares %.2f", f.Value, implied))
+				break
+			}
+			r := f.Value / implied
+			if r < 0.5 || r > 2 {
+				st := pdf.StatusNeedsReview
+				if r < 0.01 || r > 100 {
+					st = pdf.StatusRejected
+				}
+				f.AddNote(st, fmt.Sprintf("EPS %.2f vs profit / issued shares %.2f (ratio %.2f)", f.Value, implied, r))
+			}
+		}
+	}
+
+	// Comparison with previously stored documents.
+	for i := range facts {
+		f := &facts[i]
+		if !(revenueLike(f.Field) || pdf.IsBalanceField(f.Field)) || f.Value <= 0 {
+			continue
+		}
+		var prev *db.FilingFact
+		for j := range history {
+			h := &history[j]
+			// Compare only with values that were the current period of their own filing:
+			// comparative columns of older filings are less reliable reference points.
+			if h.Field != f.Field || h.Entity != f.Entity || h.Months != f.Months || h.Status == pdf.StatusRejected || h.Value <= 0 || h.Comparative {
+				continue
+			}
+			if !h.PeriodEnd.Before(f.PeriodEnd) {
+				continue
+			}
+			if prev == nil || h.PeriodEnd.After(prev.PeriodEnd) {
+				prev = h
+			}
+		}
+		if prev == nil {
+			continue
+		}
+		r := f.Value / prev.Value
+		if r > 25 || r < 1.0/25 {
+			f.AddNote(pdf.StatusNeedsReview, fmt.Sprintf("changed %.3g× vs %s (%s)", r, prev.PeriodEnd.Format("2006-01-02"), prev.Field))
+		}
+	}
+
+	return docStatus(facts)
+}
+
+// coreField reports whether a field drives valuations (a document is rejected when all of these are).
+func coreField(f string) bool {
+	return f == pdf.FieldEPSBasic || f == pdf.FieldProfitParent || f == pdf.FieldProfit || f == pdf.FieldNAVPS || f == pdf.FieldEquityParent
+}
+
+func docStatus(facts []pdf.Fact) (string, string) {
+	var core, coreRejected, flagged int
+	var notes []string
+	for _, f := range facts {
+		if f.Comparative {
+			continue
+		}
+		if coreField(f.Field) {
+			core++
+			if f.Status == pdf.StatusRejected {
+				coreRejected++
+			}
+		}
+		if f.Status != pdf.StatusOK {
+			flagged++
+			if len(notes) < 3 && len(f.Notes) > 0 {
+				notes = append(notes, f.Field+": "+f.Notes[0])
+			}
+		}
+	}
+	switch {
+	case core > 0 && coreRejected == core:
+		return DocRejected, "all headline values failed sanity checks; " + strings.Join(notes, "; ")
+	case flagged > 0:
+		return DocNeedsReview, fmt.Sprintf("%d current-period value(s) flagged; %s", flagged, strings.Join(notes, "; "))
+	}
+	return DocOK, ""
+}

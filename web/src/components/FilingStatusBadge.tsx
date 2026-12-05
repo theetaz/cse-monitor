@@ -1,0 +1,36 @@
+import type { FilingStatus, QuarterlyFinancial } from "@/lib/api";
+
+const LABELS: Record<FilingStatus, { text: string; cls: string }> = {
+  ok: { text: "PARSED", cls: "border-emerald-500/40 text-emerald-600 dark:text-emerald-400" },
+  needs_review: { text: "NEEDS REVIEW", cls: "border-amber-500/50 text-amber-600 dark:text-amber-400" },
+  rejected: { text: "REJECTED", cls: "border-rose-500/50 text-rose-600 dark:text-rose-400" },
+  unsupported: { text: "UNSUPPORTED", cls: "border-border text-muted-foreground" },
+  no_text: { text: "SCANNED", cls: "border-border text-muted-foreground" },
+  failed: { text: "FAILED", cls: "border-rose-500/50 text-rose-600 dark:text-rose-400" },
+  missing: { text: "MISSING", cls: "border-border text-muted-foreground" },
+};
+
+/** True when a parsed filing has values that may be shown (verified or flagged for review). */
+export function isUsableFiling(f: Pick<QuarterlyFinancial, "status">): boolean {
+  return !f.status || f.status === "ok" || f.status === "needs_review";
+}
+
+/** Short label for the period a row covers, e.g. "3M to 2026-09-30 · group". */
+export function filingPeriodLabel(f: QuarterlyFinancial): string {
+  if (!f.periodEnd) return f.filingDate || f.uploadedDate;
+  const len = f.months ? `${f.months}M to ` : "";
+  return `${len}${f.periodEnd}${f.entity ? ` · ${f.entity}` : ""}`;
+}
+
+export function FilingStatusBadge({ status, reason }: { status?: FilingStatus; reason?: string }) {
+  if (!status) return null;
+  const l = LABELS[status] ?? LABELS.unsupported;
+  return (
+    <span
+      title={reason || undefined}
+      className={`inline-block border px-1 font-mono text-[8.5px] font-semibold tracking-wider ${l.cls}`}
+    >
+      {l.text}
+    </span>
+  );
+}

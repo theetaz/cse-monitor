@@ -47,7 +47,8 @@ export function CompanyCapitalFlowDiagram({
   const topSh = profile.shareholders.slice(0, 3);
   const top20Sum = profile.shareholders.reduce((acc, s) => acc + s.pctHolding, 0);
   const publicFloat = Math.max(0, 100 - top20Sum);
-  const latest = profile.financials[0];
+  // Newest filing with usable values (unsupported or scanned filings carry none).
+  const latest = profile.financials.find((f) => !f.status || f.status === "ok" || f.status === "needs_review");
 
   const leftNodes =
     topSh.length > 0
@@ -74,7 +75,7 @@ export function CompanyCapitalFlowDiagram({
   const rightNodes = [
     {
       title: "REVENUE",
-      val: latest?.revenueLkr ? formatLKR(latest.revenueLkr) : "Parse PDF",
+      val: latest?.revenueLkr ? formatLKR(latest.revenueLkr) : "n/a",
       sub: latest?.revYoyPct !== undefined ? `${formatPct(latest.revYoyPct)} YoY` : "Latest filing",
       color: "#38bdf8",
     },
@@ -592,9 +593,10 @@ export function FinancialsVisualCharts({ financials }: { financials: QuarterlyFi
       .slice(0, 8)
       .reverse()
       .map((f, i) => ({
-        period: f.filingDate || `Q${i + 1}`,
-        revM: f.revenueLkr ? Number((f.revenueLkr / 1e6).toFixed(1)) : 0,
-        npM: f.netProfitLkr ? Number((f.netProfitLkr / 1e6).toFixed(1)) : 0,
+        period: f.periodEnd || f.filingDate || `Q${i + 1}`,
+        // Missing values stay null (no bar) rather than plotting a misleading zero.
+        revM: f.revenueLkr !== undefined ? Number((f.revenueLkr / 1e6).toFixed(1)) : null,
+        npM: f.netProfitLkr !== undefined ? Number((f.netProfitLkr / 1e6).toFixed(1)) : null,
         npMargin: f.npMarginPct ?? null,
         eps: f.eps ?? null,
         nav: f.nav ?? null,

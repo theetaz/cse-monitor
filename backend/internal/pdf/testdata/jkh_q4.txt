@@ -1,0 +1,137 @@
+CONSOLIDATED INCOME STATEMENT
+
+                                                                           Quarter ended 31 March               For the year ended 31 March
+                                                                              2026           2025       %            2026            2025      %
+                                                              Note
+
+Continuing operations
+Revenue from contracts with customers                                  138,694,037     84,228,124      65     503,938,282     296,429,366      70
+Revenue from insurance contracts                                          6,195,090     5,280,893      17      24,912,411      20,948,360      19
+Total revenue                                                          144,889,127     89,509,017      62     528,850,693     317,377,726     67
+
+
+Cost of sales                                                          (113,448,315)   (69,100,075)    64     (424,553,622)   (253,847,025)    67
+
+
+Gross profit                                                            31,440,812     20,408,942      54     104,297,071      63,530,701     64
+Other operating income                                                    4,078,010     1,676,698     143        7,946,798       4,076,728     95
+Selling and distribution expenses                                        (4,077,287)    (3,211,997)    27      (14,933,914)    (13,055,674)    14
+Administrative expenses                                                 (12,637,631)    (8,644,955)    46      (44,038,536)    (32,023,292)    38
+Other operating expenses                                                 (2,069,753)    (1,667,946)    24      (10,228,928)     (8,304,824)    23
+Results from operating activities                                       16,734,151      8,560,742      95      43,042,491      14,223,639     203
+
+
+Finance cost                                                     8       (6,486,982)    (4,839,828)    34      (24,935,300)    (18,442,648)    35
+Finance income                                                   8        3,552,069     3,456,092        3     20,728,988      20,610,716       1
+Change in insurance contract liabilities                         6       (3,077,253)    (3,274,555)     (6)    (15,429,588)    (13,246,086)    16
+Change in fair value of investment properties                                     -          1,361    (100)      2,299,828        956,762     140
+Share of results of equity accounted investees (net of tax)               3,172,498     2,846,016      11      11,981,197      10,778,954      11
+
+
+Profit before tax                                                       13,894,483      6,749,828     106      37,687,616      14,881,337     153
+Tax expense                                                      9       (5,235,373)    (3,777,449)    39      (15,606,108)     (7,957,073)    96
+Profit for the period                                                    8,659,110      2,972,379     191      22,081,508       6,924,264     219
+
+
+Attributable to:
+Equity holders of the parent                                              6,310,851     1,981,614     218      13,639,565        5,326,374    156
+Non-controlling interest                                                  2,348,259       990,765     137        8,441,943       1,597,890    428
+                                                                         8,659,110      2,972,379     191      22,081,508       6,924,264     219
+
+
+                                                                                Rs.            Rs.                     Rs.             Rs.
+
+Earnings per share
+Basic                                                                          0.36           0.12                    0.77            0.32
+Diluted                                                                        0.36           0.12                    0.77            0.32
+
+
+Dividend per share                                              12             0.10           0.05                    0.25            0.60
+
+
+
+
+Note : All values are in Rs. '000s, unless otherwise stated.
+       Figures in brackets indicate deductions.
+       The above figures relating to fourth quarter are not audited.
+
+
+                                                                                                                                                    3
+CONSOLIDATED STATEMENT OF
+FINANCIAL POSITION
+  As at                                                                                                              31.03.2026         31.03.2025
+
+ASSETS
+Non-current assets
+Property, plant and equipment                                                                                        404,056,825        419,297,617
+Right- of - use assets                                                                                                53,869,644         49,279,684
+Investment properties                                                                                                 56,524,341         31,382,118
+Intangible assets                                                                                                     16,340,151         15,845,337
+Investments in equity accounted investees                                                                             66,821,132         61,755,491
+Non-current financial assets                                                                                          93,088,803         76,584,128
+Deferred tax assets                                                                                                    1,761,110          1,476,180
+Other non-current assets                                                                                               1,993,637          2,985,268
+                                                                                                                    694,455,643        658,605,823
+Current assets
+Inventories                                                                                                           58,346,454         38,710,499
+Trade and other receivables                                                                                           45,494,063         31,807,731
+Amounts due from related parties                                                                                         617,166            580,135
+Other current assets                                                                                                  15,830,985         10,656,409
+Short term investments                                                                                                93,942,989         90,411,476
+Cash in hand and at bank                                                                                              20,436,001         15,146,008
+                                                                                                                    234,667,658        187,312,258
+Total assets                                                                                                        929,123,301        845,918,081
+EQUITY AND LIABILITIES
+Equity attributable to equity holders of the parent
+Stated capital                                                                                                       133,797,594        132,511,513
+Revenue reserves                                                                                                     144,883,736        134,040,852
+Other components of equity                                                                                           136,083,569        132,526,062
+                                                                                                                    414,764,899        399,078,427
+Non-controlling interest                                                                                              24,940,636         19,724,281
+Total equity                                                                                                        439,705,535        418,802,708
+Non-current liabilities
+Insurance contract liabilities                                                                                        97,852,343         82,555,004
+Interest-bearing loans and borrowings                                                                                108,270,984        137,120,024
+Lease liabilities                                                                                                     31,485,966         27,399,695
+Deferred tax liabilities                                                                                              24,309,095         23,204,978
+Employee benefit liabilities                                                                                           4,344,911          3,463,465
+Other non-current liabilities                                                                                            317,289            720,699
+                                                                                                                    266,580,588        274,463,865
+Current liabilities
+Trade and other payables                                                                                              67,832,657         66,727,203
+Amounts due to related parties                                                                                           788,691            541,657
+Income tax liabilities                                                                                                 5,358,791          1,976,863
+Short term borrowings                                                                                                 54,863,125         15,518,937
+Interest-bearing loans and borrowings                                                                                 30,893,500         26,673,221
+Lease liabilities                                                                                                      3,431,084          2,632,051
+Other current liabilities                                                                                             15,615,464          7,482,902
+Bank overdrafts                                                                                                       44,053,866         31,098,674
+                                                                                                                    222,837,178        152,651,508
+Total equity and liabilities                                                                                        929,123,301        845,918,081
+
+                                                                                                                             Rs.                Rs.
+Net assets per share                                                                                                       23.43              22.55
+Note : All values are in Rs. '000s, unless otherwise stated.
+
+I certify that the financial statements comply with the requirements of the Companies Act No.7 of 2007.
+
+
+
+
+K M Thanthirige
+Group Financial Controller
+The Board of Directors is responsible for these financial statements.
+
+
+
+
+K N J Balendra                                                                                            J G A Cooray
+Chairperson                                                                                               Deputy Chairperson/Group Finance Director
+
+26 May 2026
+Colombo
+
+
+
+                                                                                                                                                      5
+

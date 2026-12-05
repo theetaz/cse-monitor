@@ -21,6 +21,9 @@ var sectorsMigrationSQL string
 //go:embed migrations/003_deep_equity_and_users.sql
 var deepEquityMigrationSQL string
 
+//go:embed migrations/004_filings.sql
+var filingsMigrationSQL string
+
 //go:embed migrations/007_user_ownership.sql
 var userOwnershipMigrationSQL string
 
@@ -122,6 +125,9 @@ func (r *Repo) migrate(ctx context.Context) error {
 	}
 	if _, err := r.pool.Exec(ctx, deepEquityMigrationSQL); err != nil {
 		return fmt.Errorf("apply 003_deep_equity_and_users.sql: %w", err)
+	}
+	if _, err := r.pool.Exec(ctx, filingsMigrationSQL); err != nil {
+		return fmt.Errorf("apply 004_filings.sql: %w", err)
 	}
 	if _, err := r.pool.Exec(ctx, pricesJobsMigrationSQL); err != nil {
 		return fmt.Errorf("apply 005_prices_jobs.sql: %w", err)

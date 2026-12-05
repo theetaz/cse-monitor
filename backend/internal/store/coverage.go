@@ -60,8 +60,8 @@ func BuildCoverage(stocks []cse.StockQuote, ov cse.MarketOverview, fundOld, fund
 		fundamental        bool
 	}
 	specs := []spec{
-		{"pe", "P/E", "Price over the EPS figure extracted from the latest parsed filing", func(q cse.StockQuote) bool { return q.PE != nil }, true},
-		{"pb", "P/B", "Price over NAV per share from the latest parsed filing", func(q cse.StockQuote) bool { return q.PB != nil }, true},
+		{"pe", "P/E", "Price over trailing-twelve-month EPS derived from parsed filings (see peBasis)", func(q cse.StockQuote) bool { return q.PE != nil }, true},
+		{"pb", "P/B", "Price over the latest reported NAV per share from parsed filings (see pbBasis)", func(q cse.StockQuote) bool { return q.PB != nil }, true},
 		{"dividendYield", "DY", "Dividend yield from CSE dividend announcements; needs the dividends backfill", func(q cse.StockQuote) bool { return q.DividendYield != nil }, true},
 		{"rsi14", "RSI-14", "Computed from stored daily candles", func(q cse.StockQuote) bool { return q.RSI14 != nil }, false},
 		{"return1M", "1M %", "Computed from stored daily candles", func(q cse.StockQuote) bool { return q.Return1M != nil }, false},

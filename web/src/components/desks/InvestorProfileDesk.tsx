@@ -20,6 +20,7 @@ import {
   RefreshCw,
   Search,
   TrendingUp,
+  Trophy,
   UserCheck,
   Users,
   Wallet,
@@ -28,6 +29,8 @@ import { api } from "@/lib/api";
 import { CATEGORY_COLOR, ownershipApi, type InvestorProfileV2 } from "@/lib/ownership";
 import { HolderSearchResults } from "@/components/ownership/HolderSearchResults";
 import { DirectorDealingsFeed } from "@/components/ownership/DirectorDealings";
+import { InvestorLeaderboard } from "@/components/ownership/InvestorLeaderboard";
+import { OwnershipGraph } from "@/components/ownership/OwnershipGraph";
 import { formatCompact, formatLKR, formatPct, formatPrice } from "@/lib/format";
 import { TickerLink } from "@/components/TickerLink";
 import { InvestorLink } from "@/components/InvestorLink";
@@ -246,7 +249,7 @@ export function InvestorProfileDesk({
   const qc = useQueryClient();
   const [filterText, setFilterText] = useState("");
   const [typeFilter, setTypeFilter] = useState<string>("ALL");
-  const [view, setView] = useState<"profile" | "dealings">("profile");
+  const [view, setView] = useState<"profile" | "dealings" | "ranking" | "graph">("profile");
   const [fuzzyQuery, setFuzzyQuery] = useState("");
 
   const boardQuery = useQuery({
@@ -433,6 +436,8 @@ export function InvestorProfileDesk({
           <div className="flex items-center gap-1 border-b border-border bg-muted/20 px-2 py-1 font-mono text-[10px] uppercase tracking-wider">
             {([
               ["profile", "Holder profile", Wallet],
+              ["ranking", "Leaderboard", Trophy],
+              ["graph", "Ownership graph", Network],
               ["dealings", "Director dealings", UserCheck],
             ] as const).map(([id, label, Icon]) => (
               <button
@@ -450,7 +455,27 @@ export function InvestorProfileDesk({
               </button>
             ))}
           </div>
-          {view === "dealings" ? (
+          {view === "ranking" ? (
+            <div className="min-h-0 flex-1 overflow-y-auto p-2">
+              <InvestorLeaderboard
+                onSelectStock={onInspectStock}
+                onSelectInvestor={(n) => {
+                  onSelectInvestor(n);
+                  setView("profile");
+                }}
+              />
+            </div>
+          ) : view === "graph" ? (
+            <div className="min-h-0 flex-1 overflow-y-auto p-2">
+              <OwnershipGraph
+                onSelectStock={onInspectStock}
+                onSelectInvestor={(n) => {
+                  onSelectInvestor(n);
+                  setView("profile");
+                }}
+              />
+            </div>
+          ) : view === "dealings" ? (
             <DirectorDealingsFeed onSelectSymbol={onInspectStock} />
           ) : (
           <>

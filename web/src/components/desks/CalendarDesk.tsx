@@ -351,9 +351,7 @@ export function CalendarDesk({ onInspectStock }: { onInspectStock?: (sym: string
                     type="button"
                     onClick={() => setListDays(d)}
                     className={cn("px-2 py-0.5", listDays === d ? "bg-secondary font-semibold text-foreground" : "text-muted-foreground")}
-                  >
-                    Next {d}d
-                  </button>
+                  >{t("calendar.nextDays", { d: d })}</button>
                 ))}
               </div>
             )}
@@ -436,7 +434,7 @@ export function CalendarDesk({ onInspectStock }: { onInspectStock?: (sym: string
           </div>
         ) : q.isError && !data ? (
           <div className="p-6 text-center font-mono text-xs text-rose-500">
-            {personalError ? "Your portfolio and watchlist need a session: " : "Calendar unavailable: "}
+            {personalError ? t("calendar.needSession") : t("calendar.unavailable")}
             {(q.error as Error).message}
           </div>
         ) : view === "month" ? (

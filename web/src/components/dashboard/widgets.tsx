@@ -16,7 +16,7 @@ import { reportsApi } from "@/lib/api/reports";
 import { deltaTone, fmtCompact, fmtNum, fmtSign } from "@/lib/format";
 import type { WidgetSpec } from "@/lib/workspace/state";
 import { cn } from "@/lib/utils";
-import { currentLocale } from "@/lib/i18n";
+import { t, currentLocale } from "@/lib/i18n";
 
 const TradingChart = lazy(() => import("@/components/TradingChart").then((m) => ({ default: m.TradingChart })));
 
@@ -45,7 +45,7 @@ function Loading() {
 }
 
 function errMsg(e: unknown) {
-  return e instanceof Error ? e.message.replace(/^API \d+: /, "") : "request failed";
+  return e instanceof Error ? e.message.replace(/^API \d+: /, "") : t("dashboard.w.reqFailed");
 }
 
 function QuoteRows({ rows, onSelect, value }: { rows: StockQuote[]; onSelect: (s: string) => void; value?: (s: StockQuote) => ReactNode }) {
@@ -84,16 +84,16 @@ export function IndicesWidget({ ctx }: { ctx: WidgetContext }) {
     <div className="flex h-full items-stretch overflow-x-auto">
       {cell("ASPI", fmtNum(o.aspi.value), <span className={deltaTone(o.aspi.change)}>{fmtSign(o.aspi.change)} ({fmtSign(o.aspi.pct)}%)</span>)}
       {cell("S&P SL20", fmtNum(o.snp.value), <span className={deltaTone(o.snp.change)}>{fmtSign(o.snp.change)} ({fmtSign(o.snp.pct)}%)</span>)}
-      {cell("Turnover", `LKR ${fmtCompact(o.turnover)}`, <span className="text-muted-foreground">{fmtCompact(o.trades)} trades</span>)}
+      {cell(t("common.turnover"), t("markets.wl.lkr", { turnover: fmtCompact(o.turnover) }), <span className="text-muted-foreground">{t("dashboard.w.trades", { n: fmtCompact(o.trades) })}</span>)}
       {cell(
-        "Breadth",
+        t("shell.breadth"),
         <span>
           <span className="text-emerald-500">{b.advancers}</span> / <span className="text-rose-500">{b.decliners}</span> /{" "}
           <span className="text-muted-foreground">{b.unchanged}</span>
         </span>,
-        <span className="text-muted-foreground">up / down / flat</span>
+        <span className="text-muted-foreground">{t("dashboard.w.udf")}</span>
       )}
-      {cell("Market", o.isOpen ? "OPEN" : "CLOSED", <span className="text-muted-foreground">{o.marketStatus}</span>)}
+      {cell(t("help.groups.Market"), o.isOpen ? t("dashboard.w.open") : t("shell.closed"), <span className="text-muted-foreground">{o.marketStatus}</span>)}
     </div>
   );
 }
@@ -106,7 +106,7 @@ export function MoversWidget({ ctx, mode }: { ctx: WidgetContext; mode: string }
     return traded.filter((s) => s.pct > 0).sort((a, b) => b.pct - a.pct).slice(0, 25);
   }, [ctx.stocks, mode]);
   if (ctx.stocksLoading) return <Loading />;
-  if (rows.length === 0) return <Note>No stocks have traded {mode === "losers" ? "lower" : mode === "active" ? "" : "higher"} this session yet.</Note>;
+  if (rows.length === 0) return <Note>{t(mode === "losers" ? "dashboard.w.noneLower" : mode === "active" ? "dashboard.w.noneTraded" : "dashboard.w.noneHigher")}</Note>;
   return <QuoteRows rows={rows} onSelect={ctx.onSelectStock} value={mode === "active" ? (s) => fmtCompact(s.turnover) : undefined} />;
 }
 
@@ -117,24 +117,24 @@ export function WatchlistWidget({ ctx }: { ctx: WidgetContext }) {
     return wl.symbols.map((sym) => by.get(sym)).filter((s): s is StockQuote => Boolean(s));
   }, [wl.symbols, ctx.stocks]);
   if (ctx.stocksLoading) return <Loading />;
-  if (wl.symbols.length === 0) return <Note>Your watchlist is empty. Press W on a stock to add it.</Note>;
+  if (wl.symbols.length === 0) return <Note>{t("dashboard.w.wlEmpty")}</Note>;
   return <QuoteRows rows={rows} onSelect={ctx.onSelectStock} />;
 }
 
 export function PortfolioWidget() {
   const q = useQuery({ queryKey: ["portfolios"], queryFn: portfolioApi.list, staleTime: 60_000 });
   if (q.isLoading) return <Loading />;
-  if (q.isError) return <Note tone="error">Could not load portfolios: {errMsg(q.error)}</Note>;
+  if (q.isError) return <Note tone="error">{t("dashboard.w.pfErr", { msg: errMsg(q.error) })}</Note>;
   const list = q.data?.portfolios ?? [];
-  if (list.length === 0) return <Note>No portfolios yet. Add trades in the Portfolio desk.</Note>;
+  if (list.length === 0) return <Note>{t("dashboard.w.noPf")}</Note>;
   return (
     <table className="w-full font-mono text-[11px]">
       <thead>
         <tr className="text-[9.5px] uppercase tracking-wider text-muted-foreground">
-          <th className="px-2 py-1 text-left font-normal">Portfolio</th>
-          <th className="px-2 py-1 text-right font-normal">Value</th>
-          <th className="px-2 py-1 text-right font-normal">Day</th>
-          <th className="px-2 py-1 text-right font-normal">Unrealised</th>
+          <th className="px-2 py-1 text-left font-normal">{t("common.portfolio")}</th>
+          <th className="px-2 py-1 text-right font-normal">{t("common.value")}</th>
+          <th className="px-2 py-1 text-right font-normal">{t("news.trend.day")}</th>
+          <th className="px-2 py-1 text-right font-normal">{t("portfolio.col.unrealised")}</th>
         </tr>
       </thead>
       <tbody className="divide-y divide-border/50">
@@ -196,9 +196,9 @@ export function NotificationsWidget({ ctx }: { ctx: WidgetContext }) {
   });
   const markRead = useMarkRead();
   if (q.isLoading) return <Loading />;
-  if (q.isError) return <Note tone="error">Could not load notifications: {errMsg(q.error)}</Note>;
+  if (q.isError) return <Note tone="error">{t("dashboard.w.notifErr", { msg: errMsg(q.error) })}</Note>;
   const events = q.data?.events ?? [];
-  if (events.length === 0) return <Note>No notifications yet. Create alerts in the Alerts desk.</Note>;
+  if (events.length === 0) return <Note>{t("dashboard.w.noNotif")}</Note>;
   return (
     <ul className="divide-y divide-border/50">
       {events.map((ev) => (
@@ -220,7 +220,7 @@ export function NewsWidget({ ctx }: { ctx: WidgetContext }) {
   const annc = useQuery({ queryKey: ["wire-announcements"], queryFn: api.wireAnnouncements, refetchInterval: 180_000 });
   const news = useQuery({ queryKey: ["wire-news"], queryFn: api.wireNews, refetchInterval: 300_000 });
   if (annc.isLoading && news.isLoading) return <Loading />;
-  if (annc.isError && news.isError) return <Note tone="error">Could not load the wire: {errMsg(annc.error)}</Note>;
+  if (annc.isError && news.isError) return <Note tone="error">{t("dashboard.w.wireErr", { msg: errMsg(annc.error) })}</Note>;
   return (
     <div className="flex h-full flex-col [&>*]:min-h-0 [&>*]:flex-1 [&>*]:border-0">
       <WirePanel
@@ -244,9 +244,9 @@ const EVENT_TONE: Record<string, string> = {
 export function EventsWidget({ ctx }: { ctx: WidgetContext }) {
   const q = useQuery({ queryKey: ["upcoming-events", 14], queryFn: () => reportsApi.upcoming(14), staleTime: 30 * 60_000 });
   if (q.isLoading) return <Loading />;
-  if (q.isError) return <Note tone="error">Could not load upcoming events: {errMsg(q.error)}</Note>;
+  if (q.isError) return <Note tone="error">{t("dashboard.w.eventsErr", { msg: errMsg(q.error) })}</Note>;
   const ev = q.data?.events ?? [];
-  if (ev.length === 0) return <Note>No dividend dates or market holidays in the next two weeks.</Note>;
+  if (ev.length === 0) return <Note>{t("dashboard.w.noEvents")}</Note>;
   return (
     <ul className="divide-y divide-border/50 text-[11px]">
       {ev.map((e, i) => (

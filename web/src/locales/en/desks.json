@@ -94,5 +94,25 @@
     "foot": "Green marks the stronger figure where higher or lower is plainly better; it is a comparison, not advice.",
     "flagged": "Some filing inputs are flagged for review.",
     "unofficial": "unofficial"
+  },
+  "mv": {
+    "mod": {
+      "chart": "TradingView Chart",
+      "heatmap": "GICS Sector Heatmap",
+      "geomap": "Sri Lanka Live Map",
+      "profile": "3-Pane Stock Profile",
+      "investors": "Investor Wealth Profile",
+      "wire": "Disclosures & News Wire"
+    },
+    "title": "Multi-View & Multi-Monitor Desk",
+    "quad": "2×2 Quad",
+    "split2": "2-Col Split",
+    "focus12": "1+2 Focus",
+    "cols3": "3-Col Desk",
+    "linkHint": "Link Group A/B syncs tickers live across pop-out monitor windows",
+    "popProfile": "Pop Out Profile (Monitor 2)",
+    "popMap": "Pop Out SL Map",
+    "cycleTitle": "Click to cycle cross-window Link Group (A / B / OFF)",
+    "popTitle": "Pop this pane out into an independent window for another monitor"
   }
 }

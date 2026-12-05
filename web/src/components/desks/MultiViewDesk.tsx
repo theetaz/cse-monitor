@@ -26,19 +26,20 @@ import { StockProfileDesk } from "@/components/desks/StockProfileDesk";
 import { useTerminalSync, type LinkGroup } from "@/hooks/useTerminalSync";
 import { useWorkspace } from "@/hooks/useWorkspace";
 import type { GridLayoutId, PaneConfig, PaneModuleId } from "@/lib/workspace/state";
+import { t } from "@/lib/i18n";
 
 export type { PaneModuleId };
 
 const MODULE_LABELS: Record<PaneModuleId, string> = {
-  chart: "TradingView Chart",
-  tape: "CSE Equities Tape",
-  heatmap: "GICS Sector Heatmap",
-  geomap: "Sri Lanka Live Map",
-  profile: "3-Pane Stock Profile",
-  investors: "Investor Wealth Profile",
-  pulse: "Market Pulse",
-  wire: "Disclosures & News Wire",
-  insights: "Market Insights",
+  get chart() { return t("desks.mv.mod.chart"); },
+  get tape() { return t("markets.table.title"); },
+  get heatmap() { return t("desks.mv.mod.heatmap"); },
+  get geomap() { return t("desks.mv.mod.geomap"); },
+  get profile() { return t("desks.mv.mod.profile"); },
+  get investors() { return t("desks.mv.mod.investors"); },
+  get pulse() { return t("markets.pulse.title"); },
+  get wire() { return t("desks.mv.mod.wire"); },
+  get insights() { return t("markets.views.insights"); },
 };
 
 interface MultiViewDeskProps {
@@ -152,15 +153,14 @@ export function MultiViewDesk({
       <div className="flex flex-wrap items-center justify-between gap-2 border border-border bg-card px-2.5 py-1.5">
         <div className="flex flex-wrap items-center gap-1.5 font-mono text-[10.5px]">
           <span className="inline-flex items-center gap-1.5 font-bold uppercase tracking-wider text-amber-500">
-            <Monitor className="h-3.5 w-3.5" /> Multi-View &amp; Multi-Monitor Desk
-          </span>
+            <Monitor className="h-3.5 w-3.5" />{" "}{t("desks.mv.title")}</span>
           <span className="text-border">|</span>
           {(
             [
-              { id: "quad", label: "2×2 Quad", icon: LayoutGrid },
-              { id: "split2", label: "2-Col Split", icon: Columns2 },
-              { id: "focus12", label: "1+2 Focus", icon: PanelLeft },
-              { id: "cols3", label: "3-Col Desk", icon: Columns3 },
+              { id: "quad", label: t("desks.mv.quad"), icon: LayoutGrid },
+              { id: "split2", label: t("desks.mv.split2"), icon: Columns2 },
+              { id: "focus12", label: t("desks.mv.focus12"), icon: PanelLeft },
+              { id: "cols3", label: t("desks.mv.cols3"), icon: Columns3 },
             ] as const
           ).map(({ id, label, icon: Icon }) => (
             <button
@@ -180,9 +180,7 @@ export function MultiViewDesk({
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5 font-mono text-[10px]">
-          <span className="hidden text-muted-foreground xl:inline">
-            Link Group A/B syncs tickers live across pop-out monitor windows
-          </span>
+          <span className="hidden text-muted-foreground xl:inline">{t("desks.mv.linkHint")}</span>
           <button
             type="button"
             onClick={() =>
@@ -194,8 +192,7 @@ export function MultiViewDesk({
             }
             className="inline-flex items-center gap-1 border border-sky-500/50 bg-sky-500/12 px-2 py-0.5 font-semibold text-sky-600 hover:bg-sky-500/20 dark:text-sky-400 cursor-pointer"
           >
-            <ExternalLink className="h-3 w-3" /> Pop Out Profile (Monitor 2)
-          </button>
+            <ExternalLink className="h-3 w-3" />{" "}{t("desks.mv.popProfile")}</button>
           <button
             type="button"
             onClick={() =>
@@ -207,8 +204,7 @@ export function MultiViewDesk({
             }
             className="inline-flex items-center gap-1 border border-amber-500/50 bg-amber-500/12 px-2 py-0.5 font-semibold text-amber-600 hover:bg-amber-500/20 dark:text-amber-400 cursor-pointer"
           >
-            <ExternalLink className="h-3 w-3" /> Pop Out SL Map
-          </button>
+            <ExternalLink className="h-3 w-3" />{" "}{t("desks.mv.popMap")}</button>
         </div>
       </div>
 
@@ -253,7 +249,7 @@ export function MultiViewDesk({
                   <button
                     type="button"
                     onClick={() => cycleGroup(pane.id)}
-                    title="Click to cycle cross-window Link Group (A / B / OFF)"
+                    title={t("desks.mv.cycleTitle")}
                     className={`inline-flex items-center gap-1 border px-1.5 py-0.5 text-[9.5px] font-bold cursor-pointer ${
                       pane.group === "A"
                         ? "border-amber-500/60 bg-amber-500/15 text-amber-500"
@@ -263,7 +259,7 @@ export function MultiViewDesk({
                     }`}
                   >
                     <Link2 className="h-2.5 w-2.5" />
-                    {pane.group === "OFF" ? "FREE" : `GRP ${pane.group}`}
+                    {pane.group === "OFF" ? t("shell.lay.free") : `GRP ${pane.group}`}
                   </button>
                   <button
                     type="button"
@@ -275,7 +271,7 @@ export function MultiViewDesk({
                         group: pane.group,
                       })
                     }
-                    title="Pop this pane out into an independent window for another monitor"
+                    title={t("desks.mv.popTitle")}
                     className="inline-flex items-center gap-0.5 border border-border bg-background px-1.5 py-0.5 text-[9.5px] text-muted-foreground hover:border-amber-500/50 hover:text-foreground cursor-pointer"
                   >
                     <ExternalLink className="h-2.5 w-2.5" />

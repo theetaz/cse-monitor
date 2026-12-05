@@ -23,6 +23,32 @@ type filingsHub struct {
 	vals   map[string]*filings.Valuation
 	once   sync.Once
 	syncer *filings.Syncer
+
+	splitsMu sync.Mutex
+	splits   map[string][]cse.ShareSplit // by company code, refreshed hourly
+	splitsAt time.Time
+}
+
+// shareSplits returns the stored share sub-division notices by company code (cached for an hour).
+func (s *MarketStore) shareSplits() map[string][]cse.ShareSplit {
+	if s.repo == nil {
+		return nil
+	}
+	h := &s.filings
+	h.splitsMu.Lock()
+	defer h.splitsMu.Unlock()
+	if h.splits != nil && time.Since(h.splitsAt) < time.Hour {
+		return h.splits
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	m, err := s.repo.ListShareSplits(ctx)
+	if err != nil {
+		log.Printf("filings: share splits: %v", err)
+		return h.splits
+	}
+	h.splits, h.splitsAt = m, time.Now()
+	return m
 }
 
 // FilingQuoteRef returns the market data used to sanity-check a filing's values.
@@ -31,6 +57,7 @@ func (s *MarketStore) FilingQuoteRef(sym string) filings.QuoteRef {
 	if n := s.sharesInIssue()[filings.IssuerPrefix(sym)]; n > 0 {
 		q.Shares = n
 	}
+	q.Splits = filings.SplitEventsFor(s.shareSplits()[cse.CompanyCode(sym)], "N")
 	return q
 }
 

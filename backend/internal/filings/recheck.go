@@ -47,7 +47,9 @@ func RecheckDocument(doc db.FilingDocument, stored []db.FilingFact, q QuoteRef, 
 	for _, s := range stored {
 		v, scale, notes, status := RestoreParserState(s.Value, s.Scale, s.CheckNotes)
 		if pdf.PerShareField(s.Field) {
-			v, scale = s.Value, s.Scale
+			// Per-share figures carry no unit inference; a split restatement is undone so the
+			// checks start again from the printed value.
+			v, scale = PrintedPerShare(s.Value, s.CheckNotes), s.Scale
 		}
 		facts = append(facts, pdf.Fact{
 			Field: s.Field, Entity: s.Entity, Months: s.Months, PeriodEnd: s.PeriodEnd, Comparative: s.Comparative,
@@ -60,6 +62,7 @@ func RecheckDocument(doc db.FilingDocument, stored []db.FilingFact, q QuoteRef, 
 		probe[i].Notes = append([]string(nil), facts[i].Notes...)
 	}
 	inf := InferScale(probe, q)
+	q.DocUploaded = doc.UploadedDate
 
 	status, reason := CheckFacts(facts, q, history)
 	switch doc.Status {

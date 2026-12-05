@@ -26,6 +26,7 @@ func runFilingsRecheck(ctx context.Context, args []string) error {
 	fs := flag.NewFlagSet("filings-recheck", flag.ContinueOnError)
 	symbolsFlag := fs.String("symbols", "", "comma-separated CSE symbols (default: every symbol with stored filings)")
 	show := fs.Bool("show", false, "print the derived valuation (TTM EPS, NAVPS, P/E, P/B) per symbol afterwards")
+	offline := fs.Bool("offline", false, "take prices from stored daily candles instead of one tradeSummary call (no upstream requests)")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
@@ -41,14 +42,9 @@ func runFilingsRecheck(ctx context.Context, args []string) error {
 	}
 	defer repo.Close()
 
-	// Unit inference needs issued shares and market caps: one tradeSummary call.
-	lim := filings.NewLimiter(0)
-	if err := lim.Wait(ctx); err != nil {
-		return err
-	}
-	qctx, qcancel := context.WithTimeout(ctx, 30*time.Second)
-	stocks, _, err := cse.NewClient().TradeSummary(qctx)
-	qcancel()
+	// Unit inference needs issued shares and market caps: one tradeSummary call (or, offline,
+	// the stored closes and the security master).
+	stocks, err := quoteSource(ctx, repo, cse.NewClient().WithLimiter(cse.SharedLimiter()), *offline)
 	if err != nil || len(stocks) == 0 {
 		return fmt.Errorf("tradeSummary is needed for issued shares and market caps: %v", err)
 	}
@@ -116,9 +112,14 @@ func filingQuotes(ctx context.Context, repo *db.Repo, stocks []cse.StockQuote) (
 		}
 		return filings.IssuedShares(stocks, sym)
 	}
+	splits, err := repo.ListShareSplits(ctx)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "warning: share splits unavailable (%v); pre-split per-share figures are not restated\n", err)
+	}
 	quote := func(sym string) filings.QuoteRef {
 		q := filings.QuoteRefFrom(stocks, sym)
 		q.Shares = shares(sym)
+		q.Splits = filings.SplitEventsFor(splits[cse.CompanyCode(sym)], "N")
 		return q
 	}
 	return quote, shares

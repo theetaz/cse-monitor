@@ -31,6 +31,12 @@ type QuoteRef struct {
 	Price     float64
 	MarketCap float64
 	Shares    float64 // issued shares of this share class (market cap / price)
+	// Splits are the issuer's announced share sub-divisions (oldest first); filings printed on
+	// the pre-split share basis have their per-share figures restated (see AdjustPreSplit).
+	Splits []SplitEvent
+	// DocUploaded is the checked filing's upload date (YYYY-MM-DD), set per document: a filing
+	// published before a split was announced is on the old share basis whatever its ratios say.
+	DocUploaded string
 }
 
 func revenueLike(f string) bool {
@@ -66,6 +72,8 @@ func CheckFacts(facts []pdf.Fact, q QuoteRef, history []db.FilingFact) (string, 
 	}
 	// Resolve an unstated unit first, so the checks below see correctly scaled values.
 	inf := InferScale(facts, q)
+	// Then put per-share figures printed before a share sub-division on today's share basis.
+	split := AdjustPreSplit(facts, q, history)
 	idx := map[string]int{}
 	for i, f := range facts {
 		idx[f.Key()] = i
@@ -244,6 +252,10 @@ func CheckFacts(facts []pdf.Fact, q QuoteRef, history []db.FilingFact) (string, 
 	}
 
 	st, reason := docStatus(facts)
+	if split.Factor > 0 {
+		reason = strings.TrimSuffix(fmt.Sprintf("per-share figures restated for the %s share sub-division announced %s; %s",
+			split.Event.Label, split.Event.Announced.Format("2006-01-02"), reason), "; ")
+	}
 	if inf.Rescaled() {
 		reason = strings.TrimSuffix(inf.Note()+"; "+reason, "; ")
 	}

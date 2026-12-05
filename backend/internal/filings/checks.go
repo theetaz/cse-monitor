@@ -63,6 +63,8 @@ func CheckFacts(facts []pdf.Fact, q QuoteRef, history []db.FilingFact) (string, 
 	if len(facts) == 0 {
 		return DocUnsupported, "no statement values recognised"
 	}
+	// Resolve an unstated unit first, so the checks below see correctly scaled values.
+	inf := InferScale(facts, q)
 	idx := map[string]int{}
 	for i, f := range facts {
 		idx[f.Key()] = i
@@ -111,6 +113,10 @@ func CheckFacts(facts []pdf.Fact, q QuoteRef, history []db.FilingFact) (string, 
 					f.AddNote(pdf.StatusNeedsReview, fmt.Sprintf("market cap / %s = %.3g", f.Field, pb))
 				}
 			}
+		}
+		if pdf.PerShareField(f.Field) && looksLikeYear(*f) {
+			f.AddNote(pdf.StatusRejected, "value equals the period's year (a column header read as a number)")
+			continue
 		}
 		// Per-share checks against price.
 		if q.Price > 0 {
@@ -171,6 +177,12 @@ func CheckFacts(facts []pdf.Fact, q QuoteRef, history []db.FilingFact) (string, 
 			}
 			r := f.Value / implied
 			if r < 0.5 || r > 2 {
+				if unitAssumed(np) {
+					// The profit's unit was never established; a reported per-share figure is more
+					// reliable than an assumed unit, so the doubt belongs on the profit.
+					np.AddNote(pdf.StatusNeedsReview, fmt.Sprintf("profit / issued shares %.4g disagrees with reported EPS %.2f (ratio %.3g); unit uncertain", implied, f.Value, r))
+					break
+				}
 				st := pdf.StatusNeedsReview
 				if r < 0.01 || r > 100 {
 					st = pdf.StatusRejected
@@ -210,7 +222,11 @@ func CheckFacts(facts []pdf.Fact, q QuoteRef, history []db.FilingFact) (string, 
 		}
 	}
 
-	return docStatus(facts)
+	st, reason := docStatus(facts)
+	if inf.Rescaled() {
+		reason = strings.TrimSuffix(inf.Note()+"; "+reason, "; ")
+	}
+	return st, reason
 }
 
 // coreField reports whether a field drives valuations (a document is rejected when all of these are).

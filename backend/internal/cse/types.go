@@ -95,6 +95,11 @@ type StockQuote struct {
 	PEBasis                string `json:"peBasis,omitempty"`
 	PBBasis                string `json:"pbBasis,omitempty"`
 	FundamentalsUnverified bool   `json:"fundamentalsUnverified,omitempty"`
+
+	// CSE's own sector label when it was mapped to Sector, and how
+	// (exact | alias | legacy); see ResolveIndustryGroup.
+	SectorLabel   string `json:"sectorLabel,omitempty"`
+	SectorMapping string `json:"sectorMapping,omitempty"`
 }
 
 // CalendarEvent is a structured corporate event for the Corporate Calendar desk.

@@ -41,8 +41,8 @@ func (r *Repo) UpsertSecurities(ctx context.Context, secs []cse.Security) error 
 				symbol, company_code, stock_id, security_id, company_name, name_key,
 				share_class, share_class_label, voting, board, sector, sector_source,
 				isin, shares_in_issue, par_value, issue_date, fin_year_end,
-				listing_status, last_seen_at, details_updated_at, updated_at
-			) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,NOW())
+				listing_status, last_seen_at, details_updated_at, sector_label, sector_mapping, updated_at
+			) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,NOW())
 			ON CONFLICT (symbol) DO UPDATE SET
 				company_code = EXCLUDED.company_code,
 				stock_id = COALESCE(EXCLUDED.stock_id, security_master.stock_id),
@@ -63,12 +63,14 @@ func (r *Repo) UpsertSecurities(ctx context.Context, secs []cse.Security) error 
 				listing_status = EXCLUDED.listing_status,
 				last_seen_at = EXCLUDED.last_seen_at,
 				details_updated_at = COALESCE(EXCLUDED.details_updated_at, security_master.details_updated_at),
+				sector_label = EXCLUDED.sector_label,
+				sector_mapping = EXCLUDED.sector_mapping,
 				updated_at = NOW()
 		`, s.Symbol, s.CompanyCode, nullInt(s.StockID), nullInt(s.SecurityID), s.CompanyName,
 			cse.NormalizeCompanyName(s.CompanyName), s.ShareClass, s.ShareClassLabel, s.Voting,
 			nullStr(s.Board), nullStr(s.Sector), nullStr(s.SectorSource), nullStr(s.ISIN),
 			s.SharesInIssue, s.ParValue, nullStr(s.IssueDate), nullStr(s.FinYearEnd),
-			s.ListingStatus, s.LastSeenAt, s.DetailsAt)
+			s.ListingStatus, s.LastSeenAt, s.DetailsAt, nullStr(s.SectorLabel), nullStr(s.SectorMapping))
 	}
 	return r.execBatch(ctx, batch)
 }
@@ -100,7 +102,7 @@ func (r *Repo) ListSecurities(ctx context.Context) ([]cse.Security, error) {
 			share_class, share_class_label, voting, COALESCE(board, ''), COALESCE(sector, ''),
 			COALESCE(sector_source, ''), COALESCE(isin, ''), shares_in_issue, par_value,
 			COALESCE(issue_date, ''), COALESCE(fin_year_end, ''), listing_status,
-			details_updated_at, last_seen_at
+			details_updated_at, last_seen_at, COALESCE(sector_label, ''), COALESCE(sector_mapping, '')
 		FROM security_master
 		ORDER BY symbol
 	`)
@@ -114,7 +116,7 @@ func (r *Repo) ListSecurities(ctx context.Context) ([]cse.Security, error) {
 		if err := rows.Scan(&s.Symbol, &s.CompanyCode, &s.StockID, &s.SecurityID, &s.CompanyName,
 			&s.ShareClass, &s.ShareClassLabel, &s.Voting, &s.Board, &s.Sector, &s.SectorSource,
 			&s.ISIN, &s.SharesInIssue, &s.ParValue, &s.IssueDate, &s.FinYearEnd, &s.ListingStatus,
-			&s.DetailsAt, &s.LastSeenAt); err != nil {
+			&s.DetailsAt, &s.LastSeenAt, &s.SectorLabel, &s.SectorMapping); err != nil {
 			return nil, err
 		}
 		out = append(out, s)

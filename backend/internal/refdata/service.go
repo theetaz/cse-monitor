@@ -89,6 +89,22 @@ func (s *Service) Load(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
+	// Rows stored before the industry-group mapping carry raw CSE labels
+	// ("FOOD BEVERAGE & TOBACCO", "Banks Finance & Insurance"): map them now
+	// and write the corrected rows back.
+	var fixed []cse.Security
+	for i := range secs {
+		if normalizeSector(&secs[i]) {
+			fixed = append(fixed, secs[i])
+		}
+	}
+	if len(fixed) > 0 {
+		if err := s.repo.UpsertSecuritySectors(ctx, fixed); err != nil {
+			s.Logf("refdata: persist mapped sectors: %v", err)
+		} else {
+			s.Logf("refdata: mapped %d security sector labels to official industry groups", len(fixed))
+		}
+	}
 	s.setSecurities(secs)
 	s.mu.Lock()
 	s.metrics = metrics

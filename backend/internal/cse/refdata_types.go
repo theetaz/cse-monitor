@@ -41,6 +41,12 @@ type Security struct {
 	ListingStatus   string     `json:"listingStatus"`
 	DetailsAt       *time.Time `json:"detailsUpdatedAt,omitempty"`
 	LastSeenAt      time.Time  `json:"lastSeenAt"`
+
+	// SectorLabel is the label CSE published when it differs from Sector (a
+	// legacy or sub-industry label mapped to its industry group), and
+	// SectorMapping how Sector was derived (SectorMappingExact, -Alias, -Legacy).
+	SectorLabel   string `json:"sectorLabel,omitempty"`
+	SectorMapping string `json:"sectorMapping,omitempty"`
 }
 
 // IsEquity reports whether the security is an ordinary share line

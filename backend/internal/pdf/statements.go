@@ -23,8 +23,15 @@ import (
 // of property, plant and equipment and of intangible assets) and the balance-sheet and income lines
 // used by the ratio library (current assets and liabilities, total liabilities, inventories, cash,
 // finance cost, and the bank lines: interest income and expense, total operating income, operating
-// expenses, loans to customers and deposits).
-const StatementParserVersion = 6
+// expenses, loans to customers and deposits); version 7 reads period headers wrapped over two
+// lines ("for the six" / "months ended"), skips "Annualised EPS" rows, treats a leading item
+// number as part of the row label, reads a net-assets-per-share label whose figures sit on
+// the next line, keeps an "other comprehensive income" heading printed under the income
+// statement's columns inside that statement, prefers the IFRS revenue line over gross turnover
+// that includes excise duty and levies, reads lenders with an insurance arm as banks, dates an
+// undated "Year ended" column of an interim at the fiscal year end, reads labels set with "ﬁ"
+// ligatures, and keeps a side-by-side row label that starts left of its statement's heading.
+const StatementParserVersion = 7
 
 // Entity values for facts.
 const (
@@ -257,7 +264,7 @@ func findSegments(page int, lines []string) []segment {
 				segs[cur].firstData = i
 			}
 			dataRows++
-		} else if isStatementHeading(line) && dataRows > 0 {
+		} else if isStatementHeading(line) && dataRows > 0 && !continuesWithOCI(lines, i) {
 			// A new statement heading ends the current segment even before the next year header.
 			segs[cur].end = i
 			prevEnd = i
@@ -272,6 +279,61 @@ func findSegments(page int, lines []string) []segment {
 		}
 	}
 	return out
+}
+
+// lendingDominates reports whether a filing that prints premium lines is a lender with an
+// insurance arm (PLC: net earned premium 1,594 million against interest income 16,006 million):
+// its interest lines are larger than its premiums, so it is read as a bank or finance company.
+func lendingDominates(facts []Fact) bool {
+	var lend, prem float64
+	for _, f := range facts {
+		if f.Comparative {
+			continue
+		}
+		v := math.Abs(f.Value)
+		switch f.Field {
+		case FieldGrossIncome, FieldNetInterest, FieldInterestIncome:
+			if v > lend {
+				lend = v
+			}
+		case FieldGWP, FieldNetEarnedPremium:
+			if v > prem {
+				prem = v
+			}
+		}
+	}
+	return lend > 0 && (has(facts, FieldNetInterest) || has(facts, FieldGrossIncome)) && lend > 2*prem
+}
+
+func has(facts []Fact, field string) bool {
+	for _, f := range facts {
+		if f.Field == field {
+			return true
+		}
+	}
+	return false
+}
+
+// ociHeadingRe is a statement of other comprehensive income heading.
+var ociHeadingRe = regexp.MustCompile(`(?i)\bcomprehensive\s+income\b`)
+
+// continuesWithOCI reports whether the heading at line i is an "other comprehensive income"
+// statement printed under the income statement's own columns (WATA: "Consolidated Statement of
+// other Comprehensive Income" between "Profit for the period" and the attributable profit and
+// EPS rows, with no column header of its own). Its rows then belong to the same table.
+func continuesWithOCI(lines []string, i int) bool {
+	if !ociHeadingRe.MatchString(lines[i]) || strings.Contains(strings.ToLower(lines[i]), "financial position") {
+		return false
+	}
+	for j := i + 1; j < len(lines) && j <= i+4; j++ {
+		if isYearHeaderLine(lines[j]) {
+			return false
+		}
+		if rc := splitRow(lines[j]); len(rc.Values) > 0 && isDataRow(rc) {
+			return true
+		}
+	}
+	return false
 }
 
 func lastDataLine(lines []string, s segment) int {
@@ -424,6 +486,55 @@ func findPhrases(line string) []phrase {
 	return out
 }
 
+var (
+	trailingCountRe = regexp.MustCompile(`(?i)\b(three|six|nine|twelve|3|6|9|12)$`)
+	leadingMonthsRe = regexp.MustCompile(`(?i)^months?\b`)
+)
+
+// wrappedMonthPhrases finds period phrases split over two header lines, "for the six" above
+// "months ended": a cell ending in a month count over a cell starting with "months". Each
+// becomes one phrase spanning both cells (findPhrases sees neither half as a phrase).
+func wrappedMonthPhrases(line, next string) []phrase {
+	var out []phrase
+	upper := cellsOf(line)
+	lower := cellsOf(next)
+	for _, u := range upper {
+		m := trailingCountRe.FindStringSubmatch(strings.TrimSpace(u.Text))
+		if m == nil {
+			continue
+		}
+		for _, l := range lower {
+			if l.End <= u.Start || l.Start >= u.End || !leadingMonthsRe.MatchString(strings.TrimSpace(l.Text)) {
+				continue
+			}
+			p := phrase{Start: min(u.Start, l.Start), End: max(u.End, l.End), Months: phraseMonths(m[1] + " months")}
+			if mo, d, ok := parseDayMonth(l.Text); ok {
+				p.DayMonth, p.Month, p.Day = true, mo, d
+			}
+			out = append(out, p)
+			break
+		}
+	}
+	return out
+}
+
+// cellsOf splits a header line into cells separated by runs of three or more spaces.
+func cellsOf(line string) []field {
+	var out []field
+	prev := 0
+	add := func(b0, b1 int) {
+		if t := strings.TrimSpace(line[b0:b1]); t != "" {
+			out = append(out, field{Text: t, Start: runeOffset(line, b0), End: runeOffset(line, b1)})
+		}
+	}
+	for _, g := range gapRe.FindAllStringIndex(line, -1) {
+		add(prev, g[0])
+		prev = g[1]
+	}
+	add(prev, len(line))
+	return out
+}
+
 var entityWordRe = regexp.MustCompile(`(?i)^(group|company|bank|consolidated)$`)
 
 type entityTok struct {
@@ -521,6 +632,10 @@ func ParseStatements(title string, text string) *StatementParse {
 	var segs []parsedSegment
 	var fyeVotes = map[time.Month]int{}
 	yearEndVotes := map[time.Month]int{}
+	// wrappedYearEndVotes guess the year end from "Twelve months ended" columns whose date is on
+	// another line; weaker than the narrative "year ended 31.03.2026" (MGT prints an undated
+	// "Year ended 31st / March" column beside its September interim columns).
+	wrappedYearEndVotes := map[time.Month]int{}
 	docScaleVotes := map[float64]int{}
 
 	for pi, pageText := range pages {
@@ -550,7 +665,7 @@ func ParseStatements(title string, text string) *StatementParse {
 						case !c.phrase.DayMonth && !c.HasDay && hasDocEnd && docEnd.Day() >= 28:
 							// "Twelve months ended" with the date wrapped onto another line: the column
 							// ends on the document period end.
-							yearEndVotes[docEnd.Month()]++
+							wrappedYearEndVotes[docEnd.Month()]++
 						}
 					}
 					date := c.Date
@@ -618,6 +733,13 @@ func ParseStatements(title string, text string) *StatementParse {
 	}
 	if fye == 0 {
 		fye = fyeFromText(text)
+	}
+	if fye == 0 {
+		for m, n := range wrappedYearEndVotes {
+			if n > best {
+				fye, best = m, n
+			}
+		}
 	}
 	res.FYEMonth = fye
 
@@ -709,7 +831,7 @@ func ParseStatements(title string, text string) *StatementParse {
 		has[f.Field] = true
 	}
 	switch {
-	case has[FieldGWP] || has[FieldNetEarnedPremium]:
+	case (has[FieldGWP] || has[FieldNetEarnedPremium]) && !lendingDominates(res.Facts):
 		res.Layout = "insurance"
 	case has[FieldGrossIncome] || has[FieldNetInterest]:
 		res.Layout = "bank"
@@ -779,26 +901,71 @@ func pageBands(pageText string) [][]string {
 	bands := make([][]string, len(cuts)+1)
 	for _, line := range lines {
 		rs := []rune(line)
+		segs := make([][]rune, len(cuts)+1)
 		from := 0
 		for i := 0; i <= len(cuts); i++ {
 			to := len(rs)
 			if i < len(cuts) && cuts[i] < to {
 				to = cuts[i]
 			}
-			seg := ""
 			if from < to {
-				seg = string(rs[from:to])
+				segs[i] = append([]rune(nil), rs[from:to]...)
 			}
-			bands[i] = append(bands[i], seg)
 			if i < len(cuts) {
-				from = cuts[i]
-				if from > len(rs) {
-					from = len(rs)
-				}
+				from = min(cuts[i], len(rs))
 			}
+		}
+		for i, c := range cuts {
+			lo := 0
+			if i > 0 {
+				lo = cuts[i-1]
+			}
+			moveLabel(rs, c, lo, &segs[i], &segs[i+1])
+		}
+		for i := range segs {
+			bands[i] = append(bands[i], string(segs[i]))
 		}
 	}
 	return bands
+}
+
+// moveLabel handles a band cut that falls inside a row label: RENU's income-statement rows
+// start a few columns left of the heading ("Profit before taxation" at column 88 under a heading
+// at 93). The label's head moves from the left band to the right one, and as many spaces after
+// the label are dropped, so every value keeps its column position. The label must start with a
+// letter after a gap of at least two spaces, within 12 columns of the cut, and be followed by
+// enough spaces; otherwise the line is left as cut.
+func moveLabel(rs []rune, cut, lo int, left, right *[]rune) {
+	if cut <= 0 || cut >= len(rs) || rs[cut] == ' ' || rs[cut-1] == ' ' {
+		return
+	}
+	j := cut
+	for j > lo && !(j >= 2 && rs[j-1] == ' ' && rs[j-2] == ' ') {
+		j--
+		if cut-j > 12 {
+			return
+		}
+	}
+	if j <= lo || !unicode.IsLetter(rs[j]) {
+		return
+	}
+	n := cut - j
+	r := *right
+	k := 0
+	for k+1 < len(r) && !(r[k] == ' ' && r[k+1] == ' ') {
+		k++
+	}
+	if k+n+2 > len(r) {
+		return
+	}
+	for _, c := range r[k : k+n+2] {
+		if c != ' ' {
+			return
+		}
+	}
+	moved := append(append(append([]rune(nil), rs[j:cut]...), r[:k]...), r[k+n:]...)
+	*right = moved
+	*left = (*left)[:len(*left)-n]
 }
 
 var yearEndedRe = regexp.MustCompile(`(?i)\b(?:financial\s+)?year\s+end(?:ed|ing)\s+(?:on\s+)?([^\n]{4,30})`)
@@ -974,6 +1141,9 @@ func analyseSegment(s segment, docHasGroup bool) (parsedSegment, bool) {
 				others = append(others, otherAnchor{field: f, kind: kind})
 			}
 		}
+		if i+1 < s.firstData {
+			phrases = append(phrases, wrappedMonthPhrases(lines[i], lines[i+1])...)
+		}
 		for _, p := range findPhrases(lines[i]) {
 			if !p.DayMonth {
 				// "Year ended" with "31 March" on the header line below it.
@@ -1068,8 +1238,16 @@ func analyseSegment(s segment, docHasGroup bool) (parsedSegment, bool) {
 	tciSeen := false
 	epsUntil := -1
 	equityParentUntil := -1
+	navUntil, navPrio, navLabel := -1, 0, ""
 	matchedKinds := map[string]int{}
 	seen := map[string]int{}
+	// A net-assets-per-share label on the year line or just below it, with its figures on the
+	// first data line ("2 Net Asset Value per Share (Rs.)   30.09.2026   30.09.2025").
+	for i := s.yearLine; i < s.firstData; i++ {
+		if fn, p, ok := matchStatementField(normLabel(splitRow(lines[i]).Label), "balance"); ok && fn == FieldNAVPS && s.firstData-i <= 2 {
+			navUntil, navPrio, navLabel = s.firstData, p, strings.TrimSpace(splitRow(lines[i]).Label)
+		}
+	}
 	for i := s.firstData; i < s.end; i++ {
 		rc := splitRow(lines[i])
 		norm := normLabel(rc.Label)
@@ -1138,10 +1316,23 @@ func analyseSegment(s segment, docHasGroup bool) (parsedSegment, bool) {
 			equityParentUntil = i + 12
 			continue
 		}
+		if fieldName == FieldNAVPS && !hasRealValue(rc) {
+			// "Net Asset Value per Share (Rs.)" with its figures on the next line.
+			navUntil, navPrio, navLabel = i+2, prio, strings.TrimSpace(rc.Label)
+			continue
+		}
 		if fieldName == "" && norm == "" && i <= equityParentUntil && hasRealValue(rc) {
 			fieldName = FieldEquityParent
 			prio = 0
 			equityParentUntil = -1
+		}
+		if fieldName == "" && norm == "" && i <= navUntil && hasRealValue(rc) {
+			fieldName, prio = FieldNAVPS, navPrio
+			rc.Label = navLabel
+			navUntil = -1
+			if ps.kind == "" {
+				matchedKinds["balance"]++
+			}
 		}
 		if fieldName == "" || !hasRealValue(rc) {
 			continue
@@ -1401,6 +1592,11 @@ func resolveColumn(c *colMeta, kind string, docEnd time.Time, hasDocEnd bool, fy
 			mo, day = c.dmMonth, c.dmDay
 		} else if c.phrase != nil && c.phrase.DayMonth {
 			mo, day = c.phrase.Month, c.phrase.Day
+		} else if hasDocEnd && c.phrase != nil && c.phrase.Months == 12 && fye != 0 && fye != docEnd.Month() {
+			// "Year ended 31st / March / 2026" with the day and month on separate lines: an
+			// undated full-year column in an interim filing is the fiscal year (MGT), not twelve
+			// months to the interim's own period end.
+			mo, day = fye, 0
 		} else if hasDocEnd {
 			mo, day = docEnd.Month(), docEnd.Day()
 		}

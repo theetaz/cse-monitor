@@ -39,7 +39,7 @@ const noOpenNote = "CSE's historical chart endpoint publishes no opening price; 
 func (s *Server) handleChartCatalog(w http.ResponseWriter, _ *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{
 		"indicators": prices.Catalog,
-		"ranges":     prices.Ranges,
+		"ranges":     prices.ChartRanges(),
 		"intervals":  []string{prices.IntervalDaily, prices.IntervalWeekly, prices.IntervalMonthly},
 		"eventKinds": prices.EventKinds,
 		"defaults":   prices.DefaultChartSettings(),
@@ -50,7 +50,7 @@ func (s *Server) handleChartCatalog(w http.ResponseWriter, _ *http.Request) {
 func (s *Server) handleChart(w http.ResponseWriter, r *http.Request) {
 	sym := s.resolveSymbol(r.PathValue("symbol"))
 	q := r.URL.Query()
-	rng, err := prices.NormalizeRange(q.Get("range"))
+	rng, err := prices.NormalizeChartRange(q.Get("range"))
 	if err != nil {
 		writeError(w, http.StatusBadRequest, err.Error())
 		return
@@ -63,6 +63,10 @@ func (s *Server) handleChart(w http.ResponseWriter, r *http.Request) {
 	specs, err := prices.ParseIndicatorList(strings.Join(q["ind"], "|"))
 	if err != nil {
 		writeError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	if rng == prices.RangeIntraday {
+		s.writeIntradayChart(w, r, sym, specs)
 		return
 	}
 	pts, src := s.store.ChartDailyBars(r.Context(), sym)

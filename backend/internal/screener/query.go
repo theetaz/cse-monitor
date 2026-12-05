@@ -82,6 +82,9 @@ type Context struct {
 	SL20Available bool
 	SL20Reason    string
 	SL20AsOf      string
+	// FinancialsSince is the first day of the recent-financials window (see
+	// RecentFinancialsSince); empty means the last RecentFinancialDays days.
+	FinancialsSince string
 }
 
 // Query evaluates a spec over rows. rows must already carry signals and
@@ -120,7 +123,7 @@ func Query(rows []Row, spec Spec, ctx Context) Result {
 					kept = append(kept, *r)
 				}
 			}
-			list = kept
+			list = p.keepTop(kept)
 			if sortKey == "" {
 				sortKey, dir = p.sort, p.dir
 			}

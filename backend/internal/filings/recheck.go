@@ -47,7 +47,9 @@ func RecheckDocument(doc db.FilingDocument, stored []db.FilingFact, q QuoteRef, 
 	for _, s := range stored {
 		v, scale, notes, status := RestoreParserState(s.Value, s.Scale, s.CheckNotes)
 		if pdf.PerShareField(s.Field) {
-			v, scale = s.Value, s.Scale
+			// Per-share figures carry no unit inference; a split restatement is undone so the
+			// checks start again from the printed value.
+			v, scale = PrintedPerShare(s.Value, s.CheckNotes), s.Scale
 		}
 		facts = append(facts, pdf.Fact{
 			Field: s.Field, Entity: s.Entity, Months: s.Months, PeriodEnd: s.PeriodEnd, Comparative: s.Comparative,
@@ -60,8 +62,15 @@ func RecheckDocument(doc db.FilingDocument, stored []db.FilingFact, q QuoteRef, 
 		probe[i].Notes = append([]string(nil), facts[i].Notes...)
 	}
 	inf := InferScale(probe, q)
+	q.DocUploaded = doc.UploadedDate
 
 	status, reason := CheckFacts(facts, q, history)
+	if strings.HasPrefix(doc.StatusReason, ocrDocReason) {
+		reason = strings.TrimSuffix(ocrDocReason+"; "+reason, "; ")
+		if status == DocOK {
+			status = DocNeedsReview
+		}
+	}
 	switch doc.Status {
 	case DocUnsupported:
 		// The layout was not fully recognised at parse time; keep that verdict and its reason.
@@ -127,35 +136,55 @@ func Recheck(ctx context.Context, store RecheckStore, symbols []string, quotes f
 		if quotes != nil {
 			q = quotes(sym)
 		}
+		// Cross-period checks read the other filings' stored values, so a correction in one
+		// filing can settle another: repeat until nothing changes (at most three passes).
+		changed := map[string]bool{}
+		for pass := 0; pass < 3; pass++ {
+			last := pass == 2
+			n := 0
+			for _, doc := range docs {
+				stored := byDoc[doc.PDFURL]
+				if !recheckable(doc.Status) || len(stored) == 0 {
+					continue
+				}
+				var history []db.FilingFact
+				for url, fs := range byDoc {
+					if url != doc.PDFURL {
+						history = append(history, fs...)
+					}
+				}
+				nd, nf, _ := RecheckDocument(doc, stored, q, history)
+				if !factsChanged(stored, nf) && nd.Status == doc.Status && nd.StatusReason == doc.StatusReason {
+					continue
+				}
+				if err := store.SaveFilingParse(ctx, nd, nf); err != nil {
+					rep.Errors = append(rep.Errors, fmt.Sprintf("%s %s: %v", sym, doc.PDFURL, err))
+					continue
+				}
+				byDoc[doc.PDFURL] = nf
+				docs[docIndex(docs, doc.PDFURL)] = nd
+				changed[doc.PDFURL] = true
+				n++
+			}
+			if n == 0 || last {
+				break
+			}
+		}
+		rep.Changed += len(changed)
 		for _, doc := range docs {
 			stored := byDoc[doc.PDFURL]
 			if !recheckable(doc.Status) || len(stored) == 0 {
 				continue
 			}
 			rep.Documents++
-			var history []db.FilingFact
-			for url, fs := range byDoc {
-				if url != doc.PDFURL {
-					history = append(history, fs...)
+			rep.ByStatus[doc.Status]++
+			if inf := docInference(stored); inf != "" {
+				if inf == "rescaled" {
+					rep.Rescaled++
+				} else {
+					rep.Confirmed++
 				}
 			}
-			nd, nf, inf := RecheckDocument(doc, stored, q, history)
-			switch {
-			case inf.Rescaled():
-				rep.Rescaled++
-			case inf.Scale != 0:
-				rep.Confirmed++
-			}
-			rep.ByStatus[nd.Status]++
-			if !factsChanged(stored, nf) && nd.Status == doc.Status && nd.StatusReason == doc.StatusReason {
-				continue
-			}
-			if err := store.SaveFilingParse(ctx, nd, nf); err != nil {
-				rep.Errors = append(rep.Errors, fmt.Sprintf("%s %s: %v", sym, doc.PDFURL, err))
-				continue
-			}
-			byDoc[doc.PDFURL] = nf
-			rep.Changed++
 		}
 	}
 	rep.Duration = time.Since(start).Round(time.Millisecond).String()
@@ -172,4 +201,27 @@ func factsChanged(a, b []db.FilingFact) bool {
 		}
 	}
 	return false
+}
+
+func docIndex(docs []db.FilingDocument, url string) int {
+	for i := range docs {
+		if docs[i].PDFURL == url {
+			return i
+		}
+	}
+	return -1
+}
+
+// docInference reports whether a document's stored facts carry a unit inference ("rescaled" or
+// "confirmed"), or "" when none.
+func docInference(facts []db.FilingFact) string {
+	for _, f := range facts {
+		switch {
+		case strings.Contains(f.CheckNotes, noteInferredPrefix):
+			return "rescaled"
+		case strings.Contains(f.CheckNotes, noteConfirmedMarker):
+			return "confirmed"
+		}
+	}
+	return ""
 }

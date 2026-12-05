@@ -31,6 +31,12 @@ type QuoteRef struct {
 	Price     float64
 	MarketCap float64
 	Shares    float64 // issued shares of this share class (market cap / price)
+	// Splits are the issuer's announced share sub-divisions (oldest first); filings printed on
+	// the pre-split share basis have their per-share figures restated (see AdjustPreSplit).
+	Splits []SplitEvent
+	// DocUploaded is the checked filing's upload date (YYYY-MM-DD), set per document: a filing
+	// published before a split was announced is on the old share basis whatever its ratios say.
+	DocUploaded string
 }
 
 func revenueLike(f string) bool {
@@ -66,6 +72,10 @@ func CheckFacts(facts []pdf.Fact, q QuoteRef, history []db.FilingFact) (string, 
 	}
 	// Resolve an unstated unit first, so the checks below see correctly scaled values.
 	inf := InferScale(facts, q)
+	// A unit still a power of 1,000 away from the company's other filings is corrected or flagged.
+	cross := CheckCrossPeriod(facts, q, history)
+	// Then put per-share figures printed before a share sub-division on today's share basis.
+	split := AdjustPreSplit(facts, q, history)
 	idx := map[string]int{}
 	for i, f := range facts {
 		idx[f.Key()] = i
@@ -197,6 +207,17 @@ func CheckFacts(facts []pdf.Fact, q QuoteRef, history []db.FilingFact) (string, 
 				break
 			}
 			r := f.Value / implied
+			if f.Comparative && (r < 0.75 || r > 1.33) {
+				if h := firstReported(history, f); h != nil && h.Value/implied >= 0.9 && h.Value/implied <= 1.1 {
+					// A comparative EPS that matches neither this filing's own profit ÷ shares nor the
+					// figure the period's own filing reported is a misprint (RENU printed last
+					// year's EPS beside this year's profit), not a restatement: a restated EPS
+					// would agree with the restated profit.
+					f.AddNote(pdf.StatusNeedsReview, fmt.Sprintf(
+						"comparative EPS %.2f disagrees with profit / issued shares %.2f and with the %.2f first reported for the period", f.Value, implied, h.Value))
+					break
+				}
+			}
 			if r < 0.5 || r > 2 {
 				if unitAssumed(np) {
 					// The profit's unit was never established; a reported per-share figure is more
@@ -222,9 +243,9 @@ func CheckFacts(facts []pdf.Fact, q QuoteRef, history []db.FilingFact) (string, 
 		var prev *db.FilingFact
 		for j := range history {
 			h := &history[j]
-			// Compare only with values that were the current period of their own filing:
-			// comparative columns of older filings are less reliable reference points.
-			if h.Field != f.Field || h.Entity != f.Entity || h.Months != f.Months || h.Status == pdf.StatusRejected || h.Value <= 0 || h.Comparative {
+			// Compare only with values that were the current period of their own filing and passed
+			// its checks: comparative columns and doubtful values are poor reference points.
+			if h.Field != f.Field || h.Entity != f.Entity || h.Months != f.Months || h.Status != pdf.StatusOK || h.Value <= 0 || h.Comparative {
 				continue
 			}
 			if !h.PeriodEnd.Before(f.PeriodEnd) {
@@ -244,6 +265,15 @@ func CheckFacts(facts []pdf.Fact, q QuoteRef, history []db.FilingFact) (string, 
 	}
 
 	st, reason := docStatus(facts)
+	for _, c := range cross {
+		if c.Factor != 0 {
+			reason = strings.TrimSuffix(c.Note()+"; "+reason, "; ")
+		}
+	}
+	if split.Factor > 0 {
+		reason = strings.TrimSuffix(fmt.Sprintf("per-share figures restated for the %s share sub-division announced %s; %s",
+			split.Event.Label, split.Event.Announced.Format("2006-01-02"), reason), "; ")
+	}
 	if inf.Rescaled() {
 		reason = strings.TrimSuffix(inf.Note()+"; "+reason, "; ")
 	}
@@ -287,4 +317,17 @@ func docStatus(facts []pdf.Fact) (string, string) {
 		return DocNeedsReview, fmt.Sprintf("%d current-period value(s) flagged; %s", flagged, strings.Join(notes, "; "))
 	}
 	return DocOK, ""
+}
+
+// firstReported returns the verified value a period's own filing reported for f's quantity (the
+// filing in which the period was the current one), or nil.
+func firstReported(history []db.FilingFact, f *pdf.Fact) *db.FilingFact {
+	for i := range history {
+		h := &history[i]
+		if h.Field == f.Field && h.Entity == f.Entity && h.Months == f.Months && h.PeriodEnd.Equal(f.PeriodEnd) &&
+			!h.Comparative && h.Status == pdf.StatusOK {
+			return h
+		}
+	}
+	return nil
 }

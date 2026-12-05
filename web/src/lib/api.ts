@@ -824,14 +824,6 @@ export interface ShareholderRecord {
   status?: "ok" | "needs_review";
 }
 
-export interface StockSignal {
-  category: "TECHNICAL" | "VALUATION" | "LIQUIDITY" | "CATALYST" | string;
-  name: string;
-  value: string;
-  status: "BULLISH" | "NEUTRAL" | "BEARISH" | string;
-  detail: string;
-}
-
 export interface EnrichedAnnouncement extends Announcement {
   tag: string;
   tone: "emerald" | "amber" | "sky" | "rose" | "slate" | string;
@@ -877,7 +869,6 @@ export interface StockProfilePayload {
   brief: ExecutiveBrief;
   documents: ProfileDocument[];
   financials: QuarterlyFinancial[];
-  signals: StockSignal[];
   shareholders: ShareholderRecord[];
   shareholdersAsOf?: string;
   shareholderPeriods?: string[];
@@ -1229,74 +1220,4 @@ export interface UniversalSearchPayload {
   announcements: Announcement[];
   filings: FinancialReport[];
   news: NewsItem[];
-}
-
-export interface InvestorHolding {
-  symbol: string;
-  shortSymbol: string;
-  companyName: string;
-  sector?: string;
-  rank: number;
-  shares: number;
-  pctHolding: number;
-  price: number;
-  dayChangePct: number;
-  return1Y?: number;
-  dividendYield?: number;
-  positionValueLkr: number;
-  todayPnlLkr: number;
-  estDividendLkr: number;
-  weightPct: number;
-  asOfLabel?: string;
-}
-
-export interface InvestorSectorSlice {
-  sector: string;
-  valueLkr: number;
-  weightPct: number;
-  count: number;
-}
-
-export interface InvestorWealthPoint {
-  date: string;
-  valueLkr: number;
-  returnPct: number;
-}
-
-export interface CoInvestorLink {
-  name: string;
-  investorType: string;
-  sharedSymbols: string[];
-  sharedCount: number;
-  totalWealthLkr: number;
-}
-
-export interface InvestorSummary {
-  name: string;
-  investorType: string;
-  totalWealthLkr: number;
-  todayPnlLkr: number;
-  todayPnlPct: number;
-  estAnnualDividendLkr: number;
-  companyCount: number;
-  topSymbol: string;
-  topSector: string;
-  symbols: string[];
-}
-
-export interface InvestorProfilePayload {
-  name: string;
-  investorType: string;
-  totalWealthLkr: number;
-  todayPnlLkr: number;
-  todayPnlPct: number;
-  growth1YPct?: number;
-  estAnnualDividendLkr: number;
-  companyCount: number;
-  avgStakePct: number;
-  holdings: InvestorHolding[];
-  sectorAllocation: InvestorSectorSlice[];
-  wealthHistory: InvestorWealthPoint[];
-  coInvestors: CoInvestorLink[];
-  updatedAt: string;
 }

@@ -98,15 +98,20 @@ var (
 	rsTailRe     = regexp.MustCompile(`\s(?:rs|lkr)\.?\s*$`)
 	lossParenRe  = regexp.MustCompile(`\s*/?\s*\(\s*loss(?:es)?\s*\)\s*/?\s*`)
 	lossSlashRe  = regexp.MustCompile(`\b(profit|earnings?)\s*/\s*loss\b|\bloss\s*/\s*(profit|earnings?)\b`)
-	leadNoiseRe  = regexp.MustCompile(`^(?:less|add|add\s*/\s*\(?less\)?|add/less)\s*:\s*|^[-–•*]+\s*`)
+	leadNoiseRe  = regexp.MustCompile(`^(?:less|add|add\s*/\s*\(?less\)?|add/less)\s*:\s*|^[-–•*]+\s*|^\d{1,2}\.?\s+`)
 	noteRefRe    = regexp.MustCompile(`\s*\(\s*note\s*\d+[a-z.]*\s*\)`)
 	multiSpaceRe = regexp.MustCompile(`\s+`)
 )
 
 // normLabel lower-cases a statement row label and strips currency markers, "(loss)" qualifiers
 // and leading "Less:" style prefixes so label variants collapse to one canonical form.
+var lncomeRe = regexp.MustCompile(`\blncome\b`)
+
 func normLabel(label string) string {
 	s := strings.ToLower(label)
+	// Typographic ligatures ("Proﬁt") and the OCR-style "lncome" in some text layers.
+	s = strings.NewReplacer("\ufb01", "fi", "\ufb02", "fl", "\ufb00", "ff").Replace(s)
+	s = lncomeRe.ReplaceAllString(s, "income")
 	s = strings.NewReplacer("’", "'", "‘", "'", "`", "'", "&", " and ", "–", "-", "—", "-").Replace(s)
 	s = rsParenRe.ReplaceAllString(s, " ")
 	s = noteRefRe.ReplaceAllString(s, " ")
@@ -150,9 +155,13 @@ var statementFields = []statementField{
 	{FieldRevenue, "income", rules(
 		`^total revenue$`, 0,
 		`^(?:net )?revenue$`, 0,
-		`^(?:net )?turnover$`, 0,
+		`^net turnover$`, 0,
 		`^revenue from operations$`, 0,
-		`^gross revenue$`, 0,
+		// Gross turnover includes excise duty and other levies (CTC "Turnover" 56,623 million
+		// against "Revenue" 17,546 million; DIST and RCL "Gross revenue" above "Net revenue"):
+		// the IFRS revenue line below it wins when both are printed.
+		`^turnover$`, 1,
+		`^gross revenue$`, 1,
 		`^(?:revenue ?/ ?turnover|turnover ?/ ?revenue)$`, 0,
 		`^(?:net )?sales$`, 1,
 		`^revenue from contracts? with customers$`, 2,
@@ -238,6 +247,7 @@ var (
 	epsBlockRowRe   = regexp.MustCompile(`^(basic|diluted)\b[ ,/-]*(?:and diluted\b)?[ ,]*(?:profit|loss|earnings)\b`)
 	ownersRowRe     = regexp.MustCompile(`^(?:the )?(?:equity )?(?:holders|owners|shareholders|equity shareholders)(?: of)? (?:the )?(?:parent|company|bank|holding company)(?: plc)?$`)
 	attributableRe  = regexp.MustCompile(`\battributable\b`)
+	annualisedRe    = regexp.MustCompile(`\bannuali[sz]ed\b`)
 	comprehensiveRe = regexp.MustCompile(`\bcomprehensive\b`)
 )
 
@@ -245,6 +255,10 @@ var (
 // label is only a heading (e.g. "Earnings per share" followed by "Basic"/"Diluted" rows).
 func matchEPS(norm string, inEPSBlock bool) (string, int, bool) {
 	if strings.Contains(norm, "dividend") || strings.Contains(norm, "net asset") || strings.Contains(norm, "nav") {
+		return "", 0, false
+	}
+	if annualisedRe.MatchString(norm) {
+		// "Annualised EPS" scales a quarter or half year to a year: not the period's EPS.
 		return "", 0, false
 	}
 	if inEPSBlock {

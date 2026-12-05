@@ -176,7 +176,7 @@ func (r *Repo) SaveDividendAnnouncement(ctx context.Context, companyCode string,
 // ListDividendRecords returns the parsed announcement records of a company.
 func (r *Repo) ListDividendRecords(ctx context.Context, companyCode string) ([]cse.DividendRecord, error) {
 	rows, err := r.pool.Query(ctx, `
-		SELECT record FROM dividend_announcements
+		SELECT record, COALESCE(announced_on::text, '') FROM dividend_announcements
 		WHERE company_code = $1 AND parsed AND record IS NOT NULL
 	`, companyCode)
 	if err != nil {
@@ -186,13 +186,16 @@ func (r *Repo) ListDividendRecords(ctx context.Context, companyCode string) ([]c
 	var out []cse.DividendRecord
 	for rows.Next() {
 		var raw []byte
-		if err := rows.Scan(&raw); err != nil {
+		var listed string
+		if err := rows.Scan(&raw, &listed); err != nil {
 			return nil, err
 		}
 		var rec cse.DividendRecord
 		if err := json.Unmarshal(raw, &rec); err != nil {
 			return nil, err
 		}
+		// Records stored before the publication-date fix keep the detail's edit date.
+		rec.AnnouncedOn = cse.PublicationDate(rec.AnnouncedOn, listed)
 		out = append(out, rec)
 	}
 	return out, rows.Err()

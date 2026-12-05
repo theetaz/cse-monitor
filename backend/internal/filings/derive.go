@@ -37,6 +37,9 @@ const (
 	MaxPlausiblePE = 1000.0
 	MinPlausiblePB = 0.02
 	MaxPlausiblePB = 100.0
+	// MaxMeaningfulPE: above it the trailing earnings are close to zero against the price and
+	// the multiple says nothing (MSL: TTM EPS 0.27 at Rs 200, P/E 742). The EPS itself is kept.
+	MaxMeaningfulPE = 200.0
 )
 
 // PE returns price / TTM EPS with its basis, or nil and the reason it is not meaningful.
@@ -53,6 +56,9 @@ func (v *Valuation) PE(price float64) (*float64, string) {
 	raw := price / (*v.EPSTTM)
 	if raw > MaxPlausiblePE || raw < MinPlausiblePE {
 		return nil, fmt.Sprintf("implied P/E %.3g is outside %g–%g (inputs probably mis-scaled)", raw, MinPlausiblePE, MaxPlausiblePE)
+	}
+	if raw > MaxMeaningfulPE {
+		return nil, fmt.Sprintf("P/E %.0f not meaningful: trailing EPS %.2f is close to zero against the price (above %gx is not shown)", raw, *v.EPSTTM, MaxMeaningfulPE)
 	}
 	pe := round(raw, 2)
 	return &pe, "price ÷ TTM EPS (" + v.EPSBasis + ")"
@@ -552,8 +558,10 @@ func Derive(symbol string, facts []db.FilingFact, shares float64, today time.Tim
 				eq, elabel = buildSeries(facts, pdf.FieldTotalEquity, v.Entity, lenient), "total equity"
 			}
 			ep, et, eok := eq.latestBalance()
-			// The reported figure wins unless equity is materially newer (more than a quarter).
-			useReported := nok && (!eok || shares <= 0 || !et.After(pdf.AddMonthsEnd(nt, 4)))
+			// The reported figure wins unless equity is for a later balance date: a quarter-old
+			// NAV per share is staler than equity ÷ issued shares, which is checked below against
+			// the reported figure at the reported date.
+			useReported := nok && (!eok || shares <= 0 || !et.After(nt))
 			switch {
 			case useReported:
 				if val, nonzero := roundPerShare(np.value); nonzero {

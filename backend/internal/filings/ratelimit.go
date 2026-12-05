@@ -3,33 +3,36 @@ package filings
 import (
 	"context"
 	"errors"
-	"os"
 	"sync"
 	"time"
 
+	"github.com/theetaz/cse-monitor/backend/internal/cse"
 	"github.com/theetaz/cse-monitor/backend/internal/pdf"
 )
 
-// DefaultMinInterval is the minimum gap between requests to cse.lk / cdn.cse.lk.
-const DefaultMinInterval = time.Second
-
-// Limiter spaces out upstream requests (one request per interval, shared by all callers).
+// Limiter spaces out upstream requests and counts them. A limiter from NewLimiter(0) or
+// SharedLimiter defers to the process-wide cse.SharedLimiter() (CSE_RATE_LIMIT_RPS), so filing
+// downloads share one request budget with every other cse.lk / cdn.cse.lk fetcher in the
+// process; each Limiter value keeps its own request count for reports.
 type Limiter struct {
 	mu       sync.Mutex
 	interval time.Duration
 	next     time.Time
 	count    int
+	shared   *cse.Limiter
 }
 
-// NewLimiter returns a limiter; interval <= 0 uses FILINGS_MIN_REQUEST_INTERVAL or 1s.
+// SharedLimiter returns a counting limiter backed by cse.SharedLimiter().
+func SharedLimiter() *Limiter {
+	s := cse.SharedLimiter()
+	return &Limiter{shared: s, interval: s.Interval()}
+}
+
+// NewLimiter returns a limiter. interval <= 0 shares cse.SharedLimiter() (see SharedLimiter);
+// a positive interval gives a private limiter with that spacing (tests).
 func NewLimiter(interval time.Duration) *Limiter {
 	if interval <= 0 {
-		interval = DefaultMinInterval
-		if v := os.Getenv("FILINGS_MIN_REQUEST_INTERVAL"); v != "" {
-			if d, err := time.ParseDuration(v); err == nil && d >= 200*time.Millisecond {
-				interval = d
-			}
-		}
+		return SharedLimiter()
 	}
 	return &Limiter{interval: interval}
 }
@@ -37,13 +40,17 @@ func NewLimiter(interval time.Duration) *Limiter {
 // Wait blocks until the next request slot.
 func (l *Limiter) Wait(ctx context.Context) error {
 	l.mu.Lock()
+	l.count++
+	if l.shared != nil {
+		l.mu.Unlock()
+		return l.shared.Wait(ctx)
+	}
 	now := time.Now()
 	at := l.next
 	if at.Before(now) {
 		at = now
 	}
 	l.next = at.Add(l.interval)
-	l.count++
 	l.mu.Unlock()
 	if d := time.Until(at); d > 0 {
 		t := time.NewTimer(d)

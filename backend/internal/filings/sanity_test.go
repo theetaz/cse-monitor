@@ -69,8 +69,13 @@ func TestDeriveNAVFromEquityCrossChecked(t *testing.T) {
 	eqOld.Value, eqNew.Value = 8_100_000_000, 8_200_000_000
 	v = Derive("X.N0000", []db.FilingFact{nav, eqOld, eqNew, profit}, 180_000_000, today)
 	approx(t, "NAVPS", v.NAVPS, 45.56)
-	// A reported NAV no more than a quarter older than equity wins over equity / shares.
+	// A reported NAV one quarter older than equity gives way to the newer equity / shares
+	// (HAYL: 148.27 at June against 153.11 printed for September).
 	nav.PeriodEnd = d(2026, 6, 30)
+	v = Derive("X.N0000", []db.FilingFact{nav, eqOld, eqNew, profit}, 180_000_000, today)
+	approx(t, "NAVPS", v.NAVPS, 45.56)
+	// A reported NAV at the latest balance date wins over equity / shares.
+	nav.PeriodEnd = end
 	v = Derive("X.N0000", []db.FilingFact{nav, eqOld, eqNew, profit}, 180_000_000, today)
 	approx(t, "NAVPS", v.NAVPS, 45)
 }

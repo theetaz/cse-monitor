@@ -335,6 +335,7 @@ func (s *MarketStore) persistRefresh(ov cse.MarketOverview, stocks []cse.StockQu
 	if err := s.repo.UpsertMarketCrossings(pCtx, tradeDate, stocks); err != nil {
 		log.Printf("postgres UpsertMarketCrossings: %v", err)
 	}
+	s.recordIntraday(pCtx, ov, stocks)
 	// Alerts are evaluated exactly once per poll cycle.
 	s.evaluateLiveAlerts(pCtx, stockMap)
 	if s.redis != nil {

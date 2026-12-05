@@ -1,0 +1,65 @@
+
+                                                                Page 02
+SUNSHINE HOLDINGS PLC
+CONDENSED STATEMENT OF COMPREHENSIVE INCOME - GROUP
+
+
+                                                              Unaudited        Unaudited                 Unaudited         Unaudited
+                                                           Period ended     Period ended               Quarter ended    Quarter ended
+                                                                    30th             30th                       30th              30th
+                                                              September        September                 September         September
+                                                                   2026             2025     Change             2026              2025    Change
+                                                                 Rs '000          Rs '000        %            Rs '000          Rs '000        %
+
+Revenue                                                       40,183,559       32,289,561        24       21,646,048       16,396,300         32
+
+Cost of sales                                                (28,665,713)     (21,975,708)       30      (15,343,608)      (11,135,483)       38
+
+Gross proﬁt                                                   11,517,847       10,313,853        12        6,302,440         5,260,817        20
+
+Dividend Income                                                   11,071           11,042       nm            11,071            11,042       nm
+
+Other income                                                    191,827          172,148         11          146,561            80,144        83
+
+Selling & distribution expenses                               (3,337,137)      (2,963,141)       13       (1,663,516)       (1,516,716)       10
+
+Administrative expenses                                       (2,315,785)      (2,043,430)      nm        (1,168,874)        (989,407)       nm
+
+Results from operating activities                              6,067,822        5,490,473        11        3,627,683         2,845,880        27
+
+Finance income                                                  626,530          306,878        nm           218,079          156,448        nm
+
+Finance cost                                                   (532,286)        (313,322)       nm          (283,529)        (173,983)       nm
+
+Net ﬁnance income /(cost)                                         94,244           (6,444)      nm           (65,449)          (17,535)      273
+
+Proﬁt before tax                                               6,162,067        5,484,029        12        3,562,233         2,828,345        26
+
+Income tax expense                                            (2,423,989)      (2,894,410)      (16)      (1,231,362)       (1,566,195)      (20)
+
+Proﬁt for the period                                           3,738,077        2,589,619        44        2,330,872         1,262,151        82
+
+
+Other comprehensive income
+"Equity investments at FVOCI – net change in fair value"         (21,320)        289,752       (107)         (21,320)         289,752       (107)
+Exchange gain/(Loss) on foreign operation translation              1,107             254        336              (53)             242       (122)
+Tax on other comprehensive income                                  6,396         (86,926)      (107)           6,396          (86,926)      (107)
+
+Total other comprehensive income for the period                  (13,817)        203,080       (107)         (14,977)         203,067       (107)
+
+Total comprehensive income for the period                      3,724,260        2,792,699        33        2,315,895         1,465,218        58
+
+Proﬁt attributable to:
+Owners of the parent company                                   2,115,938        1,479,313        43        1,450,574          804,576         79
+
+Non-controlling interest                                       1,622,138        1,110,306        46          880,298          457,575         88
+
+
+Other comprehensive income attributable to:
+Owners of the parent company                                     (13,817)        203,080       (107)         (14,977)         203,068       (107)
+
+
+Total comprehensive income for the period                      3,724,260        2,792,699        33        2,315,895         1,465,218        56
+
+Basic earnings per share                                            1.08             0.75                       0.74              0.41
+

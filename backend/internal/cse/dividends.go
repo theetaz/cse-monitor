@@ -453,6 +453,17 @@ func eventKey(r DividendRecord) string {
 // MergeDividendRecords folds per-announcement records into dividend events,
 // newest first. Later announcements fill gaps (for example XD and payment
 // dates from a "(DATES)" notice) and override earlier amounts.
+// PublicationDate is the date a dividend notice was announced: the announcement list's date,
+// unless the notice's own detail gives an earlier one. CSE's detail payload can carry the date
+// the notice was last edited (COMB's 2021 final dividend, published 25 Feb 2022, reads
+// 3 Dec 2026 there), which would place the announcement after its XD date.
+func PublicationDate(detail, listed string) string {
+	if listed != "" && (detail == "" || detail > listed) {
+		return listed
+	}
+	return detail
+}
+
 func MergeDividendRecords(recs []DividendRecord) []DividendEvent {
 	sorted := append([]DividendRecord(nil), recs...)
 	sort.SliceStable(sorted, func(i, j int) bool {

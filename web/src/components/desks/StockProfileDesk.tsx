@@ -849,40 +849,6 @@ export function StockProfileDesk({
                     {/* 5-Factor Signal Radar Chart & Breakdown Bars */}
                     <TechnicalSignalsPanel symbol={symbol} />
 
-                    <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
-                      {profile.signals.map((sig, idx) => (
-                        <div
-                          key={idx}
-                          className="border border-border bg-background/60 p-3 transition-colors hover:border-amber-500/40"
-                        >
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="font-mono text-[9.5px] uppercase tracking-wider text-muted-foreground">
-                              {sig.category}
-                            </span>
-                            <span
-                              className={`border px-1.5 py-0.5 font-mono text-[9.5px] font-semibold ${
-                                sig.status === "BULLISH"
-                                  ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-500"
-                                  : sig.status === "BEARISH"
-                                    ? "border-rose-500/40 bg-rose-500/15 text-rose-500"
-                                    : "border-border bg-muted text-muted-foreground"
-                              }`}
-                            >
-                              {sig.status}
-                            </span>
-                          </div>
-                          <div className="mt-1 flex items-baseline justify-between gap-2">
-                            <span className="text-xs font-semibold text-foreground">{sig.name}</span>
-                            <span className="font-mono text-sm font-bold text-foreground tabular">
-                              {sig.value}
-                            </span>
-                          </div>
-                          <p className="mt-1 text-[11.5px] leading-snug text-muted-foreground">
-                            {sig.detail}
-                          </p>
-                        </div>
-                      ))}
-                    </div>
                   </div>
                 )}
 

@@ -67,7 +67,7 @@ func NormalizeSettings(in ChartSettings) (ChartSettings, error) {
 		}
 	}
 	if in.Range != "" {
-		if out.Range, err = NormalizeRange(in.Range); err != nil {
+		if out.Range, err = NormalizeChartRange(in.Range); err != nil {
 			return out, err
 		}
 	}

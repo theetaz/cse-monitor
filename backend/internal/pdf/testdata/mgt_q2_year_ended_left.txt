@@ -1,0 +1,71 @@
+
+3 The accounting policies adopted in these financial statements are consistent with the accounting policies set out in the Annual Report for
+   the year ended 31.03.2026. The presentation and classification of the Financial Statements of the previous year have been amended, where
+   relevant, for better presentation and to be comparable with those of the current year.
+
+
+                                                             Hayleys Fabric PLC - Interim Report 2nd Quarter ended 30th September 2026
+                                                                                                   11
+
+
+
+Hayleys Fabric PLC
+STATEMENT OF PROFIT OR LOSS AND OTHER COMPREHENSIVE INCOME
+TRANSLATED INTO LKR
+
+     Group                                                                                                                                    Group
+
+ Year ended 31st                                                                        Six months ended         Six months ended                  Three months ended Three months ended
+      March                                                                              30th September           30th September                     30th September     30th September
+
+      2026                                                                                     2026                     2025            Change %          2026               2025            Change %
+    LKR '000                                                                                 LKR '000                 LKR '000           + /(-)         LKR '000           LKR '000           + /(-)
+
+       38,265,146     Revenue from contracts with customers                                      23,101,603              20,008,647          15           12,206,512           9,536,102          28
+
+      (32,565,685) Cost of sales                                                                (19,333,069)            (16,940,058)         14           (10,209,805)        (8,302,077)         23
+
+        5,699,461     Gross Profit                                                                3,768,534               3,068,589          23            1,996,707           1,234,025          62
+
+          221,352     Other operating income                                                          78,242                   76,744         2                  43,023             39,873             8
+
+       (3,891,307) Administrative expenses                                                       (2,342,115)             (1,804,083)         30            (1,071,203)          (774,776)         38
+
+         (245,185) Distribution expenses                                                           (225,395)               (122,762)         84             (148,319)            (71,443)       >100
+                -     Other expenses                                                                 (21,816)                     -                           (21,816)                 -
+
+         (739,056) Net financing expense                                                           (363,337)               (400,819)         (9)            (312,799)           (204,187)         53
+
+        1,045,264     Profit before tax                                                             894,111                 817,669           9              485,591            223,492         >100
+
+         (403,377) Income tax expense                                                              (377,898)               (285,570)         32             (137,986)            (84,856)         63
+
+          641,887     Profit for the year/period                                                    516,213                 532,099          (3)             347,605            138,636       >100
+
+
+
+                      Profit for the period attributable to:
+
+          641,909     Owners of the parent                                                          516,213                 532,099          (3)             347,605            138,636       >100
+
+                (22) Non-controlling interest                                                            -                        -                                 -                  -
+
+          641,887     Profit for the year/period                                                    516,213                 532,099          (3)             347,605            138,636       >100
+
+
+                      Other Comprehensive Income not to be reclassified to profit or loss
+
+             12,692   Actuarial gain on defined benefit plans                                            -                        -                                 -                  -
+
+             (3,807) Tax effect on actuarial gain on defined benefit plans                                                        -
+                                                                                                         -                                                          -                  -
+
+         650,772      Total Comprehensive Income, Net of Tax                                        516,213                 532,099                          347,605            138,636
+
+
+
+               1.54   Basic / Diluted Earnings per Share                                                1.24                     1.28                              0.84               0.33
+
+
+
+

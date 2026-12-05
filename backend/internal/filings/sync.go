@@ -2,11 +2,13 @@ package filings
 
 import (
 	"context"
+	"crypto/sha256"
 	"errors"
 	"fmt"
 	"log"
 	"net/http"
 	"os"
+	"path/filepath"
 	"sort"
 	"strconv"
 	"strings"
@@ -99,12 +101,13 @@ type Syncer struct {
 	textMemo map[string]string // pdf URL -> text, for share classes that list the same filing
 }
 
-// NewSyncer wires a Syncer to the CSE client, cdn.cse.lk and PostgreSQL.
+// NewSyncer wires a Syncer to the CSE client, cdn.cse.lk and PostgreSQL. Its limiter defers to
+// cse.SharedLimiter(), so filing lists and PDF downloads share the process-wide request budget.
 func NewSyncer(src Source, store Store, quotes func(string) QuoteRef) *Syncer {
-	lim := NewLimiter(0)
+	lim := SharedLimiter()
 	return &Syncer{
 		Source:  src,
-		Fetcher: &CDNFetcher{Client: &http.Client{Timeout: 90 * time.Second}, Limiter: lim},
+		Fetcher: &CDNFetcher{Client: &http.Client{Timeout: 90 * time.Second}, Limiter: lim, CacheDir: TextCacheDir()},
 		Store:   store,
 		Limiter: lim,
 		Quotes:  quotes,
@@ -116,10 +119,46 @@ type CDNFetcher struct {
 	Client   *http.Client
 	Limiter  *Limiter
 	MaxPages int
+	// CacheDir, when set (env FILINGS_TEXT_CACHE), keeps the extracted text of every filing read
+	// so a later re-parse (a new parser version, a forced run) reads it without downloading the
+	// PDF again. It is a local development aid; the directory is never committed.
+	CacheDir string
+}
+
+// TextCacheDir returns FILINGS_TEXT_CACHE (empty: no cache).
+func TextCacheDir() string { return strings.TrimSpace(os.Getenv("FILINGS_TEXT_CACHE")) }
+
+func (f *CDNFetcher) cachePath(pdfURL string, maxPages int) string {
+	if f.CacheDir == "" {
+		return ""
+	}
+	sum := sha256.Sum256([]byte(pdfURL))
+	return filepath.Join(f.CacheDir, fmt.Sprintf("%x_p%d.txt", sum[:10], maxPages))
 }
 
 // Text downloads a filing (rate limited, retried with backoff) and extracts its text.
 func (f *CDNFetcher) Text(ctx context.Context, pdfURL string) (string, error) {
+	maxPages := f.MaxPages
+	if maxPages <= 0 {
+		maxPages = 60
+	}
+	if p := f.cachePath(pdfURL, maxPages); p != "" {
+		if b, err := os.ReadFile(p); err == nil {
+			return string(b), nil
+		}
+	}
+	text, err := f.download(ctx, pdfURL, maxPages)
+	if err == nil {
+		if p := f.cachePath(pdfURL, maxPages); p != "" && os.MkdirAll(f.CacheDir, 0o755) == nil {
+			if werr := os.WriteFile(p, []byte(text), 0o644); werr != nil {
+				log.Printf("filings: text cache: %v", werr)
+			}
+		}
+	}
+	return text, err
+}
+
+func (f *CDNFetcher) download(ctx context.Context, pdfURL string, maxPages int) (string, error) {
 	var body []byte
 	err := withRetry(ctx, f.Limiter, 3, func() error {
 		dctx, cancel := context.WithTimeout(ctx, 90*time.Second)
@@ -130,10 +169,6 @@ func (f *CDNFetcher) Text(ctx context.Context, pdfURL string) (string, error) {
 	})
 	if err != nil {
 		return "", err
-	}
-	maxPages := f.MaxPages
-	if maxPages <= 0 {
-		maxPages = 60
 	}
 	ectx, cancel := context.WithTimeout(ctx, 60*time.Second)
 	defer cancel()
@@ -219,7 +254,7 @@ func (s *Syncer) run(ctx context.Context, symbols []string, opts Options, shareh
 			break
 		}
 		sym := strings.ToUpper(strings.TrimSpace(raw))
-		if sym == "" {
+		if sym == "" || CompanionLine(sym) {
 			continue
 		}
 		rep.Symbols++
@@ -281,6 +316,17 @@ func (s *Syncer) listFilings(ctx context.Context, sym string, opts Options) ([]c
 	return SelectFilings(all, opts.MaxDocs, opts.IncludeAnnual), nil
 }
 
+// CompanionLine reports a rights or warrant line (NTB.R0000, …). CSE lists the issuer's filings
+// under it as well, but it has no statements or shareholder register of its own, so the sync
+// skips it rather than store copies of the ordinary Top-20 table under it.
+func CompanionLine(sym string) bool {
+	switch cse.ParseShareClass(sym).Code {
+	case "R", "W":
+		return true
+	}
+	return false
+}
+
 // SelectFilings keeps official cdn.cse.lk interim filings (and annual reports when asked), newest
 // upload first, at most max of them.
 func SelectFilings(all []cse.FinancialReport, max int, includeAnnual bool) []cse.FinancialReport {
@@ -320,6 +366,18 @@ func (s *Syncer) text(ctx context.Context, pdfURL string) (string, error) {
 	}
 	s.mu.Unlock()
 	return t, nil
+}
+
+// ReparseDocument downloads (or reads from the text cache) and re-parses one stored filing
+// without listing the company's filings first: one upstream request at most. It returns the
+// stored document status.
+func (s *Syncer) ReparseDocument(ctx context.Context, doc db.FilingDocument) (string, error) {
+	f := cse.FinancialReport{ID: doc.CSEDocID, Title: doc.Title, PDFURL: doc.PDFURL, UploadedDate: doc.UploadedDate}
+	if doc.DocType == "annual" {
+		f.Type = "annual"
+	}
+	status, _, err := s.processDocument(ctx, strings.ToUpper(doc.Symbol), f, Options{}.withDefaults())
+	return status, err
 }
 
 // processDocument parses one filing and stores its facts and shareholder table. It returns the
@@ -381,7 +439,9 @@ func (s *Syncer) processDocument(ctx context.Context, sym string, f cse.Financia
 		doc.Status, doc.StatusReason = DocNoText, "no text layer (scanned PDF); "+noTextOCRReason()
 		facts = nil
 	default:
-		doc.Status, doc.StatusReason = CheckFacts(facts, s.quote(sym), others)
+		q := s.quote(sym)
+		q.DocUploaded = f.UploadedDate
+		doc.Status, doc.StatusReason = CheckFacts(facts, q, others)
 		if !st.Supported {
 			doc.Status = DocUnsupported
 			doc.StatusReason = strings.TrimSpace(st.Reason + "; " + doc.StatusReason)
@@ -391,7 +451,7 @@ func (s *Syncer) processDocument(ctx context.Context, sym string, f cse.Financia
 		doc.StatusReason = strings.Join(st.Warnings, "; ")
 	}
 	if parse.OCR && doc.Status != DocNoText {
-		doc.StatusReason = strings.TrimSuffix("statements read by OCR from scanned pages; "+doc.StatusReason, "; ")
+		doc.StatusReason = strings.TrimSuffix(ocrDocReason+"; "+doc.StatusReason, "; ")
 	}
 
 	rows := make([]db.FilingFact, 0, len(facts))
@@ -430,6 +490,9 @@ func (s *Syncer) processDocument(ctx context.Context, sym string, f cse.Financia
 	}
 	return doc.Status, nSh, nil
 }
+
+// ocrDocReason starts the status reason of a filing whose statements were read by OCR.
+const ocrDocReason = "statements read by OCR from scanned pages"
 
 func noTextOCRReason() string {
 	if OCREnabled() {

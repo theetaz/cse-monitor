@@ -38,7 +38,7 @@ import { Dropdown, ToolButton } from "./Dropdown";
 import { useChartSettings } from "./useChartSettings";
 import { COMPARE_COLORS, EVENT_STYLE, PALETTE, formatNum, useIsDark } from "./chartUtils";
 
-const RANGES = ["1M", "3M", "6M", "YTD", "1Y", "2Y", "3Y", "5Y", "MAX"];
+const RANGES = ["1D", "1M", "3M", "6M", "YTD", "1Y", "2Y", "3Y", "5Y", "MAX"];
 const INTERVALS: { id: ChartInterval; label: string }[] = [
   { id: "D", label: "D" },
   { id: "W", label: "W" },
@@ -96,7 +96,10 @@ export function ChartWorkspace({ symbol, height = 380, compact = false, classNam
     enabled: !!symbol,
   });
   const compareKeys = useMemo(() => settings.compare.filter((s) => s !== symbol).slice(0, MAX_COMPARE), [settings.compare, symbol]);
-  const comparing = compareOn && compareKeys.length > 0;
+  // 1D is one session of 5-minute bars from stored intraday samples: no intervals, comparison,
+  // corporate-action markers or drawings (those are anchored to daily bars).
+  const intraday = settings.range === "1D";
+  const comparing = compareOn && compareKeys.length > 0 && !intraday;
   const compareQ = useQuery({
     queryKey: ["chart-compare", symbol, compareKeys.join(","), settings.range, settings.interval],
     queryFn: () => chartsApi.compare([symbol, ...compareKeys], settings.range, settings.interval),
@@ -176,10 +179,10 @@ export function ChartWorkspace({ symbol, height = 380, compact = false, classNam
   const kinds = useMemo(() => new Set(settings.eventKinds), [settings.eventKinds]);
   const allEvents = eventsQ.data?.events;
   const events = useMemo(() => {
-    if (!settings.showEvents || !allEvents || bars.length === 0) return NO_EVENTS;
+    if (intraday || !settings.showEvents || !allEvents || bars.length === 0) return NO_EVENTS;
     const from = bars[0].t;
     return allEvents.filter((e) => kinds.has(e.kind) && e.date >= from);
-  }, [allEvents, kinds, bars, settings.showEvents]);
+  }, [allEvents, kinds, bars, settings.showEvents, intraday]);
   const drawings: ChartDrawing[] = drawingsQ.data?.drawings ?? [];
   const compare = comparing ? compareQ.data ?? null : null;
   const lastValues = useMemo(() => {
@@ -247,8 +250,13 @@ export function ChartWorkspace({ symbol, height = 380, compact = false, classNam
             <ToolButton
               key={iv.id}
               className="-ml-px"
-              active={settings.interval === iv.id}
-              title={iv.id === "D" ? "Daily bars" : iv.id === "W" ? "Weekly bars (aggregated on the server)" : "Monthly bars (aggregated on the server)"}
+              active={!intraday && settings.interval === iv.id}
+              disabled={intraday}
+              title={
+                intraday
+                  ? "1D always uses 5-minute bars"
+                  : iv.id === "D" ? "Daily bars" : iv.id === "W" ? "Weekly bars (aggregated on the server)" : "Monthly bars (aggregated on the server)"
+              }
               onClick={() => update({ interval: iv.id })}
             >
               {iv.label}
@@ -298,8 +306,8 @@ export function ChartWorkspace({ symbol, height = 380, compact = false, classNam
         <div className="flex items-center">
           <ToolButton
             active={comparing}
-            title={compareKeys.length ? "Toggle comparison" : "Pick symbols to compare first"}
-            disabled={compareKeys.length === 0}
+            title={intraday ? "Comparison uses daily bars; pick a longer range" : compareKeys.length ? "Toggle comparison" : "Pick symbols to compare first"}
+            disabled={compareKeys.length === 0 || intraday}
             onClick={() => setCompareOn((c) => !c)}
           >
             <GitCompare className="h-3.5 w-3.5" />
@@ -365,8 +373,8 @@ export function ChartWorkspace({ symbol, height = 380, compact = false, classNam
               <ToolButton
                 key={t.id}
                 active={tool === t.id}
-                disabled={comparing || bars.length === 0}
-                title={comparing ? "Drawings are hidden while comparing" : t.label}
+                disabled={comparing || intraday || bars.length === 0}
+                title={comparing ? "Drawings are hidden while comparing" : intraday ? "Drawings are anchored to daily bars; pick a longer range" : t.label}
                 onClick={() => setTool((cur) => (cur === t.id ? null : t.id))}
               >
                 <t.icon className="h-3.5 w-3.5" />
@@ -439,7 +447,7 @@ export function ChartWorkspace({ symbol, height = 380, compact = false, classNam
           )
         ) : shown ? (
           <>
-            <span className="text-muted-foreground">{shown.t}{shown.provisional ? " (today, provisional)" : ""}</span>
+            <span className="text-muted-foreground">{shown.t.replace("T", " ")}{shown.provisional ? " (today, provisional)" : ""}</span>
             <span>
               <span className="text-muted-foreground">O </span>
               <span title={shown.o === null ? "CSE published no opening price for this bar" : undefined}>{formatNum(shown.o)}</span>
@@ -508,7 +516,7 @@ export function ChartWorkspace({ symbol, height = 380, compact = false, classNam
               onEvents={onEvents}
               onReady={setHandle}
             />
-            {!comparing && (
+            {!comparing && !intraday && (
               <DrawingLayer
                 handle={handle}
                 drawings={drawings}

@@ -140,6 +140,8 @@ type rowCells struct {
 	Values     []numValue
 }
 
+var itemNumberRe = regexp.MustCompile(`^\d{1,2}\.?$`)
+
 func splitRow(line string) rowCells {
 	fs := splitFields(line)
 	first, last := -1, -1
@@ -153,6 +155,10 @@ func splitRow(line string) rowCells {
 			}
 			last = i
 		}
+	}
+	// "2 Net Asset Value per Share": a small item number just before the label is part of it.
+	if first == 1 && itemNumberRe.MatchString(fs[0].Text) && fs[1].Start-fs[0].End <= 3 {
+		first = 0
 	}
 	rc := rowCells{LabelStart: -1, LabelEnd: -1}
 	if first >= 0 {

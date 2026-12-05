@@ -13,6 +13,7 @@ import (
 	"github.com/theetaz/cse-monitor/backend/internal/cse"
 	"github.com/theetaz/cse-monitor/backend/internal/db"
 	"github.com/theetaz/cse-monitor/backend/internal/macro"
+	"github.com/theetaz/cse-monitor/backend/internal/marketcal"
 	"github.com/theetaz/cse-monitor/backend/internal/prices"
 	"github.com/theetaz/cse-monitor/backend/internal/store"
 )
@@ -131,6 +132,25 @@ func TestChartAPIEndToEnd(t *testing.T) {
 	get(anon, "/api/v1/charts/JKH?range=MAX&interval=W", &wk)
 	if len(wk.Bars) < 50 || len(wk.Bars) > 54 {
 		t.Fatalf("weekly bars = %d", len(wk.Bars))
+	}
+	// 1D: the latest stored session as 5-minute bars from the per-minute samples.
+	day := time.Now().In(marketcal.Colombo)
+	start := time.Date(day.Year(), day.Month(), day.Day(), 0, 0, 0, 0, marketcal.Colombo)
+	for i, q := range []cse.StockQuote{
+		{Symbol: "JKH.N0000", Price: 20.1, Volume: 1000, Open: 20, High: 20.2, Low: 20},
+		{Symbol: "JKH.N0000", Price: 20.4, Volume: 1500, Open: 20, High: 20.4, Low: 20},
+	} {
+		if err := repo.RecordStockIntraday(ctx, start.Add(10*time.Hour+time.Duration(i)*6*time.Minute), start, []cse.StockQuote{q}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var id prices.ChartResponse
+	get(anon, "/api/v1/charts/JKH?range=1D&ind=sma:2", &id)
+	if id.Range != "1D" || id.Interval != "5m" || len(id.Bars) != 2 || id.Bars[1].V != 500 || len(id.Indicators) != 1 {
+		t.Fatalf("1D chart = %+v", id)
+	}
+	if rec := anon.do("GET", "/api/v1/charts/compare?symbols=JKH,^ASPI&range=1D", "", nil); rec.Code != http.StatusBadRequest {
+		t.Fatalf("1D compare = %d, want 400", rec.Code)
 	}
 	if rec := anon.do("GET", "/api/v1/charts/JKH?ind=bogus", "", nil); rec.Code != http.StatusBadRequest {
 		t.Fatalf("bad indicator = %d", rec.Code)

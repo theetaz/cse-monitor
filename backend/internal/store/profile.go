@@ -68,15 +68,6 @@ type ProfileDocument struct {
 	EPSYoYPct      *float64 `json:"epsYoyPct,omitempty"`
 }
 
-// StockSignal represents a single technical, fundamental, or liquidity signal card.
-type StockSignal struct {
-	Category string `json:"category"` // "TECHNICAL" | "VALUATION" | "LIQUIDITY" | "CATALYST"
-	Name     string `json:"name"`
-	Value    string `json:"value"`
-	Status   string `json:"status"` // "BULLISH" | "NEUTRAL" | "BEARISH"
-	Detail   string `json:"detail"`
-}
-
 // EnrichedAnnouncement wraps a CSE announcement with its heuristic event label (see
 // announcement_labels.go). Tag, Tone and Importance are derived from the label for older clients.
 type EnrichedAnnouncement struct {
@@ -123,7 +114,6 @@ type StockProfilePayload struct {
 	Brief         ExecutiveBrief         `json:"brief"`
 	Documents     []ProfileDocument      `json:"documents"`
 	Financials    []FinancialRow         `json:"financials"`
-	Signals       []StockSignal          `json:"signals"`
 	Shareholders  []db.ShareholderRecord `json:"shareholders"`
 	// Dates of every stored Top-20 snapshot (newest first) and the one shown.
 	ShareholdersAsOf   string   `json:"shareholdersAsOf,omitempty"`
@@ -195,7 +185,7 @@ func (s *MarketStore) StockBySymbol(symbol string) (cse.StockQuote, bool) {
 }
 
 // StockProfile builds a comprehensive 3-pane ticker profile combining live CSE quotes,
-// parsed quarterly PDFs, Top 20 shareholders, GICS peers, signals, and categorized disclosures.
+// parsed quarterly PDFs, Top 20 shareholders, GICS peers, a heuristic factor score, and categorized disclosures.
 func (s *MarketStore) StockProfile(ctx context.Context, symbol, period string) (*StockProfilePayload, error) {
 	sym := strings.ToUpper(strings.TrimSpace(symbol))
 	if sym == "" {
@@ -293,7 +283,7 @@ func (s *MarketStore) StockProfile(ctx context.Context, symbol, period string) (
 	enrichedAnnc := labelAnnouncements(exp.Announcements, s.dealingSides(ctx, exp.Announcements))
 	scoredNews := scoreNewsItems(exp.News, []cse.StockQuote{quote})
 	peers := s.computePeers(ctx, quote)
-	signals, smartScore, smartLabel := buildStockSignals(quote, exp.Detail, exp.Technicals, kpis, surge, enrichedAnnc)
+	smartScore, smartLabel, _ := computeSmartScore(quote, surge)
 	brief := buildExecutiveBrief(quote, exp.Detail, exp.Technicals, kpis, parsedFins, enrichedAnnc, peers)
 
 	if shPeriods == nil {
@@ -304,9 +294,6 @@ func (s *MarketStore) StockProfile(ctx context.Context, symbol, period string) (
 	}
 	if docs == nil {
 		docs = []ProfileDocument{}
-	}
-	if signals == nil {
-		signals = []StockSignal{}
 	}
 	if peers.Peers == nil {
 		peers.Peers = []cse.StockQuote{}
@@ -338,7 +325,6 @@ func (s *MarketStore) StockProfile(ctx context.Context, symbol, period string) (
 		Brief:         brief,
 		Documents:     docs,
 		Financials:    parsedFins,
-		Signals:       signals,
 		Shareholders:  shareholders,
 		ShareholdersAsOf:   shAsOf,
 		ShareholderPeriods: shPeriods,
@@ -816,155 +802,6 @@ func computeSmartScore(q cse.StockQuote, surge *float64) (int, string, []string)
 		label = "HEURISTIC: MANY NEGATIVE FACTORS"
 	}
 	return score, label, factors
-}
-
-func buildStockSignals(
-	q cse.StockQuote,
-	comp *cse.CompanyDetail,
-	tech *cse.TechnicalSummary,
-	kpis ProfileKPIs,
-	surge *float64,
-	annc []EnrichedAnnouncement,
-) ([]StockSignal, int, string) {
-	score, label, _ := computeSmartScore(q, surge)
-	var sigs []StockSignal
-
-	if tech != nil {
-		rsiStatus := "NEUTRAL"
-		rsiDetail := "Balanced momentum inside the 30–70 RSI band."
-		if tech.RSI14 >= 70 {
-			rsiStatus = "BEARISH"
-			rsiDetail = "RSI above 70 signals stretched short-term buying pressure."
-		} else if tech.RSI14 <= 30 {
-			rsiStatus = "BULLISH"
-			rsiDetail = "RSI below 30 indicates oversold mean-reversion conditions."
-		} else if tech.RSI14 >= 52 {
-			rsiStatus = "BULLISH"
-			rsiDetail = "RSI above 52 reflects constructive upward trend participation."
-		}
-		sigs = append(sigs, StockSignal{
-			Category: "TECHNICAL",
-			Name:     "RSI (14-Day)",
-			Value:    fmt.Sprintf("%.1f", tech.RSI14),
-			Status:   rsiStatus,
-			Detail:   rsiDetail,
-		})
-
-		smaStatus := "NEUTRAL"
-		if tech.SMA50DiffPct > 1.5 {
-			smaStatus = "BULLISH"
-		} else if tech.SMA50DiffPct < -1.5 {
-			smaStatus = "BEARISH"
-		}
-		sigs = append(sigs, StockSignal{
-			Category: "TECHNICAL",
-			Name:     "SMA-50 Trend",
-			Value:    fmt.Sprintf("%+.1f%% vs SMA50", tech.SMA50DiffPct),
-			Status:   smaStatus,
-			Detail:   fmt.Sprintf("Price LKR %.2f vs 50-day moving average LKR %.2f (20D SMA %.2f).", q.Price, tech.SMA50, tech.SMA20),
-		})
-	}
-
-	if comp != nil && comp.P12High > comp.P12Low && q.Price > 0 {
-		pos := (q.Price - comp.P12Low) / (comp.P12High - comp.P12Low) * 100
-		status := "NEUTRAL"
-		if pos >= 75 {
-			status = "BULLISH"
-		} else if pos <= 25 {
-			status = "BEARISH"
-		}
-		sigs = append(sigs, StockSignal{
-			Category: "TECHNICAL",
-			Name:     "52-Week Range Position",
-			Value:    fmt.Sprintf("%.0f%% of range", pos),
-			Status:   status,
-			Detail:   fmt.Sprintf("Trading between 52W Low LKR %.2f and 52W High LKR %.2f.", comp.P12Low, comp.P12High),
-		})
-	}
-
-	if kpis.PE != nil {
-		st := "NEUTRAL"
-		det := "In line with typical CSE equity earnings multiples."
-		if *kpis.PE <= 10 {
-			st = "BULLISH"
-			det = "Single-digit P/E implies value support if earnings hold."
-		} else if *kpis.PE >= 25 {
-			st = "BEARISH"
-			det = "Elevated P/E prices in aggressive earnings growth."
-		}
-		sigs = append(sigs, StockSignal{
-			Category: "VALUATION",
-			Name:     "Price / Earnings (P/E)",
-			Value:    fmt.Sprintf("%.2fx", *kpis.PE),
-			Status:   st,
-			Detail:   det,
-		})
-	}
-	if kpis.PB != nil {
-		st := "NEUTRAL"
-		det := "Trading near Net Asset Value per share."
-		if *kpis.PB < 1.0 {
-			st = "BULLISH"
-			det = "Trading at a discount to reported Net Asset Value per share."
-		} else if *kpis.PB > 2.5 {
-			st = "BEARISH"
-			det = "Premium multiple over book value requires sustained high ROE."
-		}
-		sigs = append(sigs, StockSignal{
-			Category: "VALUATION",
-			Name:     "Price / Book (P/B)",
-			Value:    fmt.Sprintf("%.2fx", *kpis.PB),
-			Status:   st,
-			Detail:   det,
-		})
-	}
-	if kpis.DY != nil {
-		st := "NEUTRAL"
-		if *kpis.DY >= 5.0 {
-			st = "BULLISH"
-		}
-		sigs = append(sigs, StockSignal{
-			Category: "VALUATION",
-			Name:     "Dividend Yield (TTM)",
-			Value:    fmt.Sprintf("%.2f%%", *kpis.DY),
-			Status:   st,
-			Detail:   "Trailing 12-month cash dividends declared per share divided by spot price.",
-		})
-	}
-	if surge != nil {
-		st := "NEUTRAL"
-		if *surge >= 1.8 {
-			st = "BULLISH"
-		}
-		sigs = append(sigs, StockSignal{
-			Category: "LIQUIDITY",
-			Name:     "Turnover Surge vs 20D Avg",
-			Value:    fmt.Sprintf("%.2fx", *surge),
-			Status:   st,
-			Detail:   fmt.Sprintf("Today's turnover LKR %.2fM compared against 20-day baseline.", q.Turnover/1e6),
-		})
-	}
-
-	highImp := 0
-	for i, a := range annc {
-		if i >= 10 {
-			break
-		}
-		if a.Importance >= 3 {
-			highImp++
-		}
-	}
-	if highImp > 0 {
-		sigs = append(sigs, StockSignal{
-			Category: "CATALYST",
-			Name:     "Recent Material Disclosures",
-			Value:    fmt.Sprintf("%d high-impact filings", highImp),
-			Status:   "NEUTRAL",
-			Detail:   "Recent dividends, financial releases, or capital actions detected in the CSE wire. Direction is not assessed; read the filings.",
-		})
-	}
-
-	return sigs, score, label
 }
 
 func buildExecutiveBrief(

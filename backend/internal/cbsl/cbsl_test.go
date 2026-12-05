@@ -143,6 +143,7 @@ func TestParseWEIText(t *testing.T) {
 		SeriesAWCMR:    {9.24, "2026-12-04"},
 		SeriesReserves: {7104, "2026-10-31"},
 		SeriesCCPI:     {9.4, "2026-11-30"},
+		SeriesCCPICore: {6.1, "2026-11-30"},
 	}
 	for id, w := range want {
 		o, ok := by[id]

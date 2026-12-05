@@ -16,6 +16,7 @@ const (
 	SeriesAWPR       = "cbsl.awpr_weekly"
 	SeriesAWCMR      = "cbsl.awcmr"
 	SeriesCCPI       = "cbsl.ccpi_headline_yoy"
+	SeriesCCPICore   = "cbsl.ccpi_core_yoy"
 	SeriesReserves   = "cbsl.gross_official_reserves_usd_mn"
 	SeriesUSDLKRSpot = "cbsl.usd_lkr_indicative_spot"
 )

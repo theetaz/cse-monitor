@@ -175,6 +175,7 @@ var (
 	weiAWPRRe     = regexp.MustCompile(`(?i)Average Weighted Prime Lending Rate \(AWPR\) for the week ending (\d{1,2} [A-Za-z]+ \d{4})[^.]*?(?:to|at) ([0-9]+(?:\.[0-9]+)?) per cent`)
 	weiAWCMRRe    = regexp.MustCompile(`(?i)Average Weighted Call Money Rate \(AWCMR\)[^.]*?(?:to|at) ([0-9]+(?:\.[0-9]+)?) per cent on (\d{1,2} [A-Za-z]+ \d{4})`)
 	weiReservesRe = regexp.MustCompile(`(?i)gross official reserves were (?:provisionally )?estimated at US dollars ([0-9][0-9,]*(?:\.[0-9]+)?) (mn|million|bn|billion) as at end ([A-Za-z]+ \d{4})`)
+	weiCoreRe     = regexp.MustCompile(`(?i)CCPI based core inflation [a-z ]*?(?:to|at) ([0-9]+(?:\.[0-9]+)?) per cent in ([A-Za-z]+ \d{4})`)
 	weiCCPIRe     = regexp.MustCompile(`(?i)\(CCPI, 2021=100\) based headline inflation [a-z ]*?(?:to|at) ([0-9]+(?:\.[0-9]+)?) per cent in ([A-Za-z]+ \d{4})`)
 	weiBillHdrRe  = regexp.MustCompile(`Two Way Quotes \(Treasury Bills\)\s*-\s*(\d{1,2} [A-Za-z]+ \d{4})`)
 	weiBondHdrRe  = regexp.MustCompile(`Two Way Quotes \(Treasury Bonds\)\s*-\s*(\d{1,2} [A-Za-z]+ \d{4})`)
@@ -230,6 +231,16 @@ func ParseWEIText(text, reportDate, sourceURL string) (*WEIReport, error) {
 			if v, err := parseNumber(m[1]); err == nil && v > -50 && v < 200 {
 				rep.Indicators = append(rep.Indicators, Observation{
 					SeriesID: SeriesCCPI, Label: "CCPI headline inflation (Y-o-Y)", Value: v, Unit: "pct",
+					AsOf: d, AsOfBasis: "month", Source: src, SourceURL: sourceURL,
+				})
+			}
+		}
+	}
+	if m := weiCoreRe.FindStringSubmatch(flat); m != nil {
+		if d, ok := endOfMonth(m[2]); ok {
+			if v, err := parseNumber(m[1]); err == nil && v > -50 && v < 200 {
+				rep.Indicators = append(rep.Indicators, Observation{
+					SeriesID: SeriesCCPICore, Label: "CCPI core inflation (Y-o-Y)", Value: v, Unit: "pct",
 					AsOf: d, AsOfBasis: "month", Source: src, SourceURL: sourceURL,
 				})
 			}

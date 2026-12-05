@@ -74,5 +74,32 @@
     "today": "Today",
     "largest": "Largest",
     "tables": "Tables"
+  },
+  "ip": {
+    "closest": "Closest holder name to “{query}” (match {pct}%)",
+    "tablesOf": "Top-20 tables of {count} CSE companies",
+    "session": "Session {v} ({pct})",
+    "changeShares": "{v} shares vs previous table",
+    "graphHint": "Click any company node → Stock Profile · Click any co-investor → Investor Profile",
+    "graphMeta": "{companies} CSE Holdings · {co} Co-Investors",
+    "coHolds": "Co-holds: {list}",
+    "indexing": "Indexing…",
+    "indexTop": "Index Top 25",
+    "rule": "Rule: {rule}",
+    "spellings": "{count} spellings merged",
+    "loadErr": "Could not load this holder: {message}",
+    "twr": "1Y Price Return (TWR)",
+    "equities": "{count} CSE Equities",
+    "avgStake": "Avg stake {pct}%",
+    "linked": "{count} Linked",
+    "holdingsTitle": "Publicly Disclosed CSE Equity Holdings ({count})",
+    "tableAsAt": "Table as at {date}",
+    "unchanged": "Unchanged",
+    "oneTable": "Only one table stored",
+    "noQuarterPrices": "n/a · no quarter-end prices for the stored tables.",
+    "former": "Former top-20 positions ({count})",
+    "absent": "Absent from the {date} table",
+    "coTitle": "Co-Investors Sharing Positions With {name} ({count})",
+    "shared": "Shared: {list}"
   }
 }

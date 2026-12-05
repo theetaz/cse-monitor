@@ -124,5 +124,35 @@
     "conc": "Top 5: {top5}% · Top 20: {top20}% · Float: {float}%",
     "peerTitle": "{sector} Peer Positioning — Market Cap (LKR B) vs Return (%)",
     "peerHint": "Click any bubble to jump to peer profile"
+  },
+  "sp": {
+    "parsing": "Parsing",
+    "parsePdfs": "Parse PDFs",
+    "clickParse": "Click Parse PDFs ↑",
+    "loading": "Loading company…",
+    "share": "Share {symbol}",
+    "shareText": "{name} ({symbol}) LKR {price} ({sign}{pct}%) on the CSE",
+    "shareTextNoQuote": "{symbol} on the Colombo Stock Exchange",
+    "heuristicScore": "HEURISTIC SCORE {score}/100",
+    "fullTable": "Full Table",
+    "noParsed": "No parsed quarters for {symbol}; financials unavailable.",
+    "board": "Board of Directors ({count})",
+    "shareChart": "Share {symbol} chart",
+    "shareChartLabel": "Share chart",
+    "chartOn": "{symbol} chart on CSE Monitor",
+    "extracting": "Extracting PDFs...",
+    "extract6": "Extract Up To 6 Filings",
+    "filed": "{period} · filed {date}",
+    "top20": "Top 20 Major Shareholders ({count})",
+    "tableIncomplete": "Table incomplete or inconsistent in the filing; check the source PDF",
+    "asAt": "As at {date}",
+    "noRemarks": "No remarks provided.",
+    "pay": "Pay: {date}",
+    "noDocs": "No {kind} PDFs listed for {symbol}.",
+    "doc": {
+      "quarterly": "quarterly",
+      "annual": "annual",
+      "other": "other"
+    }
   }
 }

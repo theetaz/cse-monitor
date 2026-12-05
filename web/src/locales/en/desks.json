@@ -66,5 +66,33 @@
   "workflows": {
     "label": "Nodes",
     "guide": "Node-based workflows that chain screens, alerts and reports."
+  },
+  "cmp": {
+    "symbolAria": "Stock symbol",
+    "pricePerf": "Price performance",
+    "priceStored": "Price (LKR, latest stored close)",
+    "lastPrice": "Last price (LKR)",
+    "m1": "1 month",
+    "m3": "3 months",
+    "hi52": "52-week high",
+    "lo52": "52-week low",
+    "vol": "Volatility (1Y, annualised)",
+    "dy": "Dividend yield (TTM)",
+    "dps": "Dividend per share (TTM)",
+    "fund": "Fundamentals (parsed filings)",
+    "profit": "Profit (TTM)",
+    "nav": "NAV per share (LKR)",
+    "tech": "Technicals",
+    "vs50": "vs 50-day average",
+    "sectorNa": "Sector n/a",
+    "title": "Compare two stocks",
+    "swap": "Swap",
+    "chooseTwo": "Choose two different stocks.",
+    "rebased": "Price, rebased to 100",
+    "common": "{days} common sessions · correlation {corr}",
+    "noOverlap": "No overlapping daily closes stored for these two stocks yet.",
+    "foot": "Green marks the stronger figure where higher or lower is plainly better; it is a comparison, not advice.",
+    "flagged": "Some filing inputs are flagged for review.",
+    "unofficial": "unofficial"
   }
 }

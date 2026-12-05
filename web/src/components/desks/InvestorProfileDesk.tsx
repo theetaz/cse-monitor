@@ -27,7 +27,7 @@ import {
   Wallet,
 } from "lucide-react";
 import { api } from "@/lib/api";
-import { CATEGORY_COLOR, ownershipApi, type InvestorProfileV2 } from "@/lib/ownership";
+import { CATEGORY_COLOR, holderCategoryLabel, ownershipApi, type InvestorProfileV2 } from "@/lib/ownership";
 import { HolderSearchResults } from "@/components/ownership/HolderSearchResults";
 import { DirectorDealingsFeed } from "@/components/ownership/DirectorDealings";
 import { InvestorLeaderboard } from "@/components/ownership/InvestorLeaderboard";
@@ -37,7 +37,7 @@ import { formatCompact, formatLKR, formatPct, formatPrice } from "@/lib/format";
 import { TickerLink } from "@/components/TickerLink";
 import { InvestorLink } from "@/components/InvestorLink";
 import { Skeleton, TopProgressBar } from "@/components/ui/skeleton";
-import { t } from "@/lib/i18n";
+import { t, currentLocale } from "@/lib/i18n";
 
 interface InvestorProfileDeskProps {
   selectedInvestor: string;
@@ -45,9 +45,19 @@ interface InvestorProfileDeskProps {
   onInspectStock: (symbol: string) => void;
 }
 
+/** English labels the server used before it sent category ids; kept so filtering still works against older payloads. */
+const CATEGORY_LABEL_EN: Record<string, string> = {
+  institution: "Institution",
+  individual: "Individual",
+  government: "Government",
+  fund: "Fund",
+  foreign: "Foreign",
+  nominee_margin: "Nominee / margin",
+};
+
 const SECTOR_COLORS = ["#f59e0b", "#10b981", "#38bdf8", "#a855f7", "#f43f5e", "#64748b"];
 
-const TYPE_FILTERS = ["ALL", "Institution", "Individual", "Government", "Fund", "Foreign", "Nominee / margin"];
+const TYPE_FILTERS = ["ALL", "institution", "individual", "government", "fund", "foreign", "nominee_margin"];
 
 const CHANGE_STYLE: Record<string, { text: string; cls: string }> = {
   entered: { text: "NEW", cls: "text-emerald-500" },
@@ -84,9 +94,7 @@ function InvestorRelationshipGraph({
           <Network className="h-3.5 w-3.5" />
           {t("investors.graphTitle")}
         </span>
-        <span className="text-muted-foreground">
-          Click any company node → Stock Profile · Click any co-investor → Investor Profile
-        </span>
+        <span className="text-muted-foreground">{t("investors.ip.graphHint")}</span>
       </div>
 
       <div className="overflow-x-auto">
@@ -167,7 +175,7 @@ function InvestorRelationshipGraph({
               textAnchor="middle"
               className="fill-sky-400 font-mono text-[9.5px] font-semibold uppercase"
             >
-              {profile.investorType}
+              {holderCategoryLabel(profile.category, profile.investorType)}
             </text>
             <text
               x={420}
@@ -192,17 +200,14 @@ function InvestorRelationshipGraph({
               fill={profile.todayPnlLkr >= 0 ? "#10b981" : "#f43f5e"}
               className="font-mono text-[10px] font-semibold"
             >
-              Session {profile.todayPnlLkr >= 0 ? "+" : ""}
-              {formatLKR(profile.todayPnlLkr)} ({formatPct(profile.todayPnlPct)})
+              {t("investors.ip.session", { v: `${profile.todayPnlLkr >= 0 ? "+" : ""}${formatLKR(profile.todayPnlLkr)}`, pct: formatPct(profile.todayPnlPct) })}
             </text>
             <text
               x={420}
               y={171}
               textAnchor="middle"
               className="fill-muted-foreground font-mono text-[9px]"
-            >
-              {profile.companyCount} CSE Holdings · {profile.coInvestors.length} Co-Investors
-            </text>
+            >{t("investors.ip.graphMeta", { companies: profile.companyCount, co: profile.coInvestors.length })}</text>
           </g>
 
           {/* Right: Co-Investors (Clickable!) */}
@@ -225,9 +230,7 @@ function InvestorRelationshipGraph({
               <text x={630} y={rightYs[i] - 3} className="fill-foreground font-sans text-[10px] font-semibold">
                 {co.name.length > 24 ? co.name.slice(0, 23) + "…" : co.name}
               </text>
-              <text x={630} y={rightYs[i] + 12} className="fill-sky-400 font-mono text-[9px]">
-                Co-holds: {co.sharedSymbols.map((s) => s.split(".")[0]).slice(0, 3).join(", ")}
-              </text>
+              <text x={630} y={rightYs[i] + 12} className="fill-sky-400 font-mono text-[9px]">{t("investors.ip.coHolds", { list: co.sharedSymbols.map((s) => s.split(".")[0]).slice(0, 3).join(", ") })}</text>
               <text
                 x={820}
                 y={rightYs[i] + 12}
@@ -285,7 +288,7 @@ export function InvestorProfileDesk({
   const filteredBoard = useMemo(() => {
     const q = filterText.trim().toLowerCase();
     return (boardQuery.data?.investors || []).filter((inv) => {
-      if (typeFilter !== "ALL" && inv.investorType !== typeFilter) return false;
+      if (typeFilter !== "ALL" && (inv.category ?? "") !== typeFilter && inv.investorType !== CATEGORY_LABEL_EN[typeFilter]) return false;
       if (!q) return true;
       return (
         inv.name.toLowerCase().includes(q) ||
@@ -320,7 +323,7 @@ export function InvestorProfileDesk({
               className="inline-flex items-center gap-1 border border-amber-500/50 bg-amber-500/12 px-1.5 py-0.5 font-mono text-[9.5px] font-semibold text-amber-600 dark:text-amber-400 cursor-pointer disabled:opacity-50"
             >
               <RefreshCw className={`h-2.5 w-2.5 ${crawlMut.isPending ? "animate-spin" : ""}`} />
-              {crawlMut.isPending ? "Indexing…" : "Index Top 25"}
+              {crawlMut.isPending ? t("investors.ip.indexing") : t("investors.ip.indexTop")}
             </button>
           </div>
 
@@ -347,7 +350,7 @@ export function InvestorProfileDesk({
                         : "border-border text-muted-foreground hover:text-foreground"
                     }`}
                   >
-                    {ty === "ALL" ? t("investors.all") : ty}
+                    {ty === "ALL" ? t("investors.all") : holderCategoryLabel(ty, ty)}
                   </button>
                 )
               )}
@@ -409,7 +412,7 @@ export function InvestorProfileDesk({
                             className="h-1.5 w-1.5"
                             style={{ backgroundColor: CATEGORY_COLOR[(inv as { category?: string }).category as keyof typeof CATEGORY_COLOR] ?? "#64748b" }}
                           />
-                          {inv.investorType}
+                          {holderCategoryLabel(inv.category, inv.investorType)}
                         </span>
                         <span>· {inv.companyCount} co.</span>
                       </div>
@@ -494,10 +497,10 @@ export function InvestorProfileDesk({
                 <h2 className="text-base font-bold text-foreground">{profile?.name || activeName}</h2>
                 {profile && (
                   <span
-                    title={`Rule: ${profile.categoryRule}`}
+                    title={t("investors.ip.rule", { rule: profile.categoryRule })}
                     className="cursor-help border border-sky-500/40 bg-sky-500/12 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-sky-500"
                   >
-                    {profile.investorType}
+                    {holderCategoryLabel(profile.category, profile.investorType)}
                   </span>
                 )}
                 {profile?.foreign && profile.category !== "foreign" && (
@@ -509,18 +512,14 @@ export function InvestorProfileDesk({
               <p className="mt-0.5 font-mono text-[10px] text-muted-foreground">
                 {profile && profile.matchScore < 1 ? (
                   <>
-                    Closest holder name to &ldquo;{profile.query}&rdquo; (match{" "}
-                    {(profile.matchScore * 100).toFixed(0)}%) ·{" "}
+                    {t("investors.ip.closest", { query: profile.query, pct: (profile.matchScore * 100).toFixed(0) })} ·{" "}
                   </>
                 ) : null}
                 {profile?.spellings && profile.spellings.length > 1 && (
-                  <span title={profile.spellings.join("\n")} className="cursor-help underline decoration-dotted">
-                    {profile.spellings.length} spellings merged
-                  </span>
+                  <span title={profile.spellings.join("\n")} className="cursor-help underline decoration-dotted">{t("investors.ip.spellings", { count: profile.spellings.length })}</span>
                 )}
                 {profile?.spellings && profile.spellings.length > 1 ? " · " : ""}
-                Top-20 tables of {profile?.companiesIndexed ?? boardQuery.data?.companiesIndexed ?? 0} CSE
-                companies
+                {t("investors.ip.tablesOf", { count: profile?.companiesIndexed ?? boardQuery.data?.companiesIndexed ?? 0 })}
               </p>
             </div>
             {profile && (
@@ -558,9 +557,7 @@ export function InvestorProfileDesk({
               />
             )}
             {profileQuery.isError && !profile ? (
-              <div className="border border-rose-500/40 bg-rose-500/5 p-3 font-mono text-[11px] text-rose-500">
-                Could not load this holder: {(profileQuery.error as Error).message}
-              </div>
+              <div className="border border-rose-500/40 bg-rose-500/5 p-3 font-mono text-[11px] text-rose-500">{t("investors.ip.loadErr", { message: (profileQuery.error as Error).message })}</div>
             ) : profileQuery.isLoading && !profile ? (
               <div className="space-y-3">
                 <div className="grid grid-cols-2 gap-2 md:grid-cols-5">
@@ -591,9 +588,7 @@ export function InvestorProfileDesk({
                   </div>
 
                   <div className="border border-border bg-background/60 p-2.5">
-                    <div className="text-[9.5px] uppercase text-muted-foreground" title={profile.wealthBasis}>
-                      1Y Price Return (TWR)
-                    </div>
+                    <div className="text-[9.5px] uppercase text-muted-foreground" title={profile.wealthBasis}>{t("investors.ip.twr")}</div>
                     <div
                       className={`mt-0.5 text-sm font-bold tabular ${
                         wealthUp ? "text-emerald-500" : "text-rose-500"
@@ -622,21 +617,15 @@ export function InvestorProfileDesk({
                     <div className="text-[9.5px] uppercase text-muted-foreground">
                       {t("investors.tracked")}
                     </div>
-                    <div className="mt-0.5 text-sm font-bold text-foreground tabular">
-                      {profile.companyCount} CSE Equities
-                    </div>
-                    <div className="text-[10px] text-muted-foreground">
-                      Avg stake {profile.avgStakePct.toFixed(2)}%
-                    </div>
+                    <div className="mt-0.5 text-sm font-bold text-foreground tabular">{t("investors.ip.equities", { count: profile.companyCount })}</div>
+                    <div className="text-[10px] text-muted-foreground">{t("investors.ip.avgStake", { pct: profile.avgStakePct.toFixed(2) })}</div>
                   </div>
 
                   <div className="border border-border bg-background/60 p-2.5">
                     <div className="text-[9.5px] uppercase text-muted-foreground">
                       {t("investors.coInvestor")}
                     </div>
-                    <div className="mt-0.5 text-sm font-bold text-sky-500 tabular">
-                      {profile.coInvestors.length} Linked
-                    </div>
+                    <div className="mt-0.5 text-sm font-bold text-sky-500 tabular">{t("investors.ip.linked", { count: profile.coInvestors.length })}</div>
                     <div className="text-[10px] text-muted-foreground">{t("investors.sharedStakes")}</div>
                   </div>
                 </div>
@@ -708,7 +697,7 @@ export function InvestorProfileDesk({
                                 fontSize: "10.5px",
                                 fontFamily: "var(--font-mono)",
                               }}
-                              formatter={(val) => [formatLKR(Number(val)), "Value"]}
+                              formatter={(val) => [formatLKR(Number(val)), t("common.value")]}
                             />
                             <Area
                               type="monotone"
@@ -759,7 +748,7 @@ export function InvestorProfileDesk({
                                 fontSize: "10.5px",
                                 fontFamily: "var(--font-mono)",
                               }}
-                              formatter={(v) => [`${Number(v).toFixed(1)}%`, "Weight"]}
+                              formatter={(v) => [`${Number(v).toFixed(1)}%`, t("investors.col.weight")]}
                             />
                           </PieChart>
                         </ResponsiveContainer>
@@ -791,9 +780,7 @@ export function InvestorProfileDesk({
                 <div className="border border-border bg-background/50">
                   <div className="flex items-center justify-between border-b border-border bg-muted/30 px-3 py-1.5 font-mono text-[10.5px] font-semibold uppercase">
                     <span className="inline-flex items-center gap-1.5">
-                      <Building2 className="h-3.5 w-3.5 text-amber-500" />
-                      Publicly Disclosed CSE Equity Holdings ({profile.holdings.length})
-                    </span>
+                      <Building2 className="h-3.5 w-3.5 text-amber-500" />{t("investors.ip.holdingsTitle", { count: profile.holdings.length })}</span>
                     <span className="text-muted-foreground">{t("investors.clickTicker")}</span>
                   </div>
                   <div className="overflow-x-auto">
@@ -829,19 +816,19 @@ export function InvestorProfileDesk({
                                 {h.companyName}
                               </div>
                             </td>
-                            <td className="px-2 py-1.5 text-right text-muted-foreground" title={h.asOfLabel ? `Table as at ${h.asOfLabel}` : undefined}>
+                            <td className="px-2 py-1.5 text-right text-muted-foreground" title={h.asOfLabel ? t("investors.ip.tableAsAt", { date: h.asOfLabel }) : undefined}>
                               #{h.rank}
                             </td>
                             <td
                               className={`px-2 py-1.5 text-right text-[10px] font-bold ${CHANGE_STYLE[h.change ?? ""]?.cls ?? "text-muted-foreground"}`}
                               title={
                                 h.changeShares
-                                  ? `${h.changeShares > 0 ? "+" : ""}${h.changeShares.toLocaleString()} shares vs previous table`
+                                  ? t("investors.ip.changeShares", { v: `${h.changeShares > 0 ? "+" : ""}${h.changeShares.toLocaleString(currentLocale())}` })
                                   : h.change === "entered"
-                                    ? "Entered the top 20"
+                                    ? t("ownership.mx.entered")
                                     : h.change
-                                      ? "Unchanged"
-                                      : "Only one table stored"
+                                      ? t("investors.ip.unchanged")
+                                      : t("investors.ip.oneTable")
                               }
                             >
                               {CHANGE_STYLE[h.change ?? ""]?.text ?? "·"}
@@ -894,9 +881,7 @@ export function InvestorProfileDesk({
                       <span className="normal-case text-muted-foreground">{t("investors.quarterValueNote")}</span>
                     </div>
                     {profile.quarterTrend.length === 0 ? (
-                      <div className="p-3 text-center font-mono text-[11px] text-muted-foreground">
-                        n/a · no quarter-end prices for the stored tables.
-                      </div>
+                      <div className="p-3 text-center font-mono text-[11px] text-muted-foreground">{t("investors.ip.noQuarterPrices")}</div>
                     ) : (
                       <table className="w-full text-left font-mono text-[11px] tabular">
                         <thead className="border-b border-border bg-muted/20 text-[9.5px] uppercase text-muted-foreground">
@@ -933,9 +918,7 @@ export function InvestorProfileDesk({
                   </div>
                   {profile.formerHoldings.length > 0 && (
                     <div className="border border-border bg-background/50">
-                      <div className="border-b border-border bg-muted/30 px-3 py-1.5 font-mono text-[10.5px] font-semibold uppercase">
-                        Former top-20 positions ({profile.formerHoldings.length})
-                      </div>
+                      <div className="border-b border-border bg-muted/30 px-3 py-1.5 font-mono text-[10.5px] font-semibold uppercase">{t("investors.ip.former", { count: profile.formerHoldings.length })}</div>
                       <table className="w-full text-left font-mono text-[11px] tabular">
                         <thead className="border-b border-border bg-muted/20 text-[9.5px] uppercase text-muted-foreground">
                           <tr>
@@ -947,7 +930,7 @@ export function InvestorProfileDesk({
                         </thead>
                         <tbody className="divide-y divide-border/40">
                           {profile.formerHoldings.map((f) => (
-                            <tr key={f.symbol} className="hover:bg-muted/30" title={`Absent from the ${f.currentAsOf} table`}>
+                            <tr key={f.symbol} className="hover:bg-muted/30" title={t("investors.ip.absent", { date: f.currentAsOf })}>
                               <td className="px-2.5 py-1.5">
                                 <TickerLink symbol={f.symbol} onNavigate={onInspectStock} className="font-bold text-amber-600 dark:text-amber-400">
                                   {f.symbol.split(".")[0]}
@@ -968,9 +951,7 @@ export function InvestorProfileDesk({
                 {/* Co-Investors Directory */}
                 {profile.coInvestors.length > 0 && (
                   <div className="border border-border bg-background/50 p-3">
-                    <div className="mb-2 font-mono text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-                      Co-Investors Sharing Positions With {profile.name} ({profile.coInvestors.length})
-                    </div>
+                    <div className="mb-2 font-mono text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">{t("investors.ip.coTitle", { name: profile.name, count: profile.coInvestors.length })}</div>
                     <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2 xl:grid-cols-3">
                       {profile.coInvestors.map((co) => (
                         <InvestorLink
@@ -983,15 +964,13 @@ export function InvestorProfileDesk({
                             <div className="truncate text-xs font-semibold text-foreground">
                               {co.name}
                             </div>
-                            <div className="mt-0.5 font-mono text-[9.5px] text-sky-500">
-                              Shared: {co.sharedSymbols.map((s) => s.split(".")[0]).join(", ")}
-                            </div>
+                            <div className="mt-0.5 font-mono text-[9.5px] text-sky-500">{t("investors.ip.shared", { list: co.sharedSymbols.map((s) => s.split(".")[0]).join(", ") })}</div>
                           </div>
                           <div className="shrink-0 text-right font-mono tabular">
                             <div className="text-[11px] font-bold text-amber-500">
                               {formatLKR(co.totalWealthLkr)}
                             </div>
-                            <div className="text-[9px] text-muted-foreground">{co.investorType}</div>
+                            <div className="text-[9px] text-muted-foreground">{holderCategoryLabel(co.category, co.investorType)}</div>
                           </div>
                         </InvestorLink>
                       ))}

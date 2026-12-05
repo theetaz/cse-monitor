@@ -17,6 +17,7 @@ import { RiskModelPanel } from "@/components/news/RiskModelPanel";
 import { api, type ImpactStock, type StockQuote } from "@/lib/api";
 import { deltaBg, deltaTone, fmtNum, fmtSign } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { t } from "@/lib/i18n";
 
 interface GeopoliticsDeskProps {
   stocks?: StockQuote[];
@@ -58,10 +59,10 @@ export function GeopoliticsDesk({ stocks = [], onInspectStock }: GeopoliticsDesk
   }, [data?.events, themeFilter]);
 
   const dirBadge = (dir: ImpactStock["direction"]) => {
-    if (dir === "positive") return <Badge variant="positive">TAILWIND</Badge>;
-    if (dir === "negative") return <Badge variant="negative">HEADWIND</Badge>;
-    if (dir === "unmeasured") return <Badge variant="outline">NOT MEASURED</Badge>;
-    return <Badge variant="amber">MIXED</Badge>;
+    if (dir === "positive") return <Badge variant="positive">{t("geo.tone.tail")}</Badge>;
+    if (dir === "negative") return <Badge variant="negative">{t("geo.desk.headwind")}</Badge>;
+    if (dir === "unmeasured") return <Badge variant="outline">{t("geo.tone.none")}</Badge>;
+    return <Badge variant="amber">{t("geo.desk.mixed")}</Badge>;
   };
 
   if (geoQuery.isLoading) {
@@ -107,9 +108,7 @@ export function GeopoliticsDesk({ stocks = [], onInspectStock }: GeopoliticsDesk
             </div>
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-sm font-bold tracking-tight">
-                  Sri Lanka Geopolitics &amp; Market Transmission Desk
-                </h2>
+                <h2 className="text-sm font-bold tracking-tight">{t("geo.desk.title")}</h2>
                 <Badge variant={riskIdx >= 65 ? "negative" : riskIdx <= 35 ? "positive" : "amber"}>
                   {data?.riskLabel || "n/a"}
                 </Badge>
@@ -121,16 +120,16 @@ export function GeopoliticsDesk({ stocks = [], onInspectStock }: GeopoliticsDesk
 
           <div className="w-full sm:w-64 shrink-0">
             <div className="flex items-center justify-between font-mono text-[10.5px]">
-              <span className="text-muted-foreground uppercase">Policy &amp; Macro Stress</span>
+              <span className="text-muted-foreground uppercase">{t("geo.desk.stress")}</span>
               <span className="font-bold">{riskKnown ? `${riskIdx} / 100` : "n/a"}</span>
             </div>
             <div className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-muted">
               <div style={{ width: `${riskKnown ? riskIdx : 0}%` }} className={cn("h-full transition-all", riskColor)} />
             </div>
             <div className="mt-1 flex justify-between font-mono text-[9.5px] text-muted-foreground">
-              <span>Calm</span>
-              <span>Watch</span>
-              <span>Risk-Off</span>
+              <span>{t("geo.desk.calm")}</span>
+              <span>{t("geo.desk.watch")}</span>
+              <span>{t("geo.desk.riskOff")}</span>
             </div>
           </div>
         </div>
@@ -150,8 +149,8 @@ export function GeopoliticsDesk({ stocks = [], onInspectStock }: GeopoliticsDesk
         <Card className="h-fit">
           <CardHeader>
             <div className="flex items-center gap-2">
-              <Badge variant="amber">SHOCKS</Badge>
-              <CardTitle>Sri Lanka Scenarios</CardTitle>
+              <Badge variant="amber">{t("geo.desk.shocks")}</Badge>
+              <CardTitle>{t("geo.desk.scenarios")}</CardTitle>
             </div>
           </CardHeader>
           <div className="flex flex-col gap-1.5 p-2.5">
@@ -183,7 +182,7 @@ export function GeopoliticsDesk({ stocks = [], onInspectStock }: GeopoliticsDesk
                     {typeof sc.aspiImpact === "number" ? (
                       <span className={cn("font-semibold", deltaTone(sc.aspiImpact))}>{fmtSign(sc.aspiImpact)}%</span>
                     ) : (
-                      "not measured"
+                      t("geo.desk.notMeasured")
                     )}
                   </div>
                 </button>
@@ -196,12 +195,10 @@ export function GeopoliticsDesk({ stocks = [], onInspectStock }: GeopoliticsDesk
         <Card>
           <CardHeader>
             <div className="flex items-center gap-2 flex-wrap">
-              <Badge variant="sky">IMPACT MAP</Badge>
-              <CardTitle>How This Event Translates into CSE Stocks</CardTitle>
+              <Badge variant="sky">{t("geo.desk.impactMap")}</Badge>
+              <CardTitle>{t("geo.desk.howTitle")}</CardTitle>
             </div>
-            <span className="font-mono text-[10.5px] text-muted-foreground">
-              Click any CSE stock to inspect its chart
-            </span>
+            <span className="font-mono text-[10.5px] text-muted-foreground">{t("geo.desk.clickStock")}</span>
           </CardHeader>
 
           {activeScenario && (
@@ -209,9 +206,7 @@ export function GeopoliticsDesk({ stocks = [], onInspectStock }: GeopoliticsDesk
               {/* Stage 1: Triggering Event & Plain-English Summary */}
               <div className="rounded-lg border border-amber-500/30 bg-amber-500/8 p-3">
                 <div className="flex items-center gap-2 font-mono text-[10.5px] font-semibold uppercase text-amber-600 dark:text-amber-400">
-                  <ShieldAlert className="h-3.5 w-3.5" />
-                  1. Trigger Event · {activeScenario.category}
-                </div>
+                  <ShieldAlert className="h-3.5 w-3.5" />{t("geo.desk.trigger", { category: activeScenario.category })}</div>
                 <div className="mt-1 text-sm font-bold">{activeScenario.title}</div>
                 <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
                   {activeScenario.summary}
@@ -228,9 +223,8 @@ export function GeopoliticsDesk({ stocks = [], onInspectStock }: GeopoliticsDesk
                   ))}
                 </div>
                 {(activeScenario.shocks?.length ?? 0) > 0 && (
-                  <div className="mt-2 font-mono text-[10.5px] text-muted-foreground">
-                    Shocks: <span className="font-semibold text-foreground">{activeScenario.shocks!.join(" · ")}</span>
-                    {" · "}modelled ASPI{" "}
+                  <div className="mt-2 font-mono text-[10.5px] text-muted-foreground">{t("geo.desk.shocksLbl")}{" "}<span className="font-semibold text-foreground">{activeScenario.shocks!.join(" · ")}</span>
+                    {" · "}{t("geo.desk.modelledAspi")}{" "}
                     {typeof activeScenario.aspiImpact === "number" ? (
                       <span className={cn("font-semibold", deltaTone(activeScenario.aspiImpact))}>{fmtSign(activeScenario.aspiImpact)}%</span>
                     ) : (
@@ -248,9 +242,7 @@ export function GeopoliticsDesk({ stocks = [], onInspectStock }: GeopoliticsDesk
 
               {/* Stage 2: Affected CSE GICS Sectors */}
               <div>
-                <div className="mb-2 font-mono text-[10.5px] font-semibold uppercase tracking-wider text-muted-foreground">
-                  2. Largest modelled sector moves (measured β · live session %)
-                </div>
+                <div className="mb-2 font-mono text-[10.5px] font-semibold uppercase tracking-wider text-muted-foreground">{t("geo.desk.step2")}</div>
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                   {activeScenario.sectors.map((sec) => (
                     <div
@@ -263,14 +255,12 @@ export function GeopoliticsDesk({ stocks = [], onInspectStock }: GeopoliticsDesk
                           {typeof sec.impact === "number" && (
                             <span
                               className={cn("tabular text-[11px] font-bold", deltaTone(sec.impact))}
-                              title={sec.lowConfidence ? "Modelled impact, low confidence" : "Modelled impact"}
+                              title={sec.lowConfidence ? t("geo.desk.impactLow") : t("geo.desk.impact")}
                             >
                               {fmtSign(sec.impact)}%{sec.lowConfidence ? "*" : ""}
                             </span>
                           )}
-                          <span className={cn("tabular text-[10px] text-muted-foreground")} title="Live session move">
-                            {fmtSign(sec.livePct)}% today
-                          </span>
+                          <span className={cn("tabular text-[10px] text-muted-foreground")} title={t("geo.desk.liveMove")}>{t("geo.desk.today", { v: fmtSign(sec.livePct) })}</span>
                           {dirBadge(sec.direction)}
                         </div>
                       </div>
@@ -282,9 +272,7 @@ export function GeopoliticsDesk({ stocks = [], onInspectStock }: GeopoliticsDesk
 
               {/* Stage 3: Live Hydrated CSE Equities */}
               <div>
-                <div className="mb-2 font-mono text-[10.5px] font-semibold uppercase tracking-wider text-muted-foreground">
-                  3. Largest modelled moves among the 60 largest stocks (own β)
-                </div>
+                <div className="mb-2 font-mono text-[10.5px] font-semibold uppercase tracking-wider text-muted-foreground">{t("geo.desk.step3")}</div>
                 <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
                   {activeScenario.stocks.map((st) => (
                     <button
@@ -316,11 +304,11 @@ export function GeopoliticsDesk({ stocks = [], onInspectStock }: GeopoliticsDesk
                       </p>
                       <div className="mt-2 flex items-center justify-between border-t border-border/60 pt-1.5 font-mono text-[11px]">
                         <span className="font-semibold">
-                          {st.price > 0 ? `LKR ${fmtNum(st.price)}` : "Quote pending"}
+                          {st.price > 0 ? t("markets.wl.lkr", { price: fmtNum(st.price) }) : t("geo.desk.quotePending")}
                         </span>
                         {typeof st.impact === "number" && (
-                          <span className={cn("font-bold", deltaTone(st.impact))} title={st.lowConfidence ? "Modelled impact, low confidence" : "Modelled impact"}>
-                            model {fmtSign(st.impact)}%{st.lowConfidence ? "*" : ""}
+                          <span className={cn("font-bold", deltaTone(st.impact))} title={st.lowConfidence ? t("geo.desk.impactLow") : t("geo.desk.impact")}>
+                            {t("geo.desk.model")} {fmtSign(st.impact)}%{st.lowConfidence ? "*" : ""}
                           </span>
                         )}
                         {st.price > 0 && (
@@ -337,18 +325,13 @@ export function GeopoliticsDesk({ stocks = [], onInspectStock }: GeopoliticsDesk
                     </button>
                   ))}
                   {activeScenario.stocks.length === 0 && (
-                    <div className="text-[11px] text-muted-foreground">
-                      No large stock has its own measured sensitivity to this scenario&apos;s shocks.
-                    </div>
+                    <div className="text-[11px] text-muted-foreground">{t("geo.desk.noOwn")}</div>
                   )}
                 </div>
               </div>
 
               <p className="border-t border-border/60 pt-2 text-[10.5px] leading-snug text-muted-foreground">
-                {activeScenario.basis ||
-                  "Impacts come from the scenario engine's measured sensitivities."}{" "}
-                * low confidence (|t| below 2 or few observations). Build custom shocks and see the impact on a portfolio on the
-                Research desk (Scenario Engine).
+                {activeScenario.basis || t("geo.desk.basis")} {t("geo.desk.lowConfNote")}
               </p>
             </div>
           )}
@@ -358,8 +341,8 @@ export function GeopoliticsDesk({ stocks = [], onInspectStock }: GeopoliticsDesk
         <Card>
           <CardHeader>
             <div className="flex items-center gap-2">
-              <Badge variant="amber">SIGNALS</Badge>
-              <CardTitle>Sri Lanka Policy &amp; Risk Wire</CardTitle>
+              <Badge variant="amber">{t("profile.tab.signals")}</Badge>
+              <CardTitle>{t("geo.desk.wire")}</CardTitle>
             </div>
           </CardHeader>
 
@@ -376,7 +359,7 @@ export function GeopoliticsDesk({ stocks = [], onInspectStock }: GeopoliticsDesk
                     : "text-muted-foreground hover:text-foreground"
                 )}
               >
-                {tx}
+                {tx === "All" ? t("alerts.all") : tx}
               </button>
             ))}
           </div>
@@ -414,8 +397,8 @@ export function GeopoliticsDesk({ stocks = [], onInspectStock }: GeopoliticsDesk
                 <div className="mt-1.5 flex flex-wrap items-center gap-1">
                   <span className="font-mono text-[9.5px] text-muted-foreground">
                     {ev.source}
-                    {ev.outlets && ev.outlets > 1 ? ` +${ev.outlets - 1} outlet${ev.outlets > 2 ? "s" : ""}` : ""}
-                    {ev.toneMethod ? " · tone heuristic" : ""} ·
+                    {ev.outlets && ev.outlets > 1 ? ` ${t("geo.desk.outlets", { count: ev.outlets - 1 })}` : ""}
+                    {ev.toneMethod ? ` · ${t("geo.desk.toneHeuristic")}` : ""} ·
                   </span>
                   {ev.sectors.map((sec) => (
                     <span

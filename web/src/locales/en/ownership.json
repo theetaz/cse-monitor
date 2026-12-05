@@ -191,5 +191,13 @@
   },
   "loadError": "Could not load ownership data: {message}",
   "ddCount": "Director dealings ({count})",
-  "ddEmpty": "No director dealing notices stored for this company."
+  "ddEmpty": "No director dealing notices stored for this company.",
+  "hcat": {
+    "institution": "Institution",
+    "individual": "Individual",
+    "government": "Government",
+    "fund": "Fund",
+    "foreign": "Foreign",
+    "nominee_margin": "Nominee / margin"
+  }
 }

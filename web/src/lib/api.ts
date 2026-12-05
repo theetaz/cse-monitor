@@ -999,6 +999,8 @@ export interface InvestorWealthPoint {
 export interface CoInvestorLink {
   name: string;
   investorType: string;
+  /** Stable holder category id; investorType is its English label. */
+  category?: string;
   sharedSymbols: string[];
   sharedCount: number;
   totalWealthLkr: number;
@@ -1007,6 +1009,7 @@ export interface CoInvestorLink {
 export interface InvestorSummary {
   name: string;
   investorType: string;
+  category?: string;
   totalWealthLkr: number;
   todayPnlLkr: number;
   todayPnlPct: number;
@@ -1020,6 +1023,7 @@ export interface InvestorSummary {
 export interface InvestorProfilePayload {
   name: string;
   investorType: string;
+  category?: string;
   totalWealthLkr: number;
   todayPnlLkr: number;
   todayPnlPct: number;

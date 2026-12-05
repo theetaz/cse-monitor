@@ -9,6 +9,7 @@ import type { StockQuote } from "@/lib/api";
 import { researchApi, type CompareSide } from "@/lib/api/research";
 import { fmtCompact, fmtNum } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { t, useLang } from "@/lib/i18n";
 
 const COLOR_A = "#f59e0b";
 const COLOR_B = "#38bdf8";
@@ -58,7 +59,7 @@ function SymbolInput({
         onBlur={commit}
         onKeyDown={(e) => e.key === "Enter" && commit()}
         className="h-7 w-40 border border-input bg-background px-2 font-mono text-xs uppercase outline-none focus:border-primary"
-        aria-label="Stock symbol"
+        aria-label={t("desks.cmp.symbolAria")}
       />
     </div>
   );
@@ -73,6 +74,7 @@ export function CompareDesk({
   defaultSymbol: string;
   onInspectStock: (symbol: string) => void;
 }) {
+  const lang = useLang();
   const [a, setA] = useState(defaultSymbol || "JKH.N0000");
   const [b, setB] = useState(defaultSymbol === "COMB.N0000" ? "HNB.N0000" : "COMB.N0000");
   const q = useQuery({
@@ -89,48 +91,48 @@ export function CompareDesk({
     const B = d.b;
     return [
       {
-        title: "Price performance",
+        title: t("desks.cmp.pricePerf"),
         rows: [
-          { label: A.priceSource || B.priceSource ? "Price (LKR, latest stored close)" : "Last price (LKR)", a: A.price, b: B.price, fmt: num },
-          { label: "Today", a: A.pct, b: B.pct, fmt: pct, better: "high" },
-          { label: "1 month", a: A.returns["1M"], b: B.returns["1M"], fmt: pct, better: "high" },
-          { label: "3 months", a: A.returns["3M"], b: B.returns["3M"], fmt: pct, better: "high" },
-          { label: "6 months", a: A.returns["6M"], b: B.returns["6M"], fmt: pct, better: "high" },
-          { label: "Year to date", a: A.returns.YTD, b: B.returns.YTD, fmt: pct, better: "high" },
-          { label: "1 year", a: A.returns["1Y"], b: B.returns["1Y"], fmt: pct, better: "high" },
-          { label: "52-week high", a: A.high52w, b: B.high52w, fmt: num },
-          { label: "52-week low", a: A.low52w, b: B.low52w, fmt: num },
-          { label: "Volatility (1Y, annualised)", a: A.volatility1y, b: B.volatility1y, fmt: plainPct, better: "low" },
+          { label: A.priceSource || B.priceSource ? t("desks.cmp.priceStored") : t("desks.cmp.lastPrice"), a: A.price, b: B.price, fmt: num },
+          { label: t("calendar.today"), a: A.pct, b: B.pct, fmt: pct, better: "high" },
+          { label: t("desks.cmp.m1"), a: A.returns["1M"], b: B.returns["1M"], fmt: pct, better: "high" },
+          { label: t("desks.cmp.m3"), a: A.returns["3M"], b: B.returns["3M"], fmt: pct, better: "high" },
+          { label: t("backtest.p6m"), a: A.returns["6M"], b: B.returns["6M"], fmt: pct, better: "high" },
+          { label: t("world.ytd"), a: A.returns.YTD, b: B.returns.YTD, fmt: pct, better: "high" },
+          { label: t("backtest.p1y"), a: A.returns["1Y"], b: B.returns["1Y"], fmt: pct, better: "high" },
+          { label: t("desks.cmp.hi52"), a: A.high52w, b: B.high52w, fmt: num },
+          { label: t("desks.cmp.lo52"), a: A.low52w, b: B.low52w, fmt: num },
+          { label: t("desks.cmp.vol"), a: A.volatility1y, b: B.volatility1y, fmt: plainPct, better: "low" },
         ],
       },
       {
-        title: "Valuation",
+        title: t("help.groups.Valuation"),
         rows: [
-          { label: "Market cap", a: A.marketCap, b: B.marketCap, fmt: big },
+          { label: t("common.marketCap"), a: A.marketCap, b: B.marketCap, fmt: big },
           { label: "P/E (TTM)", a: A.valuation.pe, b: B.valuation.pe, fmt: num, better: "low" },
           { label: "P/B", a: A.valuation.pb, b: B.valuation.pb, fmt: num, better: "low" },
-          { label: "Dividend yield (TTM)", a: A.valuation.dividendYield, b: B.valuation.dividendYield, fmt: plainPct, better: "high" },
-          { label: "Dividend per share (TTM)", a: A.valuation.dpsTtm, b: B.valuation.dpsTtm, fmt: num },
+          { label: t("desks.cmp.dy"), a: A.valuation.dividendYield, b: B.valuation.dividendYield, fmt: plainPct, better: "high" },
+          { label: t("desks.cmp.dps"), a: A.valuation.dpsTtm, b: B.valuation.dpsTtm, fmt: num },
         ],
       },
       {
-        title: "Fundamentals (parsed filings)",
+        title: t("desks.cmp.fund"),
         rows: [
           { label: "EPS (TTM, LKR)", a: A.fundamentals.epsTtm, b: B.fundamentals.epsTtm, fmt: num, better: "high" },
-          { label: "Profit (TTM)", a: A.fundamentals.profitTtm, b: B.fundamentals.profitTtm, fmt: big, better: "high" },
-          { label: "NAV per share (LKR)", a: A.fundamentals.navPerShare, b: B.fundamentals.navPerShare, fmt: num },
+          { label: t("desks.cmp.profit"), a: A.fundamentals.profitTtm, b: B.fundamentals.profitTtm, fmt: big, better: "high" },
+          { label: t("desks.cmp.nav"), a: A.fundamentals.navPerShare, b: B.fundamentals.navPerShare, fmt: num },
           { label: "ROE", a: A.fundamentals.roe, b: B.fundamentals.roe, fmt: plainPct, better: "high" },
         ],
       },
       {
-        title: "Technicals",
+        title: t("desks.cmp.tech"),
         rows: [
           { label: "RSI (14)", a: A.technicals.rsi14, b: B.technicals.rsi14, fmt: num },
-          { label: "vs 50-day average", a: A.technicals.sma50DiffPct, b: B.technicals.sma50DiffPct, fmt: pct },
+          { label: t("desks.cmp.vs50"), a: A.technicals.sma50DiffPct, b: B.technicals.sma50DiffPct, fmt: pct },
         ],
       },
     ];
-  }, [d]);
+  }, [d, lang]);
 
   const tone = (r: Row, side: "a" | "b") => {
     if (!r.better || na(r.a) || na(r.b) || r.a === r.b) return "";
@@ -151,8 +153,8 @@ export function CompareDesk({
         </button>
         <div className="truncate text-[11px] text-muted-foreground">{s?.name || "—"}</div>
         <div className="truncate font-mono text-[10px] text-muted-foreground">
-          {s?.sector || "Sector n/a"}
-          {s?.sectorSource && s.sectorSource !== "cse_company_profile" ? " (unofficial)" : ""}
+          {s?.sector || t("desks.cmp.sectorNa")}
+          {s?.sectorSource && s.sectorSource !== "cse_company_profile" ? ` (${t("desks.cmp.unofficial")})` : ""}
         </div>
       </div>
       <WatchlistPicker symbol={sym} compact />
@@ -173,7 +175,7 @@ export function CompareDesk({
         <CardHeader>
           <div className="flex items-center gap-2">
             <GitCompareArrows className="h-3.5 w-3.5 text-amber-500" />
-            <CardTitle>Compare two stocks</CardTitle>
+            <CardTitle>{t("desks.cmp.title")}</CardTitle>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <SymbolInput key={`a-${a}`} value={a} onChange={setA} stocks={stocks} color={COLOR_A} />
@@ -184,14 +186,14 @@ export function CompareDesk({
                 setB(a);
               }}
               className="border border-border p-1 text-muted-foreground hover:text-foreground cursor-pointer"
-              aria-label="Swap"
+              aria-label={t("desks.cmp.swap")}
             >
               <ArrowLeftRight className="h-3.5 w-3.5" />
             </button>
             <SymbolInput key={`b-${b}`} value={b} onChange={setB} stocks={stocks} color={COLOR_B} />
           </div>
         </CardHeader>
-        {a === b && <div className="p-3 font-mono text-xs text-muted-foreground">Choose two different stocks.</div>}
+        {a === b && <div className="p-3 font-mono text-xs text-muted-foreground">{t("desks.cmp.chooseTwo")}</div>}
       </Card>
 
       {q.isLoading ? (
@@ -205,16 +207,12 @@ export function CompareDesk({
         <div className="grid grid-cols-1 items-stretch gap-2.5 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
           <Card>
             <CardHeader>
-              <CardTitle>Price, rebased to 100</CardTitle>
-              <span className="font-mono text-[10px] text-muted-foreground">
-                {d.commonDays} common sessions · correlation {d.correlation === null ? "n/a" : fmtNum(d.correlation, 2)}
-              </span>
+              <CardTitle>{t("desks.cmp.rebased")}</CardTitle>
+              <span className="font-mono text-[10px] text-muted-foreground">{t("desks.cmp.common", { days: d.commonDays, corr: d.correlation === null ? "n/a" : fmtNum(d.correlation, 2) })}</span>
             </CardHeader>
             <div className="relative min-h-[300px] flex-1">
               {d.series.length < 2 ? (
-                <div className="absolute inset-2 flex items-center justify-center border border-dashed border-border p-4 text-center font-mono text-xs text-muted-foreground">
-                  No overlapping daily closes stored for these two stocks yet.
-                </div>
+                <div className="absolute inset-2 flex items-center justify-center border border-dashed border-border p-4 text-center font-mono text-xs text-muted-foreground">{t("desks.cmp.noOverlap")}</div>
               ) : (
                 <div className="absolute inset-2">
                 <ResponsiveContainer width="100%" height="100%">
@@ -236,7 +234,7 @@ export function CompareDesk({
 
           <Card>
             <div className="grid grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1fr)] gap-2 border-b border-border bg-secondary/70 px-2.5 py-2">
-              <span className="font-mono text-[10px] uppercase text-muted-foreground">Metric</span>
+              <span className="font-mono text-[10px] uppercase text-muted-foreground">{t("financials.metricCol")}</span>
               {header(d.a, a, COLOR_A)}
               {header(d.b, b, COLOR_B)}
             </div>
@@ -257,8 +255,8 @@ export function CompareDesk({
               ))}
             </div>
             <div className="border-t border-border px-2.5 py-1.5 font-mono text-[10px] text-muted-foreground">
-              Green marks the stronger figure where higher or lower is plainly better; it is a comparison, not advice.
-              {(d.a.fundamentals.unverified || d.b.fundamentals.unverified) && " Some filing inputs are flagged for review."}
+              {t("desks.cmp.foot")}
+              {(d.a.fundamentals.unverified || d.b.fundamentals.unverified) && ` ${t("desks.cmp.flagged")}`}
               {d.a.fundamentals.reason && ` ${a.replace(/\.N0000$/, "")}: ${d.a.fundamentals.reason}.`}
               {d.b.fundamentals.reason && ` ${b.replace(/\.N0000$/, "")}: ${d.b.fundamentals.reason}.`}
             </div>

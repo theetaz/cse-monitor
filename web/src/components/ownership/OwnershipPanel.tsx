@@ -15,6 +15,7 @@ import { Globe2, Grid3x3, Info, PieChart as PieIcon, UserCheck } from "lucide-re
 import {
   CATEGORY_COLOR,
   CATEGORY_LABEL,
+  holderCategoryLabel,
   ownershipApi,
   type CapitalLine,
   type Concentration,
@@ -187,7 +188,7 @@ function ConcentrationCard({ latest, history }: { latest?: Concentration; histor
             {latest.byCategory.map((c) => (
               <div
                 key={c.category}
-                title={t("ownership.cat.title", { label: c.label, pct: c.pct.toFixed(2), count: c.count })}
+                title={t("ownership.cat.title", { label: holderCategoryLabel(c.category, c.label), pct: c.pct.toFixed(2), count: c.count })}
                 style={{ width: `${c.pct}%`, backgroundColor: CATEGORY_COLOR[c.category] }}
               />
             ))}
@@ -198,7 +199,7 @@ function ConcentrationCard({ latest, history }: { latest?: Concentration; histor
               <div key={c.category} className="flex items-center justify-between gap-2">
                 <span className="flex min-w-0 items-center gap-1.5">
                   <span className="h-2.5 w-2.5 shrink-0" style={{ backgroundColor: CATEGORY_COLOR[c.category] }} />
-                  <span className="truncate font-sans text-foreground">{c.label}</span>
+                  <span className="truncate font-sans text-foreground">{holderCategoryLabel(c.category, c.label)}</span>
                   <span className="text-[9.5px] text-muted-foreground">×{c.count}</span>
                 </span>
                 <span className="font-semibold tabular">{c.pct.toFixed(2)}%</span>

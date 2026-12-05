@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { TearSheetButton } from "@/components/workspace/TearSheetButton";
 import { MetricInfo } from "@/components/help/MetricInfo";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -64,9 +65,12 @@ interface StockProfileDeskProps {
   onToggleStar: (sym: string) => void;
   onSelectSymbol: (sym: string) => void;
   onSelectInvestor?: (investorName: string) => void;
+  /** Opens a tab from outside (keyboard shortcuts, layouts); nonce re-requests the same tab. */
+  requestedTab?: { tab: ProfileTab; nonce: number };
+  onTabChange?: (tab: ProfileTab) => void;
 }
 
-type ProfileTab = "summary" | "charts" | "signals" | "financials" | "valuation" | "shareholders" | "peers";
+export type ProfileTab = "summary" | "charts" | "signals" | "financials" | "valuation" | "shareholders" | "peers";
 type DocTab = "quarterly" | "annual" | "other";
 type WireTab = "announcements" | "media";
 type Period = "1D" | "1W" | "1M" | "3M" | "1Y";
@@ -92,10 +96,19 @@ export function StockProfileDesk({
   onToggleStar,
   onSelectSymbol,
   onSelectInvestor,
+  requestedTab,
+  onTabChange,
 }: StockProfileDeskProps) {
   const qc = useQueryClient();
 
-  const [tab, setTab] = useState<ProfileTab>("summary");
+  const [tab, setTab] = useState<ProfileTab>(requestedTab?.tab ?? "summary");
+  useEffect(() => {
+    if (requestedTab) setTab(requestedTab.tab);
+  }, [requestedTab]);
+  useEffect(() => {
+    onTabChange?.(tab);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tab]);
   const [docTab, setDocTab] = useState<DocTab>("quarterly");
   const [wireTab, setWireTab] = useState<WireTab>("announcements");
   // The chart tab loads its own bars (/api/v1/charts); the profile keeps
@@ -589,6 +602,7 @@ export function StockProfileDesk({
             </div>
 
             <div className="flex items-center gap-1.5">
+              <TearSheetButton symbol={symbol} />
               <button
                 type="button"
                 onClick={() => setAiOpen((v) => !v)}

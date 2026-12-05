@@ -5,10 +5,12 @@ import {
   Briefcase,
   CalendarDays,
   CandlestickChart,
+  FileText,
   FlaskConical,
   GitCompareArrows,
   Globe2,
   Landmark,
+  LayoutDashboard,
   LayoutGrid,
   Users,
   Workflow,
@@ -16,6 +18,7 @@ import {
 
 export type DeskId =
   | "markets"
+  | "dashboard"
   | "explorer"
   | "compare"
   | "investors"
@@ -24,6 +27,7 @@ export type DeskId =
   | "economics"
   | "calendar"
   | "portfolio"
+  | "reports"
   | "alerts"
   | "ai"
   | "backtest"
@@ -39,6 +43,7 @@ export interface DeskDef {
 
 export const DESKS: DeskDef[] = [
   { id: "markets", label: "Markets", short: "MKT", code: "MKT", icon: Activity },
+  { id: "dashboard", label: "Dashboard", short: "DASH", code: "DASH", icon: LayoutDashboard },
   { id: "explorer", label: "Equity", short: "EQ", code: "DES", icon: CandlestickChart },
   { id: "compare", label: "Compare", short: "CMP", code: "COMP", icon: GitCompareArrows },
   { id: "investors", label: "Investors", short: "INV", code: "OWN", icon: Users },
@@ -47,6 +52,7 @@ export const DESKS: DeskDef[] = [
   { id: "economics", label: "Economics", short: "ECO", code: "ECST", icon: Landmark },
   { id: "calendar", label: "Calendar", short: "CAL", code: "EVTS", icon: CalendarDays },
   { id: "portfolio", label: "Portfolio", short: "PORT", code: "PORT", icon: Briefcase },
+  { id: "reports", label: "Reports", short: "RPT", code: "RPT", icon: FileText },
   { id: "alerts", label: "Alerts", short: "ALRT", code: "ALRT", icon: BellRing },
   { id: "ai", label: "AI Chat", short: "AI", code: "ASK", icon: Bot },
   { id: "backtest", label: "Backtest", short: "BT", code: "BTST", icon: FlaskConical },

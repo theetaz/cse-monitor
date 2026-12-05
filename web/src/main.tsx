@@ -6,6 +6,7 @@ import { App } from "./App";
 import { AlertToaster } from "@/components/AlertToaster";
 import { HelpPanel } from "@/components/help/HelpPanel";
 import { WelcomeTour } from "@/components/help/WelcomeTour";
+import { WorkspaceProvider } from "@/hooks/useWorkspace";
 import { registerServiceWorker } from "@/lib/pwa";
 import "./index.css";
 
@@ -21,10 +22,12 @@ const queryClient = new QueryClient({
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
-      <App />
-      <AlertToaster />
-      <HelpPanel />
-      <WelcomeTour />
+      <WorkspaceProvider>
+        <App />
+        <AlertToaster />
+        <HelpPanel />
+        <WelcomeTour />
+      </WorkspaceProvider>
     </QueryClientProvider>
   </StrictMode>
 );

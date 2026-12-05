@@ -171,6 +171,9 @@ func (r *Repo) migrate(ctx context.Context) error {
 	if err := r.migrateChannels(ctx); err != nil {
 		return err
 	}
+	if err := r.migrateWorkspace(ctx); err != nil {
+		return err
+	}
 	// The default blue-chip watchlist is seeded per user when a user is
 	// created (see SeedDefaultWatchlist), not globally.
 	return nil

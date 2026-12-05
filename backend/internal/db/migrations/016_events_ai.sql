@@ -38,6 +38,10 @@ CREATE TABLE IF NOT EXISTS corporate_events (
     PRIMARY KEY (announcement_id, date_kind)
 );
 
+-- Display label of the date ("XR date", "Date of EGM"), kept so generic
+-- date keys read the same as when they were extracted.
+ALTER TABLE corporate_events ADD COLUMN IF NOT EXISTS date_label TEXT NOT NULL DEFAULT '';
+
 CREATE INDEX IF NOT EXISTS idx_corporate_events_date ON corporate_events (event_date);
 
 -- Secret per-user token for the subscribable .ics feed URL (calendar apps

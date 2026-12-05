@@ -318,3 +318,13 @@ func TestParseClock(t *testing.T) {
 		t.Error("parsed a non-time")
 	}
 }
+
+func TestFilterKeepsRicherDuplicate(t *testing.T) {
+	approved := Event{ID: "ann:2:agm", Type: TypeAGM, DateKind: "agm", Date: "2026-06-30", CompanyCode: "HAYL", Facts: map[string]string{"Resolution approved": "Yes"}}
+	initial := Event{ID: "ann:1:agm", Type: TypeAGM, DateKind: "agm", Date: "2026-06-30", CompanyCode: "HAYL", Time: "01:00 pm",
+		Facts: map[string]string{"Time": "01:00 pm", "Venue": "Hayley Lounge"}}
+	got := Filter([]Event{approved, initial}, Query{})
+	if len(got) != 1 || got[0].ID != "ann:1:agm" {
+		t.Fatalf("Filter kept %+v", got)
+	}
+}

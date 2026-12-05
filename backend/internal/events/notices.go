@@ -280,6 +280,12 @@ func factString(v any) string {
 	switch x := v.(type) {
 	case string:
 		s := strings.Join(strings.Fields(x), " ")
+		switch s {
+		case "Y", "y":
+			return "Yes"
+		case "N", "n":
+			return "No"
+		}
 		if len(s) > 400 {
 			s = s[:397] + "..."
 		}

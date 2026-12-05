@@ -91,9 +91,10 @@ type Query struct {
 }
 
 // Filter applies q and returns events sorted by date, then company and type. Duplicates (same
-// company, type, date kind and date from two sources) are merged, keeping the first seen.
+// company, type, date kind and date from two sources) are merged, keeping the copy with the
+// most detail (first seen on a tie).
 func Filter(evs []Event, q Query) []Event {
-	seen := map[string]bool{}
+	seen := map[string]int{}
 	out := make([]Event, 0, len(evs))
 	for _, e := range evs {
 		if e.Date == "" || (q.From != "" && e.Date < q.From) || (q.To != "" && e.Date > q.To) {
@@ -112,10 +113,14 @@ func Filter(evs []Event, q Query) []Event {
 			}
 		}
 		key := strings.Join([]string{firstNonEmpty(e.CompanyCode, e.Company), e.Type, e.DateKind, e.Date}, "|")
-		if seen[key] {
+		if i, ok := seen[key]; ok {
+			// Keep the richer copy: an AGM notice with time and venue beats its "approved" follow-up.
+			if richness(e) > richness(out[i]) {
+				out[i] = e
+			}
 			continue
 		}
-		seen[key] = true
+		seen[key] = len(out)
 		out = append(out, e)
 	}
 	sort.SliceStable(out, func(i, j int) bool {
@@ -128,6 +133,14 @@ func Filter(evs []Event, q Query) []Event {
 		return out[i].Type < out[j].Type
 	})
 	return out
+}
+
+func richness(e Event) int {
+	n := len(e.Facts)
+	if e.Time != "" {
+		n += 10
+	}
+	return n
 }
 
 func companyCode(symbol string) string {

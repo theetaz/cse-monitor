@@ -44,6 +44,7 @@ type EventNotice struct {
 type CorporateEventRow struct {
 	AnnouncementID int64             `json:"announcementId"`
 	DateKind       string            `json:"dateKind"`
+	DateLabel      string            `json:"dateLabel"`
 	EventDate      string            `json:"eventDate"` // YYYY-MM-DD
 	EventType      string            `json:"eventType"`
 	CompanyCode    string            `json:"companyCode"`
@@ -63,8 +64,8 @@ func nullDate(s string) any {
 	return s[:10]
 }
 
-// KnownEventNotices returns which of the given announcement ids are already
-// in the notice fetch log (fetched successfully or not).
+// KnownEventNotices returns which of the given announcement ids need no fetch:
+// fetched successfully, or failed within the last day (retried daily).
 func (r *Repo) KnownEventNotices(ctx context.Context, ids []int64) (map[int64]bool, error) {
 	out := make(map[int64]bool, len(ids))
 	if len(ids) == 0 {
@@ -72,7 +73,7 @@ func (r *Repo) KnownEventNotices(ctx context.Context, ids []int64) (map[int64]bo
 	}
 	rows, err := r.pool.Query(ctx, `
 		SELECT announcement_id FROM corporate_event_notices
-		WHERE announcement_id = ANY($1) AND fetch_error = ''
+		WHERE announcement_id = ANY($1) AND (fetch_error = '' OR fetched_at > NOW() - INTERVAL '1 day')
 	`, ids)
 	if err != nil {
 		return nil, err
@@ -124,11 +125,12 @@ func (r *Repo) SaveEventNotice(ctx context.Context, n EventNotice, events []Corp
 			details = []byte("{}")
 		}
 		if _, err := tx.Exec(ctx, `
-			INSERT INTO corporate_events (announcement_id, date_kind, event_date, event_type, company_code, symbol, company, title, details)
-			VALUES ($1,$2,$3::date,$4,$5,$6,$7,$8,$9)
+			INSERT INTO corporate_events (announcement_id, date_kind, event_date, event_type, company_code, symbol, company, title, details, date_label)
+			VALUES ($1,$2,$3::date,$4,$5,$6,$7,$8,$9,$10)
 			ON CONFLICT (announcement_id, date_kind) DO UPDATE SET
-				event_date = EXCLUDED.event_date, event_type = EXCLUDED.event_type, title = EXCLUDED.title, details = EXCLUDED.details
-		`, n.AnnouncementID, e.DateKind, nullDate(e.EventDate), e.EventType, n.CompanyCode, n.Symbol, n.Company, e.Title, details); err != nil {
+				event_date = EXCLUDED.event_date, event_type = EXCLUDED.event_type, title = EXCLUDED.title,
+				details = EXCLUDED.details, date_label = EXCLUDED.date_label
+		`, n.AnnouncementID, e.DateKind, nullDate(e.EventDate), e.EventType, n.CompanyCode, n.Symbol, n.Company, e.Title, details, e.DateLabel); err != nil {
 			return err
 		}
 	}
@@ -164,7 +166,7 @@ func (r *Repo) ListEventNotices(ctx context.Context) ([]EventNotice, error) {
 func (r *Repo) ListCorporateEvents(ctx context.Context, from, to string) ([]CorporateEventRow, error) {
 	rows, err := r.pool.Query(ctx, `
 		SELECT e.announcement_id, e.date_kind, to_char(e.event_date, 'YYYY-MM-DD'), e.event_type, e.company_code,
-		       e.symbol, e.company, e.title, e.details, n.category, COALESCE(to_char(n.announced_on, 'YYYY-MM-DD'), '')
+		       e.symbol, e.company, e.title, e.details, e.date_label, n.category, COALESCE(to_char(n.announced_on, 'YYYY-MM-DD'), '')
 		FROM corporate_events e
 		JOIN corporate_event_notices n ON n.announcement_id = e.announcement_id
 		WHERE e.event_date BETWEEN $1::date AND $2::date
@@ -179,7 +181,7 @@ func (r *Repo) ListCorporateEvents(ctx context.Context, from, to string) ([]Corp
 		var e CorporateEventRow
 		var details []byte
 		if err := rows.Scan(&e.AnnouncementID, &e.DateKind, &e.EventDate, &e.EventType, &e.CompanyCode, &e.Symbol,
-			&e.Company, &e.Title, &details, &e.Category, &e.AnnouncedOn); err != nil {
+			&e.Company, &e.Title, &details, &e.DateLabel, &e.Category, &e.AnnouncedOn); err != nil {
 			return nil, err
 		}
 		if len(details) > 0 {

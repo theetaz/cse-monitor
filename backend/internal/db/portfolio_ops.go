@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"math"
 	"strings"
+
+	"github.com/jackc/pgx/v5"
 )
 
 // ErrInsufficientCash and ErrInsufficientShares are returned by PlacePaperOrder.
@@ -59,6 +61,19 @@ func (r *Repo) PlacePaperOrder(ctx context.Context, o PaperOrder) (PortfolioTran
 		return created, acct, err
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
+	created, acct, err = bookPaperOrder(ctx, tx, o)
+	if err != nil {
+		return created, acct, err
+	}
+	return created, acct, tx.Commit(ctx)
+}
+
+// bookPaperOrder books o inside tx: it locks the paper account row, checks
+// cash (buys) or the held position (sells), updates cash and inserts the
+// paper transaction. The caller commits.
+func bookPaperOrder(ctx context.Context, tx pgx.Tx, o PaperOrder) (PortfolioTransaction, PaperAccount, error) {
+	var created PortfolioTransaction
+	var acct PaperAccount
 
 	if _, err := tx.Exec(ctx, `
 		INSERT INTO paper_accounts (user_id, cash_lkr, initial_cash_lkr)
@@ -124,7 +139,7 @@ func (r *Repo) PlacePaperOrder(ctx context.Context, o PaperOrder) (PortfolioTran
 		Scan(&created.ID, &created.CreatedAt); err != nil {
 		return created, acct, err
 	}
-	return created, acct, tx.Commit(ctx)
+	return created, acct, nil
 }
 
 // NetPosition replays BUY/SELL rows (in order) into shares held and the

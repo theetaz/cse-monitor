@@ -1,0 +1,76 @@
+{
+ "infoCompanyDirector": [
+  {
+   "directorId": 3763,
+   "firstName": "S.C.(Non-Executive Director)",
+   "lastName": "Ganegoda",
+   "description": null
+  },
+  {
+   "directorId": 5989,
+   "firstName": "N.A.R.R.S. (Executive Director)",
+   "lastName": "Nanayakkara",
+   "description": null
+  },
+  {
+   "directorId": 6478,
+   "firstName": "K.D.G. (Non-Executive Director)",
+   "lastName": "Gunaratne",
+   "description": null
+  },
+  {
+   "directorId": 9457,
+   "firstName": "K.M.D.I. (Executive Director) ",
+   "lastName": "Prasad",
+   "description": null
+  },
+  {
+   "directorId": 13261,
+   "firstName": "B. K. C. R. (Executive Director)",
+   "lastName": "Ratnasiri",
+   "description": null
+  },
+  {
+   "directorId": 13928,
+   "firstName": "K. A. D. B. (Non-Executive Director)",
+   "lastName": "Perera",
+   "description": null
+  },
+  {
+   "directorId": 15098,
+   "firstName": "A. I. (Independent Non Executive Director)",
+   "lastName": "Wanigasekera",
+   "description": null
+  },
+  {
+   "directorId": 15235,
+   "firstName": "M.N.R. (Non Executive Independent Director)",
+   "lastName": "Fernando",
+   "description": null
+  },
+  {
+   "directorId": 15236,
+   "firstName": "A.P. (Non Executive Independent Director)",
+   "lastName": "De Silva",
+   "description": null
+  },
+  {
+   "directorId": 15540,
+   "firstName": "P.Y.S.(Senior Independent Non-Executive Director)",
+   "lastName": "Perera",
+   "description": null
+  },
+  {
+   "directorId": 16698,
+   "firstName": "T.A.B. (Independent Non Executive Director)",
+   "lastName": "Speldewinde",
+   "description": null
+  },
+  {
+   "directorId": 16699,
+   "firstName": "R.M.U.N. (Executive Director)",
+   "lastName": "Rathnayake",
+   "description": null
+  }
+ ]
+}

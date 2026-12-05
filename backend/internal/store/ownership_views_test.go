@@ -2,6 +2,7 @@ package store
 
 import (
 	"testing"
+	"time"
 
 	"github.com/theetaz/cse-monitor/backend/internal/announce"
 	"github.com/theetaz/cse-monitor/backend/internal/cse"
@@ -69,5 +70,19 @@ func TestLabelAnnouncementsUsesDealingSide(t *testing.T) {
 		if got.Label.Sentiment != w.sentiment || got.Importance != w.imp || got.Tone != w.tone || !got.Label.Heuristic || got.Label.Rule == "" {
 			t.Errorf("%d (%s): got %+v", i, items[i].Category, got)
 		}
+	}
+}
+
+func TestGroupSnapshotsSkipsRightsLines(t *testing.T) {
+	d := time.Date(2026, 9, 30, 0, 0, 0, 0, time.UTC)
+	rows := []db.ShareholderSnapshotRow{
+		{Symbol: "NTB.N0000", AsOfDate: d, Rank: 1, HolderName: "HWIC Asia Fund", Shares: 100, Status: "ok"},
+		{Symbol: "NTB.R0000", AsOfDate: d, Rank: 1, HolderName: "HWIC Asia Fund", Shares: 100, Status: "ok"},
+		{Symbol: "NTB.X0000", AsOfDate: d, Rank: 1, HolderName: "Mr. A", Shares: 5, Status: "ok"},
+		{Symbol: "ABC.W0000", AsOfDate: d, Rank: 1, HolderName: "Mr. B", Shares: 5, Status: "ok"},
+	}
+	snaps, _ := groupSnapshots(rows)
+	if len(snaps) != 2 || snaps["NTB.N0000"] == nil || snaps["NTB.X0000"] == nil {
+		t.Fatalf("want only the ordinary and non-voting tables, got %v", snaps)
 	}
 }

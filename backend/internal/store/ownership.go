@@ -98,7 +98,18 @@ func toHolderSnapshot(rows []db.ShareholderSnapshotRow) holders.Snapshot {
 	return s
 }
 
-// groupSnapshots splits rows (ordered by symbol, date desc, rank) into per-symbol tables.
+// derivedLine reports rights and warrant lines. Their filings repeat the ordinary top-20 table,
+// so indexing them would count the same stake once per line.
+func derivedLine(sym string) bool {
+	switch cse.ParseShareClass(sym).Code {
+	case "R", "W":
+		return true
+	}
+	return false
+}
+
+// groupSnapshots splits rows (ordered by symbol, date desc, rank) into per-symbol tables. Rights
+// and warrant lines are skipped (see derivedLine).
 func groupSnapshots(rows []db.ShareholderSnapshotRow) (map[string][]holders.Snapshot, map[string]map[string]string) {
 	out := map[string][]holders.Snapshot{}
 	status := map[string]map[string]string{}
@@ -109,6 +120,10 @@ func groupSnapshots(rows []db.ShareholderSnapshotRow) (map[string][]holders.Snap
 			j++
 		}
 		sym := strings.ToUpper(rows[i].Symbol)
+		if derivedLine(sym) {
+			i = j
+			continue
+		}
 		snap := toHolderSnapshot(rows[i:j])
 		out[sym] = append(out[sym], snap)
 		if status[sym] == nil {

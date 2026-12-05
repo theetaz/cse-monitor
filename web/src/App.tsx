@@ -70,6 +70,9 @@ const AlertsDesk = lazy(() =>
 const MARKET_VIEWS = ["tape", "heatmap", "screener", "insights"] as const;
 type MarketView = (typeof MARKET_VIEWS)[number];
 const isDeskId = (v: string | null | undefined): v is DeskId => Boolean(v && DESKS.some((d) => d.id === v));
+const NewsDesk = lazy(() =>
+  import("@/components/desks/NewsDesk").then((m) => ({ default: m.NewsDesk }))
+);
 const WorkflowsDesk = lazy(() =>
   import("@/components/desks/WorkflowsDesk").then((m) => ({ default: m.WorkflowsDesk }))
 );
@@ -567,6 +570,8 @@ export function App() {
                   onInspectStock={(sym) => handleSelectStock(sym, true)}
                 />
               )}
+
+              {desk === "news" && <NewsDesk onInspectStock={(sym) => handleSelectStock(sym, true)} />}
 
               {desk === "economics" && (
                 <EconomicsDesk onInspectStock={(sym) => handleSelectStock(sym, true)} />

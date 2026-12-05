@@ -10,6 +10,7 @@ import {
   Globe2,
   Landmark,
   LayoutGrid,
+  Newspaper,
   Users,
   Workflow,
 } from "lucide-react";
@@ -21,6 +22,7 @@ export type DeskId =
   | "investors"
   | "multiview"
   | "geopolitics"
+  | "news"
   | "economics"
   | "calendar"
   | "portfolio"
@@ -44,6 +46,7 @@ export const DESKS: DeskDef[] = [
   { id: "investors", label: "Investors", short: "INV", code: "OWN", icon: Users },
   { id: "multiview", label: "Multi-View", short: "GRID", code: "QUAD", icon: LayoutGrid },
   { id: "geopolitics", label: "Geopolitics", short: "GEO", code: "GEO", icon: Globe2 },
+  { id: "news", label: "News", short: "NEWS", code: "TOP", icon: Newspaper },
   { id: "economics", label: "Economics", short: "ECO", code: "ECST", icon: Landmark },
   { id: "calendar", label: "Calendar", short: "CAL", code: "EVTS", icon: CalendarDays },
   { id: "portfolio", label: "Portfolio", short: "PORT", code: "PORT", icon: Briefcase },

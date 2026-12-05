@@ -16,6 +16,7 @@ const DESK_GUIDE: Record<DeskId, string> = {
   investors: "Who owns what: top-20 shareholder records across listed companies, by investor.",
   multiview: "Four linked panes on one screen, for multi-monitor setups and side-by-side comparison.",
   geopolitics: "News and geopolitical risk context mapped to sectors and listed companies.",
+  news: "Clustered stories across outlets with heuristic sentiment, velocity spikes, triangulation, the sentiment trend by topic or sector, and your own RSS/Atom feeds.",
   economics: "CBSL rates, Treasury yields, inflation, FX and other macro series that drive CSE valuations.",
   calendar: "Upcoming dividends (XD dates), AGMs, rights issues and other corporate events.",
   compare: "Two stocks side by side: rebased prices, returns, valuation, fundamentals and correlation.",

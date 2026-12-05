@@ -13,6 +13,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SriLankaGeoMap } from "@/components/SriLankaGeoMap";
+import { RiskModelPanel } from "@/components/news/RiskModelPanel";
 import { api, type ImpactStock, type StockQuote } from "@/lib/api";
 import { deltaBg, deltaTone, fmtNum, fmtSign } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -78,7 +79,10 @@ export function GeopoliticsDesk({ stocks = [], onInspectStock }: GeopoliticsDesk
     );
   }
 
-  const riskIdx = data?.riskIndex ?? 45;
+  // With the stored model the index can be unavailable (too few stories): show n/a, not a guess.
+  const modelIdx = data?.riskModel ? data.riskModel.index : undefined;
+  const riskKnown = modelIdx !== null && data != null;
+  const riskIdx = modelIdx != null ? Math.round(modelIdx) : (data?.riskIndex ?? 0);
   const riskColor =
     riskIdx >= 65
       ? "bg-rose-500"
@@ -101,7 +105,7 @@ export function GeopoliticsDesk({ stocks = [], onInspectStock }: GeopoliticsDesk
                   Sri Lanka Geopolitics &amp; Market Transmission Desk
                 </h2>
                 <Badge variant={riskIdx >= 65 ? "negative" : riskIdx <= 35 ? "positive" : "amber"}>
-                  {data?.riskLabel || "Moderate"}
+                  {data?.riskLabel || "n/a"}
                 </Badge>
                 <Badge variant="sky">{data?.activeTheme || "IMF & Sovereign"}</Badge>
               </div>
@@ -112,10 +116,10 @@ export function GeopoliticsDesk({ stocks = [], onInspectStock }: GeopoliticsDesk
           <div className="w-full sm:w-64 shrink-0">
             <div className="flex items-center justify-between font-mono text-[10.5px]">
               <span className="text-muted-foreground uppercase">Policy &amp; Macro Stress</span>
-              <span className="font-bold">{riskIdx} / 100</span>
+              <span className="font-bold">{riskKnown ? `${riskIdx} / 100` : "n/a"}</span>
             </div>
             <div className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-muted">
-              <div style={{ width: `${riskIdx}%` }} className={cn("h-full transition-all", riskColor)} />
+              <div style={{ width: `${riskKnown ? riskIdx : 0}%` }} className={cn("h-full transition-all", riskColor)} />
             </div>
             <div className="mt-1 flex justify-between font-mono text-[9.5px] text-muted-foreground">
               <span>Calm</span>
@@ -124,6 +128,7 @@ export function GeopoliticsDesk({ stocks = [], onInspectStock }: GeopoliticsDesk
             </div>
           </div>
         </div>
+        {data?.riskModel && <RiskModelPanel model={data.riskModel} />}
       </Card>
 
       {/* Interactive Sri Lanka Economic & Geopolitical Corridor Map */}
@@ -351,7 +356,11 @@ export function GeopoliticsDesk({ stocks = [], onInspectStock }: GeopoliticsDesk
                   <ExternalLink className="mt-0.5 h-3 w-3 shrink-0 text-muted-foreground" />
                 </div>
                 <div className="mt-1.5 flex flex-wrap items-center gap-1">
-                  <span className="font-mono text-[9.5px] text-muted-foreground">{ev.source} ·</span>
+                  <span className="font-mono text-[9.5px] text-muted-foreground">
+                    {ev.source}
+                    {ev.outlets && ev.outlets > 1 ? ` +${ev.outlets - 1} outlet${ev.outlets > 2 ? "s" : ""}` : ""}
+                    {ev.toneMethod ? " · tone heuristic" : ""} ·
+                  </span>
                   {ev.sectors.map((sec) => (
                     <span
                       key={sec}

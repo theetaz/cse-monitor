@@ -1,15 +1,15 @@
 package econcal
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
 	"io"
 	"net/http"
+	"os/exec"
 	"strings"
 	"time"
-
-	"github.com/theetaz/cse-monitor/backend/internal/pdf"
 )
 
 // Default source locations.
@@ -39,8 +39,23 @@ func NewFetcher() *Fetcher {
 	return &Fetcher{
 		HTTP:     &http.Client{Timeout: 45 * time.Second},
 		CBSLBase: CBSLBase, DCSURL: DCSCalendarURL, PDMOBase: PDMOBase,
-		PDFText: func(ctx context.Context, data []byte) (string, error) { return pdf.ExtractText(ctx, data, 5) },
+		PDFText: PDFToText,
 	}
+}
+
+// PDFToText runs pdftotext -layout over the first five pages.
+func PDFToText(ctx context.Context, data []byte) (string, error) {
+	if _, err := exec.LookPath("pdftotext"); err != nil {
+		return "", fmt.Errorf("pdftotext not found on PATH (install poppler / poppler-utils)")
+	}
+	cmd := exec.CommandContext(ctx, "pdftotext", "-f", "1", "-l", "5", "-layout", "-", "-")
+	cmd.Stdin = bytes.NewReader(data)
+	var out, errBuf bytes.Buffer
+	cmd.Stdout, cmd.Stderr = &out, &errBuf
+	if err := cmd.Run(); err != nil {
+		return "", fmt.Errorf("pdftotext: %v (%s)", err, strings.TrimSpace(errBuf.String()))
+	}
+	return out.String(), nil
 }
 
 func (f *Fetcher) get(ctx context.Context, u string, max int64) ([]byte, error) {

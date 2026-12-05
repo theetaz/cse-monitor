@@ -531,13 +531,13 @@ Goal: things Pal does not have and a single-market terminal can do well.
 
 ## 8. Status after Phases 1–4 (2026-12-05)
 
-Re-scored on 2026-12-05 against branch `feature/p4-integration`, which has every Phase 1 to 4 workstream merged except the Sinhala and Tamil UI. The method follows section 7: source reading of `backend/` and `web/src`, the route table, and read-only SQL on a database restored from the 2026-12-05 seed dump. The status rules are unchanged: a stub is MISSING, and a feature that works but is limited by data its sources do not publish stays PARTIAL. Evidence paths are relative to `backend/internal/` or `web/src/components/` unless they name another top-level folder.
+Re-scored on 2026-12-05 against branch `feature/p4-integration`, which has every Phase 1 to 4 workstream merged except the Sinhala and Tamil UI. Row U13 was updated after the Sinhala and Tamil work merged. The method follows section 7: source reading of `backend/` and `web/src`, the route table, and read-only SQL on a database restored from the 2026-12-05 seed dump. The status rules are unchanged: a stub is MISSING, and a feature that works but is limited by data its sources do not publish stays PARTIAL. Evidence paths are relative to `backend/internal/` or `web/src/components/` unless they name another top-level folder.
 
 ### 8.1 Summary
 
-- **Counts.** Of 176 rows, 163 are FULL (93%), 11 PARTIAL (6%) and 2 MISSING (1%), against 24 / 84 / 68 on 2026-12-04. 145 rows changed status; none moved down.
+- **Counts.** Of 176 rows, 163 are FULL (93%), 12 PARTIAL (7%) and 1 MISSING (1%), against 24 / 84 / 68 on 2026-12-04. 145 rows changed status; none moved down.
 - **Against Pal.** Of the 138 rows Pal offers: FULL 126, PARTIAL 11, MISSING 1 (was 17 / 68 / 53).
-- **Against Fincept.** Of the 129 rows that apply to the CSE: FULL 122, PARTIAL 5, MISSING 2 (was 20 / 66 / 43).
+- **Against Fincept.** Of the 129 rows that apply to the CSE: FULL 122, PARTIAL 6, MISSING 1 (was 20 / 66 / 43).
 - **Data coverage is no longer the blocker.** In the seed database all 288 traded symbols have a year of daily bars, stored technicals and parsed filing facts; 258 have top-20 shareholder tables (4.6 quarters each on average); 302 share lines have dividend metrics; 22 indices have a year of closes. The coverage figures in section 1 (45, 22, 11 and 1 stocks) no longer apply.
 - **What remains** is limited by what CSE and other Sri Lankan sources publish (history depth, order-book depth, per-stock foreign holding, broker ratings), by parser scope (ratio breadth, segment revenue), by a few UI gaps (in-app PDF viewer, a phone layout, chart PNG and chat PDF export) and by the Sinhala and Tamil UI, which is on a separate branch. See 8.4.
 
@@ -558,9 +558,9 @@ Re-scored on 2026-12-05 against branch `feature/p4-integration`, which has every
 | 11. Alerts and notifications | 9 | 9 | 0 | 0 | 0 / 2 / 7 |
 | 12. Macro, market internals, geopolitics | 18 | 18 | 0 | 0 | 1 / 5 / 12 |
 | 13. News and sentiment | 9 | 9 | 0 | 0 | 0 / 5 / 4 |
-| 14. Workspace and UX | 16 | 14 | 1 | 1 | 6 / 4 / 6 |
+| 14. Workspace and UX | 16 | 14 | 2 | 0 | 6 / 4 / 6 |
 | 15. Platform, accounts, access | 8 | 6 | 2 | 0 | 2 / 3 / 3 |
-| **Total** | **176** | **163** | **11** | **2** | 24 / 84 / 68 |
+| **Total** | **176** | **163** | **12** | **1** | 24 / 84 / 68 |
 
 ### 8.3 Row-by-row status
 
@@ -799,7 +799,7 @@ Re-scored on 2026-12-05 against branch `feature/p4-integration`, which has every
 | U10 | Keyboard shortcuts beyond the palette | PARTIAL | FULL | Configurable shortcuts and overlay (`workspace/ShortcutsOverlay.tsx`). |
 | U11 | Installable PWA and phone layout | MISSING | PARTIAL | Installable PWA with web push (`public/manifest.webmanifest`, `public/sw.js`); on a phone the desks stack and scroll, with no layout designed for small screens. |
 | U12 | Onboarding, walkthroughs, in-app help | MISSING | FULL | `help/WelcomeTour.tsx`, `help/HelpPanel.tsx`. |
-| U13 | Sinhala and Tamil UI | MISSING | MISSING | Not on this branch. A Sinhala and Tamil i18n layer is being built separately and will need native-speaker review before release. |
+| U13 | Sinhala and Tamil UI | MISSING | PARTIAL | i18n layer with typed keys and en/si/ta catalogues (3,797 keys each), language saved per user, AI answers in the chosen language (`web/src/lib/i18n/`, `web/src/locales/`, `docs/I18N.md`). PARTIAL because the translations are machine-assisted and await native-speaker review, and some server text (errors, delivery messages) is still English. |
 | U14 | Visual workflow editor | PARTIAL | FULL | Graph editor executed server-side (`workflow/engine.go`, `automation/WorkflowEditor.tsx`). |
 | U15 | Report builder: company tear-sheets, market wraps | MISSING | FULL | Tear-sheet and weekly wrap as PDF (`reports/`). |
 | U16 | Share to WhatsApp, X, Telegram, LinkedIn | MISSING | FULL | `share/ShareMenu.tsx`. |
@@ -845,7 +845,7 @@ Re-scored on 2026-12-05 against branch `feature/p4-integration`, which has every
 
 **In progress elsewhere**
 
-- **U13 Sinhala and Tamil UI (MISSING on this branch).** An i18n layer with Sinhala and Tamil strings is being built on a separate branch. Once merged it needs review by native speakers before it can be called complete.
+- **U13 Sinhala and Tamil UI (PARTIAL).** Merged after this re-score: every desk is translated through `t()` and the language is saved per user, but the catalogues are machine-assisted and need review by native speakers, and server error and delivery text is still English (see `docs/I18N.md`).
 
 ### 8.5 Limits of this re-score
 

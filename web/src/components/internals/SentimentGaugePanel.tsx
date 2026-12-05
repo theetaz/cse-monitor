@@ -62,7 +62,7 @@ export function SentimentGaugePanel({ className }: { className?: string }) {
   const history = (g?.history ?? []).map((p) => ({ ...p, label: dayLabel(p.date) }));
 
   return (
-    <Card className={className}>
+    <Card className={cn("@container", className)}>
       <CardHeader>
         <div className="flex items-center gap-2">
           <Badge variant="amber">MA5</Badge>

@@ -14,7 +14,7 @@ export function MarketStatsPanel({ className }: { className?: string }) {
   const history = [...(v?.history ?? [])].reverse();
 
   return (
-    <Card className={className}>
+    <Card className={cn("@container", className)}>
       <CardHeader>
         <div className="flex items-center gap-2">
           <Badge variant="amber">MA9</Badge>
@@ -33,7 +33,7 @@ export function MarketStatsPanel({ className }: { className?: string }) {
       >
         {l && (
           <div className="flex min-h-0 flex-1 flex-col">
-            <div className="grid grid-cols-2 gap-1 p-2 sm:grid-cols-4">
+            <div className="grid grid-cols-2 gap-1 p-2 @md:grid-cols-4">
               <Stat label="Equity turnover" value={lkr(l.equityTurnover)} sub={`${num(l.trades, 0)} trades`} />
               <Stat label="Share volume" value={num(l.shareVolume, 0)} sub={`${num(l.tradedCompanies, 0)} / ${num(l.listedCompanies, 0)} traded`} />
               <Stat label="Market cap" value={lkr(l.marketCap)} />

@@ -10,13 +10,13 @@ import { TurnoverPanel } from "./TurnoverPanel";
  */
 export function MarketInternalsView() {
   return (
-    <div className="flex flex-col gap-2">
-      <div className="grid grid-cols-1 gap-2 xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+    <div className="@container flex flex-col gap-2">
+      <div className="grid grid-cols-1 gap-2 @3xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
         <SentimentGaugePanel />
         <BreadthPanel />
       </div>
       <RotationPanel />
-      <div className="grid grid-cols-1 gap-2 xl:grid-cols-2">
+      <div className="grid grid-cols-1 gap-2 @3xl:grid-cols-2">
         <VolatilityPanel />
         <LiquidityPanel />
       </div>
@@ -27,9 +27,11 @@ export function MarketInternalsView() {
 /** Turnover (MA6) beside CSE daily market statistics and foreign flow (MA9). */
 export function TurnoverFlowsView() {
   return (
-    <div className="grid grid-cols-1 gap-2 xl:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
-      <TurnoverPanel />
-      <MarketStatsPanel />
+    <div className="@container">
+      <div className="grid grid-cols-1 gap-2 @5xl:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+        <TurnoverPanel />
+        <MarketStatsPanel />
+      </div>
     </div>
   );
 }

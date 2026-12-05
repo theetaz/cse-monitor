@@ -94,7 +94,7 @@ export function TurnoverPanel({ className }: { className?: string }) {
   const buckets = (intraday?.buckets ?? []).map((b) => ({ ...b, turnoverMn: b.turnover / 1e6, cumMn: b.cumulative / 1e6 }));
 
   return (
-    <Card className={className}>
+    <Card className={cn("@container", className)}>
       <CardHeader>
         <div className="flex items-center gap-2">
           <Badge variant="amber">MA6</Badge>
@@ -130,9 +130,9 @@ export function TurnoverPanel({ className }: { className?: string }) {
       <PanelState loading={q.isLoading} error={q.error} empty={!v} rows={6}>
         {mode === "daily" ? (
           <PanelState loading={false} empty={daily.length === 0} emptyText="No daily candles or market statistics stored yet.">
-            <div className="grid grid-cols-2 gap-1 p-2 sm:grid-cols-4">
+            <div className="grid grid-cols-2 gap-1 p-2 @md:grid-cols-4">
               <Stat label="Last session" value={lkr(last?.turnover)} sub={last ? shortDate(last.date) : undefined} />
-              <Stat label="20-session avg" value={isNum(avg20) ? `LKR ${num(avg20, 0)}M` : "n/a"} />
+              <Stat label="20-session avg" value={isNum(avg20) ? lkr(avg20 * 1e6) : "n/a"} />
               <Stat
                 label="vs average"
                 value={isNum(avg20) && last?.turnoverMn ? `${num((last.turnoverMn / avg20) * 100, 0)}%` : "n/a"}
@@ -145,7 +145,7 @@ export function TurnoverPanel({ className }: { className?: string }) {
                 <ComposedChart data={daily} margin={{ top: 6, right: 4, left: 0, bottom: 0 }}>
                   <CartesianGrid strokeDasharray="2 3" stroke="currentColor" opacity={0.08} />
                   <XAxis dataKey="label" tick={axisTick} tickLine={false} axisLine={false} minTickGap={24} />
-                  <YAxis yAxisId="t" tick={axisTick} tickLine={false} axisLine={false} width={42} tickFormatter={(x) => `${x}M`} />
+                  <YAxis yAxisId="t" tick={axisTick} tickLine={false} axisLine={false} width={42} tickFormatter={(x) => (x >= 1000 ? `${x / 1000}B` : `${x}M`)} />
                   {showASPI && (
                     <YAxis yAxisId="a" orientation="right" tick={axisTick} tickLine={false} axisLine={false} width={46} domain={["auto", "auto"]} />
                   )}
@@ -163,14 +163,14 @@ export function TurnoverPanel({ className }: { className?: string }) {
                   />
                   <Bar yAxisId="t" dataKey="turnoverMn" name="Turnover" fill="#f59e0b" fillOpacity={0.75} isAnimationActive={false}>
                     {daily.map((d) => (
-                      <Cell key={d.date} fillOpacity={d.turnoverSource === "cse_stats" ? 0.9 : 0.55} />
+                      <Cell key={d.date} fillOpacity={d.turnoverSource === "cse_stats" ? 1 : 0.8} />
                     ))}
                   </Bar>
                   {showCross && (
                     <Bar yAxisId="t" dataKey="crossMn" name="Crossings" fill="#38bdf8" isAnimationActive={false} />
                   )}
                   {showASPI && (
-                    <Line yAxisId="a" dataKey="aspi" name="ASPI" stroke="#a3a3a3" dot={false} strokeWidth={1.25} isAnimationActive={false} />
+                    <Line yAxisId="a" dataKey="aspi" name="ASPI" stroke="#a3a3a3" strokeOpacity={0.7} strokeDasharray="3 2" dot={false} strokeWidth={1} isAnimationActive={false} />
                   )}
                 </ComposedChart>
               </ResponsiveContainer>
@@ -206,7 +206,7 @@ export function TurnoverPanel({ className }: { className?: string }) {
             empty={buckets.length === 0}
             emptyText={intraday?.reason || "No intraday snapshots stored for a trading session yet."}
           >
-            <div className="grid grid-cols-2 gap-1 p-2 sm:grid-cols-4">
+            <div className="grid grid-cols-2 gap-1 p-2 @md:grid-cols-4">
               <Stat label="Session" value={shortDate(intraday?.date)} />
               <Stat label="Turnover" value={lkr(buckets[buckets.length - 1]?.cumulative)} sub="cumulative at last bucket" />
               <Stat

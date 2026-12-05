@@ -209,59 +209,62 @@ function DividendSpreadCard({
           />
         </div>
       </CardHeader>
-      <div className="max-h-[340px] min-h-0 flex-1 overflow-auto">
-        <table className="w-full text-left font-mono text-[11px] tabular">
-          <thead className="sticky top-0 border-b border-border bg-card text-[9.5px] uppercase text-muted-foreground">
-            <tr>
-              {th("symbol", "CSE Equity", "px-3")}
-              {th("sector", "Sector")}
-              <th className="px-2 py-1.5 text-right">Price</th>
-              <th className="px-2 py-1.5 text-right">DPS TTM</th>
-              {th("dy", "DY %", "text-right")}
-              {th("spread", "Spread", "px-3 text-right")}
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-border/40">
-            {rows.length === 0 ? (
+      {/* At xl the yield curve card sets the row height and the list scrolls inside it. */}
+      <div className="relative min-h-0 flex-1 xl:min-h-[260px]">
+        <div className="max-h-[340px] overflow-auto xl:absolute xl:inset-0 xl:max-h-none">
+          <table className="w-full text-left font-mono text-[11px] tabular">
+            <thead className="sticky top-0 border-b border-border bg-card text-[9.5px] uppercase text-muted-foreground">
               <tr>
-                <td colSpan={6} className="px-3 py-6 text-center text-xs text-muted-foreground">
-                  {data.equitySpreads.length === 0
-                    ? `No stock has a dividend yield yet (${data.spreadCoverage.withDividendYield}/${data.spreadCoverage.total}). Dividend yields appear once dividend history has been loaded (the dividends backfill).`
-                    : "No payer matches the filter."}
-                </td>
+                {th("symbol", "CSE Equity", "px-3")}
+                {th("sector", "Sector")}
+                <th className="px-2 py-1.5 text-right">Price</th>
+                <th className="px-2 py-1.5 text-right">DPS TTM</th>
+                {th("dy", "DY %", "text-right")}
+                {th("spread", "Spread", "px-3 text-right")}
               </tr>
-            ) : (
-              rows.map((sp) => (
-                <tr key={sp.symbol} className="hover:bg-muted/30">
-                  <td className="px-3 py-1">
-                    <TickerLink symbol={sp.symbol} onNavigate={onInspectStock} className="font-semibold text-amber-600 dark:text-amber-400">
-                      {sp.symbol}
-                    </TickerLink>
-                    <div className="max-w-[170px] truncate font-sans text-[10px] text-muted-foreground">{sp.name}</div>
-                  </td>
-                  <td className="max-w-[130px] truncate px-2 py-1 font-sans text-[10px] text-muted-foreground" title={sp.sector}>
-                    {sp.sector || NA}
-                  </td>
-                  <td className="px-2 py-1 text-right">{fmtNum(sp.price)}</td>
-                  <td className="px-2 py-1 text-right">{sp.dpsTtm === undefined ? NA : fmtNum(sp.dpsTtm)}</td>
-                  <td
-                    className="px-2 py-1 text-right font-semibold text-emerald-500"
-                    title={[sp.yieldBasis, sp.yieldAsOf ? `as of ${shortDate(sp.yieldAsOf)}` : ""].filter(Boolean).join(" · ") || undefined}
-                  >
-                    {sp.dividendYield.toFixed(2)}%
-                  </td>
-                  <td
-                    className={`px-3 py-1 text-right font-semibold ${
-                      sp.spreadPct === null ? "text-muted-foreground" : sp.spreadPct >= 0 ? "text-emerald-500" : "text-amber-500"
-                    }`}
-                  >
-                    {sp.spreadPct === null ? NA : `${sp.spreadPct >= 0 ? "+" : ""}${sp.spreadPct.toFixed(2)}pp`}
+            </thead>
+            <tbody className="divide-y divide-border/40">
+              {rows.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="px-3 py-6 text-center text-xs text-muted-foreground">
+                    {data.equitySpreads.length === 0
+                      ? `No stock has a dividend yield yet (${data.spreadCoverage.withDividendYield}/${data.spreadCoverage.total}). Dividend yields appear once dividend history has been loaded (the dividends backfill).`
+                      : "No payer matches the filter."}
                   </td>
                 </tr>
-              ))
-            )}
-          </tbody>
-        </table>
+              ) : (
+                rows.map((sp) => (
+                  <tr key={sp.symbol} className="hover:bg-muted/30">
+                    <td className="px-3 py-1">
+                      <TickerLink symbol={sp.symbol} onNavigate={onInspectStock} className="font-semibold text-amber-600 dark:text-amber-400">
+                        {sp.symbol}
+                      </TickerLink>
+                      <div className="max-w-[170px] truncate font-sans text-[10px] text-muted-foreground">{sp.name}</div>
+                    </td>
+                    <td className="max-w-[130px] truncate px-2 py-1 font-sans text-[10px] text-muted-foreground" title={sp.sector}>
+                      {sp.sector || NA}
+                    </td>
+                    <td className="px-2 py-1 text-right">{fmtNum(sp.price)}</td>
+                    <td className="px-2 py-1 text-right">{sp.dpsTtm === undefined ? NA : fmtNum(sp.dpsTtm)}</td>
+                    <td
+                      className="px-2 py-1 text-right font-semibold text-emerald-500"
+                      title={[sp.yieldBasis, sp.yieldAsOf ? `as of ${shortDate(sp.yieldAsOf)}` : ""].filter(Boolean).join(" · ") || undefined}
+                    >
+                      {sp.dividendYield.toFixed(2)}%
+                    </td>
+                    <td
+                      className={`px-3 py-1 text-right font-semibold ${
+                        sp.spreadPct === null ? "text-muted-foreground" : sp.spreadPct >= 0 ? "text-emerald-500" : "text-amber-500"
+                      }`}
+                    >
+                      {sp.spreadPct === null ? NA : `${sp.spreadPct >= 0 ? "+" : ""}${sp.spreadPct.toFixed(2)}pp`}
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
       </div>
       <div className="border-t border-border px-3 py-1.5 text-[10px] text-muted-foreground">
         Spread = trailing dividend yield minus the 12M T-bill yield

@@ -76,7 +76,7 @@ export function SectorFundamentalsTable({ className, onSelectSector }: { classNa
   const asOf = rows.find((r) => r.returnAsOf)?.returnAsOf;
 
   return (
-    <Card className={className}>
+    <Card className={cn("@container", className)}>
       <CardHeader>
         <div className="flex items-center gap-2">
           <Badge variant="amber">MA10</Badge>

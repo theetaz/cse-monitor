@@ -28,7 +28,7 @@ export function BreadthPanel({ className }: { className?: string }) {
   );
 
   return (
-    <Card className={className}>
+    <Card className={cn("@container", className)}>
       <CardHeader>
         <div className="flex items-center gap-2">
           <Badge variant="amber">M5</Badge>
@@ -65,7 +65,7 @@ export function BreadthPanel({ className }: { className?: string }) {
       >
         {l && (
           <>
-            <div className="grid grid-cols-3 gap-1 p-2 sm:grid-cols-6">
+            <div className="grid grid-cols-2 gap-1 p-2 @sm:grid-cols-3 @3xl:grid-cols-6">
               <Stat
                 label="Adv / Dec"
                 value={

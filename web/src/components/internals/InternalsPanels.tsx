@@ -43,7 +43,7 @@ export function VolatilityPanel({ className }: { className?: string }) {
   const v = q.data?.volatility;
   const hist = (v?.aspiVol20dHistory ?? []).map((p) => ({ ...p, label: dayLabel(p.date) }));
   return (
-    <Card className={className}>
+    <Card className={cn("@container", className)}>
       <CardHeader>
         <div className="flex items-center gap-2">
           <Badge variant="amber">MA8</Badge>
@@ -54,7 +54,7 @@ export function VolatilityPanel({ className }: { className?: string }) {
       <PanelState loading={q.isLoading} error={q.error} empty={!v || !isNum(v.aspiVol20d)} emptyText={q.data?.reason || "Needs at least 21 stored ASPI closes."}>
         {v && (
           <div className="flex min-h-0 flex-1 flex-col">
-            <div className="grid grid-cols-2 gap-1 p-2 sm:grid-cols-4">
+            <div className="grid grid-cols-2 gap-1 p-2 @md:grid-cols-4">
               <Stat label="ASPI 20D" value={num(v.aspiVol20d, 1, "%")} sub="annualised" />
               <Stat label="ASPI 60D" value={num(v.aspiVol60d, 1, "%")} sub="annualised" />
               <Stat label="SL20 20D" value={num(v.sl20Vol20d, 1, "%")} sub="annualised" />
@@ -98,7 +98,7 @@ export function RotationPanel({ className }: { className?: string }) {
   const plotted = rows.filter((r) => isNum(r.rs3M) && isNum(r.rsMomentum) && r.quadrant);
   const asOf = rows.find((r) => r.asOf)?.asOf;
   return (
-    <Card className={className}>
+    <Card className={cn("@container", className)}>
       <CardHeader>
         <div className="flex items-center gap-2">
           <Badge variant="amber">MA8</Badge>
@@ -107,8 +107,8 @@ export function RotationPanel({ className }: { className?: string }) {
         <span className="font-mono text-[10px] text-muted-foreground">{asOf ? `As of ${shortDate(asOf)}` : ""}</span>
       </CardHeader>
       <PanelState loading={q.isLoading} error={q.error} empty={rows.length === 0} emptyText="No industry group index closes stored yet." rows={8}>
-        <div className="grid min-h-0 flex-1 grid-cols-1 xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-          <div className="h-[260px] w-full px-1 xl:h-auto xl:min-h-[260px]">
+        <div className="grid min-h-0 flex-1 grid-cols-1 @3xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+          <div className="h-[260px] w-full px-1 @3xl:h-auto @3xl:min-h-[260px]">
             <ResponsiveContainer width="100%" height="100%">
               <ScatterChart margin={{ top: 8, right: 10, left: 0, bottom: 8 }}>
                 <CartesianGrid strokeDasharray="2 3" stroke="currentColor" opacity={0.08} />
@@ -132,7 +132,7 @@ export function RotationPanel({ className }: { className?: string }) {
               </ScatterChart>
             </ResponsiveContainer>
           </div>
-          <div className="min-h-0 overflow-auto border-t border-border xl:border-l xl:border-t-0">
+          <div className="min-h-0 overflow-auto border-t border-border @3xl:border-l @3xl:border-t-0">
             <table className="w-full text-left font-mono text-[10.5px] tabular">
               <thead className="sticky top-0 border-b border-border bg-card text-[9px] uppercase text-muted-foreground">
                 <tr>
@@ -183,7 +183,7 @@ export function LiquidityPanel({ className }: { className?: string }) {
   const impact = (l?.impactBySector ?? []).filter((s) => isNum(s.medianImpactPerMn));
   const maxImpact = Math.max(0.0001, ...impact.map((s) => s.medianImpactPerMn ?? 0));
   return (
-    <Card className={className}>
+    <Card className={cn("@container", className)}>
       <CardHeader>
         <div className="flex items-center gap-2">
           <Badge variant="amber">MA8</Badge>
@@ -194,7 +194,7 @@ export function LiquidityPanel({ className }: { className?: string }) {
       <PanelState loading={q.isLoading} error={q.error} empty={!l} emptyText={q.data?.reason} rows={6}>
         {l && (
           <div className="flex min-h-0 flex-1 flex-col">
-            <div className="grid grid-cols-2 gap-1 p-2 sm:grid-cols-4">
+            <div className="grid grid-cols-2 gap-1 p-2 @md:grid-cols-4">
               <Stat
                 label="Top 5 / Top 10"
                 value={`${num(l.today?.top5Pct, 0, "%")} / ${num(l.today?.top10Pct, 0, "%")}`}

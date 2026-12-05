@@ -406,5 +406,142 @@
     "death_cross": "{symbol} death cross",
     "ma_above": "{symbol} crossed above {ma}",
     "ma_below": "{symbol} crossed below {ma}"
+  },
+  "scenario": {
+    "policy-rate-hike": {
+      "title": "CBSL raises the policy rate by 100 bp",
+      "category": "Monetary policy",
+      "summary": "Tighter policy raises deposit and T-bill yields, competing with equities for savings and raising borrowing costs.",
+      "ch0": "Treasury bill and deposit yields rise",
+      "ch1": "Credit growth slows",
+      "ch2": "Equity valuation multiples compress"
+    },
+    "policy-rate-cut": {
+      "title": "CBSL cuts the policy rate by 100 bp",
+      "category": "Monetary policy",
+      "summary": "Easier policy lowers fixed-income yields and funding costs; historically money rotates from deposits into equities.",
+      "ch0": "AWPR and Treasury yields fall",
+      "ch1": "Private credit growth picks up",
+      "ch2": "Equity multiples expand"
+    },
+    "lkr-depreciation": {
+      "title": "Rupee depreciates 10% against the US dollar",
+      "category": "FX and external",
+      "summary": "A weaker rupee lifts the rupee value of export earnings and raises the cost of imported inputs, fuel and foreign debt service.",
+      "ch0": "USD export revenue translates higher",
+      "ch1": "Imported input and fuel costs rise",
+      "ch2": "Foreign-currency debt service rises"
+    },
+    "oil-spike": {
+      "title": "Brent crude rises 30%",
+      "category": "Energy and maritime",
+      "summary": "Higher oil raises the import bill, electricity and freight costs and inflation, with knock-on pressure on the rupee and rates.",
+      "ch0": "Fuel import bill pressures reserves",
+      "ch1": "Power and freight costs lift CPI",
+      "ch2": "Margins of energy-intensive firms squeezed"
+    },
+    "market-drawdown": {
+      "title": "ASPI falls 15%",
+      "category": "Market",
+      "summary": "A broad sell-off; the estimate shows how far each sector and stock has typically moved with the market.",
+      "ch0": "Risk appetite falls",
+      "ch1": "Foreign and margin selling",
+      "ch2": "High-beta stocks fall furthest"
+    },
+    "stagflation": {
+      "title": "Oil +30%, rupee −5%, policy rate +50 bp",
+      "category": "Combined",
+      "summary": "An external price shock that weakens the rupee and forces a policy response.",
+      "ch0": "Imported inflation",
+      "ch1": "Currency pressure",
+      "ch2": "Tighter policy"
+    }
+  },
+  "wb": {
+    "NY_GDP_MKTP_KD_ZG": {
+      "name": "Real GDP Growth",
+      "note": "Measures how fast Sri Lanka's overall economy is expanding. Stronger GDP growth supports corporate revenue across Banks, Retail, and Capital Goods."
+    },
+    "FP_CPI_TOTL_ZG": {
+      "name": "Consumer Inflation (CPI)",
+      "note": "Tracks the annual rise in cost of living. Lower, stable inflation gives CBSL room to keep interest rates supportive for equities."
+    },
+    "FI_RES_TOTL_CD": {
+      "name": "Total Foreign Reserves",
+      "note": "Buffers the Sri Lankan Rupee (LKR) and covers imports/debt service. Rising reserves reduce currency shock risk for import-dependent CSE companies."
+    },
+    "BX_TRF_PWKR_CD_DT": {
+      "name": "Worker Remittances",
+      "note": "Inflows sent home by Sri Lankans abroad — a primary source of USD liquidity supporting domestic consumption and banking deposits."
+    },
+    "NE_EXP_GNFS_ZS": {
+      "name": "Exports of Goods & Services",
+      "note": "Captures export strength (apparel, tea, IT services, tourism, port logistics). Higher export share strengthens USD-earning CSE stocks."
+    },
+    "SL_UEM_TOTL_ZS": {
+      "name": "Unemployment Rate",
+      "note": "Share of the labor force seeking work. Lower unemployment supports household spending and loan repayment quality at banks."
+    }
+  },
+  "risk": {
+    "moderate_watch": "Moderate / Watch",
+    "elevated_risk_off": "Elevated Risk-Off",
+    "constructive_calm": "Constructive / Calm",
+    "insufficient_data": "Insufficient data",
+    "elevated_heuristic": "Elevated (heuristic)",
+    "calm_heuristic": "Calm (heuristic)",
+    "watch_heuristic": "Watch (heuristic)"
+  },
+  "theme": {
+    "imf_sovereign": "IMF & Sovereign",
+    "energy_maritime": "Energy & Maritime",
+    "fx_trade": "FX & Trade",
+    "climate_supply": "Climate & Supply",
+    "tourism_services": "Tourism & Services",
+    "political_policy": "Political & Policy"
+  },
+  "band": {
+    "extreme_fear": "Extreme fear",
+    "fear": "Fear",
+    "neutral": "Neutral",
+    "greed": "Greed",
+    "extreme_greed": "Extreme greed"
+  },
+  "sentiment": {
+    "momentum": {
+      "label": "Price momentum",
+      "value": "ASPI vs its 50-session average (%)"
+    },
+    "volatility": {
+      "label": "Volatility",
+      "value": "ASPI 20-session realised volatility (% a.y.)"
+    },
+    "breadth": {
+      "label": "Breadth",
+      "value": "% of active stocks above their 50-session average"
+    },
+    "advance_decline": {
+      "label": "Advance / decline",
+      "value": "Advancers as % of advancers + decliners, last 10 sessions"
+    },
+    "up_turnover": {
+      "label": "Turnover on up days",
+      "value": "% of 10-session turnover traded on days ASPI rose"
+    },
+    "foreign_flow": {
+      "label": "Foreign flow",
+      "value": "Net foreign buying as % of foreign turnover, last 5 sessions"
+    },
+    "highs_lows": {
+      "label": "52-week highs vs lows",
+      "value": "New highs as % of new highs + new lows, last 5 sessions"
+    }
+  },
+  "riskComp": {
+    "tone": "Tone of policy stories",
+    "negative_share": "Share of negative stories",
+    "intensity": "Coverage intensity vs 30-day baseline",
+    "severe": "Severe-event stories",
+    "breadth": "Themes with negative tone"
   }
 }

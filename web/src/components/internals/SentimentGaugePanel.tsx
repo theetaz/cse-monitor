@@ -7,6 +7,7 @@ import { shortDate } from "@/lib/coverage";
 import { cn } from "@/lib/utils";
 import { Basis, HeuristicBadge, PanelState, axisTick, dayLabel, isNum, num, tooltipStyle } from "./shared";
 import { t } from "@/lib/i18n";
+import { sentimentBandLabel, sentimentComponentLabel, sentimentComponentValueLabel } from "@/lib/i18n/serverLabels";
 
 function scoreColor(s: number | null | undefined): string {
   if (!isNum(s)) return "#71717a";
@@ -84,7 +85,7 @@ export function SentimentGaugePanel({ className }: { className?: string }) {
                   {isNum(g.score) ? g.score.toFixed(0) : "n/a"}
                 </div>
                 <div className="mt-1 font-mono text-[12px] font-semibold uppercase tracking-wider" style={{ color: scoreColor(g.score) }}>
-                  {g.band || t("markets.int.sg.notEnough")}
+                  {sentimentBandLabel(g.band) || t("markets.int.sg.notEnough")}
                 </div>
                 <div className="mt-0.5 font-mono text-[9.5px] text-muted-foreground">{t("markets.int.sg.components", { available: g.componentsAvailable, count: g.components.length })}</div>
               </div>
@@ -108,7 +109,7 @@ export function SentimentGaugePanel({ className }: { className?: string }) {
               {g.components.map((c) => (
                 <div key={c.id} className="px-2.5 py-1.5" title={c.basis}>
                   <div className="flex items-center justify-between gap-2 font-mono text-[10.5px]">
-                    <span className="font-semibold text-foreground">{c.label}</span>
+                    <span className="font-semibold text-foreground">{sentimentComponentLabel(c)}</span>
                     <span className="tabular font-bold" style={{ color: scoreColor(c.score) }}>
                       {isNum(c.score) ? c.score.toFixed(0) : "n/a"}
                     </span>
@@ -117,7 +118,7 @@ export function SentimentGaugePanel({ className }: { className?: string }) {
                     {isNum(c.score) && <span style={{ width: `${c.score}%`, background: scoreColor(c.score) }} />}
                   </div>
                   <div className={cn("mt-0.5 font-mono text-[9.5px]", c.score === null ? "text-amber-600 dark:text-amber-400" : "text-muted-foreground")}>
-                    {c.score === null ? c.reason || t("markets.int.sg.na") : `${c.valueLabel}: ${num(c.value, 2)}${c.asOf ? ` · ${shortDate(c.asOf)}` : ""}`}
+                    {c.score === null ? c.reason || t("markets.int.sg.na") : `${sentimentComponentValueLabel(c)}: ${num(c.value, 2)}${c.asOf ? ` · ${shortDate(c.asOf)}` : ""}`}
                   </div>
                 </div>
               ))}

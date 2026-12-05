@@ -25,6 +25,7 @@ import { api } from "@/lib/api";
 import { deltaTone, fmtNum, fmtSign } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { t } from "@/lib/i18n";
+import { wbIndicatorName, wbIndicatorNote } from "@/lib/i18n/serverLabels";
 
 export function EconomicsDesk({ onInspectStock }: { onInspectStock?: (sym: string) => void }) {
   const econQuery = useQuery({
@@ -143,7 +144,7 @@ export function EconomicsDesk({ onInspectStock }: { onInspectStock?: (sym: strin
               )}
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-semibold">{ind.name}</span>
+                <span className="text-xs font-semibold">{wbIndicatorName(ind)}</span>
                 <span className="font-mono text-[10px] text-muted-foreground">
                   {ind.latestYear || "—"}
                 </span>
@@ -160,7 +161,7 @@ export function EconomicsDesk({ onInspectStock }: { onInspectStock?: (sym: strin
                 )}
               </div>
               <p className="mt-1.5 line-clamp-2 text-[11px] text-muted-foreground leading-snug">
-                {ind.plainNote}
+                {wbIndicatorNote(ind)}
               </p>
             </button>
           );
@@ -175,7 +176,7 @@ export function EconomicsDesk({ onInspectStock }: { onInspectStock?: (sym: strin
             <div className="flex items-center gap-2">
               <Badge variant="amber">{t("economics.series")}</Badge>
               <CardTitle>
-                {active?.name || t("economics.macroIndicator")} ({active?.unit})
+                {(active && wbIndicatorName(active)) || t("economics.macroIndicator")} ({active?.unit})
               </CardTitle>
             </div>
             <span className="font-mono text-[10.5px] text-muted-foreground">
@@ -218,7 +219,7 @@ export function EconomicsDesk({ onInspectStock }: { onInspectStock?: (sym: strin
                 <Area
                   type="monotone"
                   dataKey="value"
-                  name={active?.name || "Value"}
+                  name={(active && wbIndicatorName(active)) || t("common.value")}
                   stroke="#38bdf8"
                   strokeWidth={2}
                   fill="url(#econFill)"
@@ -231,7 +232,7 @@ export function EconomicsDesk({ onInspectStock }: { onInspectStock?: (sym: strin
           {active?.plainNote && (
             <div className="mx-3 mb-3 mt-1 flex items-start gap-2 rounded-md border border-border bg-secondary/40 p-2.5 text-[11.5px] text-muted-foreground">
               <Info className="mt-0.5 h-3.5 w-3.5 text-sky-500 shrink-0" />
-              <span>{active.plainNote}</span>
+              <span>{wbIndicatorNote(active)}</span>
             </div>
           )}
         </Card>

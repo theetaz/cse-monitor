@@ -9,6 +9,7 @@ import { studiesApi, type FactorId, type Impact, type ScenarioView, type Shock }
 import { NA, shortDate } from "@/lib/coverage";
 import { cn } from "@/lib/utils";
 import { t } from "@/lib/i18n";
+import { scenarioCategory, scenarioTitle } from "@/lib/i18n/serverLabels";
 
 const FACTOR_LABEL: Record<FactorId, string> = {
   get aspi() { return t("research.sc.f.aspi"); },
@@ -148,7 +149,7 @@ export function ScenarioLab({ onInspectStock, className, initialPreset = "market
                 !applied && presetId === p.id ? "border-amber-500/60 bg-amber-500/15 font-semibold text-amber-600 dark:text-amber-400" : "border-border text-muted-foreground hover:text-foreground",
               )}
             >
-              {p.title}
+              {scenarioTitle(p)}
             </button>
           ))}
         </div>
@@ -227,7 +228,7 @@ export function ScenarioLab({ onInspectStock, className, initialPreset = "market
 
             {/* Headline */}
             <div className="grid grid-cols-2 gap-1.5 border-b border-border p-2 @3xl:grid-cols-4">
-              <Stat label={t("quant.st.scenario")} value={<span className="text-[11px]">{v.labels.join(" · ") || NA}</span>} sub={v.preset?.category ?? t("research.sc.custom")} />
+              <Stat label={t("quant.st.scenario")} value={<span className="text-[11px]">{v.labels.join(" · ") || NA}</span>} sub={v.preset ? scenarioCategory(v.preset) : t("research.sc.custom")} />
               <Stat label={t("research.sc.aspiImpact")} value={signed(v.aspi.impact, 2, "%")} tone={toneOf(v.aspi.impact)} sub={v.aspi.lowConfidence ? t("research.sc.lowConf") : v.aspi.unmeasured > 0 ? t("research.sc.partly") : t("research.sc.measured")} title={sensText(v.aspi, v.labels)} />
               <Stat
                 label={t("research.sc.sectorsMeasured")}

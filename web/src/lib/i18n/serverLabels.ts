@@ -109,3 +109,54 @@ export function notificationTitle(ev: { title: string; data?: Record<string, unk
   if (typeof key !== "string" || !args || typeof args !== "object") return ev.title;
   return srv(`ntf.${key}`, ev.title, args as Record<string, string>);
 }
+
+// ---- Scenarios ----
+
+export function scenarioTitle(s: { id?: string; title: string }): string {
+  return s.id ? srv(`scenario.${s.id}.title`, s.title) : s.title;
+}
+export function scenarioCategory(s: { id?: string; category: string }): string {
+  return s.id ? srv(`scenario.${s.id}.category`, s.category) : s.category;
+}
+export function scenarioSummary(s: { id?: string; summary: string }): string {
+  return s.id ? srv(`scenario.${s.id}.summary`, s.summary) : s.summary;
+}
+export function scenarioChannel(s: { id?: string }, index: number, text: string): string {
+  return s.id ? srv(`scenario.${s.id}.ch${index}`, text) : text;
+}
+
+// ---- Macro, news risk and sentiment heuristics ----
+
+const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
+
+/** World Bank indicator name, keyed by its indicator code. */
+export function wbIndicatorName(ind: { id: string; name: string }): string {
+  return srv(`wb.${ind.id.replace(/\./g, "_")}.name`, ind.name);
+}
+export function wbIndicatorNote(ind: { id: string; plainNote: string }): string {
+  return srv(`wb.${ind.id.replace(/\./g, "_")}.note`, ind.plainNote);
+}
+
+/** Policy-risk band labels; the server sends a fixed set of English band names. */
+export function riskBandLabel(label: string | null | undefined): string {
+  return label ? srv(`risk.${slug(label)}`, label) : "";
+}
+export function riskComponentName(c: { id: string; name: string }): string {
+  return srv(`riskComp.${c.id}`, c.name);
+}
+
+/** Geopolitics news theme (fixed set). */
+export function themeLabel(theme: string): string {
+  return srv(`theme.${slug(theme)}`, theme);
+}
+
+/** Market sentiment band ("Extreme fear" … "Extreme greed"). */
+export function sentimentBandLabel(band: string | null | undefined): string {
+  return band ? srv(`band.${slug(band)}`, band) : "";
+}
+export function sentimentComponentLabel(c: { id: string; label: string }): string {
+  return srv(`sentiment.${c.id}.label`, c.label);
+}
+export function sentimentComponentValueLabel(c: { id: string; valueLabel?: string }): string {
+  return srv(`sentiment.${c.id}.value`, c.valueLabel ?? "");
+}

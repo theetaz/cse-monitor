@@ -2,6 +2,7 @@ import { Badge } from "@/components/ui/badge";
 import type { RiskModel } from "@/lib/api/newsStore";
 import { cn } from "@/lib/utils";
 import { t } from "@/lib/i18n";
+import { riskComponentName, themeLabel } from "@/lib/i18n/serverLabels";
 
 const fmt = (v: number | null | undefined, d = 0) => (v == null ? "n/a" : v.toFixed(d));
 
@@ -29,7 +30,7 @@ export function RiskModelPanel({ model }: { model: RiskModel }) {
             title={c.detail + (c.reason ? `\n${t("news.risk.unavailable", { reason: c.reason })}` : "")}
           >
             <div className="flex items-center justify-between gap-1 font-mono text-[10px]">
-              <span className="truncate text-muted-foreground">{c.name}</span>
+              <span className="truncate text-muted-foreground">{riskComponentName(c)}</span>
               <span className="shrink-0 text-muted-foreground">w {Math.round(c.weight * 100)}%</span>
             </div>
             <div className="mt-0.5 flex items-baseline justify-between gap-1 font-mono">
@@ -53,7 +54,7 @@ export function RiskModelPanel({ model }: { model: RiskModel }) {
               className={cn("border px-1.5 py-0.5", tx.theme === model.activeTheme ? "border-amber-500/50 bg-amber-500/10" : "border-border")}
               title={t("news.risk.themeTitle", { stories: tx.stories, negative: tx.negative, mean: tx.mean.toFixed(2) })}
             >
-              {tx.theme} <span className="text-muted-foreground">{tx.stories}</span>
+              {themeLabel(tx.theme)} <span className="text-muted-foreground">{tx.stories}</span>
             </span>
           ))}
         </div>

@@ -18,6 +18,7 @@ import { api, type ImpactStock, type StockQuote } from "@/lib/api";
 import { deltaBg, deltaTone, fmtNum, fmtSign } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { t } from "@/lib/i18n";
+import { riskBandLabel, scenarioCategory, scenarioChannel, scenarioSummary, scenarioTitle, sectorLabel, themeLabel } from "@/lib/i18n/serverLabels";
 
 interface GeopoliticsDeskProps {
   stocks?: StockQuote[];
@@ -110,9 +111,9 @@ export function GeopoliticsDesk({ stocks = [], onInspectStock }: GeopoliticsDesk
               <div className="flex flex-wrap items-center gap-2">
                 <h2 className="text-sm font-bold tracking-tight">{t("geo.desk.title")}</h2>
                 <Badge variant={riskIdx >= 65 ? "negative" : riskIdx <= 35 ? "positive" : "amber"}>
-                  {data?.riskLabel || "n/a"}
+                  {riskBandLabel(data?.riskLabel) || "n/a"}
                 </Badge>
-                <Badge variant="sky">{data?.activeTheme || "IMF & Sovereign"}</Badge>
+                <Badge variant="sky">{themeLabel(data?.activeTheme || "IMF & Sovereign")}</Badge>
               </div>
               <p className="mt-0.5 text-xs text-muted-foreground">{data?.headlineSummary}</p>
             </div>
@@ -170,13 +171,13 @@ export function GeopoliticsDesk({ stocks = [], onInspectStock }: GeopoliticsDesk
                 >
                   <div className="flex items-center justify-between gap-1.5">
                     <span className="font-mono text-[10px] uppercase text-muted-foreground">
-                      {sc.category}
+                      {scenarioCategory(sc)}
                     </span>
                     {sc.severity === "high" && (
                       <AlertTriangle className="h-3 w-3 text-amber-500 shrink-0" />
                     )}
                   </div>
-                  <div className="mt-0.5 text-xs font-semibold leading-snug">{sc.title}</div>
+                  <div className="mt-0.5 text-xs font-semibold leading-snug">{scenarioTitle(sc)}</div>
                   <div className="mt-0.5 font-mono text-[10px] text-muted-foreground">
                     ASPI{" "}
                     {typeof sc.aspiImpact === "number" ? (
@@ -206,10 +207,10 @@ export function GeopoliticsDesk({ stocks = [], onInspectStock }: GeopoliticsDesk
               {/* Stage 1: Triggering Event & Plain-English Summary */}
               <div className="rounded-lg border border-amber-500/30 bg-amber-500/8 p-3">
                 <div className="flex items-center gap-2 font-mono text-[10.5px] font-semibold uppercase text-amber-600 dark:text-amber-400">
-                  <ShieldAlert className="h-3.5 w-3.5" />{t("geo.desk.trigger", { category: activeScenario.category })}</div>
-                <div className="mt-1 text-sm font-bold">{activeScenario.title}</div>
+                  <ShieldAlert className="h-3.5 w-3.5" />{t("geo.desk.trigger", { category: scenarioCategory(activeScenario) })}</div>
+                <div className="mt-1 text-sm font-bold">{scenarioTitle(activeScenario)}</div>
                 <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                  {activeScenario.summary}
+                  {scenarioSummary(activeScenario)}
                 </p>
                 <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
                   {activeScenario.macroChannels.map((ch, idx) => (
@@ -218,7 +219,7 @@ export function GeopoliticsDesk({ stocks = [], onInspectStock }: GeopoliticsDesk
                       className="inline-flex items-center gap-1 rounded border border-border bg-card px-2 py-0.5 font-mono text-[10.5px]"
                     >
                       <ArrowRight className="h-2.5 w-2.5 text-amber-500" />
-                      {ch}
+                      {scenarioChannel(activeScenario, idx, ch)}
                     </span>
                   ))}
                 </div>
@@ -250,7 +251,7 @@ export function GeopoliticsDesk({ stocks = [], onInspectStock }: GeopoliticsDesk
                       className="rounded-md border border-border bg-secondary/35 p-2.5"
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-semibold">{sec.name}</span>
+                        <span className="text-xs font-semibold">{sectorLabel(sec.name)}</span>
                         <div className="flex items-center gap-1.5">
                           {typeof sec.impact === "number" && (
                             <span
@@ -359,7 +360,7 @@ export function GeopoliticsDesk({ stocks = [], onInspectStock }: GeopoliticsDesk
                     : "text-muted-foreground hover:text-foreground"
                 )}
               >
-                {tx === "All" ? t("alerts.all") : tx}
+                {tx === "All" ? t("alerts.all") : themeLabel(tx)}
               </button>
             ))}
           </div>
@@ -386,7 +387,7 @@ export function GeopoliticsDesk({ stocks = [], onInspectStock }: GeopoliticsDesk
                     >
                       {ev.tone}
                     </Badge>
-                    <span className="font-mono text-[10px] text-muted-foreground">{ev.theme}</span>
+                    <span className="font-mono text-[10px] text-muted-foreground">{themeLabel(ev.theme)}</span>
                   </div>
                   <span className="font-mono text-[10px] text-muted-foreground">{ev.dateIso}</span>
                 </div>

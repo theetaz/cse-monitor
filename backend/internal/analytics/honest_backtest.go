@@ -97,6 +97,7 @@ type HonestBacktestResult struct {
 	BuyHold       HonestStats   `json:"buyHoldStats"`
 	ASPI          *HonestStats  `json:"aspiStats"`
 	ASPIReason    string        `json:"aspiReason,omitempty"`
+	ASPIFrom      string        `json:"aspiFrom,omitempty"` // date the ASPI line is rebased on
 	Trades        []HonestTrade `json:"trades"`
 	RoundTrips    int           `json:"roundTrips"`
 	WinRatePct    *float64      `json:"winRatePct"`
@@ -499,9 +500,12 @@ func RunHonestBacktest(bars []DailyBar, aspi []IndexClose, req HonestBacktestReq
 	}
 	res.ExposurePct = round2(float64(strat.exposed) / float64(len(bars)) * 100)
 
-	// ASPI rebased to the capital on the first bar (last index close on or before it).
+	// ASPI rebased to the capital on the first bar (the last index close on
+	// or before it). When the stored index history starts a little later, it
+	// is rebased on its first close instead and ASPIFrom says so.
 	aspiVals := make([]*float64, len(bars))
 	base := 0.0
+	baseDate := ""
 	j := 0
 	last := 0.0
 	for i, b := range bars {
@@ -511,25 +515,29 @@ func RunHonestBacktest(bars []DailyBar, aspi []IndexClose, req HonestBacktestReq
 			}
 			j++
 		}
-		if i == 0 {
-			base = last
+		if base == 0 && last > 0 {
+			base, baseDate = last, b.Date
 		}
-		if base > 0 && last > 0 {
+		if base > 0 {
 			v := math.Round(req.InitialCapital * last / base)
 			aspiVals[i] = &v
 		}
 	}
-	if base > 0 {
+	if base > 0 && daysBetween(from, baseDate) <= aspiMaxLagDays {
 		var aspiEq []float64
 		for _, v := range aspiVals {
 			if v != nil {
 				aspiEq = append(aspiEq, *v)
 			}
 		}
-		st := curveStats(aspiEq, req.InitialCapital, 0, from, to)
+		st := curveStats(aspiEq, req.InitialCapital, 0, baseDate, to)
 		res.ASPI = &st
+		res.ASPIFrom = baseDate
 	} else {
-		res.ASPIReason = "no stored ASPI close on or before " + from
+		for i := range aspiVals {
+			aspiVals[i] = nil
+		}
+		res.ASPIReason = "no stored ASPI close within " + fmt.Sprint(aspiMaxLagDays) + " days of " + from
 	}
 
 	peak := req.InitialCapital
@@ -557,6 +565,18 @@ func RunHonestBacktest(bars []DailyBar, aspi []IndexClose, req HonestBacktestReq
 	}
 	res.Assumptions = honestAssumptions(req)
 	return res, nil
+}
+
+// aspiMaxLagDays is how much later than the first bar the ASPI may start.
+const aspiMaxLagDays = 14
+
+func daysBetween(a, b string) int {
+	ta, err1 := time.Parse("2006-01-02", a)
+	tb, err2 := time.Parse("2006-01-02", b)
+	if err1 != nil || err2 != nil {
+		return math.MaxInt32
+	}
+	return int(tb.Sub(ta).Hours() / 24)
 }
 
 func honestAssumptions(req HonestBacktestRequest) []string {

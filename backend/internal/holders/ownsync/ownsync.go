@@ -73,27 +73,12 @@ type Syncer struct {
 	Shared  *cse.Limiter // the process-wide CSE limiter; every upstream request waits on it
 }
 
-// sharedFetcher waits on the shared CSE limiter before each PDF download.
-type sharedFetcher struct {
-	lim   *cse.Limiter
-	inner Fetcher
-}
-
-func (f sharedFetcher) Text(ctx context.Context, pdfURL string) (string, error) {
-	if f.lim != nil {
-		if err := f.lim.Wait(ctx); err != nil {
-			return "", err
-		}
-	}
-	return f.inner.Text(ctx, pdfURL)
-}
-
 // New wires a Syncer to cse.lk, cdn.cse.lk and PostgreSQL. The CSE client should already go
 // through cse.SharedLimiter() (cse.NewClient().WithLimiter(cse.SharedLimiter())).
 func New(client Source, store Store) *Syncer {
-	shared := cse.SharedLimiter()
-	inner := &filings.CDNFetcher{Client: &http.Client{Timeout: 90 * time.Second}, Limiter: filings.NewLimiter(0)}
-	return &Syncer{Source: client, Fetcher: sharedFetcher{lim: shared, inner: inner}, Store: store, Shared: shared}
+	// The fetcher's limiter defers to the same process-wide limiter, so each PDF takes one slot.
+	fetcher := &filings.CDNFetcher{Client: &http.Client{Timeout: 90 * time.Second}, Limiter: filings.SharedLimiter()}
+	return &Syncer{Source: client, Fetcher: fetcher, Store: store, Shared: cse.SharedLimiter()}
 }
 
 // Run walks the filings of each symbol.

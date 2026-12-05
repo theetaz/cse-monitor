@@ -34,6 +34,13 @@ type Ownership struct {
 	FloatPct   *float64
 	AsOf       string
 	Basis      string
+	// ForeignSource is cse_daily or top20_estimate; the net flows are daily only.
+	ForeignSource    string
+	ForeignAsOf      string
+	NetForeign1DLKR  *float64
+	NetForeign5DLKR  *float64
+	NetForeign20DLKR *float64
+	NetForeign20DPct *float64 // net foreign shares over 20 report days, % of listed shares
 }
 
 // OwnershipFunc returns ownership figures for a symbol, or false when none.
@@ -343,6 +350,8 @@ func (s *MarketStore) buildScreenerRows(ext map[string]*analytics.ExtendedTechni
 		if own != nil {
 			if o, ok := own(q.Symbol); ok {
 				r.ForeignPct, r.FloatPct, r.OwnershipAsOf, r.OwnershipBasis = o.ForeignPct, o.FloatPct, o.AsOf, o.Basis
+				r.ForeignSource, r.ForeignAsOf = o.ForeignSource, o.ForeignAsOf
+				r.NetForeign1DLKR, r.NetForeign5DLKR, r.NetForeign20DLKR, r.NetForeign20DPct = o.NetForeign1DLKR, o.NetForeign5DLKR, o.NetForeign20DLKR, o.NetForeign20DPct
 			}
 		}
 		iss := filings.IssuerPrefix(q.Symbol)

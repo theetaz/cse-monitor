@@ -13,6 +13,7 @@ import (
 	"github.com/theetaz/cse-monitor/backend/internal/cse"
 	"github.com/theetaz/cse-monitor/backend/internal/db"
 	"github.com/theetaz/cse-monitor/backend/internal/filings"
+	"github.com/theetaz/cse-monitor/backend/internal/foreign"
 	"github.com/theetaz/cse-monitor/backend/internal/holders"
 )
 
@@ -23,8 +24,8 @@ const ownershipReloadEvery = 15 * time.Minute
 // publicHoldingMaxAge is how old a public-holding disclosure may be and still define the float.
 const publicHoldingMaxAge = 400 * 24 * time.Hour
 
-// ForeignSourceNote records why foreign holding is an estimate.
-const ForeignSourceNote = "CSE's companyInfoSummery endpoint has foreignHoldings and foreignPercentage fields, but they were null for every symbol checked (JKH, COMB, HNB on 2026-12-05), and CSE publishes no other per-stock foreign holding feed. Foreign figures are derived from the top-20 tables."
+// ForeignSourceNote explains the top-20 fallback for foreign holding.
+const ForeignSourceNote = "No recent CSE daily report covers this security, so foreign holding falls back to the top-20 shareholder table: the sum of holders whose names look foreign. It is a lower bound and only as fresh as the latest quarterly filing. CSE's companyInfoSummery foreignHoldings and foreignPercentage fields were null for every symbol checked (JKH, COMB, HNB on 2026-12-05)."
 
 // ownershipHub caches every stored Top-20 table and public-holding disclosure.
 type ownershipHub struct {
@@ -34,8 +35,11 @@ type ownershipHub struct {
 	status   map[string]map[string]string  // symbol -> asOf -> table status
 	public   map[string][]db.PublicHoldingRow
 	lines    map[string]*CapitalLine // symbol -> capital line
-	index    []holderIndexEntry      // one entry per holder key, for search
-	loading  atomic.Bool
+	// Daily foreign holding from CSE's Daily Market Movements report.
+	foreign      map[string]foreign.Summary // symbol -> latest figure and flows
+	foreignDates []string                   // report dates with stored holdings, newest first
+	index        []holderIndexEntry         // one entry per holder key, for search
+	loading      atomic.Bool
 }
 
 // CapitalLine is the P5 capital line of one company: float proxy and foreign holding.
@@ -59,7 +63,19 @@ type CapitalLine struct {
 	ForeignRule     string   `json:"foreignRule"`
 	ForeignHolders  []string `json:"foreignHolders,omitempty"`
 	ForeignNote     string   `json:"foreignNote"`
-	Reason          string   `json:"reason,omitempty"` // why values are null
+	// ForeignSource is "cse_daily" (CSE daily report: foreign shares over
+	// listed shares) or "top20_estimate" (lower bound from the top-20 table).
+	ForeignSource       string        `json:"foreignSource,omitempty"`
+	ForeignShares       *int64        `json:"foreignShares,omitempty"`
+	ForeignListedShares int64         `json:"foreignListedShares,omitempty"`
+	ForeignQuality      string        `json:"foreignQuality,omitempty"`
+	ForeignNet1D        *foreign.Flow `json:"foreignNet1d,omitempty"`
+	ForeignNet5D        *foreign.Flow `json:"foreignNet5d,omitempty"`
+	ForeignNet20D       *foreign.Flow `json:"foreignNet20d,omitempty"`
+	// Top20ForeignPct keeps the top-20 estimate beside a daily figure.
+	Top20ForeignPct  *float64 `json:"top20ForeignPct,omitempty"`
+	Top20ForeignAsOf string   `json:"top20ForeignAsOf,omitempty"`
+	Reason           string   `json:"reason,omitempty"` // why values are null
 }
 
 // holderIndexEntry is one resolved holder across the market.
@@ -192,9 +208,15 @@ func (s *MarketStore) RefreshOwnership(ctx context.Context) error {
 		}
 	}
 	index := buildHolderIndex(snaps, status)
+	daily, dates, err := s.loadForeignDaily(ctx, now)
+	if err != nil {
+		log.Printf("ownership: daily foreign holding: %v", err)
+	}
+	applyDailyForeign(lines, daily, now)
 
 	s.own.mu.Lock()
 	s.own.snaps, s.own.status, s.own.public, s.own.lines, s.own.index = snaps, status, public, lines, index
+	s.own.foreign, s.own.foreignDates = daily, dates
 	s.own.loadedAt = time.Now()
 	s.own.mu.Unlock()
 	return nil
@@ -253,6 +275,7 @@ func buildCapitalLine(sym string, snaps []holders.Snapshot, status map[string]st
 	if ok {
 		v, names := holders.ForeignFromTop20(cur, sharesInIssue)
 		cl.ForeignPct, cl.ForeignAsOf, cl.ForeignHolders = &v, cur.AsOf, names
+		cl.ForeignSource = ForeignSourceTop20
 	}
 	if !ok && cl.FloatPct == nil {
 		cl.Reason = "no top-20 shareholder table or public-holding disclosure stored for this company"
@@ -308,12 +331,15 @@ func (s *MarketStore) applyOwnership(out []cse.StockQuote) {
 	}
 	for i := range out {
 		q := &out[i]
-		if !filings.OrdinaryClass(q.ShareClass, q.Symbol) {
-			continue // the table describes the voting ordinary line
-		}
 		cl := s.own.lines[strings.ToUpper(q.Symbol)]
 		if cl == nil {
 			continue
+		}
+		if cl.ForeignSource == ForeignSourceDaily {
+			applyDailyToQuote(q, cl)
+		}
+		if !filings.OrdinaryClass(q.ShareClass, q.Symbol) {
+			continue // the table describes the voting ordinary line
 		}
 		q.OwnershipAsOf = cl.Top20AsOf
 		if cl.FloatPct != nil {
@@ -327,9 +353,9 @@ func (s *MarketStore) applyOwnership(out []cse.StockQuote) {
 				q.OwnershipAsOf = cl.FloatAsOf
 			}
 		}
-		if cl.ForeignPct != nil {
+		if cl.ForeignPct != nil && cl.ForeignSource != ForeignSourceDaily {
 			v := *cl.ForeignPct
-			q.ForeignPct = &v
+			q.ForeignPct, q.ForeignSource, q.ForeignAsOf = &v, cl.ForeignSource, cl.ForeignAsOf
 			if q.MarketCap > 0 {
 				fv := math.Round(q.MarketCap * v / 100)
 				q.ForeignValueLKR = &fv
@@ -426,10 +452,14 @@ func (s *MarketStore) StockOwnership(ctx context.Context, symbol string) (*Stock
 			v := math.Round(q.MarketCap * *out.Capital.FloatPct / 100)
 			out.Capital.FloatValueLKR = &v
 		}
-		if out.Capital.ForeignPct != nil {
+		if out.Capital.ForeignPct != nil && out.Capital.ForeignSource != ForeignSourceDaily {
 			v := math.Round(q.MarketCap * *out.Capital.ForeignPct / 100)
 			out.Capital.ForeignValueLKR = &v
 		}
+	}
+	if q, ok := s.FindStock(sym); ok && out.Capital.ForeignSource == ForeignSourceDaily && out.Capital.ForeignShares != nil && q.Price > 0 {
+		v := math.Round(float64(*out.Capital.ForeignShares) * q.Price)
+		out.Capital.ForeignValueLKR = &v
 	}
 	for _, p := range public {
 		out.PublicHoldings = append(out.PublicHoldings, PublicHoldingPoint{AsOf: p.AsOfDate.Format("2006-01-02"), Pct: p.PublicPct,

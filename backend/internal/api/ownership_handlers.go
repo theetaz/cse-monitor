@@ -3,6 +3,7 @@ package api
 import (
 	"context"
 	"encoding/csv"
+	"errors"
 	"fmt"
 	"net/http"
 	"regexp"
@@ -18,6 +19,8 @@ import (
 // label routes (Phase 2 items 2.4 and 2.5).
 func (s *Server) registerOwnershipRoutes() {
 	s.mux.HandleFunc("GET /api/v1/stocks/{symbol}/ownership", s.handleStockOwnership)
+	s.mux.HandleFunc("GET /api/v1/stocks/{symbol}/foreign-holding", s.handleStockForeignHolding)
+	s.mux.HandleFunc("GET /api/v1/market/foreign-flows", s.handleForeignFlows)
 	s.mux.HandleFunc("GET /api/v1/ownership/holders", s.handleHolderSearch)
 	s.mux.HandleFunc("GET /api/v1/investors/export", s.handleInvestorExport)
 	s.mux.HandleFunc("GET /api/v1/insiders/dealings", s.handleDirectorDealings)
@@ -43,6 +46,41 @@ func (s *Server) handleStockOwnership(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithTimeout(r.Context(), 15*time.Second)
 	defer cancel()
 	p, err := s.store.StockOwnership(ctx, sym)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, p)
+}
+
+// handleStockForeignHolding returns the daily foreign-holding series from
+// CSE's Daily Market Movements report (?days=, default 365).
+func (s *Server) handleStockForeignHolding(w http.ResponseWriter, r *http.Request) {
+	sym := strings.TrimSpace(r.PathValue("symbol"))
+	if sym == "" {
+		writeError(w, http.StatusBadRequest, "missing stock symbol")
+		return
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), 15*time.Second)
+	defer cancel()
+	p, err := s.store.StockForeignHolding(ctx, sym, queryInt(r, "days", 365, 1, 3660))
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, p)
+}
+
+// handleForeignFlows ranks net foreign buyers and sellers
+// (?window=1d|5d|20d, default 5d; ?limit=, default 15).
+func (s *Server) handleForeignFlows(w http.ResponseWriter, r *http.Request) {
+	ctx, cancel := context.WithTimeout(r.Context(), 15*time.Second)
+	defer cancel()
+	p, err := s.store.MarketForeignFlows(ctx, r.URL.Query().Get("window"), queryInt(r, "limit", 15, 1, 100))
+	if errors.Is(err, store.ErrBadWindow) {
+		writeError(w, http.StatusBadRequest, err.Error())
+		return
+	}
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, err.Error())
 		return

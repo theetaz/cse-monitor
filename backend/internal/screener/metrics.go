@@ -92,7 +92,17 @@ var Metrics = []Metric{
 	{Key: "dividendYield", Label: "Dividend yield (TTM)", Unit: "%", Group: "dividend", Better: HigherBetter, get: func(r *Row) *float64 { return r.DividendYield }},
 	{Key: "dpsTtm", Label: "DPS (TTM)", Unit: "LKR", Group: "dividend", Better: HigherBetter, get: func(r *Row) *float64 { return r.DPSTTM }},
 
-	{Key: "foreignPct", Label: "Foreign holding", Unit: "%", Group: "ownership", Better: HigherBetter, get: func(r *Row) *float64 { return r.ForeignPct }},
+	{Key: "foreignPct", Label: "Foreign holding", Unit: "%", Group: "ownership", Better: HigherBetter,
+		Help: "CSE daily report (foreign shares over listed shares) when recent, else a lower-bound estimate from the top-20 table.",
+		get:  func(r *Row) *float64 { return r.ForeignPct }},
+	{Key: "netForeign1dLkr", Label: "Net foreign flow 1D", Unit: "LKR", Group: "ownership", Better: HigherBetter,
+		Help: "Change in foreign shares on the latest CSE daily report, valued at the close.", get: func(r *Row) *float64 { return r.NetForeign1DLKR }},
+	{Key: "netForeign5dLkr", Label: "Net foreign flow 5D", Unit: "LKR", Group: "ownership", Better: HigherBetter,
+		Help: "Change in foreign shares over the latest 5 CSE daily reports, valued at each day's close.", get: func(r *Row) *float64 { return r.NetForeign5DLKR }},
+	{Key: "netForeign20dLkr", Label: "Net foreign flow 20D", Unit: "LKR", Group: "ownership", Better: HigherBetter,
+		Help: "Change in foreign shares over the latest 20 CSE daily reports, valued at each day's close.", get: func(r *Row) *float64 { return r.NetForeign20DLKR }},
+	{Key: "netForeign20dPct", Label: "Net foreign flow 20D (% of shares)", Unit: "%", Group: "ownership", Better: HigherBetter,
+		Help: "Net foreign shares over the latest 20 CSE daily reports as a percentage of listed shares.", get: func(r *Row) *float64 { return r.NetForeign20DPct }},
 	{Key: "floatPct", Label: "Free float (proxy)", Unit: "%", Group: "ownership", Better: HigherBetter, get: func(r *Row) *float64 { return r.FloatPct }},
 }
 

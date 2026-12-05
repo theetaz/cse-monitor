@@ -97,13 +97,26 @@ type StockQuote struct {
 	FundamentalsUnverified bool   `json:"fundamentalsUnverified,omitempty"`
 	// Capital line from top-20 shareholder tables and public-holding disclosures (store/ownership.go).
 	// FloatSource is "filing" (public holding % printed in the interim filing) or "top20_estimate".
-	// ForeignPct is always a top-20 lower-bound estimate: CSE publishes no per-stock foreign holding.
-	FloatPct        *float64 `json:"floatPct,omitempty"`
-	FloatSource     string   `json:"floatSource,omitempty"`
-	FloatValueLKR   *float64 `json:"floatValueLkr,omitempty"`
-	ForeignPct      *float64 `json:"foreignPct,omitempty"`
-	ForeignValueLKR *float64 `json:"foreignValueLkr,omitempty"`
-	OwnershipAsOf   string   `json:"ownershipAsOf,omitempty"`
+	// ForeignPct comes from CSE's daily "Daily Market Movements" report (foreign shares over listed
+	// shares, ForeignSource "cse_daily") when a recent report covers the security, else it is the
+	// lower-bound estimate from the top-20 shareholder table (ForeignSource "top20_estimate").
+	// The NetForeign fields are the net change in foreign shares (and its LKR value at each day's
+	// close) over the latest 1, 5 and 20 report days; daily figures only.
+	FloatPct            *float64 `json:"floatPct,omitempty"`
+	FloatSource         string   `json:"floatSource,omitempty"`
+	FloatValueLKR       *float64 `json:"floatValueLkr,omitempty"`
+	ForeignPct          *float64 `json:"foreignPct,omitempty"`
+	ForeignValueLKR     *float64 `json:"foreignValueLkr,omitempty"`
+	ForeignSource       string   `json:"foreignSource,omitempty"`
+	ForeignAsOf         string   `json:"foreignAsOf,omitempty"`
+	ForeignShares       *int64   `json:"foreignShares,omitempty"`
+	NetForeign1DShares  *int64   `json:"netForeign1dShares,omitempty"`
+	NetForeign1DLKR     *float64 `json:"netForeign1dLkr,omitempty"`
+	NetForeign5DShares  *int64   `json:"netForeign5dShares,omitempty"`
+	NetForeign5DLKR     *float64 `json:"netForeign5dLkr,omitempty"`
+	NetForeign20DShares *int64   `json:"netForeign20dShares,omitempty"`
+	NetForeign20DLKR    *float64 `json:"netForeign20dLkr,omitempty"`
+	OwnershipAsOf       string   `json:"ownershipAsOf,omitempty"`
 
 	// CSE's own sector label when it was mapped to Sector, and how
 	// (exact | alias | legacy); see ResolveIndustryGroup.

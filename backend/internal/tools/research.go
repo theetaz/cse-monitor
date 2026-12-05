@@ -52,6 +52,24 @@ func ownership(ctx context.Context, env Env, a Args) (any, error) {
 	return p, nil
 }
 
+func foreignHolding(ctx context.Context, env Env, a Args) (any, error) {
+	if raw := a.String("symbol"); raw != "" {
+		sym, err := requireSymbol(env, a, "symbol")
+		if err != nil {
+			return nil, err
+		}
+		p, err := env.Store.StockForeignHolding(ctx, sym, 120)
+		if err != nil {
+			return nil, err
+		}
+		if n := len(p.Points); n > 30 {
+			p.Points = p.Points[n-30:]
+		}
+		return p, nil
+	}
+	return env.Store.MarketForeignFlows(ctx, a.String("window"), a.Int("limit", 10, 1, 50))
+}
+
 func holderSearch(ctx context.Context, env Env, a Args) (any, error) {
 	q := a.String("query")
 	if len(q) < 3 {

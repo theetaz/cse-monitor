@@ -75,6 +75,19 @@ func allTools() []Tool {
 			Run:   ownership,
 		},
 		{
+			Name: "cse_foreign_holding", Title: "Foreign holding and flows", Scope: ScopeRead, NeedsDB: true,
+			Description: "True foreign holding per security from CSE's Daily Market Movements report (foreign shares over listed " +
+				"shares) with net foreign flow (change in foreign shares, valued at each day's close) over 1, 5 and 20 report days. " +
+				"With a symbol: that security's daily series. Without: the top net foreign buyers and sellers over the window. " +
+				"History starts when this server began collecting; securities appear only on days they trade or traded recently.",
+			Input: obj(map[string]any{
+				"symbol": str("optional CSE symbol or company name for one security's series"),
+				"window": enum("flow window for the market ranking (default 5d)", "1d", "5d", "20d"),
+				"limit":  integer("max buyers and sellers (default 10)", 1, 50),
+			}),
+			Run: foreignHolding,
+		},
+		{
 			Name: "cse_holder_search", Title: "Search shareholders", Scope: ScopeRead, NeedsDB: true,
 			Description: "Find a shareholder (fund, company or person) across every company's top-20 table and list the current " +
 				"positions with estimated values.",

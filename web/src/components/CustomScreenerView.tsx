@@ -6,6 +6,7 @@ import type { ScreenerResult, ScreenerSpec } from "@/lib/api/screener";
 import { aiErrorText, aiReplyText } from "@/lib/aiReply";
 import { requestLLMConfig } from "@/lib/llmConfig";
 import { ScreenerWorkspace } from "@/components/screener/ScreenerWorkspace";
+import { tDynamic, useT } from "@/lib/i18n";
 import { saveSection, sectionSpec } from "@/components/screener/sections";
 import { useScreenerPrefs } from "@/components/screener/useScreenerPrefs";
 import { ShareMenu } from "@/components/share/ShareMenu";
@@ -57,6 +58,7 @@ export function CustomScreenerView({
   sectors,
   onSelectStock,
 }: CustomScreenerViewProps) {
+  const t = useT();
   const qc = useQueryClient();
   const { prefs, update: updatePrefs, saveError } = useScreenerPrefs();
 
@@ -160,7 +162,7 @@ export function CustomScreenerView({
                 : "border-border text-muted-foreground hover:text-foreground"
             }`}
           >
-            All ({stocks.length})
+            {t("screener.sections.all", { count: stocks.length })}
           </button>
 
           {BUILTIN_SECTIONS.map((sec) => (
@@ -174,7 +176,7 @@ export function CustomScreenerView({
                   : "border-border text-muted-foreground hover:text-foreground"
               }`}
             >
-              {sec.name}
+              {tDynamic(`screener.sections.${sec.id}`, sec.name)}
             </button>
           ))}
 
@@ -207,7 +209,7 @@ export function CustomScreenerView({
               <button
                 type="button"
                 onClick={() => deleteMut.mutate(sec.id)}
-                title="Delete saved section"
+                title={t("screener.sections.delete")}
                 className="border-l border-border/60 px-1 py-0.5 text-muted-foreground hover:text-rose-500"
               >
                 <Trash2 className="h-2.5 w-2.5" />
@@ -232,7 +234,7 @@ export function CustomScreenerView({
             onClick={() => setSaveOpen((v) => !v)}
             className="inline-flex items-center gap-1 border border-amber-500/50 bg-amber-500/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-amber-600 dark:text-amber-400"
           >
-            <Plus className="h-3 w-3" /> Save Section
+            <Plus className="h-3 w-3" /> {t("screener.sections.save")}
           </button>
           <button
             type="button"
@@ -258,13 +260,13 @@ export function CustomScreenerView({
           className="flex items-center gap-2 border-b border-amber-500/40 bg-amber-500/8 px-3 py-1.5"
         >
           <span className="font-mono text-[10px] font-semibold text-amber-600 dark:text-amber-400">
-            SAVE CURRENT SCREEN (FILTERS, SORT, VIEW) AS CUSTOM SECTION:
+            {t("screener.sections.saveLabel")}
           </span>
           <input
             autoFocus
             value={newName}
             onChange={(e) => setNewName(e.target.value)}
-            placeholder="e.g. Banks Under 1x Book"
+            placeholder={t("screener.sections.placeholder")}
             className="w-56 border border-border bg-background px-2 py-0.5 font-mono text-xs text-foreground outline-none focus:border-amber-500"
           />
           <button
@@ -272,7 +274,7 @@ export function CustomScreenerView({
             disabled={!newName.trim() || saveMut.isPending}
             className="inline-flex items-center gap-1 bg-amber-500 px-2.5 py-0.5 font-mono text-[10.5px] font-bold text-black disabled:opacity-50"
           >
-            <Save className="h-3 w-3" /> Save
+            <Save className="h-3 w-3" /> {t("screener.sections.saveBtn")}
           </button>
           <button
             type="button"
@@ -286,7 +288,7 @@ export function CustomScreenerView({
 
       {saveError && (
         <div className="border-b border-border px-2.5 py-0.5 font-mono text-[10px] text-amber-600 dark:text-amber-400">
-          Screener layout saved on this device only: {saveError}
+          {t("screener.sections.localOnly", { error: saveError })}
         </div>
       )}
 

@@ -1,0 +1,149 @@
+{
+  "filters": {
+    "title": "Market & Value Filters",
+    "all": "All Equities",
+    "watchlist": "Watchlist",
+    "active": "Top Turnover",
+    "gainers": "Top Gainers",
+    "losers": "Top Losers",
+    "crossings": "Crossings Today",
+    "dividend": "Top Dividend Yield",
+    "bestPe": "Best P/E (Low)",
+    "bestPb": "Best P/B (Low)",
+    "sectors": "GICS Sectors ({count})"
+  },
+  "table": {
+    "badge": "SCREENER",
+    "title": "CSE Equities Tape",
+    "count": "{shown} of {total}",
+    "excluded": "{count} excluded: no {field} data",
+    "excludedTitle": "{count} stocks have no {field} value and are not shown. Missing data is not the same as failing the filter.",
+    "filterPlaceholder": "Filter symbol or company...",
+    "toggleStar": "Toggle {symbol} watchlist",
+    "empty": "No matching CSE equities found.",
+    "coverage": "{label}: {count}/{total} stocks have a value. {note}.",
+    "coverageSpan": " Source dates {from} to {to}."
+  },
+  "col": {
+    "symbolCompany": "Symbol / Company",
+    "last": "Last ({currency})",
+    "chgPct": "Chg %",
+    "dayRange": "Day Range",
+    "trend90": "90D Trend",
+    "return1y": "1Y %",
+    "dy": "DY %",
+    "volume": "Volume",
+    "turnover": "Turnover",
+    "mktCap": "Mkt Cap"
+  },
+  "views": {
+    "tape": "Explorer + Tape",
+    "screener": "Custom Screener",
+    "insights": "Market Insights",
+    "heatmap": "GICS Heatmap",
+    "unlocked": "All Pal Plus Screener & Insights features unlocked · Free",
+    "filters": "Filters",
+    "filtersTitle": "Show or hide the filter sidebar",
+    "pulse": "Pulse",
+    "pulseTitle": "Show or hide the pulse and wire panels"
+  },
+  "pulse": {
+    "title": "Market Pulse",
+    "breadth": "CSE BREADTH ({total})",
+    "up": "UP",
+    "down": "DN",
+    "gainers": "Top Gainers",
+    "losers": "Top Losers"
+  },
+  "wire": {
+    "title": "Market Disclosures & News",
+    "filings": "Filings",
+    "pdfs": "PDFs",
+    "news": "News",
+    "stories": "Stories",
+    "sources": "Sources {up}/{total} up:",
+    "cached": " (cached)",
+    "down": " (down)",
+    "allFailing": "All news sources are failing."
+  },
+  "heatmap": {
+    "metric": {
+      "marketCap": "Market Cap",
+      "turnover": "Turnover",
+      "volume": "Volume",
+      "trades": "Trades"
+    },
+    "summary": "{groups} groups · {stocks} stocks",
+    "hidden": " · {count} with no {metric} hidden",
+    "hint": "Hover a tile for detail · click to open the profile",
+    "fullscreen": "Fullscreen",
+    "exitFullscreen": "Exit fullscreen (Esc)",
+    "waiting": "Waiting for live quotes…",
+    "noneYet": "No stock has a positive {metric} yet today.",
+    "groupTitle": "{sector}: {count} stocks, {share}% of total, weighted change {change}"
+  },
+  "insights": {
+    "tab": {
+      "smart": "Smart Sort",
+      "surge": "Turnover Surge",
+      "crossings": "Crossings History",
+      "shareholders": "Shareholder Search",
+      "sentiment": "Media Sentiment",
+      "internals": "Internals",
+      "flows": "Turnover & Flows",
+      "sectors": "Sector Fundamentals"
+    },
+    "free": "Unlimited Market Intelligence · Free",
+    "col": {
+      "score": "Score",
+      "tickerCompany": "Ticker / Company",
+      "price": "Price",
+      "chg": "Chg %",
+      "turnover": "Turnover",
+      "drivers": "Key Drivers",
+      "surge": "Surge Ratio",
+      "todayTo": "Today T/O",
+      "avgTo": "20D Avg T/O",
+      "date": "Date",
+      "crossVol": "Crossing Vol",
+      "blocks": "Blocks",
+      "valueLkr": "Value (LKR)",
+      "shareholder": "Shareholder",
+      "company": "CSE Company",
+      "rank": "Rank",
+      "shares": "Shares Held",
+      "stake": "Stake %"
+    },
+    "noSurge": "No abnormal turnover surges (≥ 1.5x 20-day average) detected in this session.",
+    "crossingsNote": "Negotiated (crossing) trades only, on-board volume excluded. Values marked EXACT are summed from the CSE trade tape; values marked EST. are crossing volume × last price.",
+    "noCrossings": "No negotiated crossings recorded yet.",
+    "exactTitle": "Summed from the CSE trade tape (price × quantity of each crossing trade)",
+    "estTitle": "Estimate: crossing volume × last traded price",
+    "exact": "EXACT",
+    "est": "EST.",
+    "shPlaceholder": "Search major Sri Lankan shareholders across CSE (e.g. EPF, HWIC, Melstacorp, Bank of Ceylon)...",
+    "shSearch": "Search Graph",
+    "shEmpty": "No matching shareholders found yet. Open any stock’s 3-pane profile and click “Parse PDFs” to index its Top 20 shareholders into the graph.",
+    "sentimentNote": "Headline sentiment is a heuristic finance lexicon with negation handling (not AI, not a forecast).",
+    "positive": "Positive Press",
+    "neutral": "Neutral Press",
+    "negative": "Negative Press"
+  },
+  "explorer": {
+    "tab": {
+      "events": "Why It Moved ({count})",
+      "reports": "Quarterly & Annual PDFs ({count})",
+      "filings": "CSE Filings ({count})",
+      "news": "Company News ({count})",
+      "profile": "Profile & Board"
+    },
+    "noEvents": "Switch timeframe to 1M, 3M, or 1Y to detect major price rallies, pullbacks, and correlated CSE disclosures & news.",
+    "aspiTitle": "All Share Price Index (ASPI)",
+    "benchmark": "CSE Benchmark",
+    "title": "Stock Explorer & Event Overlay",
+    "hint": "Click chart pins to see why price moved",
+    "marketCap": "Market Cap",
+    "range52": "52W Range",
+    "ret": "1M / 1Y Ret"
+  }
+}

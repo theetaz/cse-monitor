@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { fmtNum } from "@/lib/format";
 import { DCFCalculator } from "./DCFCalculator";
 import { EmptyBlock, ErrorBlock, LoadingBlock, NA, Notes, Panel, changeTone, fmtChange, fmtValue } from "./shared";
+import { t } from "@/lib/i18n";
 
 export function ValuationPanel({ symbol }: { symbol: string }) {
   const q = useQuery({
@@ -50,14 +51,14 @@ export function ValuationPanel({ symbol }: { symbol: string }) {
 function SnapshotPanel({ snap }: { snap: ValuationSnapshot | null }) {
   if (!snap) {
     return (
-      <Panel title="Valuation vs sector median">
-        <EmptyBlock>No sector snapshot: the official sector is unknown or the line is not an ordinary share.</EmptyBlock>
+      <Panel title={t("financials.val.title")}>
+        <EmptyBlock>{t("financials.val.noSector")}</EmptyBlock>
       </Panel>
     );
   }
   return (
     <Panel
-      title="Valuation vs sector median"
+      title={t("financials.val.title")}
       right={
         <span className="font-mono text-[10px] text-muted-foreground">
           {snap.sector} · {snap.members} ordinary lines
@@ -67,12 +68,12 @@ function SnapshotPanel({ snap }: { snap: ValuationSnapshot | null }) {
       <table className="w-full text-right font-mono text-[11px] tabular">
         <thead className="border-b border-border text-[9.5px] uppercase text-muted-foreground">
           <tr>
-            <th className="py-1 pr-2 text-left">Metric</th>
-            <th className="px-2 py-1">This stock</th>
-            <th className="px-2 py-1">Median</th>
-            <th className="px-2 py-1">vs median</th>
-            <th className="w-[34%] px-2 py-1 text-left" title="share of sector peers with a lower value">
-              Rank in sector
+            <th className="py-1 pr-2 text-left">{t("financials.metricCol")}</th>
+            <th className="px-2 py-1">{t("financials.val.thisStock")}</th>
+            <th className="px-2 py-1">{t("financials.val.median")}</th>
+            <th className="px-2 py-1">{t("financials.val.vsMedian")}</th>
+            <th className="w-[34%] px-2 py-1 text-left" title={t("financials.val.rankTitle")}>
+              {t("financials.val.rank")}
             </th>
           </tr>
         </thead>
@@ -123,30 +124,30 @@ function MOS({ v }: { v: number | null }) {
 
 function GrahamPanel({ g }: { g: GrahamView }) {
   return (
-    <Panel title="Graham valuation" right={<Badge variant="outline">{g.label}</Badge>}>
+    <Panel title={t("financials.val.graham")} right={<Badge variant="outline">{g.label}</Badge>}>
       <div className="grid grid-cols-3 gap-2 border-b border-border pb-2 font-mono text-[11px]">
-        <Stat label="TTM EPS" value={g.eps === null ? "n/a" : fmtNum(g.eps, 2)} />
-        <Stat label="NAV / share" value={g.navps === null ? "n/a" : fmtNum(g.navps, 2)} />
-        <Stat label="Price" value={g.price === null ? "n/a" : fmtNum(g.price, 2)} />
+        <Stat label={t("financials.val.ttmEps")} value={g.eps === null ? "n/a" : fmtNum(g.eps, 2)} />
+        <Stat label={t("financials.val.navShare")} value={g.navps === null ? "n/a" : fmtNum(g.navps, 2)} />
+        <Stat label={t("financials.val.price")} value={g.price === null ? "n/a" : fmtNum(g.price, 2)} />
       </div>
       <div className="mt-2 grid grid-cols-1 gap-2 @lg:grid-cols-2">
         <div className="border border-border p-2">
-          <div className="font-mono text-[9.5px] uppercase text-muted-foreground">Graham number</div>
+          <div className="font-mono text-[9.5px] uppercase text-muted-foreground">{t("financials.val.grahamNumber")}</div>
           <div className="mt-0.5 font-mono text-lg font-bold text-foreground">
             {g.grahamNumber === null ? "n/a" : fmtNum(g.grahamNumber, 2)}
           </div>
           <div className="font-mono text-[10px]">
-            margin of safety <MOS v={g.grahamNumberMarginOfSafety} />
+            {t("financials.mos")} <MOS v={g.grahamNumberMarginOfSafety} />
           </div>
           <div className="mt-1 font-mono text-[10px] text-muted-foreground">{g.grahamNumberFormula}</div>
         </div>
         <div className="border border-border p-2">
-          <div className="font-mono text-[9.5px] uppercase text-muted-foreground">Graham formula (revised)</div>
+          <div className="font-mono text-[9.5px] uppercase text-muted-foreground">{t("financials.val.grahamFormula")}</div>
           <div className="mt-0.5 font-mono text-lg font-bold text-foreground">
             {g.intrinsicValue === null ? "n/a" : fmtNum(g.intrinsicValue, 2)}
           </div>
           <div className="font-mono text-[10px]">
-            margin of safety <MOS v={g.intrinsicMarginOfSafety} />
+            {t("financials.mos")} <MOS v={g.intrinsicMarginOfSafety} />
           </div>
           <div className="mt-1 font-mono text-[10px] text-muted-foreground">{g.intrinsicFormula}</div>
           <div className="mt-1 font-mono text-[10px] text-muted-foreground">
@@ -155,7 +156,7 @@ function GrahamPanel({ g }: { g: GrahamView }) {
         </div>
       </div>
       <p className="mt-2 font-mono text-[10px] text-muted-foreground">
-        Margin of safety = (value − price) ÷ value. Positive means the price is below the heuristic value.
+        {t("financials.mosNote")}
       </p>
       <Notes notes={g.reasons} />
     </Panel>
@@ -173,7 +174,7 @@ function Stat({ label, value }: { label: string; value: string }) {
 
 function SafetyPanel({ s }: { s: SafetyView }) {
   return (
-    <Panel title="Safety & consistency" right={<Badge variant="outline">{s.label}</Badge>}>
+    <Panel title={t("financials.val.safety")} right={<Badge variant="outline">{s.label}</Badge>}>
       <div className="grid grid-cols-2 gap-2 @2xl:grid-cols-4">
         {s.metrics.map((m) => (
           <div key={m.key} className="border border-border p-2" title={m.detail || m.reason}>

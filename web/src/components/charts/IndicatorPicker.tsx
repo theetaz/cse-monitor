@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { Plus, X } from "lucide-react";
 import type { IndicatorDef } from "@/lib/api/charts";
 import { Input } from "@/components/ui/input";
+import { t } from "@/lib/i18n";
 
 export const MAX_INDICATORS = 12;
 
@@ -73,10 +74,10 @@ export function IndicatorPicker({
   return (
     <div className="font-mono text-[11px]">
       <div className="border-b border-border px-2.5 py-1.5 text-[10px] uppercase tracking-wider text-muted-foreground">
-        Active ({active.length}/{MAX_INDICATORS}) · computed by the server on daily bars
+        {t("chart.active", { count: active.length, max: MAX_INDICATORS })}
       </div>
       {active.length === 0 ? (
-        <div className="px-2.5 py-2 text-muted-foreground">No indicators. Add one below.</div>
+        <div className="px-2.5 py-2 text-muted-foreground">{t("chart.noIndicators")}</div>
       ) : (
         <div className="divide-y divide-border/60">
           {active.map((spec, i) => {
@@ -107,7 +108,7 @@ export function IndicatorPicker({
                 <button
                   type="button"
                   className="ml-auto text-muted-foreground hover:text-rose-500"
-                  title="Remove"
+                  title={t("chart.remove")}
                   onClick={() => onChange(active.filter((_, j) => j !== i))}
                 >
                   <X className="h-3 w-3" />
@@ -119,7 +120,7 @@ export function IndicatorPicker({
       )}
       <div className="border-y border-border px-2.5 py-1.5">
         <Input
-          placeholder="Filter indicators…"
+          placeholder={t("chart.filterIndicators")}
           className="h-6 font-mono text-[11px]"
           value={filter}
           onChange={(e) => setFilter(e.currentTarget.value)}
@@ -132,7 +133,7 @@ export function IndicatorPicker({
         if (defs.length === 0) return null;
         return (
           <div key={g.id}>
-            <div className="bg-muted/30 px-2.5 py-1 text-[9.5px] uppercase tracking-wider text-muted-foreground">{g.label}</div>
+            <div className="bg-muted/30 px-2.5 py-1 text-[9.5px] uppercase tracking-wider text-muted-foreground">{t(`chart.group.${g.id}`)}</div>
             {defs.map((d) => (
               <button
                 key={d.id}

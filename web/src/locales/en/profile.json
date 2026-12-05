@@ -1,0 +1,84 @@
+{
+  "docs": {
+    "title": "Financial Documents",
+    "parseTitle": "Parse latest 4 CSE PDFs for YoY growth & Top 20 shareholders",
+    "collapse": "Collapse Financial Documents",
+    "openPdf": "Open official CSE PDF",
+    "yoy": "YoY Growth",
+    "officialPdf": "Official CSE PDF",
+    "show": "Show Financial Documents",
+    "short": "Documents",
+    "uploaded": "Uploaded {date}",
+    "filing": "CSE Filing"
+  },
+  "switchPlaceholder": "Switch CSE ticker (JKH, COMB, SAMP)...",
+  "tab": {
+    "summary": "AI Summary",
+    "charts": "Charts",
+    "signals": "Signals",
+    "financials": "Financials",
+    "valuation": "Valuation",
+    "shareholders": "Shareholders",
+    "peers": "Peers",
+    "studies": "Studies"
+  },
+  "summary": {
+    "performance": "Financial Performance",
+    "posture": "Valuation & Momentum Posture",
+    "catalysts": "Key Catalysts & Disclosures",
+    "risks": "Key Risks & Watch Items",
+    "consolidated": "Consolidated Financial Performance Summary",
+    "parse4": "Parse Latest 4 Quarters"
+  },
+  "col": {
+    "period": "Period",
+    "revenue": "Revenue",
+    "gpMargin": "GP Margin",
+    "netProfit": "Net Profit",
+    "npMargin": "NP Margin",
+    "periodFiling": "Period / Filing",
+    "status": "Status",
+    "revYoy": "Rev YoY",
+    "npYoy": "NP YoY"
+  },
+  "signals": {
+    "scoreTitle": "Heuristic factor score (not a recommendation)",
+    "few": "0 FEW FACTORS",
+    "mixed": "50 MIXED",
+    "many": "100 MANY FACTORS",
+    "scoreBody": "A count of simple price, valuation and dividend rules. It has not been back-tested and does not predict returns."
+  },
+  "fin": {
+    "title": "Financial Statements (parsed from CSE filings)",
+    "note": "Current-period column of each interim filing (group figures where published); YoY against the same period a year earlier. Banks show gross income and insurers gross written premium as revenue.",
+    "empty": "No filings parsed for {symbol} yet: revenue, profit, EPS and NAV are unavailable. The nightly filings sync fills this table; “Extract Up To 6 Filings” runs it for this symbol now."
+  },
+  "sh": {
+    "sourceFiling": "source filing",
+    "clickHint": "Click any shareholder name to search all CSE holdings across parsed companies",
+    "searchPlaceholder": "Search investor across CSE (e.g. EPF, HWIC)...",
+    "search": "Search",
+    "name": "Shareholder Name",
+    "shares": "Shares Held",
+    "ownership": "Ownership %",
+    "parseNow": "Parse latest CSE PDFs now",
+    "unavailable": "Top 20 shareholders unavailable: no filing with a shareholder table has been parsed for {symbol}.",
+    "quarters": " · {count} quarters stored"
+  },
+  "wire": {
+    "filterInline": "Filter inline matches",
+    "title": "News & Updates",
+    "collapse": "Collapse News & Updates",
+    "nonNeutral": "Non-neutral",
+    "noMatch": "No disclosures match this filter.",
+    "loading": "Loading disclosure details…",
+    "show": "Show News & Updates",
+    "short": "Disclosures"
+  },
+  "kpi": {
+    "fromFilings": "From parsed CSE filings",
+    "epsTo": " · EPS to {date}",
+    "flagged": " · * includes values flagged for review"
+  },
+  "askAi": "Ask AI"
+}

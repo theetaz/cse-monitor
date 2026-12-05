@@ -61,6 +61,7 @@ import { StockChatPanel } from "@/components/ai/StockChatPanel";
 import { FilingSummaryButton } from "@/components/ai/FilingSummaryButton";
 import { StockNewsPanel } from "@/components/news/StockNewsPanel";
 import { StockStudiesTab } from "@/components/studies/StockStudiesTab";
+import { t } from "@/lib/i18n";
 
 interface StockProfileDeskProps {
   symbol: string;
@@ -212,7 +213,7 @@ export function StockProfileDesk({
               <div className="flex items-center gap-1.5">
                 <FileText className="h-3.5 w-3.5 text-amber-500" />
                 <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-foreground">
-                  Financial Documents
+                  {t("profile.docs.title")}
                 </span>
               </div>
               <div className="flex items-center gap-1">
@@ -220,7 +221,7 @@ export function StockProfileDesk({
                   type="button"
                   onClick={() => parseFilingsMut.mutate(4)}
                   disabled={parseFilingsMut.isPending}
-                  title="Parse latest 4 CSE PDFs for YoY growth & Top 20 shareholders"
+                  title={t("profile.docs.parseTitle")}
                   className="inline-flex items-center gap-1 border border-border bg-background px-1.5 py-0.5 font-mono text-[9.5px] text-amber-600 transition-colors hover:border-amber-500/50 dark:text-amber-400 disabled:opacity-50"
                 >
                   <RefreshCw
@@ -232,7 +233,7 @@ export function StockProfileDesk({
                   type="button"
                   onClick={() => setLeftOpen(false)}
                   className="p-0.5 text-muted-foreground hover:text-foreground"
-                  title="Collapse Financial Documents"
+                  title={t("profile.docs.collapse")}
                 >
                   <ChevronLeft className="h-3.5 w-3.5" />
                 </button>
@@ -293,22 +294,22 @@ export function StockProfileDesk({
                         href={doc.pdfUrl}
                         target="_blank"
                         rel="noreferrer"
-                        title="Open official CSE PDF"
+                        title={t("profile.docs.openPdf")}
                         className="shrink-0 text-muted-foreground hover:text-amber-500"
                       >
                         <ExternalLink className="h-3 w-3" />
                       </a>
                     </div>
                     <div className="mt-1 flex items-center justify-between font-mono text-[9.5px] text-muted-foreground tabular">
-                      <span>{doc.filingDate || "CSE Filing"}</span>
-                      {doc.uploadedDate && <span>Uploaded {doc.uploadedDate}</span>}
+                      <span>{doc.filingDate || t("profile.docs.filing")}</span>
+                      {doc.uploadedDate && <span>{t("profile.docs.uploaded", { date: doc.uploadedDate })}</span>}
                     </div>
 
                     {doc.parsed ? (
                       <div className="mt-1.5 border-t border-border/60 pt-1.5">
                         <div className="flex flex-wrap items-center justify-between gap-1">
                           <span className="font-mono text-[9.5px] font-semibold text-sky-600 dark:text-sky-400">
-                            YoY Growth
+                            {t("profile.docs.yoy")}
                           </span>
                           {doc.eps !== undefined && (
                             <span className="font-mono text-[10px] tabular text-foreground">
@@ -340,7 +341,7 @@ export function StockProfileDesk({
                       </div>
                     ) : (
                       <div className="mt-1.5 flex items-center justify-between border-t border-border/50 pt-1 font-mono text-[9.5px] text-muted-foreground">
-                        <span>Official CSE PDF</span>
+                        <span>{t("profile.docs.officialPdf")}</span>
                         <span className="text-amber-600/80 dark:text-amber-400/80">
                           Click Parse PDFs ↑
                         </span>
@@ -355,12 +356,12 @@ export function StockProfileDesk({
           <button
             type="button"
             onClick={() => setLeftOpen(true)}
-            title="Show Financial Documents"
+            title={t("profile.docs.show")}
             className="hidden w-7 shrink-0 flex-col items-center gap-2 border border-border bg-card py-3 text-muted-foreground hover:text-foreground lg:flex"
           >
             <PanelLeftOpen className="h-3.5 w-3.5 text-amber-500" />
             <span className="font-mono text-[9px] uppercase tracking-widest [writing-mode:vertical-rl]">
-              Documents
+              {t("profile.docs.short")}
             </span>
           </button>
         )}
@@ -398,7 +399,7 @@ export function StockProfileDesk({
                         autoFocus
                         value={pickerQuery}
                         onChange={(e) => setPickerQuery(e.target.value)}
-                        placeholder="Switch CSE ticker (JKH, COMB, SAMP)..."
+                        placeholder={t("profile.switchPlaceholder")}
                         className="w-full bg-transparent font-mono text-xs text-foreground outline-none placeholder:text-muted-foreground"
                       />
                       <button
@@ -573,9 +574,9 @@ export function StockProfileDesk({
                 className="mt-0.5 max-w-[420px] truncate font-mono text-[9px] text-muted-foreground"
                 title={[profile?.kpis.note, ...(profile?.kpis.reasons || [])].filter(Boolean).join("\n")}
               >
-                {profile?.kpis.note || "From parsed CSE filings"}
-                {profile?.kpis.epsPeriodEnd ? ` · EPS to ${profile.kpis.epsPeriodEnd}` : ""}
-                {profile?.kpis.unverified ? " · * includes values flagged for review" : ""}
+                {profile?.kpis.note || t("profile.kpi.fromFilings")}
+                {profile?.kpis.epsPeriodEnd ? t("profile.kpi.epsTo", { date: profile.kpis.epsPeriodEnd }) : ""}
+                {profile?.kpis.unverified ? t("profile.kpi.flagged") : ""}
               </span>
             </div>
           </div>
@@ -585,14 +586,14 @@ export function StockProfileDesk({
             <div className="flex flex-wrap items-center gap-1">
               {(
                 [
-                  { id: "summary", label: "AI Summary", icon: Sparkles },
-                  { id: "charts", label: "Charts", icon: BarChart3 },
-                  { id: "signals", label: "Signals", icon: Activity },
-                  { id: "financials", label: "Financials", icon: Table2 },
-                  { id: "valuation", label: "Valuation", icon: Scale },
-                  { id: "shareholders", label: "Shareholders", icon: Users },
-                  { id: "peers", label: "Peers", icon: TrendingUp },
-                  { id: "studies", label: "Studies", icon: FlaskConical },
+                  { id: "summary", label: t("profile.tab.summary"), icon: Sparkles },
+                  { id: "charts", label: t("profile.tab.charts"), icon: BarChart3 },
+                  { id: "signals", label: t("profile.tab.signals"), icon: Activity },
+                  { id: "financials", label: t("profile.tab.financials"), icon: Table2 },
+                  { id: "valuation", label: t("profile.tab.valuation"), icon: Scale },
+                  { id: "shareholders", label: t("profile.tab.shareholders"), icon: Users },
+                  { id: "peers", label: t("profile.tab.peers"), icon: TrendingUp },
+                  { id: "studies", label: t("profile.tab.studies"), icon: FlaskConical },
                 ] as const
               ).map(({ id, label, icon: Icon }) => (
                 <button
@@ -629,7 +630,7 @@ export function StockProfileDesk({
                 }`}
               >
                 <Bot className="h-3.5 w-3.5" />
-                <span>Ask AI</span>
+                <span>{t("profile.askAi")}</span>
               </button>
             </div>
           </div>
@@ -673,7 +674,7 @@ export function StockProfileDesk({
                     <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                       <div className="border border-border bg-background/60 p-3">
                         <div className="font-mono text-[10px] font-semibold uppercase tracking-wider text-amber-600 dark:text-amber-400">
-                          Financial Performance
+                          {t("profile.summary.performance")}
                         </div>
                         <p className="mt-1.5 text-xs leading-relaxed text-foreground/90">
                           {profile.brief.financials}
@@ -681,7 +682,7 @@ export function StockProfileDesk({
                       </div>
                       <div className="border border-border bg-background/60 p-3">
                         <div className="font-mono text-[10px] font-semibold uppercase tracking-wider text-sky-600 dark:text-sky-400">
-                          Valuation & Momentum Posture
+                          {t("profile.summary.posture")}
                         </div>
                         <p className="mt-1.5 text-xs leading-relaxed text-foreground/90">
                           {profile.brief.valuation}
@@ -693,7 +694,7 @@ export function StockProfileDesk({
                     <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                       <div className="border border-emerald-500/30 bg-emerald-500/5 p-3">
                         <div className="font-mono text-[10px] font-semibold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
-                          Key Catalysts & Disclosures
+                          {t("profile.summary.catalysts")}
                         </div>
                         <ul className="mt-1.5 space-y-1 text-xs text-foreground/90">
                           {profile.brief.catalysts.map((c, idx) => (
@@ -706,7 +707,7 @@ export function StockProfileDesk({
                       </div>
                       <div className="border border-rose-500/30 bg-rose-500/5 p-3">
                         <div className="font-mono text-[10px] font-semibold uppercase tracking-wider text-rose-600 dark:text-rose-400">
-                          Key Risks & Watch Items
+                          {t("profile.summary.risks")}
                         </div>
                         <ul className="mt-1.5 space-y-1 text-xs text-foreground/90">
                           {profile.brief.risks.map((r, idx) => (
@@ -723,7 +724,7 @@ export function StockProfileDesk({
                     <div className="border border-border bg-background/50">
                       <div className="flex items-center justify-between border-b border-border bg-muted/30 px-3 py-1.5">
                         <span className="font-mono text-[10.5px] font-semibold uppercase tracking-wider text-foreground">
-                          Consolidated Financial Performance Summary
+                          {t("profile.summary.consolidated")}
                         </span>
                         <button
                           type="button"
@@ -741,7 +742,7 @@ export function StockProfileDesk({
                             onClick={() => parseFilingsMut.mutate(4)}
                             className="border border-amber-500/50 bg-amber-500/10 px-2 py-1 text-[10.5px] font-semibold text-amber-600 dark:text-amber-400"
                           >
-                            Parse Latest 4 Quarters
+                            {t("profile.summary.parse4")}
                           </button>
                         </div>
                       ) : (
@@ -749,11 +750,11 @@ export function StockProfileDesk({
                           <table className="w-full text-left font-mono text-[11px] tabular">
                             <thead className="border-b border-border bg-muted/20 text-[9.5px] uppercase text-muted-foreground">
                               <tr>
-                                <th className="px-2.5 py-1.5">Period</th>
-                                <th className="px-2.5 py-1.5 text-right">Revenue</th>
-                                <th className="px-2.5 py-1.5 text-right">GP Margin</th>
-                                <th className="px-2.5 py-1.5 text-right">Net Profit</th>
-                                <th className="px-2.5 py-1.5 text-right">NP Margin</th>
+                                <th className="px-2.5 py-1.5">{t("profile.col.period")}</th>
+                                <th className="px-2.5 py-1.5 text-right">{t("profile.col.revenue")}</th>
+                                <th className="px-2.5 py-1.5 text-right">{t("profile.col.gpMargin")}</th>
+                                <th className="px-2.5 py-1.5 text-right">{t("profile.col.netProfit")}</th>
+                                <th className="px-2.5 py-1.5 text-right">{t("profile.col.npMargin")}</th>
                                 <th className="px-2.5 py-1.5 text-right">EPS</th>
                                 <th className="px-2.5 py-1.5 text-right">NAV</th>
                               </tr>
@@ -845,11 +846,10 @@ export function StockProfileDesk({
                     <div className="flex flex-wrap items-center justify-between gap-3 border border-border bg-muted/30 p-3">
                       <div>
                         <div className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
-                          Heuristic factor score (not a recommendation)
+                          {t("profile.signals.scoreTitle")}
                         </div>
                         <div className="mt-0.5 max-w-md text-[10.5px] text-muted-foreground">
-                          A count of simple price, valuation and dividend rules. It has not been back-tested and
-                          does not predict returns.
+                          {t("profile.signals.scoreBody")}
                         </div>
                         <div className="mt-0.5 flex items-baseline gap-2">
                           <span className="font-mono text-2xl font-bold text-foreground tabular">
@@ -883,9 +883,9 @@ export function StockProfileDesk({
                           />
                         </div>
                         <div className="mt-1 flex justify-between font-mono text-[9.5px] text-muted-foreground">
-                          <span>0 FEW FACTORS</span>
-                          <span>50 MIXED</span>
-                          <span>100 MANY FACTORS</span>
+                          <span>{t("profile.signals.few")}</span>
+                          <span>{t("profile.signals.mixed")}</span>
+                          <span>{t("profile.signals.many")}</span>
                         </div>
                       </div>
                     </div>
@@ -902,12 +902,10 @@ export function StockProfileDesk({
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
                         <h3 className="text-sm font-bold text-foreground">
-                          Financial Statements (parsed from CSE filings)
+                          {t("profile.fin.title")}
                         </h3>
                         <p className="font-mono text-[10px] text-muted-foreground">
-                          Current-period column of each interim filing (group figures where published);
-                          YoY against the same period a year earlier. Banks show gross income and insurers
-                          gross written premium as revenue.
+                          {t("profile.fin.note")}
                         </p>
                       </div>
                       <button
@@ -936,13 +934,13 @@ export function StockProfileDesk({
                       <table className="w-full text-left font-mono text-[11px] tabular">
                         <thead className="border-b border-border bg-muted/40 text-[9.5px] uppercase text-muted-foreground">
                           <tr>
-                            <th className="px-2.5 py-2">Period / Filing</th>
-                            <th className="px-2.5 py-2">Status</th>
-                            <th className="px-2.5 py-2 text-right">Revenue</th>
-                            <th className="px-2.5 py-2 text-right">Rev YoY</th>
+                            <th className="px-2.5 py-2">{t("profile.col.periodFiling")}</th>
+                            <th className="px-2.5 py-2">{t("profile.col.status")}</th>
+                            <th className="px-2.5 py-2 text-right">{t("profile.col.revenue")}</th>
+                            <th className="px-2.5 py-2 text-right">{t("profile.col.revYoy")}</th>
                             <th className="px-2.5 py-2 text-right">PBT</th>
-                            <th className="px-2.5 py-2 text-right">Net Profit</th>
-                            <th className="px-2.5 py-2 text-right">NP YoY</th>
+                            <th className="px-2.5 py-2 text-right">{t("profile.col.netProfit")}</th>
+                            <th className="px-2.5 py-2 text-right">{t("profile.col.npYoy")}</th>
                             <th className="px-2.5 py-2 text-right">GP% / NP%</th>
                             <th className="px-2.5 py-2 text-right">EPS</th>
                             <th className="px-2.5 py-2 text-right">NAV</th>
@@ -956,9 +954,7 @@ export function StockProfileDesk({
                                 colSpan={11}
                                 className="px-3 py-6 text-center text-xs text-muted-foreground"
                               >
-                                No filings parsed for {symbol} yet: revenue, profit, EPS and NAV are
-                                unavailable. The nightly filings sync fills this table; &ldquo;Extract Up To 6
-                                Filings&rdquo; runs it for this symbol now.
+                                {t("profile.fin.empty", { symbol })}
                               </td>
                             </tr>
                           ) : (
@@ -1065,16 +1061,16 @@ export function StockProfileDesk({
                                     rel="noreferrer"
                                     className="text-amber-600 hover:underline dark:text-amber-400"
                                   >
-                                    source filing
+                                    {t("profile.sh.sourceFiling")}
                                   </a>
                                 </>
                               )}
                               {(profile.shareholderPeriods?.length ?? 0) > 1 &&
-                                ` · ${profile.shareholderPeriods!.length} quarters stored`}
+                                t("profile.sh.quarters", { count: profile.shareholderPeriods!.length })}
                               {" · "}
                             </>
                           ) : null}
-                          Click any shareholder name to search all CSE holdings across parsed companies
+                          {t("profile.sh.clickHint")}
                         </p>
                       </div>
                       <form
@@ -1087,14 +1083,14 @@ export function StockProfileDesk({
                         <input
                           value={shQuery}
                           onChange={(e) => setShQuery(e.target.value)}
-                          placeholder="Search investor across CSE (e.g. EPF, HWIC)..."
+                          placeholder={t("profile.sh.searchPlaceholder")}
                           className="w-60 border border-border bg-background px-2 py-1 font-mono text-[11px] text-foreground outline-none focus:border-amber-500"
                         />
                         <button
                           type="submit"
                           className="border border-amber-500/50 bg-amber-500/15 px-2.5 py-1 font-mono text-[10.5px] font-semibold text-amber-600 dark:text-amber-400"
                         >
-                          Search
+                          {t("profile.sh.search")}
                         </button>
                       </form>
                     </div>
@@ -1138,9 +1134,9 @@ export function StockProfileDesk({
                         <thead className="border-b border-border bg-muted/40 text-[9.5px] uppercase text-muted-foreground">
                           <tr>
                             <th className="w-10 px-2.5 py-2">#</th>
-                            <th className="px-2.5 py-2">Shareholder Name</th>
-                            <th className="px-2.5 py-2 text-right">Shares Held</th>
-                            <th className="w-40 px-2.5 py-2 text-right">Ownership %</th>
+                            <th className="px-2.5 py-2">{t("profile.sh.name")}</th>
+                            <th className="px-2.5 py-2 text-right">{t("profile.sh.shares")}</th>
+                            <th className="w-40 px-2.5 py-2 text-right">{t("profile.sh.ownership")}</th>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-border/50">
@@ -1150,14 +1146,13 @@ export function StockProfileDesk({
                                 colSpan={4}
                                 className="px-3 py-6 text-center text-xs text-muted-foreground"
                               >
-                                Top 20 shareholders unavailable: no filing with a shareholder table has been
-                                parsed for {symbol}.{" "}
+                                {t("profile.sh.unavailable", { symbol })}{" "}
                                 <button
                                   type="button"
                                   onClick={() => parseFilingsMut.mutate(4)}
                                   className="ml-1 font-semibold text-amber-500 underline"
                                 >
-                                  Parse latest CSE PDFs now
+                                  {t("profile.sh.parseNow")}
                                 </button>
                               </td>
                             </tr>
@@ -1181,7 +1176,7 @@ export function StockProfileDesk({
                                         setShActiveSearch(sh.shareholderName);
                                       }}
                                       className="font-mono text-[9px] text-muted-foreground hover:text-amber-500 cursor-pointer"
-                                      title="Filter inline matches"
+                                      title={t("profile.wire.filterInline")}
                                     >
                                       [graph]
                                     </button>
@@ -1244,14 +1239,14 @@ export function StockProfileDesk({
               <div className="flex items-center gap-1.5">
                 <Newspaper className="h-3.5 w-3.5 text-amber-500" />
                 <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-foreground">
-                  News & Updates
+                  {t("profile.wire.title")}
                 </span>
               </div>
               <button
                 type="button"
                 onClick={() => setRightOpen(false)}
                 className="p-0.5 text-muted-foreground hover:text-foreground"
-                title="Collapse News & Updates"
+                title={t("profile.wire.collapse")}
               >
                 <ChevronRight className="h-3.5 w-3.5" />
               </button>
@@ -1284,7 +1279,7 @@ export function StockProfileDesk({
                       : "border-border text-muted-foreground hover:text-foreground"
                   }`}
                 >
-                  Non-neutral
+                  {t("profile.wire.nonNeutral")}
                 </button>
               )}
             </div>
@@ -1293,7 +1288,7 @@ export function StockProfileDesk({
               {wireTab === "announcements" ? (
                 filteredAnnc.length === 0 ? (
                   <div className="border border-dashed border-border p-3 text-center font-mono text-[11px] text-muted-foreground">
-                    No disclosures match this filter.
+                    {t("profile.wire.noMatch")}
                   </div>
                 ) : (
                   filteredAnnc.map((a) => {
@@ -1336,7 +1331,7 @@ export function StockProfileDesk({
                                 )}
                               </>
                             ) : (
-                              <span className="font-mono text-[10px]">Loading disclosure details…</span>
+                              <span className="font-mono text-[10px]">{t("profile.wire.loading")}</span>
                             )}
                           </div>
                         )}
@@ -1353,12 +1348,12 @@ export function StockProfileDesk({
           <button
             type="button"
             onClick={() => setRightOpen(true)}
-            title="Show News & Updates"
+            title={t("profile.wire.show")}
             className="hidden w-7 shrink-0 flex-col items-center gap-2 border border-border bg-card py-3 text-muted-foreground hover:text-foreground xl:flex"
           >
             <PanelRightOpen className="h-3.5 w-3.5 text-amber-500" />
             <span className="font-mono text-[9px] uppercase tracking-widest [writing-mode:vertical-rl]">
-              Disclosures
+              {t("profile.wire.short")}
             </span>
           </button>
         )}

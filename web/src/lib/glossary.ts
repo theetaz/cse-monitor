@@ -33,6 +33,8 @@ export interface GlossaryEntry {
   aliases?: string[];
 }
 
+import { glossaryOverlay, t } from "@/lib/i18n";
+
 const inv = (slug: string) => `https://www.investopedia.com/terms/${slug}.asp`;
 
 export const GLOSSARY: GlossaryEntry[] = [
@@ -492,16 +494,45 @@ export function glossaryEntry(key: string | undefined): GlossaryEntry | undefine
   return byKey.get(key.toLowerCase());
 }
 
-/** Case-insensitive search over terms, short names, aliases and definitions. */
+/**
+ * The entry in the UI language: translated term, definition, formula and
+ * reading notes from src/locales/<lang>/glossary.json, English otherwise.
+ * Keys, groups, links and aliases are unchanged. Call from a component that
+ * uses useT() so it re-renders on a language change.
+ */
+export function localizeEntry(e: GlossaryEntry): GlossaryEntry {
+  const tr = glossaryOverlay()[e.key];
+  if (!tr) return e;
+  return {
+    ...e,
+    term: tr.term ?? e.term,
+    short: tr.short ?? e.short,
+    definition: tr.definition ?? e.definition,
+    formula: e.formula === undefined ? undefined : (tr.formula ?? e.formula),
+    read: e.read === undefined ? undefined : (tr.read ?? e.read),
+  };
+}
+
+/** The group name in the UI language. */
+export function glossaryGroupLabel(group: GlossaryGroup): string {
+  return t(`help.groups.${group}`);
+}
+
+/**
+ * Case-insensitive search over terms, short names, aliases and definitions,
+ * in English and in the UI language.
+ */
 export function searchGlossary(query: string): GlossaryEntry[] {
   const q = query.trim().toLowerCase();
   if (!q) return GLOSSARY;
   const score = (e: GlossaryEntry) => {
-    const names = [e.term, e.short ?? "", e.key, ...(e.aliases ?? [])].map((s) => s.toLowerCase());
+    const l = localizeEntry(e);
+    const names = [e.term, l.term, e.short ?? "", l.short ?? "", e.key, ...(e.aliases ?? [])].map((s) => s.toLowerCase());
     if (names.some((n) => n === q)) return 0;
     if (names.some((n) => n.startsWith(q))) return 1;
     if (names.some((n) => n.includes(q))) return 2;
-    if (e.definition.toLowerCase().includes(q) || (e.formula ?? "").toLowerCase().includes(q)) return 3;
+    const texts = [e.definition, l.definition, e.formula ?? "", l.formula ?? ""].map((s) => s.toLowerCase());
+    if (texts.some((s) => s.includes(q))) return 3;
     return 9;
   };
   return GLOSSARY.map((e) => [e, score(e)] as const)

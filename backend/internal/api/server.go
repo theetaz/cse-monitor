@@ -144,6 +144,7 @@ func (s *Server) registerRoutes() {
 	s.registerNewsStoreRoutes()
 	s.registerPersonaRoutes()
 	s.registerExtrasRoutes()
+	s.registerPreferenceRoutes()
 }
 
 func (s *Server) handleHealth(w http.ResponseWriter, _ *http.Request) {

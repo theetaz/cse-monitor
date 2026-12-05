@@ -1,8 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { BookOpen, Keyboard, Map as MapIcon, Search, Smartphone, X } from "lucide-react";
-import { DESKS, type DeskId } from "@/components/DeskRail";
+import { DESKS, deskGuide, deskLabel } from "@/components/DeskRail";
+import { LanguageSettings } from "@/components/i18n/LanguageSwitcher";
 import { Input } from "@/components/ui/input";
-import { GLOSSARY, searchGlossary, type GlossaryGroup } from "@/lib/glossary";
+import { GLOSSARY, glossaryGroupLabel, searchGlossary, type GlossaryGroup } from "@/lib/glossary";
+import { useT } from "@/lib/i18n";
+import { richT } from "@/lib/i18n/rich";
 import { onHelpRequest, startTour, type HelpTab } from "@/lib/help";
 import { useInstallPrompt } from "@/lib/pwa";
 import { cn } from "@/lib/utils";
@@ -12,12 +15,11 @@ import { useOptionalWorkspace } from "@/hooks/useWorkspace";
 import { effectiveBindings } from "@/lib/workspace/shortcuts";
 
 function HelpShortcuts() {
+  const t = useT();
   const ws = useOptionalWorkspace();
   return (
     <div className="space-y-2">
-      <p className="text-[11px] text-muted-foreground">
-        Press ? anywhere for this list with remapping. Also: Ctrl/⌘ + click a ticker opens it in a new tab.
-      </p>
+      <p className="text-[11px] text-muted-foreground">{t("help.shortcutsHint")}</p>
       <ShortcutTable bindings={ws?.bindings ?? effectiveBindings({})} />
       {ws && (
         <button
@@ -25,37 +27,12 @@ function HelpShortcuts() {
           onClick={() => ws.setUi({ shortcutsOpen: true })}
           className="h-7 rounded-[2px] border border-input px-3 text-xs hover:bg-accent"
         >
-          Change shortcuts
+          {t("help.changeShortcuts")}
         </button>
       )}
     </div>
   );
 }
-
-const DESK_GUIDE: Record<DeskId, string> = {
-  dashboard:
-    "Your own grid of widgets (indices, movers, watchlist, portfolio, chart, heatmap, macro, sentiment, notifications, news, events), saved with the active layout. Press E to edit.",
-  reports: "Company tear-sheets and the weekly market wrap as PDF, built on the server from stored data with sources and as-of dates.",
-  markets:
-    "Live tape of every CSE share with filters, sector heat map, the screener (filters, presets, saved sections, CSV) and market insights. Click a row to load the stock in the side panel.",
-  explorer:
-    "Full stock profile: chart, parsed financial statements, ratios, Graham and DCF valuation, dividends, announcements, shareholders and peers.",
-  investors: "Who owns what: top-20 shareholder records across listed companies, by investor.",
-  multiview: "Four linked panes on one screen, for multi-monitor setups and side-by-side comparison.",
-  geopolitics: "News and geopolitical risk context mapped to sectors and listed companies.",
-  news: "Clustered stories across outlets with heuristic sentiment, velocity spikes, triangulation, the sentiment trend by topic or sector, and your own RSS/Atom feeds.",
-  economics: "CBSL rates, Treasury yields, inflation, FX and other macro series that drive CSE valuations.",
-  research:
-    "Studies on stored data: price reaction to quarterly results, sector P/E vs earnings growth regimes, seasonality, and the scenario engine with measured sensitivities and portfolio impact.",
-  calendar: "Upcoming dividends (XD dates), AGMs, rights issues and other corporate events.",
-  compare: "Two stocks side by side: rebased prices, returns, valuation, fundamentals and correlation.",
-  portfolio: "Holdings, cost basis, P&L, allocation and risk, plus paper trading and the watchlist.",
-  alerts:
-    "Price, technical, valuation and filing alerts for one stock, your watchlist or portfolio, public topic feeds, notification history and push to your devices.",
-  ai: "Ask questions about the market in plain language; answers cite the terminal's own data.",
-  backtest: "Test simple rule-based strategies on stored daily candles.",
-  workflows: "Node-based workflows that chain screens, alerts and reports.",
-};
 
 const GROUP_ORDER: GlossaryGroup[] = [
   "Price & trading",
@@ -73,15 +50,16 @@ const GROUP_ORDER: GlossaryGroup[] = [
   "Market",
 ];
 
-const TABS: { id: HelpTab; label: string; icon: typeof BookOpen }[] = [
-  { id: "guide", label: "Guide", icon: MapIcon },
-  { id: "glossary", label: "Glossary", icon: BookOpen },
-  { id: "shortcuts", label: "Keys", icon: Keyboard },
-  { id: "app", label: "App", icon: Smartphone },
+const TABS: { id: HelpTab; icon: typeof BookOpen }[] = [
+  { id: "guide", icon: MapIcon },
+  { id: "glossary", icon: BookOpen },
+  { id: "shortcuts", icon: Keyboard },
+  { id: "app", icon: Smartphone },
 ];
 
 function Glossary({ query, setQuery }: { query: string; setQuery: (q: string) => void }) {
-  const results = useMemo(() => searchGlossary(query), [query]);
+  const t = useT();
+  const results = useMemo(() => searchGlossary(query), [query, t]);
   const grouped = useMemo(() => {
     if (query.trim()) return null;
     const m = new Map<GlossaryGroup, typeof GLOSSARY>();
@@ -97,7 +75,7 @@ function Glossary({ query, setQuery }: { query: string; setQuery: (q: string) =>
           autoFocus
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder={`Search ${GLOSSARY.length} terms: P/E, RSI, crossing…`}
+          placeholder={t("help.glossarySearch", { count: GLOSSARY.length })}
           className="h-7 pl-7"
         />
       </div>
@@ -106,7 +84,7 @@ function Glossary({ query, setQuery }: { query: string; setQuery: (q: string) =>
           .filter(([, list]) => list.length > 0)
           .map(([group, list]) => (
             <section key={group}>
-              <h3 className="mb-1 mt-2 font-mono text-[10px] font-bold uppercase tracking-wider text-primary">{group}</h3>
+              <h3 className="mb-1 mt-2 font-mono text-[10px] font-bold uppercase tracking-wider text-primary">{glossaryGroupLabel(group)}</h3>
               <div className="space-y-1.5">
                 {list.map((e) => (
                   <div key={e.key} className="border border-border bg-background/60 p-2">
@@ -117,7 +95,7 @@ function Glossary({ query, setQuery }: { query: string; setQuery: (q: string) =>
             </section>
           ))
       ) : results.length === 0 ? (
-        <p className="text-[11px] text-muted-foreground">No term matches “{query}”.</p>
+        <p className="text-[11px] text-muted-foreground">{t("help.glossaryNoMatch", { query })}</p>
       ) : (
         <div className="space-y-1.5">
           {results.map((e) => (
@@ -128,48 +106,49 @@ function Glossary({ query, setQuery }: { query: string; setQuery: (q: string) =>
         </div>
       )}
       <p className="pt-1 text-[10px] text-muted-foreground">
-        Definitions are educational. Heuristics such as verdict chips, scores and intrinsic values are not investment advice.
+        {t("help.glossaryDisclaimer")}
       </p>
     </div>
   );
 }
 
 function AppTab({ close }: { close: () => void }) {
+  const t = useT();
   const install = useInstallPrompt();
   return (
     <div className="space-y-3 text-[11.5px]">
       <section className="space-y-1">
-        <h3 className="font-semibold text-foreground">Install on your phone or desktop</h3>
+        <h3 className="font-semibold text-foreground">{t("help.app.languageTitle")}</h3>
+        <div className="border border-border bg-background/60 py-1">
+          <LanguageSettings />
+        </div>
+      </section>
+      <section className="space-y-1">
+        <h3 className="font-semibold text-foreground">{t("help.app.installTitle")}</h3>
         {install.installed ? (
-          <p className="text-muted-foreground">You are using the installed app.</p>
+          <p className="text-muted-foreground">{t("help.app.installed")}</p>
         ) : install.available ? (
           <button
             type="button"
             onClick={() => void install.install()}
             className="h-7 rounded-[2px] bg-primary px-3 text-xs font-medium text-primary-foreground hover:bg-primary/90"
           >
-            Install CSE Terminal
+            {t("help.app.install")}
           </button>
         ) : install.ios ? (
-          <p className="text-muted-foreground">In Safari, tap the Share button, then “Add to Home Screen”.</p>
+          <p className="text-muted-foreground">{t("help.app.ios")}</p>
         ) : (
-          <p className="text-muted-foreground">Use your browser's “Install app” or “Add to Home screen” menu item.</p>
+          <p className="text-muted-foreground">{t("help.app.browser")}</p>
         )}
-        <p className="text-muted-foreground">
-          The installed app opens full screen with shortcuts to the screener, portfolio and alerts. Its shell loads offline; market data always comes live from the server.
-        </p>
+        <p className="text-muted-foreground">{t("help.app.installNote")}</p>
       </section>
       <section className="space-y-1">
-        <h3 className="font-semibold text-foreground">Notifications</h3>
-        <p className="text-muted-foreground">
-          Set alerts in the Alerts desk. Fired alerts appear in the bell at the top, as toasts while the app is open, and as push notifications on devices you enable.
-        </p>
+        <h3 className="font-semibold text-foreground">{t("help.app.notificationsTitle")}</h3>
+        <p className="text-muted-foreground">{t("help.app.notifications")}</p>
       </section>
       <section className="space-y-1">
-        <h3 className="font-semibold text-foreground">Where the data comes from</h3>
-        <p className="text-muted-foreground">
-          Prices and announcements are polled from the Colombo Stock Exchange by this terminal's server, about every 15 seconds while the market is open (Mon–Fri 09:30–14:30 Colombo time). Ratios come from parsed CSE filings; when a value cannot be computed honestly the terminal shows “n/a” with the reason.
-        </p>
+        <h3 className="font-semibold text-foreground">{t("help.app.dataTitle")}</h3>
+        <p className="text-muted-foreground">{t("help.app.data")}</p>
       </section>
       <button
         type="button"
@@ -179,7 +158,7 @@ function AppTab({ close }: { close: () => void }) {
         }}
         className="h-7 rounded-[2px] border border-input px-3 text-xs hover:bg-accent"
       >
-        Replay the welcome tour
+        {t("help.app.replayTour")}
       </button>
     </div>
   );
@@ -187,6 +166,7 @@ function AppTab({ close }: { close: () => void }) {
 
 /** Slide-over help: desk guide, searchable glossary, keyboard shortcuts and app notes. */
 export function HelpPanel() {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<HelpTab>("guide");
   const [query, setQuery] = useState("");
@@ -219,55 +199,53 @@ export function HelpPanel() {
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-[90] flex justify-end">
-      <button type="button" aria-label="Close help" className="absolute inset-0 bg-black/40" onClick={() => setOpen(false)} />
+      <button type="button" aria-label={t("help.closeHelp")} className="absolute inset-0 bg-black/40" onClick={() => setOpen(false)} />
       <aside
         role="dialog"
-        aria-label="Help"
+        aria-label={t("help.title")}
         className="relative flex h-full w-full max-w-[440px] flex-col border-l border-border bg-card shadow-2xl"
         style={{ paddingTop: "env(safe-area-inset-top)", paddingBottom: "env(safe-area-inset-bottom)" }}
       >
         <header className="flex items-center justify-between border-b border-border px-3 py-2">
-          <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-primary">Help & glossary</span>
-          <button type="button" onClick={() => setOpen(false)} aria-label="Close" className="text-muted-foreground hover:text-foreground">
+          <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-primary">{t("help.title")}</span>
+          <button type="button" onClick={() => setOpen(false)} aria-label={t("common.close")} className="text-muted-foreground hover:text-foreground">
             <X className="h-4 w-4" />
           </button>
         </header>
         <nav className="flex border-b border-border">
-          {TABS.map((t) => (
+          {TABS.map((tb) => (
             <button
-              key={t.id}
+              key={tb.id}
               type="button"
-              onClick={() => setTab(t.id)}
+              onClick={() => setTab(tb.id)}
               className={cn(
                 "flex flex-1 items-center justify-center gap-1 border-r border-border py-1.5 font-mono text-[10.5px] font-semibold uppercase tracking-wider last:border-r-0",
-                tab === t.id ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-accent hover:text-foreground"
+                tab === tb.id ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-accent hover:text-foreground"
               )}
             >
-              <t.icon className="h-3 w-3" /> {t.label}
+              <tb.icon className="h-3 w-3" /> {t(`help.tabs.${tb.id}`)}
             </button>
           ))}
         </nav>
         <div ref={body} className="min-h-0 flex-1 overflow-y-auto p-3">
           {tab === "guide" && (
             <div className="space-y-2">
-              <p className="text-[11.5px] text-muted-foreground">
-                CSE Terminal is a research monitor for the Colombo Stock Exchange. Desks are the tabs along the top; each is a workspace.
-              </p>
+              <p className="text-[11.5px] text-muted-foreground">{t("help.intro")}</p>
               <ul className="space-y-1.5">
                 {DESKS.map((d) => (
                   <li key={d.id} className="flex gap-2 border border-border bg-background/60 p-2">
                     <d.icon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
                     <div>
                       <div className="text-[11.5px] font-semibold text-foreground">
-                        {d.label} <span className="font-mono text-[9.5px] font-normal text-muted-foreground">{d.code}</span>
+                        {deskLabel(d.id)} <span className="font-mono text-[9.5px] font-normal text-muted-foreground">{d.code}</span>
                       </div>
-                      <p className="text-[11px] text-muted-foreground">{DESK_GUIDE[d.id]}</p>
+                      <p className="text-[11px] text-muted-foreground">{deskGuide(d.id)}</p>
                     </div>
                   </li>
                 ))}
               </ul>
               <p className="text-[11px] text-muted-foreground">
-                Look for the small <span className="text-primary">ⓘ</span> next to column headers and KPI cards: it explains each metric and how it is calculated.
+                {richT("help.infoHint", { icon: <span className="text-primary">ⓘ</span> })}
               </p>
               <button
                 type="button"
@@ -277,7 +255,7 @@ export function HelpPanel() {
                 }}
                 className="h-7 rounded-[2px] border border-input px-3 text-xs hover:bg-accent"
               >
-                Take the tour
+                {t("help.takeTour")}
               </button>
             </div>
           )}

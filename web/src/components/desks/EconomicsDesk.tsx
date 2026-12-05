@@ -24,6 +24,7 @@ import { TradePartnersPanel } from "@/components/world/TradePartnersPanel";
 import { api } from "@/lib/api";
 import { deltaTone, fmtNum, fmtSign } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { t } from "@/lib/i18n";
 
 export function EconomicsDesk({ onInspectStock }: { onInspectStock?: (sym: string) => void }) {
   const econQuery = useQuery({
@@ -90,13 +91,13 @@ export function EconomicsDesk({ onInspectStock }: { onInspectStock?: (sym: strin
             <div>
               <div className="flex flex-wrap items-center gap-2">
                 <h2 className="text-sm font-bold tracking-tight">
-                  Sri Lanka Macroeconomic Intelligence (LKA)
+                  {t("economics.title")}
                 </h2>
-                <Badge variant="sky">World Bank Open Data</Badge>
-                {data?.fxOfficial ? <Badge variant="amber">CBSL FX</Badge> : data?.usdToLkr ? <Badge variant="outline">3RD-PARTY FX</Badge> : null}
+                <Badge variant="sky">{t("economics.worldBank")}</Badge>
+                {data?.fxOfficial ? <Badge variant="amber">CBSL FX</Badge> : data?.usdToLkr ? <Badge variant="outline">{t("economics.thirdPartyFx")}</Badge> : null}
               </div>
               <p className="mt-0.5 text-xs text-muted-foreground">
-                Multi-year macro trajectory driving Colombo Stock Exchange valuations, earnings, and currency risk.
+                {t("economics.subtitle")}
               </p>
             </div>
           </div>
@@ -104,7 +105,7 @@ export function EconomicsDesk({ onInspectStock }: { onInspectStock?: (sym: strin
           {data && data.usdToLkr > 0 && (
             <div className="rounded-md border border-border bg-secondary/50 px-3 py-2 text-right">
               <div className="font-mono text-[10px] uppercase text-muted-foreground">
-                {data.fxOfficial ? "CBSL indicative spot" : "Third-party"} USD / LKR ({data.fxDate || "n/a"})
+                {t("economics.fxLabel", { source: data.fxOfficial ? t("economics.cbslSpot") : t("economics.thirdParty"), date: data.fxDate || "n/a" })}
               </div>
               <div className="tabular text-lg font-bold text-amber-600 dark:text-amber-400">
                 LKR {fmtNum(data.usdToLkr, 2)}
@@ -154,7 +155,7 @@ export function EconomicsDesk({ onInspectStock }: { onInspectStock?: (sym: strin
                 </span>
                 {ind.series && ind.series.length >= 2 && (
                   <span className={cn("tabular text-[11px] font-semibold", deltaTone(ind.delta))}>
-                    {fmtSign(ind.delta)} YoY
+                    {t("economics.yoy", { delta: fmtSign(ind.delta) })}
                   </span>
                 )}
               </div>
@@ -172,9 +173,9 @@ export function EconomicsDesk({ onInspectStock }: { onInspectStock?: (sym: strin
         <Card>
           <CardHeader>
             <div className="flex items-center gap-2">
-              <Badge variant="amber">SERIES</Badge>
+              <Badge variant="amber">{t("economics.series")}</Badge>
               <CardTitle>
-                {active?.name || "Macro Indicator"} ({active?.unit})
+                {active?.name || t("economics.macroIndicator")} ({active?.unit})
               </CardTitle>
             </div>
             <span className="font-mono text-[10.5px] text-muted-foreground">
@@ -239,8 +240,8 @@ export function EconomicsDesk({ onInspectStock }: { onInspectStock?: (sym: strin
         <Card>
           <CardHeader>
             <div className="flex items-center gap-2">
-              <Badge variant="sky">EXTERNAL</Badge>
-              <CardTitle>Foreign Reserves vs. Worker Remittances (USD B)</CardTitle>
+              <Badge variant="sky">{t("economics.external")}</Badge>
+              <CardTitle>{t("economics.reservesTitle")}</CardTitle>
             </div>
           </CardHeader>
 
@@ -270,8 +271,8 @@ export function EconomicsDesk({ onInspectStock }: { onInspectStock?: (sym: strin
                     fontFamily: "var(--font-mono)",
                   }}
                 />
-                <Bar dataKey="reserves" name="Foreign Reserves ($B)" fill="#f59e0b" radius={[3, 3, 0, 0]} />
-                <Bar dataKey="remittances" name="Remittances ($B)" fill="#10b981" radius={[3, 3, 0, 0]} />
+                <Bar dataKey="reserves" name={t("economics.reserves")} fill="#f59e0b" radius={[3, 3, 0, 0]} />
+                <Bar dataKey="remittances" name={t("economics.remittances")} fill="#10b981" radius={[3, 3, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -279,7 +280,7 @@ export function EconomicsDesk({ onInspectStock }: { onInspectStock?: (sym: strin
           <div className="mx-3 mb-3 mt-1 flex items-start gap-2 rounded-md border border-border bg-secondary/40 p-2.5 text-[11.5px] text-muted-foreground">
             <Info className="mt-0.5 h-3.5 w-3.5 text-amber-500 shrink-0" />
             <span>
-              Foreign reserves and diaspora remittances anchor Sri Lanka&apos;s LKR stability — when both trend upward, sovereign risk declines and foreign investors tend to re-enter CSE blue chips.
+              {t("economics.reservesNote")}
             </span>
           </div>
         </Card>

@@ -9,6 +9,7 @@ import type { StockQuote } from "@/lib/api";
 import { downloadUrl, reportsApi, type ReportValue } from "@/lib/api/reports";
 import { deltaTone, fmtCompact, fmtNum, fmtSign } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { t } from "@/lib/i18n";
 
 interface ReportsDeskProps {
   stocks: StockQuote[];
@@ -84,12 +85,12 @@ function TearSheetCard({ stocks, selectedSymbol, onSelectStock }: ReportsDeskPro
       <CardHeader>
         <div className="flex items-center gap-2">
           <Badge variant="amber">TS</Badge>
-          <CardTitle>Company tear-sheet</CardTitle>
+          <CardTitle>{t("reports.tearTitle")}</CardTitle>
         </div>
       </CardHeader>
       <div className="flex min-h-0 flex-1 flex-col gap-2 p-2.5">
         <p className="text-[11px] text-muted-foreground">
-          A two-page PDF: price chart against the ASPI, key metrics, Graham, DCF base case and sector comparison, financial trends, dividends, ownership, recent announcements, with sources and as-of dates.
+          {t("reports.tearIntro")}
         </p>
         <form
           className="flex flex-wrap items-center gap-1.5"
@@ -102,8 +103,8 @@ function TearSheetCard({ stocks, selectedSymbol, onSelectStock }: ReportsDeskPro
             list="report-symbols"
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            aria-label="Symbol"
-            placeholder="Symbol, e.g. JKH"
+            aria-label={t("reports.symbol")}
+            placeholder={t("reports.symbolPlaceholder")}
             className="h-7 w-40 border border-input bg-background px-2 font-mono text-[12px] uppercase outline-none focus:border-primary"
           />
           <datalist id="report-symbols">
@@ -112,7 +113,7 @@ function TearSheetCard({ stocks, selectedSymbol, onSelectStock }: ReportsDeskPro
             ))}
           </datalist>
           <Button type="submit" variant="outline" size="xs" className="h-7 rounded-[2px] text-[11px]">
-            Preview
+            {t("reports.preview")}
           </Button>
           {selectedSymbol !== symbol && (
             <Button type="button" variant="ghost" size="xs" className="h-7 rounded-[2px] text-[11px]" onClick={() => { setSymbol(selectedSymbol); setInput(selectedSymbol); }}>
@@ -120,7 +121,7 @@ function TearSheetCard({ stocks, selectedSymbol, onSelectStock }: ReportsDeskPro
             </Button>
           )}
           <Button type="button" size="xs" disabled={!symbol} onClick={() => downloadUrl(reportsApi.tearSheetPdfUrl(symbol))} className="ml-auto h-7 rounded-[2px] text-[11px]">
-            <Download className="h-3 w-3" /> Download PDF
+            <Download className="h-3 w-3" /> {t("reports.download")}
           </Button>
         </form>
         <div className="min-h-0 flex-1 overflow-y-auto">
@@ -153,7 +154,7 @@ function TearSheetCard({ stocks, selectedSymbol, onSelectStock }: ReportsDeskPro
                 <p className="text-[11px] text-muted-foreground">Valuation: {(ts.valuation.reasons ?? []).join("; ")}</p>
               )}
               <div>
-                <div className="mb-1 font-mono text-[10px] uppercase tracking-wider text-muted-foreground">Sections</div>
+                <div className="mb-1 font-mono text-[10px] uppercase tracking-wider text-muted-foreground">{t("reports.sections")}</div>
                 <Sections list={ts.sections} />
               </div>
               <ul className="space-y-0.5 text-[10.5px] text-muted-foreground">
@@ -167,7 +168,7 @@ function TearSheetCard({ stocks, selectedSymbol, onSelectStock }: ReportsDeskPro
               <p className="text-[10px] text-muted-foreground">{ts.disclaimer}</p>
             </div>
           ) : (
-            <p className="text-[11.5px] text-muted-foreground">Choose a symbol to preview its tear-sheet.</p>
+            <p className="text-[11.5px] text-muted-foreground">{t("reports.choose")}</p>
           )}
         </div>
       </div>
@@ -190,8 +191,8 @@ function MarketWrapCard({ onSelectStock }: { onSelectStock: (s: string) => void 
     <Card className="flex h-full min-h-[420px] flex-col">
       <CardHeader>
         <div className="flex items-center gap-2">
-          <Badge variant="amber">WRAP</Badge>
-          <CardTitle>Weekly market wrap</CardTitle>
+          <Badge variant="amber">{t("reports.wrapBadge")}</Badge>
+          <CardTitle>{t("reports.wrapTitle")}</CardTitle>
         </div>
       </CardHeader>
       <div className="flex min-h-0 flex-1 flex-col gap-2 p-2.5">
@@ -203,7 +204,7 @@ function MarketWrapCard({ onSelectStock }: { onSelectStock: (s: string) => void 
           <select
             value={chosen ?? ""}
             onChange={(e) => setWeek(e.target.value)}
-            aria-label="Week"
+            aria-label={t("reports.week")}
             className="h-7 border border-input bg-background px-1.5 text-[11.5px]"
             disabled={!weeks.data}
           >
@@ -214,11 +215,11 @@ function MarketWrapCard({ onSelectStock }: { onSelectStock: (s: string) => void 
               </option>
             ))}
           </select>
-          <Button variant="ghost" size="xs" onClick={() => void q.refetch()} className="h-7 rounded-[2px] text-[11px]" aria-label="Refresh preview">
+          <Button variant="ghost" size="xs" onClick={() => void q.refetch()} className="h-7 rounded-[2px] text-[11px]" aria-label={t("reports.refresh")}>
             <RefreshCw className={cn("h-3 w-3", q.isFetching && "animate-spin")} />
           </Button>
           <Button size="xs" onClick={() => downloadUrl(reportsApi.marketWrapPdfUrl(chosen))} className="ml-auto h-7 rounded-[2px] text-[11px]">
-            <Download className="h-3 w-3" /> Download PDF
+            <Download className="h-3 w-3" /> {t("reports.download")}
           </Button>
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto">
@@ -248,7 +249,7 @@ function MarketWrapCard({ onSelectStock }: { onSelectStock: (s: string) => void 
                   <div key={title} className="min-w-0 last:col-span-2 md:last:col-span-1">
                     <div className="mb-0.5 font-mono text-[10px] uppercase tracking-wider text-muted-foreground">{title}</div>
                     {list.length === 0 ? (
-                      <p className="text-muted-foreground">none</p>
+                      <p className="text-muted-foreground">{t("reports.none")}</p>
                     ) : (
                       <ul>
                         {list.slice(0, 5).map((m) => (
@@ -269,7 +270,7 @@ function MarketWrapCard({ onSelectStock }: { onSelectStock: (s: string) => void 
                 {w.foreign.net == null ? w.foreign.reason ?? "n/a" : `LKR ${fmtCompact(w.foreign.net)}`}.
               </p>
               <div>
-                <div className="mb-1 font-mono text-[10px] uppercase tracking-wider text-muted-foreground">Sections</div>
+                <div className="mb-1 font-mono text-[10px] uppercase tracking-wider text-muted-foreground">{t("reports.sections")}</div>
                 <Sections list={w.sections} />
               </div>
               {(w.notes ?? []).map((n) => (
@@ -291,8 +292,8 @@ export function ReportsDesk(props: ReportsDeskProps) {
     <div className="flex min-h-full flex-col gap-1.5">
       <div className="flex items-center gap-2 border border-border bg-card px-2.5 py-1.5 font-mono text-[10.5px]">
         <FileText className="h-3.5 w-3.5 text-primary" />
-        <span className="font-bold uppercase tracking-wider text-primary">Reports</span>
-        <span className="text-muted-foreground">PDFs are built on the server from stored data; each section names its source and as-of date.</span>
+        <span className="font-bold uppercase tracking-wider text-primary">{t("reports.title")}</span>
+        <span className="text-muted-foreground">{t("reports.footer")}</span>
       </div>
       <div className="grid flex-1 grid-cols-1 items-stretch gap-1.5 lg:grid-cols-2">
         <TearSheetCard {...props} />

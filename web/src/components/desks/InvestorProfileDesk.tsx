@@ -37,6 +37,7 @@ import { formatCompact, formatLKR, formatPct, formatPrice } from "@/lib/format";
 import { TickerLink } from "@/components/TickerLink";
 import { InvestorLink } from "@/components/InvestorLink";
 import { Skeleton, TopProgressBar } from "@/components/ui/skeleton";
+import { t } from "@/lib/i18n";
 
 interface InvestorProfileDeskProps {
   selectedInvestor: string;
@@ -81,7 +82,7 @@ function InvestorRelationshipGraph({
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2 font-mono text-[10px]">
         <span className="inline-flex items-center gap-1.5 font-semibold uppercase tracking-wider text-sky-500">
           <Network className="h-3.5 w-3.5" />
-          Interconnected Ownership &amp; Co-Investor Relationship Graph
+          {t("investors.graphTitle")}
         </span>
         <span className="text-muted-foreground">
           Click any company node → Stock Profile · Click any co-investor → Investor Profile
@@ -308,14 +309,14 @@ export function InvestorProfileDesk({
             <div className="flex items-center gap-1.5">
               <Users className="h-3.5 w-3.5 text-amber-500" />
               <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-foreground">
-                CSE Major Investors
+                {t("investors.title")}
               </span>
             </div>
             <button
               type="button"
               onClick={() => crawlMut.mutate()}
               disabled={crawlMut.isPending}
-              title="Crawl Top 25 liquid CSE companies' PDFs to expand the investor wealth graph"
+              title={t("investors.crawlTitle")}
               className="inline-flex items-center gap-1 border border-amber-500/50 bg-amber-500/12 px-1.5 py-0.5 font-mono text-[9.5px] font-semibold text-amber-600 dark:text-amber-400 cursor-pointer disabled:opacity-50"
             >
               <RefreshCw className={`h-2.5 w-2.5 ${crawlMut.isPending ? "animate-spin" : ""}`} />
@@ -329,31 +330,31 @@ export function InvestorProfileDesk({
               <input
                 value={filterText}
                 onChange={(e) => setFilterText(e.target.value)}
-                placeholder="Search EPF, HWIC, Melstacorp, JKH..."
+                placeholder={t("investors.searchPlaceholder")}
                 className="w-full bg-transparent font-mono text-[11px] text-foreground outline-none"
               />
             </div>
             <div className="flex flex-wrap gap-1 font-mono text-[9px]">
               {TYPE_FILTERS.map(
-                (t) => (
+                (ty) => (
                   <button
-                    key={t}
+                    key={ty}
                     type="button"
-                    onClick={() => setTypeFilter(t)}
+                    onClick={() => setTypeFilter(ty)}
                     className={`border px-1.5 py-0.5 cursor-pointer ${
-                      typeFilter === t
+                      typeFilter === ty
                         ? "border-amber-500/60 bg-amber-500/15 font-semibold text-amber-500"
                         : "border-border text-muted-foreground hover:text-foreground"
                     }`}
                   >
-                    {t === "ALL" ? "All" : t}
+                    {ty === "ALL" ? t("investors.all") : ty}
                   </button>
                 )
               )}
             </div>
             <div className="flex justify-between font-mono text-[9.5px] text-muted-foreground">
-              <span>{boardQuery.data?.companiesIndexed ?? 0} CSE companies indexed</span>
-              <span>{filteredBoard.length} investors</span>
+              <span>{t("investors.indexed", { count: boardQuery.data?.companiesIndexed ?? 0 })}</span>
+              <span>{t("investors.count", { count: filteredBoard.length })}</span>
             </div>
             {filterText.trim().length >= 2 && (
               <button
@@ -364,7 +365,7 @@ export function InvestorProfileDesk({
                 }}
                 className="w-full cursor-pointer border border-sky-500/50 bg-sky-500/10 px-2 py-1 text-left font-mono text-[10px] font-semibold text-sky-600 dark:text-sky-400"
               >
-                Fuzzy search every top-20 table for &ldquo;{filterText.trim()}&rdquo; →
+                {t("investors.fuzzy", { query: filterText.trim() })}
               </button>
             )}
           </div>
@@ -378,8 +379,7 @@ export function InvestorProfileDesk({
               </div>
             ) : filteredBoard.length === 0 ? (
               <div className="p-4 text-center font-mono text-xs text-muted-foreground">
-                No indexed shareholders match. Click &ldquo;Index Top 25&rdquo; above to crawl CSE
-                filings.
+                {t("investors.noMatch")}
               </div>
             ) : (
               filteredBoard.map((inv, idx) => {
@@ -437,11 +437,11 @@ export function InvestorProfileDesk({
         <section className="flex min-w-0 flex-col border border-border bg-card lg:h-full lg:min-h-0">
           <div className="flex items-center gap-1 border-b border-border bg-muted/20 px-2 py-1 font-mono text-[10px] uppercase tracking-wider">
             {([
-              ["profile", "Holder profile", Wallet],
-              ["ranking", "Leaderboard", Trophy],
-              ["graph", "Ownership graph", Network],
-              ["dealings", "Director dealings", UserCheck],
-              ["concentration", "Concentration", BarChart3],
+              ["profile", t("investors.view.profile"), Wallet],
+              ["ranking", t("investors.view.ranking"), Trophy],
+              ["graph", t("investors.view.graph"), Network],
+              ["dealings", t("investors.view.dealings"), UserCheck],
+              ["concentration", t("investors.view.concentration"), BarChart3],
             ] as const).map(([id, label, Icon]) => (
               <button
                 key={id}
@@ -502,7 +502,7 @@ export function InvestorProfileDesk({
                 )}
                 {profile?.foreign && profile.category !== "foreign" && (
                   <span className="border border-rose-500/40 bg-rose-500/10 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-rose-500">
-                    Foreign
+                    {t("investors.foreign")}
                   </span>
                 )}
               </div>
@@ -528,14 +528,14 @@ export function InvestorProfileDesk({
                 <a
                   href={ownershipApi.investorExportUrl(profile.name)}
                   className="inline-flex items-center gap-1 border border-border px-2 py-1 font-mono text-[10px] font-semibold text-muted-foreground hover:border-amber-500/50 hover:text-foreground"
-                  title="Every stored top-20 row for this holder, with values at each table date"
+                  title={t("investors.csvTitle")}
                 >
                   <Download className="h-3 w-3" />
                   CSV
                 </a>
                 <div className="text-right font-mono tabular" title={profile.valueBasis}>
                   <div className="text-[9.5px] uppercase text-muted-foreground">
-                    Est. value of disclosed stakes
+                    {t("investors.estValue")}
                   </div>
                   <div className="text-xl font-bold text-amber-500">
                     {formatLKR(profile.totalWealthLkr)}
@@ -576,7 +576,7 @@ export function InvestorProfileDesk({
                 {/* 5 Headline Wealth & Performance KPIs */}
                 <div className="grid grid-cols-2 gap-2 md:grid-cols-5 font-mono">
                   <div className="border border-border bg-background/60 p-2.5">
-                    <div className="text-[9.5px] uppercase text-muted-foreground">Session P&amp;L</div>
+                    <div className="text-[9.5px] uppercase text-muted-foreground">{t("investors.sessionPnl")}</div>
                     <div
                       className={`mt-0.5 text-sm font-bold tabular ${
                         profile.todayPnlLkr >= 0 ? "text-emerald-500" : "text-rose-500"
@@ -602,25 +602,25 @@ export function InvestorProfileDesk({
                       {profile.growth1YPct !== undefined ? formatPct(profile.growth1YPct) : "—"}
                     </div>
                     <div className="text-[10px] text-muted-foreground">
-                      Holdings dated per quarter
+                      {t("investors.datedHoldings")}
                     </div>
                   </div>
 
                   <div className="border border-border bg-background/60 p-2.5">
                     <div className="text-[9.5px] uppercase text-muted-foreground">
-                      Est. Annual Dividends
+                      {t("investors.estDividends")}
                     </div>
                     <div className="mt-0.5 text-sm font-bold text-emerald-500 tabular">
                       {profile.estAnnualDividendLkr > 0
                         ? formatLKR(profile.estAnnualDividendLkr)
                         : "—"}
                     </div>
-                    <div className="text-[10px] text-muted-foreground">From TTM cash DY%</div>
+                    <div className="text-[10px] text-muted-foreground">{t("investors.fromDy")}</div>
                   </div>
 
                   <div className="border border-border bg-background/60 p-2.5">
                     <div className="text-[9.5px] uppercase text-muted-foreground">
-                      Tracked Companies
+                      {t("investors.tracked")}
                     </div>
                     <div className="mt-0.5 text-sm font-bold text-foreground tabular">
                       {profile.companyCount} CSE Equities
@@ -632,12 +632,12 @@ export function InvestorProfileDesk({
 
                   <div className="border border-border bg-background/60 p-2.5">
                     <div className="text-[9.5px] uppercase text-muted-foreground">
-                      Co-Investor Ties
+                      {t("investors.coInvestor")}
                     </div>
                     <div className="mt-0.5 text-sm font-bold text-sky-500 tabular">
                       {profile.coInvestors.length} Linked
                     </div>
-                    <div className="text-[10px] text-muted-foreground">Shared Top-20 stakes</div>
+                    <div className="text-[10px] text-muted-foreground">{t("investors.sharedStakes")}</div>
                   </div>
                 </div>
 
@@ -655,7 +655,7 @@ export function InvestorProfileDesk({
                     <div className="mb-1.5 flex items-center justify-between font-mono text-[10px]">
                       <span className="inline-flex items-center gap-1.5 font-semibold uppercase text-muted-foreground">
                         <TrendingUp className="h-3.5 w-3.5 text-emerald-500" />
-                        Value of dated holdings, 1 year (LKR)
+                        {t("investors.valueTrend")}
                       </span>
                       {profile.growth1YPct !== undefined && (
                         <span className={wealthUp ? "font-bold text-emerald-500" : "font-bold text-rose-500"}>
@@ -666,7 +666,7 @@ export function InvestorProfileDesk({
                     <div className="h-[205px] w-full">
                       {profile.wealthHistory.length < 2 ? (
                         <div className="flex h-full items-center justify-center font-mono text-xs text-muted-foreground">
-                          Not enough dated holdings and daily prices to draw a trend.
+                          {t("investors.noTrend")}
                         </div>
                       ) : (
                         <ResponsiveContainer width="100%" height="100%">
@@ -730,7 +730,7 @@ export function InvestorProfileDesk({
                   {/* GICS Sector Allocation Donut */}
                   <div className="border border-border bg-background/60 p-3">
                     <div className="mb-1.5 font-mono text-[10px] font-semibold uppercase text-muted-foreground">
-                      GICS Sector Exposure Breakdown
+                      {t("investors.sectorExposure")}
                     </div>
                     <div className="grid grid-cols-[150px_minmax(0,1fr)] items-center gap-2">
                       <div className="h-[190px] w-full">
@@ -794,24 +794,24 @@ export function InvestorProfileDesk({
                       <Building2 className="h-3.5 w-3.5 text-amber-500" />
                       Publicly Disclosed CSE Equity Holdings ({profile.holdings.length})
                     </span>
-                    <span className="text-muted-foreground">Click any ticker → 3-Pane Profile</span>
+                    <span className="text-muted-foreground">{t("investors.clickTicker")}</span>
                   </div>
                   <div className="overflow-x-auto">
                     <table className="w-full text-left font-mono text-[11px] tabular">
                       <thead className="border-b border-border bg-muted/20 text-[9.5px] uppercase text-muted-foreground">
                         <tr>
-                          <th className="px-2.5 py-1.5">CSE Company</th>
-                          <th className="px-2 py-1.5 text-right">Rank</th>
-                          <th className="px-2 py-1.5 text-right" title="Change vs the company's previous stored table">
-                            Chg
+                          <th className="px-2.5 py-1.5">{t("investors.col.company")}</th>
+                          <th className="px-2 py-1.5 text-right">{t("investors.col.rank")}</th>
+                          <th className="px-2 py-1.5 text-right" title={t("investors.col.chgTitle")}>
+                            {t("investors.col.chg")}
                           </th>
-                          <th className="px-2 py-1.5 text-right">Shares</th>
-                          <th className="px-2 py-1.5 text-right">Stake %</th>
-                          <th className="px-2 py-1.5 text-right">Price</th>
-                          <th className="px-2 py-1.5 text-right">Position Value</th>
-                          <th className="px-2 py-1.5 text-right">Weight</th>
-                          <th className="px-2 py-1.5 text-right">Session P&amp;L</th>
-                          <th className="px-2.5 py-1.5 text-right">1Y Ret</th>
+                          <th className="px-2 py-1.5 text-right">{t("investors.col.shares")}</th>
+                          <th className="px-2 py-1.5 text-right">{t("investors.col.stake")}</th>
+                          <th className="px-2 py-1.5 text-right">{t("investors.col.price")}</th>
+                          <th className="px-2 py-1.5 text-right">{t("investors.col.position")}</th>
+                          <th className="px-2 py-1.5 text-right">{t("investors.col.weight")}</th>
+                          <th className="px-2 py-1.5 text-right">{t("investors.sessionPnl")}</th>
+                          <th className="px-2.5 py-1.5 text-right">{t("investors.col.ret1y")}</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-border/40">
@@ -889,9 +889,9 @@ export function InvestorProfileDesk({
                     <div className="flex items-center justify-between border-b border-border bg-muted/30 px-3 py-1.5 font-mono text-[10.5px] font-semibold uppercase">
                       <span className="inline-flex items-center gap-1.5">
                         <CalendarRange className="h-3.5 w-3.5 text-sky-500" />
-                        Quarter-end value of dated holdings
+                        {t("investors.quarterValue")}
                       </span>
-                      <span className="normal-case text-muted-foreground">shares in each table × close</span>
+                      <span className="normal-case text-muted-foreground">{t("investors.quarterValueNote")}</span>
                     </div>
                     {profile.quarterTrend.length === 0 ? (
                       <div className="p-3 text-center font-mono text-[11px] text-muted-foreground">
@@ -901,9 +901,9 @@ export function InvestorProfileDesk({
                       <table className="w-full text-left font-mono text-[11px] tabular">
                         <thead className="border-b border-border bg-muted/20 text-[9.5px] uppercase text-muted-foreground">
                           <tr>
-                            <th className="px-2.5 py-1.5">Quarter end</th>
-                            <th className="px-2 py-1.5 text-right">Companies</th>
-                            <th className="px-2 py-1.5 text-right">Value</th>
+                            <th className="px-2.5 py-1.5">{t("investors.col.quarterEnd")}</th>
+                            <th className="px-2 py-1.5 text-right">{t("investors.col.companies")}</th>
+                            <th className="px-2 py-1.5 text-right">{t("investors.col.value")}</th>
                             <th className="px-2.5 py-1.5 text-right">QoQ</th>
                           </tr>
                         </thead>
@@ -920,7 +920,7 @@ export function InvestorProfileDesk({
                                   className={`px-2.5 py-1.5 text-right ${
                                     chg === undefined ? "text-muted-foreground" : chg >= 0 ? "text-emerald-500" : "text-rose-500"
                                   }`}
-                                  title="Includes changes in holdings and in prices"
+                                  title={t("investors.qoqTitle")}
                                 >
                                   {chg === undefined ? "—" : formatPct(chg)}
                                 </td>
@@ -939,10 +939,10 @@ export function InvestorProfileDesk({
                       <table className="w-full text-left font-mono text-[11px] tabular">
                         <thead className="border-b border-border bg-muted/20 text-[9.5px] uppercase text-muted-foreground">
                           <tr>
-                            <th className="px-2.5 py-1.5">Company</th>
-                            <th className="px-2 py-1.5">Last listed</th>
-                            <th className="px-2 py-1.5 text-right">Shares</th>
-                            <th className="px-2.5 py-1.5 text-right">Stake</th>
+                            <th className="px-2.5 py-1.5">{t("investors.col.companyShort")}</th>
+                            <th className="px-2 py-1.5">{t("investors.col.lastListed")}</th>
+                            <th className="px-2 py-1.5 text-right">{t("investors.col.shares")}</th>
+                            <th className="px-2.5 py-1.5 text-right">{t("investors.col.stakeShort")}</th>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-border/40">

@@ -1,0 +1,47 @@
+{
+  "title": "Top stories",
+  "clustered": "Clustered",
+  "kind": {
+    "all": "All",
+    "wire": "Wire",
+    "policy": "Policy"
+  },
+  "topics": "Topics",
+  "summary": "{count} stories from {items} reports · sentiment is a lexicon heuristic unless marked AI{live}",
+  "liveOnly": " · live feeds only (no database)",
+  "noneFor": "No stories name {symbol} in this window.",
+  "none": "No stories in this window.",
+  "story": {
+    "others": "Other reports clustered into this story",
+    "clustering": "Clustering stories…"
+  },
+  "signals": {
+    "title": "Feed signals",
+    "baselineTitle": "Days of stored history used as the baseline",
+    "spikes": "Velocity spikes · last 24h",
+    "triangulated": "Triangulated · 3+ independent outlets",
+    "noTri": "No story has been confirmed by three independent outlets in the last 72 hours."
+  },
+  "heuristic": "heuristic",
+  "trend": {
+    "title": "News sentiment trend",
+    "topic": "Topic",
+    "sector": "Sector",
+    "day": "Day",
+    "week": "Week",
+    "empty": "No stored stories in this window yet. The trend fills in as the news sync stores items.",
+    "stories": "Stories",
+    "mean": "Mean"
+  },
+  "feeds": {
+    "fetch": "Fetch now",
+    "remove": "Remove this feed and its items",
+    "title": "My feeds",
+    "noStore": "Personal feeds need the PostgreSQL store, which this server does not have.",
+    "urlLabel": "RSS or Atom feed URL",
+    "note": "Feeds are fetched by the server every 30 minutes (public addresses only, 2 MB cap) and clustered, tagged and scored like the main wire. Only you see them.",
+    "loading": "Loading feeds…",
+    "empty": "No feeds yet. Paste an RSS or Atom URL above.",
+    "wire": "My wire · last 7 days"
+  }
+}

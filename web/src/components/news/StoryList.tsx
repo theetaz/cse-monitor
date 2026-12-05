@@ -3,6 +3,7 @@ import { ChevronDown, ChevronRight, ExternalLink, X } from "lucide-react";
 import { TickerLink } from "@/components/TickerLink";
 import type { StoryView, StorySentiment } from "@/lib/api/newsStore";
 import { cn } from "@/lib/utils";
+import { t } from "@/lib/i18n";
 
 const SENT_CLS: Record<string, string> = {
   positive: "border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
@@ -117,7 +118,7 @@ function StoryRow({
               type="button"
               onClick={() => setOpen((v) => !v)}
               className="inline-flex items-center gap-0.5 font-mono text-[9.5px] text-muted-foreground hover:text-foreground"
-              title="Other reports clustered into this story"
+              title={t("news.story.others")}
             >
               {open ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}
               {st.items} reports · {st.independent} outlet{st.independent === 1 ? "" : "s"}
@@ -175,7 +176,7 @@ export function StoryList({
         </div>
       )}
       {loading && !stories ? (
-        <div className="px-3 py-4 font-mono text-[11px] text-muted-foreground">Clustering stories…</div>
+        <div className="px-3 py-4 font-mono text-[11px] text-muted-foreground">{t("news.story.clustering")}</div>
       ) : error && !stories ? (
         <div className="px-3 py-4 font-mono text-[11px] text-amber-600 dark:text-amber-400">Stories unavailable: {error}</div>
       ) : !stories || stories.length === 0 ? (

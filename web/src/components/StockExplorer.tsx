@@ -44,6 +44,7 @@ import {
   rangePct,
 } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { t } from "@/lib/i18n";
 
 const PERIODS = ["1D", "1W", "1M", "3M", "1Y"] as const;
 type ExplorerTab = "events" | "reports" | "filings" | "news" | "profile";
@@ -173,7 +174,7 @@ export function StockExplorer({
         <CardHeader>
           <div className="flex items-center gap-2">
             <Badge variant="amber">INDEX · GP</Badge>
-            <CardTitle>All Share Price Index (ASPI)</CardTitle>
+            <CardTitle>{t("markets.explorer.aspiTitle")}</CardTitle>
           </div>
           <div className="inline-flex rounded-md border border-border bg-background p-0.5">
             <button
@@ -197,7 +198,7 @@ export function StockExplorer({
           <div>
             <div className="flex items-center gap-2">
               <span className="font-mono text-lg font-bold">ASPI</span>
-              <Badge>CSE Benchmark</Badge>
+              <Badge>{t("markets.explorer.benchmark")}</Badge>
             </div>
             <p className="text-xs text-muted-foreground">
               All Share Price Index — Intraday Session Curve
@@ -277,9 +278,9 @@ export function StockExplorer({
       <CardHeader>
         <div className="flex items-center gap-2 flex-wrap">
           <Badge variant="amber">EXPLORER · GP</Badge>
-          <CardTitle>Stock Explorer &amp; Event Overlay</CardTitle>
+          <CardTitle>{t("markets.explorer.title")}</CardTitle>
           <span className="hidden sm:inline font-mono text-[10.5px] text-muted-foreground">
-            Click chart pins to see why price moved
+            {t("markets.explorer.hint")}
           </span>
         </div>
 
@@ -566,7 +567,7 @@ export function StockExplorer({
           {/* Beginner-Friendly Key Metrics & Technical Strip */}
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 border-t border-border bg-secondary/40">
             <div className="border-r border-b lg:border-b-0 border-border p-2.5">
-              <div className="font-mono text-[10px] uppercase text-muted-foreground">Market Cap</div>
+              <div className="font-mono text-[10px] uppercase text-muted-foreground">{t("markets.explorer.marketCap")}</div>
               <div className="mt-0.5 tabular text-xs font-semibold">
                 LKR {fmtCompact(detail?.marketCap)}
               </div>
@@ -576,7 +577,7 @@ export function StockExplorer({
             </div>
 
             <div className="border-r border-b lg:border-b-0 border-border p-2.5">
-              <div className="font-mono text-[10px] uppercase text-muted-foreground">52W Range</div>
+              <div className="font-mono text-[10px] uppercase text-muted-foreground">{t("markets.explorer.range52")}</div>
               <div className="mt-0.5 tabular text-xs font-semibold">
                 {detail?.p12Low ? `${fmtNum(detail.p12Low)}–${fmtNum(detail.p12High)}` : "—"}
               </div>
@@ -624,7 +625,7 @@ export function StockExplorer({
               className="border-r border-border p-2.5"
               title="1-Year and 1-Month cumulative price change."
             >
-              <div className="font-mono text-[10px] uppercase text-muted-foreground">1M / 1Y Ret</div>
+              <div className="font-mono text-[10px] uppercase text-muted-foreground">{t("markets.explorer.ret")}</div>
               <div className="mt-0.5 flex items-center gap-1.5 tabular text-xs font-semibold">
                 <span className={deltaTone(tech?.return1M)}>
                   {tech && !techNA("return1M") ? `${fmtSign(tech.return1M, 1)}%` : "n/a"}
@@ -659,25 +660,25 @@ export function StockExplorer({
             <div className="flex items-center gap-1 overflow-x-auto border-b border-border bg-secondary/25 px-3 py-1.5">
               {(
                 [
-                  { id: "events", label: `Why It Moved (${data?.events?.length || 0})` },
-                  { id: "reports", label: `Quarterly & Annual PDFs (${data?.financials?.length || 0})` },
-                  { id: "filings", label: `CSE Filings (${data?.announcements?.length || 0})` },
-                  { id: "news", label: `Company News (${data?.news?.length || 0})` },
-                  { id: "profile", label: "Profile & Board" },
+                  { id: "events", label: t("markets.explorer.tab.events", { count: data?.events?.length || 0 }) },
+                  { id: "reports", label: t("markets.explorer.tab.reports", { count: data?.financials?.length || 0 }) },
+                  { id: "filings", label: t("markets.explorer.tab.filings", { count: data?.announcements?.length || 0 }) },
+                  { id: "news", label: t("markets.explorer.tab.news", { count: data?.news?.length || 0 }) },
+                  { id: "profile", label: t("markets.explorer.tab.profile") },
                 ] as { id: ExplorerTab; label: string }[]
-              ).map((t) => (
+              ).map((tb) => (
                 <button
-                  key={t.id}
+                  key={tb.id}
                   type="button"
-                  onClick={() => setTab(t.id)}
+                  onClick={() => setTab(tb.id)}
                   className={cn(
                     "rounded px-2.5 py-1 text-[11px] font-medium whitespace-nowrap transition-colors cursor-pointer",
-                    tab === t.id
+                    tab === tb.id
                       ? "bg-card text-foreground border border-border shadow-xs"
                       : "text-muted-foreground hover:text-foreground"
                   )}
                 >
-                  {t.label}
+                  {tb.label}
                 </button>
               ))}
             </div>
@@ -687,7 +688,7 @@ export function StockExplorer({
                 <div className="space-y-2">
                   {(data?.events || []).length === 0 ? (
                     <p className="text-xs text-muted-foreground">
-                      Switch timeframe to 1M, 3M, or 1Y to detect major price rallies, pullbacks, and correlated CSE disclosures &amp; news.
+                      {t("markets.explorer.noEvents")}
                     </p>
                   ) : (
                     [...(data?.events || [])].reverse().map((ev) => (

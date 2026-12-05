@@ -31,6 +31,7 @@ import { useGlobalShortcuts } from "@/components/workspace/useGlobalShortcuts";
 import { useWorkspace } from "@/hooks/useWorkspace";
 import { downloadUrl, reportsApi } from "@/lib/api/reports";
 import { openHelp } from "@/lib/help";
+import { useT } from "@/lib/i18n";
 import type { GoCommand } from "@/lib/workspace/goCommand";
 import { MULTIVIEW_LAYOUTS, type ProfileTab } from "@/lib/workspace/state";
 
@@ -104,6 +105,8 @@ function DeskFallback() {
 }
 
 export function App() {
+  // Subscribing here re-renders the whole tree when the language changes.
+  const t = useT();
   const { theme, toggle: toggleTheme } = useTheme();
   const { has: isStarred, toggle: toggleStar, symbols: watchlistSymbols } = useWatchlist();
   const { connected: sseConnected } = useMarketStream();
@@ -425,16 +428,16 @@ export function App() {
                     ? "border-sky-500/60 bg-sky-500/15 text-sky-500"
                     : "border-border text-muted-foreground"
               }`}
-              title="Cycle cross-monitor sync Link Group"
+              title={t("shell.popout.syncTitle")}
             >
-              SYNC: {linkGroup === "OFF" ? "INDEPENDENT" : `GROUP ${linkGroup}`}
+              {t("shell.popout.sync", { group: linkGroup === "OFF" ? t("shell.popout.independent") : t("shell.popout.group", { group: linkGroup }) })}
             </button>
             <button
               type="button"
               onClick={toggleTheme}
               className="border border-border bg-background px-2 py-0.5 text-[10px] text-muted-foreground hover:text-foreground cursor-pointer"
             >
-              {theme === "dark" ? "LIGHT" : "DARK"}
+              {theme === "dark" ? t("shell.popout.light") : t("shell.popout.dark")}
             </button>
           </div>
         </header>
@@ -603,10 +606,10 @@ export function App() {
                 <div className="flex flex-wrap items-center gap-1 font-mono text-[10px]">
                   {(
                     [
-                      { id: "tape", label: "Explorer + Tape" },
-                      { id: "screener", label: "Custom Screener" },
-                      { id: "insights", label: "Market Insights" },
-                      { id: "heatmap", label: "GICS Heatmap" },
+                      { id: "tape", label: t("markets.views.tape") },
+                      { id: "screener", label: t("markets.views.screener") },
+                      { id: "insights", label: t("markets.views.insights") },
+                      { id: "heatmap", label: t("markets.views.heatmap") },
                     ] as const
                   ).map((v) => (
                     <button
@@ -624,24 +627,24 @@ export function App() {
                   ))}
                 </div>
                 <span className="flex items-center gap-1.5 font-mono text-[10px] text-muted-foreground">
-                  <span className="hidden 2xl:inline">All Pal Plus Screener &amp; Insights features unlocked · Free</span>
+                  <span className="hidden 2xl:inline">{t("markets.views.unlocked")}</span>
                   <button
                     type="button"
                     onClick={() => ws.update((st) => ({ ...st, panels: { ...st.panels, sidebar: !st.panels.sidebar } }))}
                     aria-pressed={ws.state.panels.sidebar}
                     className="hidden border border-border px-1.5 py-0.5 uppercase hover:text-foreground lg:inline"
-                    title="Show or hide the filter sidebar"
+                    title={t("markets.views.filtersTitle")}
                   >
-                    Filters
+                    {t("markets.views.filters")}
                   </button>
                   <button
                     type="button"
                     onClick={() => ws.update((st) => ({ ...st, panels: { ...st.panels, aside: !st.panels.aside } }))}
                     aria-pressed={ws.state.panels.aside}
                     className="hidden border border-border px-1.5 py-0.5 uppercase hover:text-foreground lg:inline"
-                    title="Show or hide the pulse and wire panels"
+                    title={t("markets.views.pulseTitle")}
                   >
-                    Pulse
+                    {t("markets.views.pulse")}
                   </button>
                 </span>
               </div>

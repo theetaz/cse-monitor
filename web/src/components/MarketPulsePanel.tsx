@@ -6,6 +6,7 @@ import { TickerLink } from "@/components/TickerLink";
 import type { MarketOverview, StockQuote } from "@/lib/api";
 import { deltaTone, fmtCompact, fmtNum, fmtSign } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { useT } from "@/lib/i18n";
 
 interface MarketPulsePanelProps {
   overview?: MarketOverview;
@@ -20,6 +21,7 @@ export function MarketPulsePanel({
   loading,
   onSelectStock,
 }: MarketPulsePanelProps) {
+  const t = useT();
   const { gainers, losers } = useMemo(() => {
     const valid = stocks.filter((s) => s.price > 0 && s.turnover > 0);
     const byDesc = [...valid].sort((a, b) => b.pct - a.pct).slice(0, 4);
@@ -37,7 +39,7 @@ export function MarketPulsePanel({
       <CardHeader>
         <div className="flex items-center gap-1.5">
           <Activity className="h-3 w-3 text-primary" />
-          <CardTitle>Market Pulse</CardTitle>
+          <CardTitle>{t("markets.pulse.title")}</CardTitle>
         </div>
         <span className="tabular text-[10px] text-muted-foreground">
           {breadth ? `${breadth.advancers}▲ / ${breadth.decliners}▼` : "—"}
@@ -48,10 +50,10 @@ export function MarketPulsePanel({
         {/* Session Breadth Bar */}
         <div>
           <div className="flex items-center justify-between font-mono text-[10px] text-muted-foreground">
-            <span>CSE BREADTH ({breadth?.total ?? "—"})</span>
+            <span>{t("markets.pulse.breadth", { total: breadth?.total ?? "—" })}</span>
             <span className="tabular">
-              <strong className="text-emerald-600 dark:text-emerald-400">{advPct}%</strong> UP ·{" "}
-              <strong className="text-rose-600 dark:text-rose-400">{decPct}%</strong> DN
+              <strong className="text-emerald-600 dark:text-emerald-400">{advPct}%</strong> {t("markets.pulse.up")} ·{" "}
+              <strong className="text-rose-600 dark:text-rose-400">{decPct}%</strong> {t("markets.pulse.down")}
             </span>
           </div>
           <div className="mt-1 flex h-1.5 w-full overflow-hidden bg-muted">
@@ -63,7 +65,7 @@ export function MarketPulsePanel({
         {/* Top Gainers */}
         <div>
           <div className="mb-1 font-mono text-[9.5px] font-bold uppercase tracking-wider text-muted-foreground">
-            Top Gainers
+            {t("markets.pulse.gainers")}
           </div>
           <div className="space-y-0.5">
             {loading
@@ -92,7 +94,7 @@ export function MarketPulsePanel({
         {/* Top Losers */}
         <div className="border-t border-border pt-2">
           <div className="mb-1 font-mono text-[9.5px] font-bold uppercase tracking-wider text-muted-foreground">
-            Top Losers
+            {t("markets.pulse.losers")}
           </div>
           <div className="space-y-0.5">
             {loading

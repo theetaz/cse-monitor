@@ -1,5 +1,6 @@
 import type { PeriodRow } from "@/lib/api/financials";
 import { changeTone, fmtChange, fmtValue, type MetricDef } from "./shared";
+import { t, tDynamic } from "@/lib/i18n";
 
 export type SeriesMode = "value" | "ttm" | "yoy" | "qoq";
 
@@ -82,12 +83,12 @@ export function SeriesTable({
       <table className="w-full min-w-max text-right font-mono text-[11px] tabular">
         <thead className="border-b border-border bg-muted/40 text-[9.5px] uppercase text-muted-foreground">
           <tr>
-            <th className="sticky left-0 z-10 bg-muted px-2.5 py-1.5 text-left">Metric</th>
+            <th className="sticky left-0 z-10 bg-muted px-2.5 py-1.5 text-left">{t("financials.metricCol")}</th>
             {cols.map((r, i) => (
               <th
                 key={`${r.label}-${i}`}
                 className={`px-2.5 py-1.5 ${lead && i === 0 ? "bg-amber-500/10 text-amber-600 dark:text-amber-400" : ""}`}
-                title={`period end ${r.periodEnd} · ${r.months} months`}
+                title={t("financials.periodTitle", { date: r.periodEnd, months: r.months })}
               >
                 <div>{r.label}</div>
                 <div className="text-[8.5px] font-normal normal-case opacity-70">{r.periodEnd}</div>
@@ -133,7 +134,7 @@ function SectionRows({
               m.strong ? "font-semibold text-foreground" : "text-muted-foreground"
             }`}
           >
-            {m.label}
+            {tDynamic(`financials.metric.${m.key}`, m.label)}
           </td>
           {cols.map((r, i) => {
             // The TTM column always shows TTM values (its own values are already twelve months).

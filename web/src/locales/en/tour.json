@@ -1,0 +1,14 @@
+{
+  "welcomeTitle": "Welcome to CSE Terminal",
+  "welcomeBody": "A live research monitor for the Colombo Stock Exchange: prices, filings, valuation and alerts in one place. This short tour shows where things are. Nothing here is investment advice.",
+  "desksTitle": "Desks",
+  "desksBody": "Each tab is a workspace: Markets (tape, heat map, screener), Equity profiles, Investors, Portfolio, Alerts and more. On a phone, swipe the strip sideways.",
+  "searchTitle": "Search anything",
+  "searchBody": "Type a ticker (JKH, COMB), a company, a sector or a desk code. Shortcut: Ctrl/⌘ + K or /.",
+  "bellTitle": "Alerts and notifications",
+  "bellBody": "Set price, technical, valuation and filing alerts in the Alerts desk. Fired alerts land here, as toasts, and as push notifications on devices you enable.",
+  "helpTitle": "Help and glossary",
+  "helpBody": "Every metric has a plain definition and formula: tap the small ⓘ next to a column or KPI, or open the glossary here (shortcut ?). You can replay this tour from the help panel.",
+  "langTitle": "Language",
+  "langBody": "Switch the interface between English, Sinhala and Tamil here. Sinhala and Tamil are in beta."
+}

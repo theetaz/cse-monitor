@@ -13,8 +13,10 @@ import {
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { api, type SectorQuote, type StockQuote } from "@/lib/api";
-import { deltaTone, fmtCompact, fmtNum, fmtSign } from "@/lib/format";
+import { deltaTone, fmtCompact, fmtNum, fmtSign, lkrSymbol } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { useT } from "@/lib/i18n";
+import { chooseLanguage } from "@/lib/i18n/sync";
 import type { ScreenerPreset } from "./FilterSidebar";
 import type { DeskId } from "./DeskRail";
 
@@ -53,6 +55,7 @@ export function CommandPalette({
   onToggleTheme,
   onOpenContext,
 }: CommandPaletteProps) {
+  const t = useT();
   const [query, setQuery] = useState("");
   const [debounced, setDebounced] = useState("");
   const [activeIdx, setActiveIdx] = useState(0);
@@ -100,28 +103,31 @@ export function CommandPalette({
 
   const commands = useMemo(
     () => [
-      { code: "MKT", label: "Markets & Screener Tape", keywords: "markets screener tape equities", run: () => onSelectDesk("markets") },
-      { code: "DES", label: "3-Pane Equity Profile Workstation", keywords: "equity profile financials shareholders peers", run: () => onSelectDesk("explorer") },
-      { code: "OWN", label: "CSE Investors & Shareholder Wealth Profiles", keywords: "investors shareholders wealth epf hwic ownership", run: () => onSelectDesk("investors") },
-      { code: "QUAD", label: "Multi-View Split & Multi-Monitor Workspace", keywords: "multiview multi monitor split quad windows", run: () => onSelectDesk("multiview") },
-      { code: "GEO", label: "Sri Lanka Geopolitics & Corridor Map", keywords: "geopolitics shock map lanka", run: () => onSelectDesk("geopolitics") },
-      { code: "ECST", label: "Sri Lanka Economics & CBSL Yield Curve", keywords: "economics cbsl tbill yield gdp inflation", run: () => onSelectDesk("economics") },
-      { code: "RSCH", label: "Research: Results Reactions, Sector Regimes, Seasonality & Scenarios", keywords: "research seasonality reaction earnings scenario stress regime garp", run: () => onSelectDesk("research") },
-      { code: "CAL", label: "Corporate Calendar & Event Predictions", keywords: "calendar dividends agm predictions earnings", run: () => onSelectDesk("calendar") },
-      { code: "PORT", label: "Portfolio, Paper Trading & ATrad Import", keywords: "portfolio paper trading atrad alerts", run: () => onSelectDesk("portfolio") },
-      { code: "ALRT", label: "Alerts, Notifications & Push Devices", keywords: "alerts notifications push price rsi graham filings topics", run: () => onSelectDesk("alerts") },
-      { code: "ASK", label: "Multi-Agent AI Research Desk", keywords: "ai chat analyst research", run: () => onSelectDesk("ai") },
-      { code: "BTST", label: "CSE Strategy Backtesting Lab", keywords: "backtest strategy sma rsi", run: () => onSelectDesk("backtest") },
-      { code: "FLOW", label: "Visual Node Research Editor", keywords: "nodes workflow graph pipeline", run: () => onSelectDesk("workflows") },
-      { code: "ASPI", label: "All Share Price Index Intraday Chart", keywords: "aspi index benchmark", run: onSelectASPI },
-      { code: "MOST", label: "Filter Equities by Top Turnover", keywords: "turnover active liquid", run: () => { onSelectDesk("markets"); onSelectPreset("active"); } },
-      { code: "GAIN", label: "Filter Equities by Top Gainers", keywords: "gainers movers up", run: () => { onSelectDesk("markets"); onSelectPreset("gainers"); } },
-      { code: "LOSE", label: "Filter Equities by Top Losers", keywords: "losers movers down", run: () => { onSelectDesk("markets"); onSelectPreset("losers"); } },
-      { code: "CROSS", label: "Crossings Today (negotiated trades)", keywords: "crossings block trades negotiated", run: () => { onSelectDesk("markets"); onSelectPreset("crossings"); } },
-      { code: "THEME", label: "Toggle Obsidian Dark / Daylight Light Theme", keywords: "theme dark light mode", run: onToggleTheme },
-      { code: "CTX", label: "Export Structured LLM Context (Markdown / JSON)", keywords: "context export mcp llm json", run: onOpenContext },
+      { code: "MKT", label: t("shell.palette.cmd.MKT"), keywords: "markets screener tape equities", run: () => onSelectDesk("markets") },
+      { code: "DES", label: t("shell.palette.cmd.DES"), keywords: "equity profile financials shareholders peers", run: () => onSelectDesk("explorer") },
+      { code: "OWN", label: t("shell.palette.cmd.OWN"), keywords: "investors shareholders wealth epf hwic ownership", run: () => onSelectDesk("investors") },
+      { code: "QUAD", label: t("shell.palette.cmd.QUAD"), keywords: "multiview multi monitor split quad windows", run: () => onSelectDesk("multiview") },
+      { code: "GEO", label: t("shell.palette.cmd.GEO"), keywords: "geopolitics shock map lanka", run: () => onSelectDesk("geopolitics") },
+      { code: "ECST", label: t("shell.palette.cmd.ECST"), keywords: "economics cbsl tbill yield gdp inflation", run: () => onSelectDesk("economics") },
+      { code: "RSCH", label: t("shell.palette.cmd.RSCH"), keywords: "research seasonality reaction earnings scenario stress regime garp", run: () => onSelectDesk("research") },
+      { code: "CAL", label: t("shell.palette.cmd.CAL"), keywords: "calendar dividends agm predictions earnings", run: () => onSelectDesk("calendar") },
+      { code: "PORT", label: t("shell.palette.cmd.PORT"), keywords: "portfolio paper trading atrad alerts", run: () => onSelectDesk("portfolio") },
+      { code: "ALRT", label: t("shell.palette.cmd.ALRT"), keywords: "alerts notifications push price rsi graham filings topics", run: () => onSelectDesk("alerts") },
+      { code: "ASK", label: t("shell.palette.cmd.ASK"), keywords: "ai chat analyst research", run: () => onSelectDesk("ai") },
+      { code: "BTST", label: t("shell.palette.cmd.BTST"), keywords: "backtest strategy sma rsi", run: () => onSelectDesk("backtest") },
+      { code: "FLOW", label: t("shell.palette.cmd.FLOW"), keywords: "nodes workflow graph pipeline", run: () => onSelectDesk("workflows") },
+      { code: "ASPI", label: t("shell.palette.cmd.ASPI"), keywords: "aspi index benchmark", run: onSelectASPI },
+      { code: "MOST", label: t("shell.palette.cmd.MOST"), keywords: "turnover active liquid", run: () => { onSelectDesk("markets"); onSelectPreset("active"); } },
+      { code: "GAIN", label: t("shell.palette.cmd.GAIN"), keywords: "gainers movers up", run: () => { onSelectDesk("markets"); onSelectPreset("gainers"); } },
+      { code: "LOSE", label: t("shell.palette.cmd.LOSE"), keywords: "losers movers down", run: () => { onSelectDesk("markets"); onSelectPreset("losers"); } },
+      { code: "CROSS", label: t("shell.palette.cmd.CROSS"), keywords: "crossings block trades negotiated", run: () => { onSelectDesk("markets"); onSelectPreset("crossings"); } },
+      { code: "THEME", label: t("shell.palette.cmd.THEME"), keywords: "theme dark light mode", run: onToggleTheme },
+      { code: "CTX", label: t("shell.palette.cmd.CTX"), keywords: "context export mcp llm json", run: onOpenContext },
+      { code: "ENG", label: t("shell.palette.cmd.ENG"), keywords: "language english lang en", run: () => void chooseLanguage("en") },
+      { code: "SIN", label: t("shell.palette.cmd.SIN"), keywords: "language sinhala lang si සිංහල", run: () => void chooseLanguage("si") },
+      { code: "TAM", label: t("shell.palette.cmd.TAM"), keywords: "language tamil lang ta தமிழ்", run: () => void chooseLanguage("ta") },
     ],
-    [onSelectDesk, onSelectASPI, onSelectPreset, onToggleTheme, onOpenContext]
+    [onSelectDesk, onSelectASPI, onSelectPreset, onToggleTheme, onOpenContext, t]
   );
 
   const qLow = query.trim().toLowerCase();
@@ -297,11 +303,11 @@ export function CommandPalette({
                 executeEntry(flatEntries[activeIdx]);
               }
             }}
-            placeholder={`Search all ${stocks.length} CSE tickers (JKH, JKL, COMB, SAMP), shareholders (HWIC, EPF), sectors, filings, or verbs...`}
+            placeholder={t("shell.palette.placeholder", { count: stocks.length })}
             className="w-full bg-transparent font-mono text-sm text-foreground placeholder:text-muted-foreground outline-none"
           />
           {remoteQuery.isFetching && (
-            <span className="font-mono text-[10px] text-amber-500 shrink-0">SYNC</span>
+            <span className="font-mono text-[10px] text-amber-500 shrink-0">{t("shell.palette.sync")}</span>
           )}
           <kbd className="border border-input bg-secondary px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
             ESC
@@ -314,7 +320,7 @@ export function CommandPalette({
             <div className="flex flex-col items-center justify-center gap-1 py-10 text-center">
               <Search className="h-5 w-5 text-muted-foreground" />
               <div className="font-mono text-xs text-muted-foreground">
-                No CSE tickers, shareholders, sectors, filings, or commands matched &ldquo;{query}&rdquo;.
+                {t("shell.palette.noMatch", { query })}
               </div>
             </div>
           ) : (
@@ -325,9 +331,9 @@ export function CommandPalette({
                   <div className="flex items-center justify-between px-2 py-1 font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
                     <span className="inline-flex items-center gap-1.5">
                       <Building2 className="h-3 w-3 text-amber-500" />
-                      CSE Equities ({qLow ? `${matchedStocks.length} matches of ${stocks.length}` : `Top Liquid · ${stocks.length} Total`})
+                      {t("shell.palette.equities")} ({qLow ? t("shell.palette.equitiesMatches", { count: matchedStocks.length, total: stocks.length }) : t("shell.palette.equitiesTop", { total: stocks.length })})
                     </span>
-                    <span>Enter → Open 3-Pane Profile</span>
+                    <span>{t("shell.palette.openProfile")}</span>
                   </div>
                   <div className="space-y-0.5">
                     {matchedStocks.map((s) => {
@@ -377,7 +383,7 @@ export function CommandPalette({
               {matchedSectors.length > 0 && (
                 <div>
                   <div className="px-2 py-1 font-mono text-[10px] uppercase tracking-wider text-muted-foreground inline-flex items-center gap-1.5">
-                    <Layers className="h-3 w-3 text-sky-500" /> GICS Sectors
+                    <Layers className="h-3 w-3 text-sky-500" /> {t("shell.palette.sectors")}
                   </div>
                   <div className="space-y-0.5">
                     {matchedSectors.map((sec) => {
@@ -399,7 +405,7 @@ export function CommandPalette({
                             <span className="font-medium text-foreground">{sec.name}</span>
                           </span>
                           <span className={cn("font-mono text-[11px] tabular", deltaTone(sec.pct))}>
-                            {fmtSign(sec.pct)}% · T/O LKR {fmtCompact(sec.turnover)}
+                            {fmtSign(sec.pct)}% · {t("shell.turnoverShort")} {lkrSymbol()} {fmtCompact(sec.turnover)}
                           </span>
                         </button>
                       );
@@ -412,7 +418,7 @@ export function CommandPalette({
               {matchedShareholders.length > 0 && (
                 <div>
                   <div className="px-2 py-1 font-mono text-[10px] uppercase tracking-wider text-muted-foreground inline-flex items-center gap-1.5">
-                    <Users className="h-3 w-3 text-emerald-500" /> Major Shareholders (Top 20 Filings)
+                    <Users className="h-3 w-3 text-emerald-500" /> {t("shell.palette.shareholders")}
                   </div>
                   <div className="space-y-0.5">
                     {matchedShareholders.map((sh) => {
@@ -436,7 +442,7 @@ export function CommandPalette({
                             </span>
                           </div>
                           <span className="shrink-0 font-mono text-[11px] font-semibold text-emerald-500 tabular">
-                            {sh.pctHolding.toFixed(2)}%
+                            {fmtNum(sh.pctHolding, 2)}%
                           </span>
                         </button>
                       );
@@ -449,7 +455,7 @@ export function CommandPalette({
               {matchedFilings.length > 0 && (
                 <div>
                   <div className="px-2 py-1 font-mono text-[10px] uppercase tracking-wider text-muted-foreground inline-flex items-center gap-1.5">
-                    <FileText className="h-3 w-3 text-amber-500" /> CSE Financial Filings
+                    <FileText className="h-3 w-3 text-amber-500" /> {t("shell.palette.filings")}
                   </div>
                   <div className="space-y-0.5">
                     {matchedFilings.map((f) => {
@@ -484,7 +490,7 @@ export function CommandPalette({
               {matchedAnnouncements.length > 0 && (
                 <div>
                   <div className="px-2 py-1 font-mono text-[10px] uppercase tracking-wider text-muted-foreground inline-flex items-center gap-1.5">
-                    <Megaphone className="h-3 w-3 text-sky-500" /> CSE Disclosures
+                    <Megaphone className="h-3 w-3 text-sky-500" /> {t("shell.palette.disclosures")}
                   </div>
                   <div className="space-y-0.5">
                     {matchedAnnouncements.map((a) => {
@@ -521,7 +527,7 @@ export function CommandPalette({
               {matchedCommands.length > 0 && (
                 <div>
                   <div className="px-2 py-1 font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
-                    Terminal Desks &amp; Commands
+                    {t("shell.palette.commands")}
                   </div>
                   <div className="space-y-0.5">
                     {matchedCommands.map((c) => {
@@ -543,7 +549,7 @@ export function CommandPalette({
                             <span className="text-foreground">{c.label}</span>
                           </span>
                           <kbd className="border border-border bg-secondary px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
-                            GO
+                            {t("shell.palette.go")}
                           </kbd>
                         </button>
                       );
@@ -557,8 +563,8 @@ export function CommandPalette({
 
         {/* Footer keyboard hints */}
         <div className="flex items-center justify-between border-t border-border bg-muted/30 px-3 py-1.5 font-mono text-[10px] text-muted-foreground">
-          <span>↑/↓ navigate · Enter open · Cmd+Click new tab</span>
-          <span>Searching all {stocks.length} CSE equities + shareholders + filings</span>
+          <span>{t("shell.palette.footerKeys")}</span>
+          <span>{t("shell.palette.footerScope", { count: stocks.length })}</span>
         </div>
       </div>
     </div>

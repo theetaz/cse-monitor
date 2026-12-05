@@ -28,6 +28,7 @@ import { formatCompact, formatLKR } from "@/lib/format";
 import { InvestorLink } from "@/components/InvestorLink";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DealingsTable } from "@/components/ownership/DirectorDealings";
+import { t } from "@/lib/i18n";
 
 const pct = (v: number | null | undefined, dec = 2) =>
   v === null || v === undefined || Number.isNaN(v) ? "n/a" : `${v.toFixed(dec)}%`;
@@ -66,42 +67,42 @@ function CapitalTiles({ c, latest }: { c: CapitalLine; latest?: Concentration })
   const floatEstimate = c.floatSource === "top20_estimate";
   const tiles = [
     {
-      label: "Free float",
+      label: t("ownership.freeFloat"),
       value: pct(c.floatPct),
       sub: c.floatPct === null ? c.reason || "No filing or table" : floatEstimate ? "Estimate from top 20" : `Filing · ${c.floatAsOf ?? ""}`,
       hint: floatEstimate ? c.floatRule || "" : c.publicLine || "Public holding % disclosed under CSE listing rule 7.13",
       tone: floatEstimate ? "text-amber-500" : "text-foreground",
     },
     {
-      label: "Float value",
+      label: t("ownership.floatValue"),
       value: lkr(c.floatValueLkr),
       sub: "Market cap × float %",
       hint: `Market cap ${lkr(c.marketCapLkr)} × float ${pct(c.floatPct)}`,
       tone: "text-foreground",
     },
     {
-      label: "Foreign (est.)",
+      label: t("ownership.foreignEst"),
       value: pct(c.foreignPct),
       sub: c.foreignAsOf ? `Top-20 lower bound · ${c.foreignAsOf}` : "Top-20 lower bound",
       hint: `${c.foreignNote}\n\n${c.foreignRule}`,
       tone: "text-rose-500",
     },
     {
-      label: "Foreign value",
+      label: t("ownership.foreignValue"),
       value: lkr(c.foreignValueLkr),
       sub: "Market cap × foreign %",
       hint: c.foreignHolders?.length ? `Counted as foreign: ${c.foreignHolders.join("; ")}` : "No foreign-classified holder in the top 20",
       tone: "text-foreground",
     },
     {
-      label: "Top 20 held",
+      label: t("ownership.top20Held"),
       value: pct(latest?.top20Pct),
       sub: latest ? `${latest.label} (heuristic)` : "No stored table",
       hint: latest?.labelRule || "",
       tone: "text-sky-500",
     },
     {
-      label: "Public holders",
+      label: t("ownership.publicHolders"),
       value: c.publicHolders ? c.publicHolders.toLocaleString() : "n/a",
       sub: c.publicHolders ? `Filing · ${c.floatAsOf ?? ""}` : "Not disclosed in stored filings",
       hint: c.publicLine || "",
@@ -130,9 +131,9 @@ function ConcentrationCard({ latest, history }: { latest?: Concentration; histor
   if (!latest) {
     return (
       <div className="flex h-full flex-col border border-border bg-background/50">
-        <SectionTitle icon={PieIcon}>Concentration & holder types</SectionTitle>
+        <SectionTitle icon={PieIcon}>{t("ownership.concentration")}</SectionTitle>
         <div className="flex flex-1 items-center justify-center p-4 font-mono text-[11px] text-muted-foreground">
-          No top-20 table stored for this company yet.
+          {t("ownership.noTable")}
         </div>
       </div>
     );
@@ -150,11 +151,11 @@ function ConcentrationCard({ latest, history }: { latest?: Concentration; histor
         icon={PieIcon}
         right={
           <span className="normal-case text-muted-foreground" title={latest.labelRule}>
-            {latest.label} · heuristic · as at {latest.asOf}
+            {t("ownership.asAt", { label: latest.label, date: latest.asOf })}
           </span>
         }
       >
-        Concentration & holder types
+        {t("ownership.concentration")}
       </SectionTitle>
       <div className="flex-1 space-y-3 p-3 font-mono text-[11px]">
         <div className="space-y-1.5">
@@ -179,7 +180,7 @@ function ConcentrationCard({ latest, history }: { latest?: Concentration; histor
 
         <div>
           <div className="mb-1 flex items-center justify-between text-[9.5px] uppercase text-muted-foreground">
-            <span>Share of issued capital by holder type (top 20 only)</span>
+            <span>{t("ownership.shareByType")}</span>
             <Hint text="Categories come from name rules (see each holder's tooltip in the matrix). Shares outside the top 20 are not classified." />
           </div>
           <div className="flex h-3 w-full overflow-hidden bg-border">
@@ -206,7 +207,7 @@ function ConcentrationCard({ latest, history }: { latest?: Concentration; histor
             <div className="flex items-center justify-between gap-2">
               <span className="flex items-center gap-1.5">
                 <span className="h-2.5 w-2.5 shrink-0 bg-muted ring-1 ring-border" />
-                <span className="font-sans text-muted-foreground">Outside top 20</span>
+                <span className="font-sans text-muted-foreground">{t("ownership.outsideTop20")}</span>
               </span>
               <span className="tabular text-muted-foreground">{other.toFixed(2)}%</span>
             </div>
@@ -215,15 +216,15 @@ function ConcentrationCard({ latest, history }: { latest?: Concentration; histor
 
         {history.length > 1 && (
           <div className="border-t border-border/60 pt-2">
-            <div className="mb-1 text-[9.5px] uppercase text-muted-foreground">By quarter</div>
+            <div className="mb-1 text-[9.5px] uppercase text-muted-foreground">{t("ownership.byQuarter")}</div>
             <table className="w-full text-right text-[10.5px] tabular">
               <thead className="text-[9px] uppercase text-muted-foreground">
                 <tr>
-                  <th className="py-0.5 text-left font-normal">Table</th>
+                  <th className="py-0.5 text-left font-normal">{t("ownership.table")}</th>
                   <th className="py-0.5 font-normal">Top 5</th>
                   <th className="py-0.5 font-normal">Top 10</th>
                   <th className="py-0.5 font-normal">Top 20</th>
-                  <th className="py-0.5 font-normal">Foreign</th>
+                  <th className="py-0.5 font-normal">{t("ownership.foreign")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -252,14 +253,14 @@ function ForeignCard({ points, note, publicHoldings }: { points: ForeignPoint[];
   return (
     <div className="flex h-full flex-col border border-border bg-background/50">
       <SectionTitle icon={Globe2} right={<Hint text={note} />}>
-        Foreign holding (top-20 estimate) & public float
+        {t("ownership.foreignTitle")}
       </SectionTitle>
       <div className="flex-1 space-y-2 p-3">
         {data.length < 2 ? (
           <div className="flex h-[150px] items-center justify-center text-center font-mono text-[11px] text-muted-foreground">
             {data.length === 0
-              ? "No stored top-20 table to estimate foreign holding."
-              : `One quarter stored (${pct(data[0].pct)} foreign-classified). A trend needs two or more.`}
+              ? t("ownership.noTableEst")
+              : t("ownership.oneQuarter", { pct: pct(data[0].pct) })}
           </div>
         ) : (
           <div className="h-[150px] w-full">
@@ -302,7 +303,7 @@ function ForeignCard({ points, note, publicHoldings }: { points: ForeignPoint[];
           the table date (estimated flow, not traded value).
         </div>
         <div className="border-t border-border/60 pt-2">
-          <div className="mb-1 font-mono text-[9.5px] uppercase text-muted-foreground">Public holding disclosed in filings</div>
+          <div className="mb-1 font-mono text-[9.5px] uppercase text-muted-foreground">{t("ownership.publicDisclosed")}</div>
           {publicHoldings.length === 0 ? (
             <div className="font-mono text-[11px] text-muted-foreground">n/a · no stored filing states the public holding.</div>
           ) : (
@@ -393,34 +394,34 @@ function MatrixTable({
                 showFormer ? "border-amber-500/60 bg-amber-500/15 text-amber-500" : "border-border text-muted-foreground hover:text-foreground"
               }`}
             >
-              {showFormer ? "Hide" : "Show"} {former.length} former holders
+              {t("ownership.formerToggle", { show: String(!showFormer), count: former.length })}
             </button>
           ) : undefined
         }
       >
-        Shareholder matrix · % of issued shares by quarter
+        {t("ownership.matrixTitle")}
       </SectionTitle>
       {periods.length === 0 ? (
-        <div className="p-4 text-center font-mono text-[11px] text-muted-foreground">No top-20 tables stored for this company.</div>
+        <div className="p-4 text-center font-mono text-[11px] text-muted-foreground">{t("ownership.noTables")}</div>
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-left font-mono text-[11px] tabular">
             <thead className="border-b border-border bg-muted/20 text-[9.5px] uppercase text-muted-foreground">
               <tr>
                 <th className="w-8 px-2 py-1.5">#</th>
-                <th className="min-w-[220px] px-2 py-1.5">Holder</th>
-                <th className="px-2 py-1.5">Type</th>
+                <th className="min-w-[220px] px-2 py-1.5">{t("ownership.holder")}</th>
+                <th className="px-2 py-1.5">{t("ownership.type")}</th>
                 {order.map((i) => (
                   <th key={periods[i]} className="whitespace-nowrap px-2 py-1.5 text-right">
                     {sources[i] ? (
-                      <a href={sources[i]} target="_blank" rel="noreferrer" className="hover:text-amber-500 hover:underline" title="Source filing">
+                      <a href={sources[i]} target="_blank" rel="noreferrer" className="hover:text-amber-500 hover:underline" title={t("ownership.sourceFiling")}>
                         {periods[i]}
                       </a>
                     ) : (
                       periods[i]
                     )}
                     {periodStatus[i] === "needs_review" && (
-                      <span className="ml-1 text-amber-500" title="Table incomplete or inconsistent in the filing">
+                      <span className="ml-1 text-amber-500" title={t("ownership.incomplete")}>
                         ?
                       </span>
                     )}
@@ -456,16 +457,16 @@ function MatrixTable({
       )}
       <div className="flex flex-wrap gap-x-3 gap-y-1 border-t border-border/60 px-2.5 py-1.5 font-mono text-[9.5px] text-muted-foreground">
         <span>
-          <span className="font-bold text-emerald-500">NEW</span> entered top 20
+          <span className="font-bold text-emerald-500">NEW</span>{t("ownership.enteredTop20")}
         </span>
         <span>
-          <span className="font-bold text-rose-500">OUT</span> left top 20
+          <span className="font-bold text-rose-500">OUT</span>{t("ownership.leftTop20")}
         </span>
         <span>
-          <span className="text-emerald-500">▲</span>/<span className="text-rose-500">▼</span> more/fewer shares than the previous table
+          <span className="text-emerald-500">▲</span>/<span className="text-rose-500">▼</span>{t("ownership.moreFewer")}
         </span>
-        <span>· not in that table</span>
-        <span>Hover a cell for rank and share change; hover a type for the rule used.</span>
+        <span>{t("ownership.notInTable")}</span>
+        <span>{t("ownership.matrixHint")}</span>
       </div>
     </div>
   );

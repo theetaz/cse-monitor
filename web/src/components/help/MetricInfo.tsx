@@ -1,19 +1,22 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { ExternalLink, Info } from "lucide-react";
-import { glossaryEntry, type GlossaryEntry } from "@/lib/glossary";
+import { glossaryEntry, glossaryGroupLabel, localizeEntry, type GlossaryEntry } from "@/lib/glossary";
+import { useT } from "@/lib/i18n";
 import { openHelp } from "@/lib/help";
 import { cn } from "@/lib/utils";
 
 const WIDTH = 300;
 
 /** Body of a glossary popover; also used by the help panel list. */
-export function GlossaryCard({ entry, compact }: { entry: GlossaryEntry; compact?: boolean }) {
+export function GlossaryCard({ entry: source, compact }: { entry: GlossaryEntry; compact?: boolean }) {
+  const t = useT();
+  const entry = localizeEntry(source);
   return (
     <div className="space-y-1.5 text-[11.5px] leading-snug normal-case tracking-normal">
       <div className="flex items-baseline justify-between gap-2">
         <span className="font-semibold text-foreground">{entry.term}</span>
-        <span className="shrink-0 font-mono text-[9.5px] uppercase tracking-wider text-muted-foreground">{entry.group}</span>
+        <span className="shrink-0 font-mono text-[9.5px] uppercase tracking-wider text-muted-foreground">{glossaryGroupLabel(entry.group)}</span>
       </div>
       <p className="font-normal text-foreground/85">{entry.definition}</p>
       {entry.formula && (
@@ -29,7 +32,7 @@ export function GlossaryCard({ entry, compact }: { entry: GlossaryEntry; compact
           rel="noreferrer noopener"
           className="inline-flex items-center gap-1 font-normal text-primary hover:underline"
         >
-          Further reading <ExternalLink className="h-3 w-3" />
+          {t("help.furtherReading")} <ExternalLink className="h-3 w-3" />
         </a>
       )}
     </div>
@@ -51,7 +54,9 @@ export function MetricInfo({
   /** Optional custom trigger content (defaults to an info icon). */
   children?: ReactNode;
 }) {
-  const entry = glossaryEntry(metric);
+  const t = useT();
+  const source = glossaryEntry(metric);
+  const entry = source ? localizeEntry(source) : undefined;
   const btn = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
@@ -107,7 +112,7 @@ export function MetricInfo({
       <button
         ref={btn}
         type="button"
-        aria-label={`What is ${entry.term}?`}
+        aria-label={t("help.whatIs", { term: entry.term })}
         aria-expanded={open}
         onClick={(e) => {
           e.stopPropagation();
@@ -132,7 +137,7 @@ export function MetricInfo({
             style={{ top: pos?.top ?? -9999, left: pos?.left ?? -9999, width: Math.min(WIDTH, window.innerWidth - 16) }}
             className="fixed z-[80] rounded-[3px] border border-border bg-popover p-2.5 text-popover-foreground shadow-xl"
           >
-            <GlossaryCard entry={entry} />
+            <GlossaryCard entry={source ?? entry} />
             <button
               type="button"
               onClick={() => {
@@ -141,7 +146,7 @@ export function MetricInfo({
               }}
               className="mt-2 block text-[10.5px] text-muted-foreground hover:text-foreground"
             >
-              Open the full glossary
+              {t("help.openFullGlossary")}
             </button>
           </div>,
           document.body

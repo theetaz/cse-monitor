@@ -38,6 +38,8 @@ import { Dropdown, ToolButton } from "./Dropdown";
 import { useChartSettings } from "./useChartSettings";
 import { COMPARE_COLORS, EVENT_STYLE, PALETTE, formatNum, useIsDark } from "./chartUtils";
 import { AIChartRead } from "@/components/charts/AIChartRead";
+import { currentLang, t, tDynamic } from "@/lib/i18n";
+import { fmtNum } from "@/lib/format";
 
 const RANGES = ["1D", "1M", "3M", "6M", "YTD", "1Y", "2Y", "3Y", "5Y", "MAX"];
 const INTERVALS: { id: ChartInterval; label: string }[] = [
@@ -236,7 +238,7 @@ export function ChartWorkspace({ symbol, height = 380, compact = false, classNam
                 className={cn("-ml-px", covered === false && settings.range !== r ? "opacity-50" : "")}
                 title={
                   covered === false
-                    ? `Stored history does not reach back ${r}${meta?.historyFrom ? ` (starts ${meta.historyFrom})` : ""}; the chart shows all stored bars.`
+                    ? t("chart.rangeNotCovered", { range: r, from: meta?.historyFrom ? t("chart.starts", { date: meta.historyFrom }) : "" })
                     : undefined
                 }
                 onClick={() => update({ range: r })}
@@ -255,8 +257,8 @@ export function ChartWorkspace({ symbol, height = 380, compact = false, classNam
               disabled={intraday}
               title={
                 intraday
-                  ? "1D always uses 5-minute bars"
-                  : iv.id === "D" ? "Daily bars" : iv.id === "W" ? "Weekly bars (aggregated on the server)" : "Monthly bars (aggregated on the server)"
+                  ? t("chart.intraday")
+                  : iv.id === "D" ? t("chart.dailyBars") : iv.id === "W" ? t("chart.weeklyBars") : t("chart.monthlyBars")
               }
               onClick={() => update({ interval: iv.id })}
             >
@@ -270,7 +272,7 @@ export function ChartWorkspace({ symbol, height = 380, compact = false, classNam
               key={st.id}
               className="-ml-px"
               active={settings.style === st.id}
-              title={st.label}
+              title={tDynamic(`chart.style.${st.id}`, st.label)}
               disabled={comparing}
               onClick={() => update({ style: st.id })}
             >
@@ -279,21 +281,21 @@ export function ChartWorkspace({ symbol, height = 380, compact = false, classNam
           ))}
         </div>
         <Dropdown
-          title="Indicators"
+          title={t("chart.indicators")}
           active={settings.indicators.length > 0}
           width={360}
           label={
             <>
               <Layers className="h-3.5 w-3.5" />
-              Indicators{settings.indicators.length ? ` ${settings.indicators.length}` : ""}
+              {t("chart.indicators")}{settings.indicators.length ? ` ${settings.indicators.length}` : ""}
             </>
           }
         >
           {() =>
             catalogQ.isLoading ? (
-              <div className="p-3 font-mono text-xs text-muted-foreground">Loading catalog…</div>
+              <div className="p-3 font-mono text-xs text-muted-foreground">{t("chart.loadingCatalog")}</div>
             ) : catalogQ.isError ? (
-              <div className="p-3 font-mono text-xs text-rose-500">Indicator catalog could not be loaded.</div>
+              <div className="p-3 font-mono text-xs text-rose-500">{t("chart.catalogError")}</div>
             ) : (
               <IndicatorPicker
                 catalog={catalog}
@@ -314,7 +316,7 @@ export function ChartWorkspace({ symbol, height = 380, compact = false, classNam
             <GitCompare className="h-3.5 w-3.5" />
             Compare{compareKeys.length ? ` ${compareKeys.length}` : ""}
           </ToolButton>
-          <Dropdown title="Pick comparison symbols" label="+" width={340}>
+          <Dropdown title={t("chart.pickCompare")} label="+" width={340}>
             {() => (
               <ComparePicker
                 symbol={symbol}
@@ -330,13 +332,13 @@ export function ChartWorkspace({ symbol, height = 380, compact = false, classNam
         </div>
         {!compact && (
           <Dropdown
-            title="Event markers"
+            title={t("chart.eventMarkers")}
             active={settings.showEvents}
             width={220}
             label={
               <>
                 <Flag className="h-3.5 w-3.5" />
-                Events
+                {t("chart.events")}
               </>
             }
           >
@@ -344,7 +346,7 @@ export function ChartWorkspace({ symbol, height = 380, compact = false, classNam
               <div className="py-1 font-mono text-[11px]">
                 <label className="flex items-center gap-2 px-2.5 py-1 hover:bg-muted/50">
                   <input type="checkbox" checked={settings.showEvents} onChange={(e) => update({ showEvents: e.currentTarget.checked })} />
-                  Show markers
+                  {t("chart.showMarkers")}
                 </label>
                 <div className="border-t border-border" />
                 {Object.entries(EVENT_STYLE).map(([k, st]) => (
@@ -365,37 +367,37 @@ export function ChartWorkspace({ symbol, height = 380, compact = false, classNam
             )}
           </Dropdown>
         )}
-        <ToolButton active={settings.showVolume} title="Volume" disabled={comparing} onClick={() => update({ showVolume: !settings.showVolume })}>
-          Vol
+        <ToolButton active={settings.showVolume} title={t("chart.volume")} disabled={comparing} onClick={() => update({ showVolume: !settings.showVolume })}>
+          {t("chart.vol")}
         </ToolButton>
         {!compact && (
           <div className="ml-1 flex items-center gap-0.5 border-l border-border pl-1.5">
-            {TOOLS.map((t) => (
+            {TOOLS.map((tl) => (
               <ToolButton
-                key={t.id}
-                active={tool === t.id}
+                key={tl.id}
+                active={tool === tl.id}
                 disabled={comparing || intraday || bars.length === 0}
-                title={comparing ? "Drawings are hidden while comparing" : intraday ? "Drawings are anchored to daily bars; pick a longer range" : t.label}
-                onClick={() => setTool((cur) => (cur === t.id ? null : t.id))}
+                title={comparing ? t("chart.drawHiddenCompare") : intraday ? t("chart.drawDailyOnly") : tDynamic(`chart.tool.${tl.id}`, tl.label)}
+                onClick={() => setTool((cur) => (cur === tl.id ? null : tl.id))}
               >
-                <t.icon className="h-3.5 w-3.5" />
+                <tl.icon className="h-3.5 w-3.5" />
               </ToolButton>
             ))}
             {DRAW_COLORS.map((c) => (
               <button
                 key={c}
                 type="button"
-                title="Drawing colour"
+                title={t("chart.drawColour")}
                 onClick={() => setDrawColor(c)}
                 className={cn("h-3.5 w-3.5 border", drawColor === c ? "border-foreground" : "border-transparent")}
                 style={{ background: c }}
               />
             ))}
             <ToolButton
-              title="Delete all drawings on this symbol"
+              title={t("chart.deleteAll")}
               disabled={drawings.length === 0}
               onClick={() => {
-                if (window.confirm(`Delete all ${drawings.length} drawings on ${symbol}?`)) clearDrawings.mutate();
+                if (window.confirm(t("chart.confirmDelete", { count: drawings.length, symbol }))) clearDrawings.mutate();
               }}
             >
               <Trash2 className="h-3.5 w-3.5" />
@@ -403,9 +405,9 @@ export function ChartWorkspace({ symbol, height = 380, compact = false, classNam
           </div>
         )}
         <div className="ml-auto flex items-center gap-1">
-          {chartQ.isFetching && <span className="font-mono text-[10px] text-muted-foreground">updating…</span>}
+          {chartQ.isFetching && <span className="font-mono text-[10px] text-muted-foreground">{t("chart.updating")}</span>}
           <AIChartRead symbol={symbol} indicators={settings.indicators} />
-          <ToolButton title={fullscreen ? "Exit full screen (Esc)" : "Full screen"} onClick={() => setFullscreen((f) => !f)}>
+          <ToolButton title={fullscreen ? t("chart.exitFullscreen") : t("chart.fullscreen")} onClick={() => setFullscreen((f) => !f)}>
             {fullscreen ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
           </ToolButton>
         </div>
@@ -415,15 +417,15 @@ export function ChartWorkspace({ symbol, height = 380, compact = false, classNam
       <div className="flex min-h-[22px] flex-wrap items-center gap-x-3 gap-y-0.5 border-b border-border/60 px-2 py-0.5 font-mono text-[10.5px] tabular-nums">
         {comparing ? (
           compareQ.isLoading ? (
-            <span className="text-muted-foreground">Loading comparison…</span>
+            <span className="text-muted-foreground">{t("chart.loadingCompare")}</span>
           ) : compareQ.isError ? (
-            <span className="text-rose-500">Comparison failed: {(compareQ.error as Error).message}</span>
+            <span className="text-rose-500">{t("chart.compareFailed", { error: (compareQ.error as Error).message })}</span>
           ) : (
             (compare?.series ?? []).map((s, i) => {
               const hv = hover?.compare?.find((c) => c.key === s.key);
               const v = hv ? hv.value : s.points.length ? s.points[s.points.length - 1].v : null;
               return (
-                <span key={s.key} className="flex items-center gap-1" title={s.note || `${s.label}: base ${s.baseDate ?? "n/a"}`}>
+                <span key={s.key} className="flex items-center gap-1" title={s.note || t("chart.compareBase", { label: s.label, date: s.baseDate ?? "n/a" })}>
                   <span className="h-2 w-2" style={{ background: COMPARE_COLORS[i % COMPARE_COLORS.length] }} />
                   <span className="text-foreground">{s.label}</span>
                   <span className={v === null ? "text-muted-foreground" : v >= 100 ? "text-emerald-500" : "text-rose-500"}>
@@ -433,7 +435,7 @@ export function ChartWorkspace({ symbol, height = 380, compact = false, classNam
                     <button
                       type="button"
                       className="text-muted-foreground hover:text-rose-500"
-                      title="Remove from comparison"
+                      title={t("chart.removeCompare")}
                       onClick={() => {
                         const next = compareKeys.filter((k) => k !== s.key);
                         update({ compare: next });
@@ -460,7 +462,7 @@ export function ChartWorkspace({ symbol, height = 380, compact = false, classNam
             <span className={chg === null ? "text-muted-foreground" : chg >= 0 ? "text-emerald-500" : "text-rose-500"}>
               {chg === null ? "n/a" : `${chg >= 0 ? "+" : ""}${chg.toFixed(2)}%`}
             </span>
-            <span><span className="text-muted-foreground">Vol </span>{shown.v.toLocaleString("en-US")}</span>
+            <span><span className="text-muted-foreground">{t("chart.vol")} </span>{fmtNum(shown.v, 0)}</span>
           </>
         ) : null}
         {!comparing &&
@@ -479,7 +481,7 @@ export function ChartWorkspace({ symbol, height = 380, compact = false, classNam
               <button
                 type="button"
                 className="text-muted-foreground opacity-0 hover:text-rose-500 group-hover:opacity-100"
-                title="Remove indicator"
+                title={t("chart.removeIndicator")}
                 onClick={() => update({ indicators: settings.indicators.filter((k) => k !== ind.key) })}
               >
                 <X className="h-2.5 w-2.5" />
@@ -539,7 +541,7 @@ export function ChartWorkspace({ symbol, height = 380, compact = false, classNam
             )}
             {tool && (
               <div className="pointer-events-none absolute bottom-2 left-2 z-20 border border-amber-500/40 bg-card/90 px-2 py-0.5 font-mono text-[10px] text-amber-600 dark:text-amber-400">
-                {TOOLS.find((t) => t.id === tool)?.label}: click on the chart · Esc or click the tool again to cancel
+                {t("chart.toolHint", { tool: tDynamic(`chart.tool.${tool}`, TOOLS.find((tl) => tl.id === tool)?.label ?? "") })}
               </div>
             )}
           </div>
@@ -549,20 +551,20 @@ export function ChartWorkspace({ symbol, height = 380, compact = false, classNam
       {/* Footer: provenance */}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 border-t border-border/60 px-2 py-1 font-mono text-[10px] text-muted-foreground">
         {comparing ? (
-          <span>{compare?.note ?? "Comparison uses stored daily closes only."}</span>
+          <span>{currentLang() === "en" && compare?.note ? compare.note : t("chart.compareNote")}</span>
         ) : meta ? (
           <>
             <span>
-              {meta.dailyBars} daily bars stored{meta.historyFrom ? ` · ${meta.historyFrom} → ${meta.historyTo}` : ""}
+              {t("chart.barsStored", { count: meta.dailyBars })}{meta.historyFrom ? ` · ${meta.historyFrom} → ${meta.historyTo}` : ""}
             </span>
             <span>
-              opens: {meta.openCoverage === "all" ? "all real" : meta.openCoverage === "partial" ? `${meta.barsWithOpen} real (others drawn as HLC)` : "none published (HLC bars)"}
+              {t("chart.opens", { detail: meta.openCoverage === "all" ? t("chart.opensAll") : meta.openCoverage === "partial" ? t("chart.opensPartial", { count: meta.barsWithOpen }) : t("chart.opensNone") })}
             </span>
-            <span>source: {meta.source}</span>
+            <span>{t("chart.source", { source: meta.source })}</span>
             {compact
               ? (meta.notes ?? []).length > 0 && (
                   <span className="cursor-help underline decoration-dotted" title={(meta.notes ?? []).join("\n\n")}>
-                    data notes
+                    {t("chart.dataNotes")}
                   </span>
                 )
               : (meta.notes ?? []).map((n) => (
@@ -573,11 +575,11 @@ export function ChartWorkspace({ symbol, height = 380, compact = false, classNam
           </>
         ) : null}
         {drawingsQ.data && !drawingsQ.data.personal && drawings.length === 0 && !compact && (
-          <span className="ml-auto">drawings are saved to your session</span>
+          <span className="ml-auto">{t("chart.drawSession")}</span>
         )}
         {(saveDrawing.isError || deleteDrawing.isError) && (
           <span className="ml-auto text-rose-500">
-            Drawing not saved: {((saveDrawing.error || deleteDrawing.error) as Error).message}
+            {t("chart.drawNotSaved")}{((saveDrawing.error || deleteDrawing.error) as Error).message}
           </span>
         )}
       </div>

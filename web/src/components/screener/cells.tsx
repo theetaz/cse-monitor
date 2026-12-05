@@ -2,10 +2,13 @@ import type { ScreenerRow, ScreenerSignal, Verdict } from "@/lib/api/screener";
 import { NA } from "@/lib/coverage";
 import { fmtNum } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { t, tDynamic } from "@/lib/i18n";
 
 export const VERDICT_NOTE =
   "Relative valuation only: the multiple against the median of the stock's official CSE sector " +
   "(cheap ≤ 0.8× median, high ≥ 1.25× median). Not a recommendation.";
+
+export const verdictNote = () => t("screener.verdictNote");
 
 const verdictTone: Record<string, string> = {
   cheap: "border-emerald-500/40 bg-emerald-500/12 text-emerald-700 dark:text-emerald-400",
@@ -19,13 +22,13 @@ export function VerdictChip({ verdict, metric }: { verdict?: Verdict; metric: st
   const rel = `${verdict.relPct > 0 ? "+" : ""}${verdict.relPct.toFixed(0)}%`;
   return (
     <span
-      title={`${metric} ${fmtNum(verdict.value, 2)} vs ${verdict.sector} median ${fmtNum(verdict.median, 2)} (${rel}, ${verdict.peers} issuers). ${VERDICT_NOTE}`}
+      title={t("screener.verdictTitle", { metric, value: fmtNum(verdict.value, 2), sector: verdict.sector, median: fmtNum(verdict.median, 2), rel, peers: verdict.peers, note: verdictNote() })}
       className={cn(
         "ml-1 inline-block rounded-[2px] border px-1 py-px font-mono text-[8.5px] font-semibold uppercase leading-none",
         verdictTone[verdict.label]
       )}
     >
-      {verdict.label}
+      {tDynamic(`screener.verdict.${verdict.label}`, verdict.label)}
     </span>
   );
 }
@@ -83,7 +86,7 @@ export function RangeBar({ row }: { row: ScreenerRow }) {
   return (
     <span
       className="inline-flex items-center gap-1"
-      title={`52-week low ${fmtNum(row.low52w)} · high ${fmtNum(row.high52w)} (stored daily bars to ${row.techAsOf ?? "n/a"})`}
+      title={t("screener.range52w", { low: fmtNum(row.low52w), high: fmtNum(row.high52w), asOf: row.techAsOf ?? NA })}
     >
       <span className="relative inline-block h-1 w-10 rounded-full bg-muted align-middle">
         <span

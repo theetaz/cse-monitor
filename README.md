@@ -181,6 +181,8 @@ cse-monitor/
    go run ./cmd/backfill filings                        # ~45-90 min: statements and top-20 shareholders
    ```
 
+   After upgrading to a new filings parser version, every stored filing is re-parsed by the next nightly `filings` job (about 1,700 requests, 30+ minutes); run `go run ./cmd/backfill filings` off-hours to control when that happens. `go run ./cmd/backfill filings-recheck` re-applies unit inference and sanity checks to stored facts without downloading anything. The dividend sync restates dividends paid before a share sub-division or consolidation per current share, so yields stay comparable across splits.
+
 3. **Start the Web Terminal (`:5180`):**
 
    ```bash

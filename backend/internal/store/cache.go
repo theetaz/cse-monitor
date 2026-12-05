@@ -62,6 +62,8 @@ type MarketStore struct {
 
 	filings filingsHub // valuations derived from parsed filings (valuations.go)
 
+	screener screenerState // screener inputs and rows (screener_view.go)
+
 	intelMu      sync.RWMutex
 	econCache    ttlEntry[*intel.EconomicsPayload]
 	geoEvents    ttlEntry[[]intel.GeoEvent]

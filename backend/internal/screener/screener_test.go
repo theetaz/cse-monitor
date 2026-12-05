@@ -234,3 +234,27 @@ func TestSortNilLast(t *testing.T) {
 		t.Fatalf("desc %v", rows)
 	}
 }
+
+func TestCanonicalSector(t *testing.T) {
+	for in, want := range map[string]string{
+		"FOOD BEVERAGE & TOBACCO":              "Food, Beverage & Tobacco",
+		"Food Beverage & Tobacco":              "Food, Beverage & Tobacco",
+		"Capital Goods.":                       "Capital Goods",
+		"Materials (1510)":                     "Materials",
+		"HealthCare Equipment & Services":      "Health Care Equipment & Services",
+		"- Property & Casualty Insurance":      "Insurance",
+		"45103010 - Application Software":      "Software & Services",
+		"Real Estate Management & Development": "Real Estate Management&Development",
+		"Diversified Financial Services":       "Diversified Financials",
+	} {
+		got, ok := CanonicalSector(in)
+		if !ok || got != want {
+			t.Fatalf("%q → %q %v, want %q", in, got, ok, want)
+		}
+	}
+	for _, in := range []string{"Banks Finance & Insurance", "Trading", "Services", "Industrials", "Unclassified", ""} {
+		if g, ok := CanonicalSector(in); ok {
+			t.Fatalf("%q must not map to one group, got %q", in, g)
+		}
+	}
+}

@@ -18,8 +18,11 @@ type Row struct {
 	Name         string `json:"name"`
 	Sector       string `json:"sector,omitempty"`
 	SectorSource string `json:"sectorSource,omitempty"`
-	// OfficialSector is true when Sector is the CSE-published GICS industry group.
+	// OfficialSector is true when Sector is the CSE-published GICS industry group
+	// (canonicalised to the name of CSE's industry group index). SectorLabel keeps
+	// the company-profile label when it was spelled differently.
 	OfficialSector bool   `json:"officialSector"`
+	SectorLabel    string `json:"sectorLabel,omitempty"`
 	ShareClass     string `json:"shareClass,omitempty"`
 
 	Price          float64   `json:"price"`

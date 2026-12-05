@@ -28,7 +28,7 @@ function uniqueName(base: string, taken: string[]): string {
 }
 
 /** Top-bar layout switcher: saved layouts, role templates and pop-outs. */
-export function LayoutMenu() {
+export function LayoutMenu({ triggerClassName }: { triggerClassName?: string } = {}) {
   const ws = useWorkspace();
   const open = ws.ui.layoutMenuOpen;
   const setOpen = (v: boolean) => ws.setUi({ layoutMenuOpen: v, saveAsOpen: v ? ws.ui.saveAsOpen : false });
@@ -92,7 +92,7 @@ export function LayoutMenu() {
         aria-expanded={open}
         aria-haspopup="dialog"
         title={t("shell.lay.title", { combo: prettyCombo(ws.bindings["layout.menu"] ?? "") })}
-        className="h-5 max-w-[180px] gap-1 rounded-[2px] font-mono text-[10px] uppercase"
+        className={cn("h-5 max-w-[180px] gap-1 rounded-[2px] font-mono text-[10px] uppercase", triggerClassName)}
       >
         <LayoutTemplate className="h-2.5 w-2.5 shrink-0" />
         <span className="hidden truncate md:inline">{activeName}</span>

@@ -15,17 +15,18 @@ const STEPS: Step[] = [
   { target: '[data-tour="desks"]', title: "tour.desksTitle", body: "tour.desksBody" },
   { target: '[data-tour="search"]', title: "tour.searchTitle", body: "tour.searchBody" },
   { target: '[data-tour="bell"]', title: "tour.bellTitle", body: "tour.bellBody" },
-  { target: '[data-tour="language"]', title: "tour.langTitle", body: "tour.langBody" },
-  { target: '[data-tour="help"]', title: "tour.helpTitle", body: "tour.helpBody" },
+  { target: '[data-tour="language"], [data-tour="more"]', title: "tour.langTitle", body: "tour.langBody" },
+  { target: '[data-tour="help"], [data-tour="more"]', title: "tour.helpTitle", body: "tour.helpBody" },
 ];
 
 function visibleRect(selector?: string): DOMRect | null {
   if (!selector) return null;
-  const el = document.querySelector(selector);
-  if (!el) return null;
-  const r = el.getBoundingClientRect();
-  if (r.width === 0 || r.height === 0) return null;
-  return r;
+  // A control can have a phone and a desktop placement; use whichever is shown.
+  for (const el of document.querySelectorAll(selector)) {
+    const r = el.getBoundingClientRect();
+    if (r.width > 0 && r.height > 0) return r;
+  }
+  return null;
 }
 
 /** First-run walkthrough; replayable from the help panel. */

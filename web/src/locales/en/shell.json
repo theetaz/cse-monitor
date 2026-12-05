@@ -291,5 +291,6 @@
     "saveErr": "Could not save your layout: {err}",
     "notSaved": "Layout not saved: {err}",
     "needSession": "Named layouts need a session; the server has no database configured."
-  }
+  },
+  "more": "More"
 }

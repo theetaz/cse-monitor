@@ -74,6 +74,7 @@ func (s *MarketStore) IngestNews(ctx context.Context) error {
 	h := s.news2()
 	h.ingestMu.Lock()
 	defer h.ingestMu.Unlock()
+	started := time.Now()
 
 	if _, err := h.policy.Refresh(ctx); err != nil {
 		log.Printf("policy news: %v", err)
@@ -120,6 +121,9 @@ func (s *MarketStore) IngestNews(ctx context.Context) error {
 		}
 	}
 	s.invalidateNewsViews()
+	if took := time.Since(started); rederived > 0 || took > 10*time.Second {
+		log.Printf("news ingest: %d feed items upserted, %d stored items re-derived, took %s", len(items), rederived, took.Round(time.Millisecond))
+	}
 	s.labelStoriesWithAI(ctx)
 	return nil
 }

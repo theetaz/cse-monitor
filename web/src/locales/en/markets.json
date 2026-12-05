@@ -128,5 +128,22 @@
     "positive": "Positive Press",
     "neutral": "Neutral Press",
     "negative": "Negative Press"
+  },
+  "explorer": {
+    "tab": {
+      "events": "Why It Moved ({count})",
+      "reports": "Quarterly & Annual PDFs ({count})",
+      "filings": "CSE Filings ({count})",
+      "news": "Company News ({count})",
+      "profile": "Profile & Board"
+    },
+    "noEvents": "Switch timeframe to 1M, 3M, or 1Y to detect major price rallies, pullbacks, and correlated CSE disclosures & news.",
+    "aspiTitle": "All Share Price Index (ASPI)",
+    "benchmark": "CSE Benchmark",
+    "title": "Stock Explorer & Event Overlay",
+    "hint": "Click chart pins to see why price moved",
+    "marketCap": "Market Cap",
+    "range52": "52W Range",
+    "ret": "1M / 1Y Ret"
   }
 }

@@ -190,3 +190,15 @@ func TestCrossPeriodRecheckIsIdempotent(t *testing.T) {
 		t.Fatalf("restored %v %v %v %v", v, s, notes, st)
 	}
 }
+
+func TestRestoreKeepsOCRProvenance(t *testing.T) {
+	// TKYO's scanned filing: a recheck must not promote OCR-read digits to verified.
+	notes := pdf.NoteOCR + "; " + noteInferredPrefix + "Rs '000 (EPS check)"
+	v, s, got, st := RestoreParserState(1_960_000, 1000, notes)
+	if v != 1_960_000 || s != 1000 || st != pdf.StatusNeedsReview || !strings.Contains(strings.Join(got, ";"), pdf.NoteOCR) {
+		t.Fatalf("restored %v %v %v %v", v, s, got, st)
+	}
+	if _, _, got, st := RestoreParserState(5, 1, ""); st != pdf.StatusOK || len(got) != 0 {
+		t.Fatalf("plain fact %v %v", got, st)
+	}
+}

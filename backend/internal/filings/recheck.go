@@ -65,6 +65,12 @@ func RecheckDocument(doc db.FilingDocument, stored []db.FilingFact, q QuoteRef, 
 	q.DocUploaded = doc.UploadedDate
 
 	status, reason := CheckFacts(facts, q, history)
+	if strings.HasPrefix(doc.StatusReason, ocrDocReason) {
+		reason = strings.TrimSuffix(ocrDocReason+"; "+reason, "; ")
+		if status == DocOK {
+			status = DocNeedsReview
+		}
+	}
 	switch doc.Status {
 	case DocUnsupported:
 		// The layout was not fully recognised at parse time; keep that verdict and its reason.

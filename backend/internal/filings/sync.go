@@ -451,7 +451,7 @@ func (s *Syncer) processDocument(ctx context.Context, sym string, f cse.Financia
 		doc.StatusReason = strings.Join(st.Warnings, "; ")
 	}
 	if parse.OCR && doc.Status != DocNoText {
-		doc.StatusReason = strings.TrimSuffix("statements read by OCR from scanned pages; "+doc.StatusReason, "; ")
+		doc.StatusReason = strings.TrimSuffix(ocrDocReason+"; "+doc.StatusReason, "; ")
 	}
 
 	rows := make([]db.FilingFact, 0, len(facts))
@@ -490,6 +490,9 @@ func (s *Syncer) processDocument(ctx context.Context, sym string, f cse.Financia
 	}
 	return doc.Status, nSh, nil
 }
+
+// ocrDocReason starts the status reason of a filing whose statements were read by OCR.
+const ocrDocReason = "statements read by OCR from scanned pages"
 
 func noTextOCRReason() string {
 	if OCREnabled() {

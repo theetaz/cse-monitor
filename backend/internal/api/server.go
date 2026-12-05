@@ -131,6 +131,7 @@ func (s *Server) registerRoutes() {
 	s.mux.HandleFunc("GET /api/v1/jobs", s.handleJobs)
 	s.mux.HandleFunc("GET /api/v1/indices", s.handleListIndices)
 	s.mux.HandleFunc("GET /api/v1/indices/{code}/history", s.handleIndexHistory)
+	s.registerFinancialsRoutes()
 }
 
 func (s *Server) handleHealth(w http.ResponseWriter, _ *http.Request) {

@@ -255,8 +255,10 @@ func DCFValue(base, shares, growthPct, terminalPct, discountPct float64, years i
 
 // DCF builds bear, base and bull scenarios. The base cash flow is TTM free cash flow (operating
 // cash flow − purchases of PPE and intangibles); when that is missing or not positive it falls
-// back to TTM profit attributable to owners, clearly labelled.
-func (f *Financials) DCF(price, shares float64, rf RiskFree) DCFView {
+// back to TTM profit attributable to owners, clearly labelled. Banks and insurers (set) always
+// discount earnings: their operating cash flow mostly moves with deposits, loans and policyholder
+// funds rather than with what the owners can take out.
+func (f *Financials) DCF(price, shares float64, rf RiskFree, set string) DCFView {
 	v := DCFView{
 		Shares: shares, Price: price, RiskFree: rf,
 		EquityRiskPremiumPct: DefaultEquityRiskPremium,
@@ -275,8 +277,13 @@ func (f *Financials) DCF(price, shares float64, rf RiskFree) DCFView {
 			v.Earnings = &x
 		}
 	}
+	financial := set == SetBank || set == SetInsurer
 	switch {
-	case v.FCF != nil && *v.FCF > 0:
+	case financial && v.Earnings != nil && *v.Earnings > 0:
+		v.BaseKind, v.BaseLabel, v.BaseCashFlow = "earnings", "TTM profit to owners (earnings-based)", v.Earnings
+		v.BaseBasis = f.TTM.Basis[MPATOwners]
+		v.FallbackReason = "banks and insurers: operating cash flow mostly reflects deposit, loan and policyholder-fund movements, so earnings are discounted instead of free cash flow"
+	case !financial && v.FCF != nil && *v.FCF > 0:
 		v.BaseKind, v.BaseLabel, v.BaseCashFlow = "fcf", "TTM free cash flow", v.FCF
 		v.BaseBasis = f.TTM.Basis[MFCF]
 	case v.Earnings != nil && *v.Earnings > 0:

@@ -346,7 +346,7 @@ func TestDCFHandWorked(t *testing.T) {
 	docs, facts := sampleFinancialFacts()
 	f := BuildFinancials("TEST.N0000", docs, facts, 10, testToday)
 	rf := 10.0
-	v := f.DCF(60, 10, RiskFree{Pct: &rf})
+	v := f.DCF(60, 10, RiskFree{Pct: &rf}, SetCorporate)
 	if v.BaseKind != "fcf" || v.BaseCashFlow == nil || *v.BaseCashFlow != 38 {
 		t.Fatalf("base %s %v", v.BaseKind, v.BaseCashFlow)
 	}
@@ -369,9 +369,14 @@ func TestDCFHandWorked(t *testing.T) {
 		}
 	}
 	f2 := BuildFinancials("TEST.N0000", docs, noCF, 10, testToday)
-	v2 := f2.DCF(60, 10, RiskFree{Pct: &rf})
+	v2 := f2.DCF(60, 10, RiskFree{Pct: &rf}, SetCorporate)
 	if v2.BaseKind != "earnings" || v2.FallbackReason == "" || *v2.BaseCashFlow != 51 {
 		t.Errorf("fallback %s %q %v", v2.BaseKind, v2.FallbackReason, v2.BaseCashFlow)
+	}
+	// Banks and insurers discount earnings even when free cash flow is parsed.
+	v3 := f.DCF(60, 10, RiskFree{Pct: &rf}, SetBank)
+	if v3.BaseKind != "earnings" || *v3.BaseCashFlow != 51 || v3.FCF == nil || v3.FallbackReason == "" {
+		t.Errorf("bank base %s %v %q", v3.BaseKind, v3.BaseCashFlow, v3.FallbackReason)
 	}
 }
 

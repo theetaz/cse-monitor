@@ -15,7 +15,6 @@ import {
   PanelRightOpen,
   RefreshCw,
   Search,
-  Send,
   Sparkles,
   Scale,
   Star,
@@ -31,7 +30,6 @@ import {
   type MarketOverview,
   type StockQuote,
 } from "@/lib/api";
-import { aiReplyText } from "@/lib/aiReply";
 import { formatLKR, formatPct, formatPrice } from "@/lib/format";
 import { TradingChart } from "@/components/TradingChart";
 import {
@@ -53,6 +51,10 @@ import { OwnershipPanel } from "@/components/ownership/OwnershipPanel";
 import { HolderSearchResults } from "@/components/ownership/HolderSearchResults";
 import { AnnouncementLabelChip, sentimentOf } from "@/components/ownership/AnnouncementLabelChip";
 import type { AnnouncementLabel } from "@/lib/ownership";
+import { AISummaryPanel } from "@/components/ai/AISummaryPanel";
+import { StockChatPanel } from "@/components/ai/StockChatPanel";
+import { FilingSummaryButton } from "@/components/ai/FilingSummaryButton";
+import { StockNewsPanel } from "@/components/news/StockNewsPanel";
 
 interface StockProfileDeskProps {
   symbol: string;
@@ -68,18 +70,6 @@ type ProfileTab = "summary" | "charts" | "signals" | "financials" | "valuation" 
 type DocTab = "quarterly" | "annual" | "other";
 type WireTab = "announcements" | "media";
 type Period = "1D" | "1W" | "1M" | "3M" | "1Y";
-
-function loadBYOKConfig() {
-  try {
-    const raw = localStorage.getItem("cse-monitor-llm-cfg");
-    if (!raw) return undefined;
-    const parsed = JSON.parse(raw);
-    if (parsed?.apiKey || parsed?.baseUrl) return parsed;
-  } catch {
-    // ignore
-  }
-  return undefined;
-}
 
 function YoYBadge({ label, value }: { label: string; value?: number }) {
   if (value === undefined || value === null) return null;
@@ -130,8 +120,6 @@ export function StockProfileDesk({
 
   // Scoped Ask AI drawer
   const [aiOpen, setAiOpen] = useState(false);
-  const [aiInput, setAiInput] = useState("");
-  const [aiMessages, setAiMessages] = useState<{ role: "user" | "assistant"; text: string }[]>([]);
 
   const profileQuery = useQuery({
     queryKey: ["stock-profile", symbol, period],
@@ -145,34 +133,6 @@ export function StockProfileDesk({
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["stock-profile", symbol] });
       qc.invalidateQueries({ queryKey: ["stocks"] });
-    },
-  });
-
-  const aiSummaryMut = useMutation({
-    mutationFn: () => api.stockSummary(symbol, loadBYOKConfig()),
-    onSuccess: (brief) => {
-      qc.setQueryData(["stock-profile", symbol, period], (old: typeof profileQuery.data) =>
-        old ? { ...old, brief } : old
-      );
-    },
-  });
-
-  const aiChatMut = useMutation({
-    mutationFn: (prompt: string) =>
-      api.aiChat({
-        persona: "equity_analyst",
-        symbol,
-        prompt,
-        llm: loadBYOKConfig(),
-      }),
-    onSuccess: (res) => {
-      setAiMessages((prev) => [...prev, { role: "assistant", text: aiReplyText(res) }]);
-    },
-    onError: (err) => {
-      setAiMessages((prev) => [
-        ...prev,
-        { role: "assistant", text: `Unable to reach analyst engine: ${(err as Error).message}` },
-      ]);
     },
   });
 
@@ -218,14 +178,6 @@ export function StockProfileDesk({
         // leave fallback text
       }
     }
-  };
-
-  const handleSendAI = (promptText?: string) => {
-    const text = (promptText ?? aiInput).trim();
-    if (!text || aiChatMut.isPending) return;
-    setAiMessages((prev) => [...prev, { role: "user", text }]);
-    if (!promptText) setAiInput("");
-    aiChatMut.mutate(text);
   };
 
   const starred = isStarred(symbol);
@@ -367,6 +319,7 @@ export function StockProfileDesk({
                             </span>
                           )}
                         </div>
+                        {doc.pdfUrl && <FilingSummaryButton symbol={symbol} pdfUrl={doc.pdfUrl} />}
                       </div>
                     ) : (
                       <div className="mt-1.5 flex items-center justify-between border-t border-border/50 pt-1 font-mono text-[9.5px] text-muted-foreground">
@@ -688,30 +641,9 @@ export function StockProfileDesk({
                 {/* TAB 1: AI SUMMARY */}
                 {tab === "summary" && (
                   <div className="space-y-4">
-                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-2">
-                      <div>
-                        <h2 className="text-base font-bold text-foreground">Executive Overview</h2>
-                        <p className="font-mono text-[10px] text-muted-foreground">
-                          {profile.brief.usedLlm
-                            ? "Synthesized via LLM from live CSE filings & market telemetry"
-                            : "Structured real-time brief from live CSE quotes, PDF filings & disclosures"}
-                        </p>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => aiSummaryMut.mutate()}
-                        disabled={aiSummaryMut.isPending}
-                        className="inline-flex items-center gap-1.5 border border-amber-500/50 bg-amber-500/10 px-2.5 py-1 font-mono text-[10.5px] font-semibold text-amber-600 hover:bg-amber-500/20 dark:text-amber-400 disabled:opacity-50"
-                      >
-                        <Sparkles
-                          className={`h-3 w-3 ${aiSummaryMut.isPending ? "animate-spin" : ""}`}
-                        />
-                        {aiSummaryMut.isPending ? "Synthesizing..." : "Refresh AI Summary"}
-                      </button>
-                    </div>
+                    <AISummaryPanel symbol={symbol} />
 
                     <div className="space-y-3 text-[13px] leading-relaxed text-foreground/90">
-                      <p className="whitespace-pre-line">{profile.brief.overview}</p>
                       {profile.company?.businessSummary && (
                         <p className="border-l-2 border-amber-500/60 bg-muted/30 px-3 py-2 text-xs text-muted-foreground">
                           {profile.company.businessSummary}
@@ -1412,84 +1344,7 @@ export function StockProfileDesk({
           </div>
 
           {/* Scoped Ask AI Drawer (Docked at bottom of center workspace when open) */}
-          {aiOpen && (
-            <div className="flex h-64 shrink-0 flex-col border-t-2 border-sky-500/60 bg-background">
-              <div className="flex items-center justify-between border-b border-border bg-sky-500/10 px-3 py-1.5">
-                <div className="flex items-center gap-2 font-mono text-[11px] font-semibold text-sky-600 dark:text-sky-400">
-                  <Bot className="h-3.5 w-3.5" />
-                  <span>STOCK ANALYSIS AI CHAT — {symbol}</span>
-                </div>
-                <div className="flex items-center gap-1.5">
-                  {[
-                    "Summarize latest financials",
-                    "Compare vs sector peers",
-                    "Dividend & key risks",
-                  ].map((q) => (
-                    <button
-                      key={q}
-                      type="button"
-                      onClick={() => handleSendAI(q)}
-                      className="hidden border border-border bg-card px-1.5 py-0.5 font-mono text-[9.5px] text-muted-foreground hover:text-foreground md:inline"
-                    >
-                      {q}
-                    </button>
-                  ))}
-                  <button
-                    type="button"
-                    onClick={() => setAiOpen(false)}
-                    className="text-muted-foreground hover:text-foreground"
-                  >
-                    <X className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-              </div>
-              <div className="flex-1 space-y-2 overflow-y-auto p-2.5 text-xs">
-                {aiMessages.length === 0 ? (
-                  <div className="font-mono text-[11px] text-muted-foreground">
-                    Ask anything about {symbol}&rsquo;s valuation, quarterly filings, dividend history,
-                    technical momentum, or peer comparison.
-                  </div>
-                ) : (
-                  aiMessages.map((m, i) => (
-                    <div
-                      key={i}
-                      className={`max-w-[90%] border px-2.5 py-1.5 whitespace-pre-line ${
-                        m.role === "user"
-                          ? "ml-auto border-amber-500/40 bg-amber-500/10 text-foreground"
-                          : "border-border bg-card text-foreground/95"
-                      }`}
-                    >
-                      {m.text}
-                    </div>
-                  ))
-                )}
-                {aiChatMut.isPending && (
-                  <div className="font-mono text-[11px] text-sky-500">Analyzing {symbol}…</div>
-                )}
-              </div>
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  handleSendAI();
-                }}
-                className="flex items-center gap-1.5 border-t border-border p-1.5"
-              >
-                <input
-                  value={aiInput}
-                  onChange={(e) => setAiInput(e.target.value)}
-                  placeholder={`Ask about ${symbol} financials, signals, or risks...`}
-                  className="flex-1 bg-card px-2 py-1 font-mono text-xs text-foreground outline-none border border-border focus:border-sky-500"
-                />
-                <button
-                  type="submit"
-                  disabled={aiChatMut.isPending || !aiInput.trim()}
-                  className="inline-flex items-center gap-1 bg-sky-500 px-3 py-1 font-mono text-xs font-semibold text-white hover:bg-sky-600 disabled:opacity-50"
-                >
-                  <Send className="h-3 w-3" /> Send
-                </button>
-              </form>
-            </div>
-          )}
+          {aiOpen && <StockChatPanel symbol={symbol} stocks={stocks} onClose={() => setAiOpen(false)} />}
         </section>
 
         {/* RIGHT RAIL: NEWS & UPDATES */}
@@ -1599,43 +1454,8 @@ export function StockProfileDesk({
                     );
                   })
                 )
-              ) : (profile?.news || []).length === 0 ? (
-                <div className="border border-dashed border-border p-3 text-center font-mono text-[11px] text-muted-foreground">
-                  No recent media coverage matched {symbol}.
-                </div>
               ) : (
-                (profile?.news || []).map((n, i) => (
-                  <a
-                    key={i}
-                    href={n.link}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="block border border-border bg-background/60 p-2 transition-colors hover:border-amber-500/40"
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <span className="text-[11.5px] font-medium leading-snug text-foreground">
-                        {n.title}
-                      </span>
-                      <ExternalLink className="h-3 w-3 shrink-0 text-muted-foreground" />
-                    </div>
-                    <div className="mt-1.5 flex items-center justify-between font-mono text-[9.5px]">
-                      <span
-                        className={`border px-1.5 py-0.5 font-semibold ${
-                          n.sentiment === "POSITIVE"
-                            ? "border-emerald-500/40 bg-emerald-500/12 text-emerald-500"
-                            : n.sentiment === "NEGATIVE"
-                              ? "border-rose-500/40 bg-rose-500/12 text-rose-500"
-                              : "border-border bg-muted text-muted-foreground"
-                        }`}
-                      >
-                        {n.sentiment}
-                      </span>
-                      <span className="text-muted-foreground">
-                        {n.source} · {n.dateIso || n.date}
-                      </span>
-                    </div>
-                  </a>
-                ))
+                <StockNewsPanel symbol={symbol} onOpenProfile={onSelectSymbol} />
               )}
             </div>
           </aside>

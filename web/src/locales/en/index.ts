@@ -3,6 +3,7 @@
 import chart from "./chart.json";
 import common from "./common.json";
 import desks from "./desks.json";
+import economics from "./economics.json";
 import financials from "./financials.json";
 import help from "./help.json";
 import markets from "./markets.json";
@@ -12,6 +13,6 @@ import screener from "./screener.json";
 import shell from "./shell.json";
 import tour from "./tour.json";
 
-const messages = { chart, common, desks, financials, help, markets, ownership, profile, screener, shell, tour };
+const messages = { chart, common, desks, economics, financials, help, markets, ownership, profile, screener, shell, tour };
 
 export default messages;

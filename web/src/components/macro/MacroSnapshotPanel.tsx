@@ -7,6 +7,7 @@ import { shortDate } from "@/lib/coverage";
 import { cn } from "@/lib/utils";
 import { PanelState } from "@/components/internals/shared";
 import { macroChange, macroValue } from "./macroFormat";
+import { t } from "@/lib/i18n";
 
 /** Table of every macro ticker series with its source and as-of date. */
 export function MacroSnapshotPanel() {
@@ -16,11 +17,11 @@ export function MacroSnapshotPanel() {
     <Card>
       <CardHeader>
         <div className="flex items-center gap-2">
-          <Badge variant="sky">LIVE MACRO</Badge>
-          <CardTitle>Rates, Inflation, FX &amp; Flows</CardTitle>
+          <Badge variant="sky">{t("economics.snap.badge")}</Badge>
+          <CardTitle>{t("economics.snap.title")}</CardTitle>
         </div>
         <span className="font-mono text-[10px] text-muted-foreground">
-          CBSL · DCS · FRED · CSE — every value with its source and as-of date
+          {t("economics.snap.subtitle")}
         </span>
       </CardHeader>
       <PanelState loading={q.isLoading} error={q.error} empty={items.length === 0} rows={6}>
@@ -28,11 +29,11 @@ export function MacroSnapshotPanel() {
           <table className="w-full text-left font-mono text-[11px] tabular">
             <thead className="border-b border-border bg-card text-[9.5px] uppercase text-muted-foreground">
               <tr>
-                <th className="px-2.5 py-1.5">Series</th>
-                <th className="px-2 py-1.5 text-right">Value</th>
-                <th className="px-2 py-1.5 text-right">Chg</th>
-                <th className="px-2 py-1.5">As of</th>
-                <th className="px-2.5 py-1.5">Source</th>
+                <th className="px-2.5 py-1.5">{t("economics.snap.series")}</th>
+                <th className="px-2 py-1.5 text-right">{t("economics.snap.value")}</th>
+                <th className="px-2 py-1.5 text-right">{t("economics.snap.chg")}</th>
+                <th className="px-2 py-1.5">{t("economics.snap.asOf")}</th>
+                <th className="px-2.5 py-1.5">{t("economics.snap.source")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border/40">

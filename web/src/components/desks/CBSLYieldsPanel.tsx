@@ -7,6 +7,7 @@ import { TickerLink } from "@/components/TickerLink";
 import type { CBSLYieldsPayload, MacroObservation } from "@/lib/api";
 import { fmtNum } from "@/lib/format";
 import { NA, shortDate } from "@/lib/coverage";
+import { t } from "@/lib/i18n";
 
 function pct(v: number | null | undefined, digits = 2): string {
   return v === null || v === undefined || Number.isNaN(v) ? NA : `${v.toFixed(digits)}%`;
@@ -45,12 +46,12 @@ export function CBSLYieldsPanel({
       <Card>
         <CardHeader>
           <div className="flex items-center gap-2">
-            <Badge variant="positive">CBSL CURVE</Badge>
-            <CardTitle>Sri Lanka Treasury Yield Curve &amp; Policy Rates</CardTitle>
+            <Badge variant="positive">{t("economics.curve.badge")}</Badge>
+            <CardTitle>{t("economics.curve.title")}</CardTitle>
           </div>
           <div className="flex flex-wrap gap-1.5 font-mono text-[10px] tabular">
             {data.policyRates.observations.length === 0 ? (
-              <span className="text-muted-foreground">Policy rates: {NA} (CBSL not synced)</span>
+              <span className="text-muted-foreground">{t("economics.curve.noPolicy", { na: NA })}</span>
             ) : (
               data.policyRates.observations.map((o) => <RateChip key={o.seriesId} obs={o} />)
             )}
@@ -60,7 +61,7 @@ export function CBSLYieldsPanel({
           <div className="flex items-start gap-2 p-4 text-xs text-muted-foreground">
             <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-500" />
             <span>
-              Yield curve unavailable. {data.reason || "No CBSL yield data has been stored yet."}
+              {t("economics.curve.unavailable")} {data.reason || t("economics.curve.noData")}
               {data.errors && data.errors.length > 0 && (
                 <span className="mt-1 block font-mono text-[10px]">{data.errors.join(" · ")}</span>
               )}
@@ -101,7 +102,7 @@ export function CBSLYieldsPanel({
                       fontSize: "11px",
                       fontFamily: "var(--font-mono)",
                     }}
-                    formatter={(val) => [`${Number(val).toFixed(2)}%`, "Mid yield"]}
+                    formatter={(val) => [`${Number(val).toFixed(2)}%`, t("economics.curve.midYield")]}
                   />
                   <Area type="monotone" dataKey="yieldPct" stroke="#10b981" strokeWidth={2} fill="url(#yieldGrad)" />
                 </AreaChart>
@@ -112,19 +113,19 @@ export function CBSLYieldsPanel({
                 <div
                   key={pt.tenor}
                   className="border border-border/60 bg-background/60 p-1.5 text-center"
-                  title={`${pt.series}${pt.maturityDate ? ` matures ${pt.maturityDate}` : ""} · buy ${pt.buyYieldPct}% / sell ${pt.sellYieldPct}%`}
+                  title={t("economics.curve.pointTitle", { series: pt.series, maturity: pt.maturityDate ? t("economics.curve.matures", { date: pt.maturityDate }) : "", buy: pt.buyYieldPct, sell: pt.sellYieldPct })}
                 >
                   <div className="text-[9px] text-muted-foreground">{pt.tenor.replace(" T-", " ")}</div>
                   <div className="font-bold text-foreground tabular">{pt.yieldPct.toFixed(2)}%</div>
                   <div className="text-[9px] text-muted-foreground tabular">
-                    {pt.changeBps === null ? `${NA} chg` : `${pt.changeBps > 0 ? "+" : ""}${pt.changeBps} bps`}
+                    {pt.changeBps === null ? t("economics.curve.chg", { na: NA }) : `${pt.changeBps > 0 ? "+" : ""}${pt.changeBps} bps`}
                   </div>
                 </div>
               ))}
             </div>
             <div className="border-t border-border px-3 py-2 text-[10.5px] text-muted-foreground">
-              Quotes as of {shortDate(data.asOf)}
-              {data.prevAsOf ? `, change vs ${shortDate(data.prevAsOf)}` : ", no earlier quote stored for change"}. {data.basis}{" "}
+              {t("economics.curve.asOf", { date: shortDate(data.asOf) })}
+              {data.prevAsOf ? t("economics.curve.changeVs", { date: shortDate(data.prevAsOf) }) : t("economics.curve.noPrev")}. {data.basis}{" "}
               {data.sourceUrl ? (
                 <a href={data.sourceUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-0.5 underline">
                   {data.source} <ExternalLink className="h-2.5 w-2.5" />
@@ -193,18 +194,18 @@ function DividendSpreadCard({
     <Card>
       <CardHeader>
         <div className="flex items-center gap-2">
-          <Badge variant="amber">EQUITY SPREAD</Badge>
-          <CardTitle>Dividend Yield vs 12M T-Bill ({pct(rf)})</CardTitle>
+          <Badge variant="amber">{t("economics.spread.badge")}</Badge>
+          <CardTitle>{t("economics.spread.title", { rate: pct(rf) })}</CardTitle>
         </div>
         <div className="flex items-center gap-2">
           <span className="font-mono text-[10px] text-muted-foreground">
-            {data.equitySpreads.length} payers
-            {above !== null ? ` · ${above} above the bill` : ""} · DY {data.spreadCoverage.withDividendYield}/{data.spreadCoverage.total}
+            {t("economics.spread.payers", { count: data.equitySpreads.length })}
+            {above !== null ? t("economics.spread.above", { count: above }) : ""} · DY {data.spreadCoverage.withDividendYield}/{data.spreadCoverage.total}
           </span>
           <input
             value={filter}
             onChange={(e) => setFilter(e.target.value)}
-            placeholder="Filter"
+            placeholder={t("economics.spread.filter")}
             className="h-5 w-24 border border-border bg-background px-1.5 font-mono text-[10px] outline-none focus:border-amber-500/60"
           />
         </div>
@@ -215,12 +216,12 @@ function DividendSpreadCard({
           <table className="w-full text-left font-mono text-[11px] tabular">
             <thead className="sticky top-0 border-b border-border bg-card text-[9.5px] uppercase text-muted-foreground">
               <tr>
-                {th("symbol", "CSE Equity", "px-3")}
-                {th("sector", "Sector")}
-                <th className="px-2 py-1.5 text-right">Price</th>
+                {th("symbol", t("economics.spread.equity"), "px-3")}
+                {th("sector", t("economics.spread.sector"))}
+                <th className="px-2 py-1.5 text-right">{t("economics.spread.price")}</th>
                 <th className="px-2 py-1.5 text-right">DPS TTM</th>
                 {th("dy", "DY %", "text-right")}
-                {th("spread", "Spread", "px-3 text-right")}
+                {th("spread", t("economics.spread.spread"), "px-3 text-right")}
               </tr>
             </thead>
             <tbody className="divide-y divide-border/40">
@@ -228,8 +229,8 @@ function DividendSpreadCard({
                 <tr>
                   <td colSpan={6} className="px-3 py-6 text-center text-xs text-muted-foreground">
                     {data.equitySpreads.length === 0
-                      ? `No stock has a dividend yield yet (${data.spreadCoverage.withDividendYield}/${data.spreadCoverage.total}). Dividend yields appear once dividend history has been loaded (the dividends backfill).`
-                      : "No payer matches the filter."}
+                      ? t("economics.spread.noYield", { with: data.spreadCoverage.withDividendYield, total: data.spreadCoverage.total })
+                      : t("economics.spread.noMatch")}
                   </td>
                 </tr>
               ) : (
@@ -248,7 +249,7 @@ function DividendSpreadCard({
                     <td className="px-2 py-1 text-right">{sp.dpsTtm === undefined ? NA : fmtNum(sp.dpsTtm)}</td>
                     <td
                       className="px-2 py-1 text-right font-semibold text-emerald-500"
-                      title={[sp.yieldBasis, sp.yieldAsOf ? `as of ${shortDate(sp.yieldAsOf)}` : ""].filter(Boolean).join(" · ") || undefined}
+                      title={[sp.yieldBasis, sp.yieldAsOf ? t("economics.spread.asOf", { date: shortDate(sp.yieldAsOf) }) : ""].filter(Boolean).join(" · ") || undefined}
                     >
                       {sp.dividendYield.toFixed(2)}%
                     </td>
@@ -267,8 +268,9 @@ function DividendSpreadCard({
         </div>
       </div>
       <div className="border-t border-border px-3 py-1.5 text-[10px] text-muted-foreground">
-        Spread = trailing dividend yield minus the 12M T-bill yield
-        {data.riskFreeBasis ? ` (${data.riskFreeBasis})` : data.asOf ? ` (CBSL, ${shortDate(data.asOf)})` : ""}. A positive spread means the stock&apos;s cash yield exceeds the bill; it ignores price risk and tax.
+        {t("economics.spread.note", {
+          basis: data.riskFreeBasis ? ` (${data.riskFreeBasis})` : data.asOf ? ` (CBSL, ${shortDate(data.asOf)})` : "",
+        })}
       </div>
     </Card>
   );

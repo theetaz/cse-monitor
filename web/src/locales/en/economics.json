@@ -1,0 +1,91 @@
+{
+  "title": "Sri Lanka Macroeconomic Intelligence (LKA)",
+  "worldBank": "World Bank Open Data",
+  "thirdPartyFx": "3RD-PARTY FX",
+  "subtitle": "Multi-year macro trajectory driving Colombo Stock Exchange valuations, earnings, and currency risk.",
+  "reservesTitle": "Foreign Reserves vs. Worker Remittances (USD B)",
+  "external": "EXTERNAL",
+  "series": "SERIES",
+  "fxLabel": "{source} USD / LKR ({date})",
+  "cbslSpot": "CBSL indicative spot",
+  "thirdParty": "Third-party",
+  "yoy": "{delta} YoY",
+  "macroIndicator": "Macro Indicator",
+  "reserves": "Foreign Reserves ($B)",
+  "remittances": "Remittances ($B)",
+  "reservesNote": "Foreign reserves and diaspora remittances anchor Sri Lanka's LKR stability — when both trend upward, sovereign risk declines and foreign investors tend to re-enter CSE blue chips.",
+  "curve": {
+    "title": "Sri Lanka Treasury Yield Curve & Policy Rates",
+    "badge": "CBSL CURVE",
+    "noPolicy": "Policy rates: {na} (CBSL not synced)",
+    "unavailable": "Yield curve unavailable.",
+    "noData": "No CBSL yield data has been stored yet.",
+    "midYield": "Mid yield",
+    "pointTitle": "{series}{maturity} · buy {buy}% / sell {sell}%",
+    "matures": " matures {date}",
+    "chg": "{na} chg",
+    "asOf": "Quotes as of {date}",
+    "changeVs": ", change vs {date}",
+    "noPrev": ", no earlier quote stored for change"
+  },
+  "spread": {
+    "badge": "EQUITY SPREAD",
+    "title": "Dividend Yield vs 12M T-Bill ({rate})",
+    "payers": "{count} payers",
+    "above": " · {count} above the bill",
+    "filter": "Filter",
+    "equity": "CSE Equity",
+    "sector": "Sector",
+    "price": "Price",
+    "spread": "Spread",
+    "noYield": "No stock has a dividend yield yet ({with}/{total}). Dividend yields appear once dividend history has been loaded (the dividends backfill).",
+    "noMatch": "No payer matches the filter.",
+    "asOf": "as of {date}",
+    "note": "Spread = trailing dividend yield minus the 12M T-bill yield{basis}. A positive spread means the stock's cash yield exceeds the bill; it ignores price risk and tax."
+  },
+  "cal": {
+    "title": "Economic Calendar",
+    "group": {
+      "all": "All",
+      "policy": "Policy",
+      "prices": "Inflation",
+      "activity": "Activity",
+      "auctions": "Auctions"
+    },
+    "status": {
+      "official": "Official",
+      "rule": "Rule",
+      "estimated": "Estimated"
+    },
+    "past": "Past 30d",
+    "icsTitle": "Copy the feed URL ({url}) and add it in a calendar app as a subscribed calendar, e.g. Google Calendar → Other calendars → From URL",
+    "copied": "URL copied",
+    "ics": ".ics feed",
+    "noDates": "No release dates stored yet.",
+    "today": "today",
+    "inDays": "in {count, plural, one {# day} other {# days}}",
+    "date": "Date",
+    "release": "Release",
+    "agency": "Agency",
+    "basis": "Basis",
+    "noReleases": "No releases in this filter.",
+    "high": "High importance for the market",
+    "failed": "Last fetch failed for {sources}; their previously stored dates are kept."
+  },
+  "snap": {
+    "badge": "LIVE MACRO",
+    "title": "Rates, Inflation, FX & Flows",
+    "subtitle": "CBSL · DCS · FRED · CSE — every value with its source and as-of date",
+    "series": "Series",
+    "value": "Value",
+    "chg": "Chg",
+    "asOf": "As of",
+    "source": "Source"
+  },
+  "ticker": {
+    "macro": "Macro",
+    "loading": "loading macro series…",
+    "error": "macro ticker unavailable",
+    "empty": "no macro series stored yet"
+  }
+}

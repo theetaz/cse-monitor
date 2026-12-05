@@ -7,6 +7,8 @@ import { Basis, PanelState } from "@/components/internals/shared";
 import { CALENDAR_ICS_PATH, studiesApi, type CalendarStatus, type EconEvent } from "@/lib/api/studies";
 import { shortDate } from "@/lib/coverage";
 import { cn } from "@/lib/utils";
+import { t, tDynamic } from "@/lib/i18n";
+import { fmtDate } from "@/lib/format";
 
 const STATUS_STYLE: Record<CalendarStatus, string> = {
   official: "border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
@@ -30,7 +32,7 @@ function todayColombo(): string {
 
 function weekday(iso: string): string {
   const d = new Date(`${iso}T00:00:00Z`);
-  return Number.isNaN(d.getTime()) ? "" : d.toLocaleDateString("en-GB", { weekday: "short", timeZone: "UTC" });
+  return Number.isNaN(d.getTime()) ? "" : fmtDate(d, { weekday: "short", timeZone: "UTC" });
 }
 
 function daysUntil(iso: string, today: string): number {
@@ -40,7 +42,7 @@ function daysUntil(iso: string, today: string): number {
 function StatusChip({ status }: { status: CalendarStatus }) {
   return (
     <span className={cn("border px-1 py-px font-mono text-[8.5px] font-semibold uppercase tracking-wider", STATUS_STYLE[status])}>
-      {STATUS_LABEL[status]}
+      {tDynamic(`economics.cal.status.${status}`, STATUS_LABEL[status])}
     </span>
   );
 }
@@ -59,7 +61,7 @@ function EventRow({ e, today }: { e: EconEvent; today: string }) {
       </td>
       <td className="px-2 py-1">
         <div className="flex flex-wrap items-center gap-1.5">
-          {e.importance === "high" && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-rose-500" title="High importance for the market" />}
+          {e.importance === "high" && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-rose-500" title={t("economics.cal.high")} />}
           <span className="font-semibold text-foreground">{e.title}</span>
         </div>
         {e.detail && <div className="text-[9.5px] text-muted-foreground">{e.detail}</div>}
@@ -106,7 +108,7 @@ export function EconomicCalendarPanel({ className }: { className?: string }) {
       <CardHeader>
         <div className="flex items-center gap-2">
           <Badge variant="amber">MA13</Badge>
-          <CardTitle>Economic Calendar</CardTitle>
+          <CardTitle>{t("economics.cal.title")}</CardTitle>
           <span className="font-mono text-[10px] text-muted-foreground">CBSL · DCS · PDMO</span>
         </div>
         <div className="flex flex-wrap items-center gap-1 font-mono text-[10px]">
@@ -120,7 +122,7 @@ export function EconomicCalendarPanel({ className }: { className?: string }) {
                 group === g.id ? "border-amber-500/60 bg-amber-500/15 font-semibold text-amber-600 dark:text-amber-400" : "border-border text-muted-foreground hover:text-foreground",
               )}
             >
-              {g.label}
+              {tDynamic(`economics.cal.group.${g.id}`, g.label)}
             </button>
           ))}
           <button
@@ -128,7 +130,7 @@ export function EconomicCalendarPanel({ className }: { className?: string }) {
             onClick={() => setShowPast((p) => !p)}
             className={cn("cursor-pointer border px-1.5 py-0.5 uppercase tracking-wider", showPast ? "border-primary/50 text-primary" : "border-border text-muted-foreground hover:text-foreground")}
           >
-            Past 30d
+            {t("economics.cal.past")}
           </button>
           <a
             href={CALENDAR_ICS_PATH}
@@ -144,13 +146,13 @@ export function EconomicCalendarPanel({ className }: { className?: string }) {
               "inline-flex items-center gap-1 border px-1.5 py-0.5 uppercase tracking-wider",
               copied ? "border-emerald-500/50 text-emerald-600 dark:text-emerald-400" : "border-border text-muted-foreground hover:text-foreground",
             )}
-            title={`Copy the feed URL (${icsURL}) and add it in a calendar app as a subscribed calendar, e.g. Google Calendar → Other calendars → From URL`}
+            title={t("economics.cal.icsTitle", { url: icsURL })}
           >
-            <CalendarPlus className="h-3 w-3" /> {copied ? "URL copied" : ".ics feed"}
+            <CalendarPlus className="h-3 w-3" /> {copied ? t("economics.cal.copied") : t("economics.cal.ics")}
           </a>
         </div>
       </CardHeader>
-      <PanelState loading={q.isLoading} error={q.error} empty={!!v && v.events.length === 0} emptyText={v?.note || "No release dates stored yet."} rows={8}>
+      <PanelState loading={q.isLoading} error={q.error} empty={!!v && v.events.length === 0} emptyText={v?.note || t("economics.cal.noDates")} rows={8}>
         {next.length > 0 && (
           <div className="grid grid-cols-2 gap-1.5 border-b border-border p-2 @2xl:grid-cols-4">
             {next.map((e) => (
@@ -161,7 +163,7 @@ export function EconomicCalendarPanel({ className }: { className?: string }) {
                 </div>
                 <div className="font-mono text-[13px] font-bold tabular">{shortDate(e.date)}</div>
                 <div className="truncate font-mono text-[9.5px] text-muted-foreground">
-                  {weekday(e.date)} · {daysUntil(e.date, today) === 0 ? "today" : `in ${daysUntil(e.date, today)} days`}
+                  {weekday(e.date)} · {daysUntil(e.date, today) === 0 ? t("economics.cal.today") : t("economics.cal.inDays", { count: daysUntil(e.date, today) })}
                   {e.refPeriod ? ` · ${e.refPeriod}` : ""}
                 </div>
               </div>
@@ -172,10 +174,10 @@ export function EconomicCalendarPanel({ className }: { className?: string }) {
           <table className="w-full text-left font-mono text-[10.5px] tabular">
             <thead className="sticky top-0 z-10 border-b border-border bg-card text-[9px] uppercase text-muted-foreground">
               <tr>
-                <th className="px-2 py-1.5">Date</th>
-                <th className="px-2 py-1.5">Release</th>
-                <th className="px-2 py-1.5">Agency</th>
-                <th className="px-2 py-1.5">Basis</th>
+                <th className="px-2 py-1.5">{t("economics.cal.date")}</th>
+                <th className="px-2 py-1.5">{t("economics.cal.release")}</th>
+                <th className="px-2 py-1.5">{t("economics.cal.agency")}</th>
+                <th className="px-2 py-1.5">{t("economics.cal.basis")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border/40">
@@ -185,7 +187,7 @@ export function EconomicCalendarPanel({ className }: { className?: string }) {
               {events.length === 0 && (
                 <tr>
                   <td colSpan={4} className="px-2 py-3 text-center text-muted-foreground">
-                    No releases in this filter.
+                    {t("economics.cal.noReleases")}
                   </td>
                 </tr>
               )}
@@ -196,7 +198,7 @@ export function EconomicCalendarPanel({ className }: { className?: string }) {
           lines={[
             v ? `${v.coverage} between ${shortDate(v.from)} and ${shortDate(v.to)}.` : undefined,
             v ? `Official: ${v.statusNotes.official} Rule: ${v.statusNotes.rule} Estimated: ${v.statusNotes.estimated}` : undefined,
-            failing.length > 0 ? `Last fetch failed for ${failing.map((s) => s.source).join(", ")}; their previously stored dates are kept.` : undefined,
+            failing.length > 0 ? t("economics.cal.failed", { sources: failing.map((s) => s.source).join(", ") }) : undefined,
             v?.note,
           ]}
         />

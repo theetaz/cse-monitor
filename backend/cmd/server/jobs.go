@@ -58,5 +58,6 @@ func newScheduler(st *store.MarketStore) *jobs.Scheduler {
 		}
 		return nil
 	}, jobs.Timeout(4*time.Hour))
+	registerMacroJobs(sched, st)
 	return sched
 }

@@ -72,7 +72,9 @@ func runFilings(ctx context.Context, mode string, args []string) error {
 			return errors.New("no symbols given and the symbol list could not be fetched")
 		}
 		for _, st := range stocks {
-			symbols = append(symbols, st.Symbol)
+			if filings.OrdinaryClass(st.ShareClass, st.Symbol) {
+				symbols = append(symbols, st.Symbol)
+			}
 		}
 		sort.Strings(symbols)
 	}
@@ -80,7 +82,8 @@ func runFilings(ctx context.Context, mode string, args []string) error {
 		symbols = symbols[:*limit]
 	}
 
-	sy := filings.NewSyncer(client, repo, func(sym string) filings.QuoteRef { return filings.QuoteRefFrom(stocks, sym) })
+	quote, shares := filingQuotes(ctx, repo, stocks)
+	sy := filings.NewSyncer(client, repo, quote)
 	sy.Limiter = lim
 	if f, ok := sy.Fetcher.(*filings.CDNFetcher); ok {
 		f.Limiter = lim
@@ -111,7 +114,7 @@ func runFilings(ctx context.Context, mode string, args []string) error {
 			if err != nil {
 				return err
 			}
-			v := filings.Derive(sym, facts, filings.IssuedShares(stocks, sym), time.Now())
+			v := filings.Derive(sym, facts, shares(sym), time.Now()).ForQuote(sym, "", priceOf[sym])
 			pe, peWhy := v.PE(priceOf[sym])
 			pb, pbWhy := v.PB(priceOf[sym])
 			out := map[string]any{"valuation": v, "price": priceOf[sym], "pe": pe, "peBasis": peWhy, "pb": pb, "pbBasis": pbWhy}

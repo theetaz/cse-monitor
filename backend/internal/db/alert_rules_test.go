@@ -4,9 +4,11 @@ import (
 	"context"
 	"errors"
 	"sync"
+	"strings"
 	"testing"
 
 	"github.com/theetaz/cse-monitor/backend/internal/alerts"
+	"github.com/theetaz/cse-monitor/backend/internal/portfolio"
 )
 
 func TestAlertRulesLifecycle(t *testing.T) {
@@ -184,11 +186,34 @@ func TestTopicsPushAndReassign(t *testing.T) {
 	}
 
 	// Watchlist / holdings members feed bulk alerts.
-	if _, err := repo.AddHolding(ctx, "gst_x", Holding{Symbol: "hnb.n0000", Shares: 10, AvgCost: 100}); err != nil {
+	// Holdings come from the trade ledger of every portfolio: a position sold in full is not held.
+	book, err := repo.EnsureDefaultPortfolio(ctx, "gst_x")
+	if err != nil {
 		t.Fatal(err)
 	}
-	pf, _ := repo.PortfolioMembers(ctx, []string{"gst_x", "gst_y"})
-	if len(pf["gst_x"]) != 1 || pf["gst_x"][0] != "HNB.N0000" || len(pf["gst_y"]) != 0 {
+	second, err := repo.CreatePortfolio(ctx, "gst_x", "Second")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tr := range []struct {
+		pid int64
+		t   portfolio.Trade
+	}{
+		{book.ID, portfolio.Trade{Date: "2026-01-05", Symbol: "hnb.n0000", Side: "BUY", Shares: 10, Price: 100}},
+		{book.ID, portfolio.Trade{Date: "2026-01-06", Symbol: "JKH.N0000", Side: "BUY", Shares: 5, Price: 20}},
+		{book.ID, portfolio.Trade{Date: "2026-02-06", Symbol: "JKH.N0000", Side: "SELL", Shares: 5, Price: 22}},
+		{second.ID, portfolio.Trade{Date: "2026-01-07", Symbol: "COMB.N0000", Side: "BUY", Shares: 3, Price: 90}},
+		{second.ID, portfolio.Trade{Date: "2026-01-08", Symbol: "HNB.N0000", Side: "BUY", Shares: 1, Price: 101}},
+	} {
+		if _, err := repo.AddPortfolioTrade(ctx, "gst_x", tr.pid, tr.t); err != nil {
+			t.Fatalf("AddPortfolioTrade: %v", err)
+		}
+	}
+	pf, err := repo.PortfolioMembers(ctx, []string{"gst_x", "gst_y"})
+	if err != nil {
+		t.Fatalf("PortfolioMembers: %v", err)
+	}
+	if got := strings.Join(pf["gst_x"], ","); got != "COMB.N0000,HNB.N0000" || len(pf["gst_y"]) != 0 {
 		t.Fatalf("portfolio members = %v", pf)
 	}
 

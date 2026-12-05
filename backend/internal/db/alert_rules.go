@@ -6,11 +6,14 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"sort"
 	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/theetaz/cse-monitor/backend/internal/alerts"
+	"github.com/theetaz/cse-monitor/backend/internal/portfolio"
+	"github.com/theetaz/cse-monitor/backend/internal/tz"
 )
 
 //go:embed migrations/014_alerts.sql
@@ -474,9 +477,86 @@ func (r *Repo) WatchlistMembers(ctx context.Context, userIDs []string) (map[stri
 	return r.membersQuery(ctx, `SELECT user_id, symbol FROM watchlist_items WHERE user_id = ANY($1) ORDER BY added_at`, userIDs)
 }
 
-// PortfolioMembers returns each user's held symbols.
+// PortfolioMembers returns each user's held symbols: the open positions of all their portfolios,
+// replayed from the trade ledger (portfolio_transactions) with the recorded corporate actions,
+// so splits, bonus issues and full sales are reflected exactly as on the portfolio desk.
 func (r *Repo) PortfolioMembers(ctx context.Context, userIDs []string) (map[string][]string, error) {
-	return r.membersQuery(ctx, `SELECT DISTINCT user_id, symbol FROM portfolio_holdings WHERE user_id = ANY($1) AND shares > 0`, userIDs)
+	out := map[string][]string{}
+	if len(userIDs) == 0 {
+		return out, nil
+	}
+	type bookKey struct {
+		user string
+		id   int64
+	}
+	trades := map[bookKey][]portfolio.Trade{}
+	rows, err := r.pool.Query(ctx, `
+		SELECT user_id, portfolio_id, id, TO_CHAR(trade_date, 'YYYY-MM-DD'), symbol, side, shares, price, fees_lkr
+		FROM portfolio_transactions
+		WHERE user_id = ANY($1) AND account_type = 'real' AND portfolio_id IS NOT NULL
+		ORDER BY trade_date ASC, id ASC
+	`, userIDs)
+	if err != nil {
+		return nil, err
+	}
+	for rows.Next() {
+		var k bookKey
+		var t portfolio.Trade
+		if err := rows.Scan(&k.user, &k.id, &t.ID, &t.Date, &t.Symbol, &t.Side, &t.Shares, &t.Price, &t.Fees); err != nil {
+			rows.Close()
+			return nil, err
+		}
+		trades[k] = append(trades[k], t)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	if len(trades) == 0 {
+		return out, nil
+	}
+	actions := map[bookKey][]portfolio.Action{}
+	arows, err := r.pool.Query(ctx, `SELECT user_id, portfolio_id, `+actionCols+` FROM portfolio_corporate_actions
+		WHERE user_id = ANY($1) ORDER BY ex_date, id`, userIDs)
+	if err != nil {
+		return nil, err
+	}
+	for arows.Next() {
+		var k bookKey
+		var a portfolio.Action
+		if err := arows.Scan(&k.user, &k.id, &a.ID, &a.Symbol, &a.Kind, &a.ExDate, &a.PayDate, &a.DPS, &a.RatioHeld, &a.Factor,
+			&a.Price, &a.Shares, &a.WHTPct, &a.Status, &a.Auto, &a.SourceKey, &a.Note); err != nil {
+			arows.Close()
+			return nil, err
+		}
+		actions[k] = append(actions[k], a)
+	}
+	arows.Close()
+	if err := arows.Err(); err != nil {
+		return nil, err
+	}
+	today := tz.Today()
+	seen := map[string]map[string]bool{}
+	for k, ts := range trades {
+		res := portfolio.Replay(ts, actions[k], today, 0)
+		for sym, pos := range res.Positions {
+			if pos == nil || pos.Shares <= 0 {
+				continue
+			}
+			sym = normSymbol(sym)
+			if seen[k.user] == nil {
+				seen[k.user] = map[string]bool{}
+			}
+			if !seen[k.user][sym] {
+				seen[k.user][sym] = true
+				out[k.user] = append(out[k.user], sym)
+			}
+		}
+	}
+	for u := range out {
+		sort.Strings(out[u])
+	}
+	return out, nil
 }
 
 func (r *Repo) membersQuery(ctx context.Context, q string, userIDs []string) (map[string][]string, error) {

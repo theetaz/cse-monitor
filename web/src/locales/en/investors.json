@@ -49,5 +49,30 @@
   },
   "quarterValue": "Quarter-end value of dated holdings",
   "quarterValueNote": "shares in each table × close",
-  "qoqTitle": "Includes changes in holdings and in prices"
+  "qoqTitle": "Includes changes in holdings and in prices",
+  "sort": {
+    "value": "Est. value",
+    "companies": "Companies",
+    "qoq": "QoQ added",
+    "qoqDown": "QoQ reduced",
+    "qoqPct": "QoQ %",
+    "today": "Today P&L"
+  },
+  "lb": {
+    "indexed": "{count} companies indexed.",
+    "more": "Show {count} more of {rest}",
+    "loading": "Loading…",
+    "placeholder": "Name, symbol or sector",
+    "minCompanies": "Min companies",
+    "foreignOnly": "Foreign only",
+    "noMatch": "No holder matches these filters.",
+    "holder": "Holder",
+    "type": "Type",
+    "cos": "Cos.",
+    "qoqChange": "QoQ change",
+    "newDropped": "New lines · Dropped",
+    "today": "Today",
+    "largest": "Largest",
+    "tables": "Tables"
+  }
 }

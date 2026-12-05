@@ -6,6 +6,7 @@ import { SeasonalityPanel } from "@/components/studies/SeasonalityPanel";
 import { SectorRegimesPanel } from "@/components/studies/SectorRegimesPanel";
 import { studiesApi } from "@/lib/api/studies";
 import { cn } from "@/lib/utils";
+import { t } from "@/lib/i18n";
 
 type View = "reactions" | "regimes" | "seasonality" | "scenarios";
 
@@ -42,7 +43,7 @@ function SeasonalityTarget({ target, onChange }: { target: string; onChange: (t:
           if (s) onChange(s);
         }}
       >
-        <input className={cn(selectCls, "w-24 uppercase")} placeholder="Stock…" value={symbol} onChange={(e) => setSymbol(e.target.value)} />
+        <input className={cn(selectCls, "w-24 uppercase")} placeholder={t("research.stockPlaceholder")} value={symbol} onChange={(e) => setSymbol(e.target.value)} />
       </form>
     </div>
   );
@@ -70,10 +71,10 @@ export default function ResearchDesk({ onInspectStock }: { onInspectStock?: (sym
             )}
           >
             <span className="mr-1 opacity-60">{v.code}</span>
-            {v.label}
+            {t(`research.view.${v.id}`)}
           </button>
         ))}
-        <span className="ml-auto text-muted-foreground">Computed from stored CSE prices, filings and macro series</span>
+        <span className="ml-auto text-muted-foreground">{t("research.computed")}</span>
       </div>
       {view === "reactions" && <ResultsReactionsPanel onInspectStock={onInspectStock} />}
       {view === "regimes" && <SectorRegimesPanel />}

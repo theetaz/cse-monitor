@@ -1,0 +1,10 @@
+{
+  "view": {
+    "reactions": "Results Reactions",
+    "regimes": "Sector Regimes",
+    "seasonality": "Seasonality",
+    "scenarios": "Scenario Engine"
+  },
+  "computed": "Computed from stored CSE prices, filings and macro series",
+  "stockPlaceholder": "Stock…"
+}

@@ -6,6 +6,7 @@ import { analyticsApi, type LeaderboardSort } from "@/lib/api/analytics";
 import { CATEGORY_COLOR, CATEGORY_LABEL, CATEGORY_ORDER, type HolderCategory } from "@/lib/ownership";
 import { formatLKR, formatPct } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { t, tDynamic } from "@/lib/i18n";
 
 interface InvestorLeaderboardProps {
   onSelectInvestor: (name: string) => void;
@@ -54,7 +55,7 @@ export function InvestorLeaderboard({ onSelectInvestor, onSelectStock }: Investo
         <Info className="mt-0.5 h-3 w-3 shrink-0" />
         <span>
           Values are top-20 based estimates, not holdings: {data?.valueBasis ?? "shares printed in each company's current top-20 table times the latest price."}{" "}
-          {data ? `${data.companiesIndexed} companies indexed.` : ""}
+          {data ? t("investors.lb.indexed", { count: data.companiesIndexed }) : ""}
         </span>
       </div>
 
@@ -64,7 +65,7 @@ export function InvestorLeaderboard({ onSelectInvestor, onSelectStock }: Investo
           <input
             value={text}
             onChange={(e) => setText(e.target.value)}
-            placeholder="Name, symbol or sector"
+            placeholder={t("investors.lb.placeholder")}
             className="w-44 bg-transparent text-[11px] text-foreground outline-none"
           />
         </div>
@@ -80,12 +81,12 @@ export function InvestorLeaderboard({ onSelectInvestor, onSelectStock }: Investo
                 sort === s.id ? "border-amber-500/60 bg-amber-500/15 font-semibold text-amber-500" : "border-border text-muted-foreground hover:text-foreground"
               )}
             >
-              {s.label}
+              {tDynamic(`investors.sort.${s.id}`, s.label)}
             </button>
           ))}
         </div>
         <label className="flex items-center gap-1 text-muted-foreground">
-          Min companies
+          {t("investors.lb.minCompanies")}
           <select value={minCompanies} onChange={(e) => setMinCompanies(Number(e.target.value))} className="h-6 border border-border bg-background px-1 text-foreground">
             {[1, 2, 3, 5, 10].map((n) => (
               <option key={n} value={n}>
@@ -96,7 +97,7 @@ export function InvestorLeaderboard({ onSelectInvestor, onSelectStock }: Investo
         </label>
         <label className="flex cursor-pointer items-center gap-1 text-muted-foreground">
           <input type="checkbox" checked={foreign} onChange={(e) => setForeign(e.target.checked)} />
-          Foreign only
+          {t("investors.lb.foreignOnly")}
         </label>
       </div>
       <div className="flex flex-wrap items-center gap-1 font-mono text-[9.5px]">
@@ -133,31 +134,31 @@ export function InvestorLeaderboard({ onSelectInvestor, onSelectStock }: Investo
         ) : query.isError && !data ? (
           <div className="p-3 font-mono text-[11px] text-rose-500">Could not load the leaderboard: {(query.error as Error).message}</div>
         ) : !data || data.investors.length === 0 ? (
-          <div className="p-3 font-mono text-[11px] text-muted-foreground">No holder matches these filters.</div>
+          <div className="p-3 font-mono text-[11px] text-muted-foreground">{t("investors.lb.noMatch")}</div>
         ) : (
           <table className={cn("w-full font-mono text-[10.5px] tabular [&_td]:whitespace-nowrap [&_th]:whitespace-nowrap", query.isFetching && "opacity-70")}>
             <thead className="sticky top-0 z-10 bg-muted/90 text-[9.5px] uppercase text-muted-foreground backdrop-blur">
               <tr>
                 <th className="px-2 py-1.5 text-left">#</th>
-                <th className="px-2 py-1.5 text-left">Holder</th>
-                <th className="px-2 py-1.5 text-left">Type</th>
+                <th className="px-2 py-1.5 text-left">{t("investors.lb.holder")}</th>
+                <th className="px-2 py-1.5 text-left">{t("investors.lb.type")}</th>
                 <th className="px-2 py-1.5 text-right" title="Estimated value of top-20 stakes">
                   Est. value {sort === "value" && <ArrowDown className="inline h-2.5 w-2.5" />}
                 </th>
-                <th className="px-2 py-1.5 text-right">Cos.</th>
+                <th className="px-2 py-1.5 text-right">{t("investors.lb.cos")}</th>
                 <th className="px-2 py-1.5 text-right" title={data.qoqBasis}>
-                  QoQ change
+                  {t("investors.lb.qoqChange")}
                 </th>
                 <th className="px-2 py-1.5 text-right">QoQ %</th>
                 <th className="px-2 py-1.5 text-left" title="Companies where the holder increased / decreased its continuing position">
                   ↑ · ↓
                 </th>
                 <th className="px-2 py-1.5 text-right" title="New top-20 lines (often renamed or re-registered accounts) and dropped lines, valued at today's price">
-                  New lines · Dropped
+                  {t("investors.lb.newDropped")}
                 </th>
-                <th className="px-2 py-1.5 text-right">Today</th>
-                <th className="px-2 py-1.5 text-left">Largest</th>
-                <th className="px-2 py-1.5 text-left">Tables</th>
+                <th className="px-2 py-1.5 text-right">{t("investors.lb.today")}</th>
+                <th className="px-2 py-1.5 text-left">{t("investors.lb.largest")}</th>
+                <th className="px-2 py-1.5 text-left">{t("investors.lb.tables")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border/40">
@@ -220,7 +221,7 @@ export function InvestorLeaderboard({ onSelectInvestor, onSelectStock }: Investo
           disabled={query.isFetching}
           className="cursor-pointer border border-border bg-card py-1 font-mono text-[10.5px] text-muted-foreground hover:text-foreground disabled:opacity-50"
         >
-          {query.isFetching ? "Loading…" : `Show ${Math.min(PAGE, data.total - data.investors.length)} more of ${data.total - data.investors.length}`}
+          {query.isFetching ? t("investors.lb.loading") : t("investors.lb.more", { count: Math.min(PAGE, data.total - data.investors.length), rest: data.total - data.investors.length })}
         </button>
       )}
       {data && <p className="font-mono text-[9.5px] text-muted-foreground">QoQ: {data.qoqBasis}</p>}

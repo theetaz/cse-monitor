@@ -1,0 +1,18 @@
+{
+  "tearIntro": "A two-page PDF: price chart against the ASPI, key metrics, Graham, DCF base case and sector comparison, financial trends, dividends, ownership, recent announcements, with sources and as-of dates.",
+  "wrapIntro": "Index performance, breadth, sector rotation, top movers, net foreign flow, notable announcements and dividends, and the next two weeks' events.",
+  "tearTitle": "Company tear-sheet",
+  "symbol": "Symbol",
+  "symbolPlaceholder": "Symbol, e.g. JKH",
+  "preview": "Preview",
+  "sections": "Sections",
+  "choose": "Choose a symbol to preview its tear-sheet.",
+  "wrapBadge": "WRAP",
+  "wrapTitle": "Weekly market wrap",
+  "week": "Week",
+  "refresh": "Refresh preview",
+  "none": "none",
+  "title": "Reports",
+  "footer": "PDFs are built on the server from stored data; each section names its source and as-of date.",
+  "download": "Download PDF"
+}

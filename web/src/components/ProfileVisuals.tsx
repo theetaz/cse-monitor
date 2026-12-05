@@ -9,11 +9,6 @@ import {
   Line,
   Pie,
   PieChart,
-  PolarAngleAxis,
-  PolarGrid,
-  PolarRadiusAxis,
-  Radar,
-  RadarChart,
   ReferenceLine,
   ResponsiveContainer,
   Scatter,
@@ -24,7 +19,6 @@ import {
   ZAxis,
 } from "recharts";
 import type {
-  ChartPoint,
   PeerComparison,
   QuarterlyFinancial,
   ShareholderRecord,
@@ -398,187 +392,6 @@ export function OverviewVisualStrip({ profile }: { profile: StockProfilePayload 
             </div>
           </div>
         </div>
-      </div>
-    </div>
-  );
-}
-
-/**
- * 3. Synchronized RSI-14 & Momentum Oscillator Sub-Chart (Charts Tab)
- */
-export function TechnicalOscillatorChart({ points }: { points: ChartPoint[] }) {
-  const rsiSeries = useMemo(() => {
-    if (points.length < 18) return [];
-    const out: { date: string; rsi: number; hist: number }[] = [];
-    let avgGain = 0;
-    let avgLoss = 0;
-    const period = 14;
-    let ema12 = points[0].p;
-    let ema26 = points[0].p;
-    let signal = 0;
-
-    for (let i = 1; i < points.length; i++) {
-      const diff = points[i].p - points[i - 1].p;
-      const gain = diff > 0 ? diff : 0;
-      const loss = diff < 0 ? -diff : 0;
-
-      ema12 = points[i].p * (2 / 13) + ema12 * (1 - 2 / 13);
-      ema26 = points[i].p * (2 / 27) + ema26 * (1 - 2 / 27);
-      const macd = ema12 - ema26;
-      signal = macd * (2 / 10) + signal * (1 - 2 / 10);
-      const hist = macd - signal;
-
-      if (i <= period) {
-        avgGain += gain / period;
-        avgLoss += loss / period;
-      } else {
-        avgGain = (avgGain * (period - 1) + gain) / period;
-        avgLoss = (avgLoss * (period - 1) + loss) / period;
-      }
-
-      if (i >= period) {
-        const rs = avgLoss === 0 ? 100 : avgGain / avgLoss;
-        const rsi = avgLoss === 0 ? 100 : 100 - 100 / (1 + rs);
-        out.push({
-          date: points[i].date || String(i),
-          rsi: Number(rsi.toFixed(1)),
-          hist: Number(hist.toFixed(3)),
-        });
-      }
-    }
-    return out;
-  }, [points]);
-
-  if (rsiSeries.length < 5) return null;
-
-  return (
-    <div className="border border-border bg-background/60 p-2.5">
-      <div className="mb-1 flex items-center justify-between font-mono text-[10px]">
-        <span className="font-semibold uppercase text-muted-foreground">
-          RSI-14 Momentum Oscillator (Oversold 30 / Overbought 70)
-        </span>
-        <span className="text-sky-500 tabular">
-          Latest RSI: {rsiSeries[rsiSeries.length - 1]?.rsi}
-        </span>
-      </div>
-      <div className="h-[120px] w-full">
-        <ResponsiveContainer width="100%" height="100%">
-          <AreaChart data={rsiSeries} margin={{ top: 4, right: 8, left: 0, bottom: 0 }}>
-            <CartesianGrid strokeDasharray="2 3" stroke="var(--border)" opacity={0.4} />
-            <XAxis dataKey="date" tick={{ fontSize: 9.5, fill: "var(--muted-foreground)" }} minTickGap={40} />
-            <YAxis domain={[0, 100]} ticks={[30, 50, 70]} orientation="right" width={30} tick={{ fontSize: 9.5, fill: "var(--muted-foreground)" }} />
-            <ReferenceLine y={70} stroke="#f43f5e" strokeDasharray="3 3" />
-            <ReferenceLine y={30} stroke="#10b981" strokeDasharray="3 3" />
-            <Tooltip
-              contentStyle={{
-                backgroundColor: "var(--card)",
-                borderColor: "var(--border)",
-                fontSize: "10.5px",
-                fontFamily: "var(--font-mono)",
-              }}
-            />
-            <Area
-              type="monotone"
-              dataKey="rsi"
-              name="RSI-14"
-              stroke="#38bdf8"
-              fill="rgba(56, 189, 248, 0.14)"
-              strokeWidth={1.6}
-              isAnimationActive={false}
-            />
-          </AreaChart>
-        </ResponsiveContainer>
-      </div>
-    </div>
-  );
-}
-
-/**
- * 4. 5-Axis Signal Radar Chart + Smart Score Breakdown (Signals Tab)
- */
-export function SignalsRadarAndGauge({ profile }: { profile: StockProfilePayload }) {
-  const radarData = useMemo(() => {
-    const t = profile.technicals;
-    const k = profile.kpis;
-    const momentum = t ? Math.max(10, Math.min(98, Math.round(t.rsi14))) : 50;
-    const trend = t ? Math.max(10, Math.min(98, Math.round(50 + t.sma50DiffPct * 2.5))) : 50;
-    let valuation = 55;
-    if (k.pb !== undefined && k.pb > 0) valuation = Math.max(15, Math.min(95, Math.round(100 - k.pb * 22)));
-    else if (k.pe !== undefined && k.pe > 0) valuation = Math.max(15, Math.min(95, Math.round(100 - k.pe * 2.5)));
-    const liquidity = profile.turnoverSurge
-      ? Math.max(20, Math.min(98, Math.round(35 + profile.turnoverSurge * 25)))
-      : profile.quote.turnover > 10_000_000
-        ? 82
-        : profile.quote.turnover > 1_000_000
-          ? 60
-          : 35;
-    const highImp = profile.announcements.slice(0, 10).filter((a) => a.importance >= 3).length;
-    const catalysts = Math.max(25, Math.min(98, 40 + highImp * 15));
-
-    return [
-      { axis: "Momentum", score: momentum },
-      { axis: "Trend", score: trend },
-      { axis: "Valuation", score: valuation },
-      { axis: "Liquidity", score: liquidity },
-      { axis: "Catalysts", score: catalysts },
-    ];
-  }, [profile]);
-
-  return (
-    <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-      {/* 5-Axis Radar */}
-      <div className="border border-border bg-background/60 p-3">
-        <div className="mb-1 font-mono text-[10px] font-semibold uppercase text-muted-foreground">
-          5-Factor Equity Signal Radar (0–100)
-        </div>
-        <div className="h-[210px] w-full">
-          <ResponsiveContainer width="100%" height="100%">
-            <RadarChart data={radarData}>
-              <PolarGrid stroke="var(--border)" />
-              <PolarAngleAxis dataKey="axis" tick={{ fontSize: 10, fill: "var(--muted-foreground)" }} />
-              <PolarRadiusAxis domain={[0, 100]} tick={false} axisLine={false} />
-              <Radar
-                name={profile.symbol}
-                dataKey="score"
-                stroke="#f59e0b"
-                fill="#f59e0b"
-                fillOpacity={0.28}
-              />
-              <Tooltip
-                contentStyle={{
-                  backgroundColor: "var(--card)",
-                  borderColor: "var(--border)",
-                  fontSize: "11px",
-                  fontFamily: "var(--font-mono)",
-                }}
-              />
-            </RadarChart>
-          </ResponsiveContainer>
-        </div>
-      </div>
-
-      {/* Factor Breakdown Bars */}
-      <div className="flex flex-col justify-center gap-2.5 border border-border bg-background/60 p-3">
-        <div className="flex items-center justify-between font-mono text-[10px]">
-          <span className="font-semibold uppercase text-muted-foreground">Factor Score Breakdown</span>
-          <span className="font-bold text-amber-500">SMART {profile.smartScore}/100</span>
-        </div>
-        {radarData.map((d) => (
-          <div key={d.axis} className="space-y-1 font-mono text-[10.5px]">
-            <div className="flex justify-between">
-              <span className="text-foreground">{d.axis}</span>
-              <span className="font-bold tabular text-muted-foreground">{d.score} / 100</span>
-            </div>
-            <div className="h-2 w-full bg-muted">
-              <div
-                className={`h-full ${
-                  d.score >= 65 ? "bg-emerald-500" : d.score <= 38 ? "bg-rose-500" : "bg-amber-500"
-                }`}
-                style={{ width: `${d.score}%` }}
-              />
-            </div>
-          </div>
-        ))}
       </div>
     </div>
   );

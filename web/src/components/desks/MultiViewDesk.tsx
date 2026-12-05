@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
 import {
   Columns2,
   Columns3,
@@ -10,7 +9,6 @@ import {
   PanelLeft,
 } from "lucide-react";
 import {
-  api,
   type Announcement,
   type FinancialReport,
   type MarketOverview,
@@ -86,28 +84,10 @@ interface MultiViewDeskProps {
   onSelectInvestor: (name: string) => void;
 }
 
-function PaneChartView({
-  symbol,
-}: {
-  symbol: string;
-  overview?: MarketOverview;
-}) {
-  const q = useQuery({
-    queryKey: ["explorer", symbol, "1Y"],
-    queryFn: () => api.explorer(symbol, "1Y"),
-    staleTime: 60_000,
-  });
+function PaneChartView({ symbol }: { symbol: string }) {
   return (
     <div className="h-full overflow-auto p-1.5">
-      <TradingChart
-        symbol={symbol}
-        points={q.data?.chart || []}
-        events={q.data?.events || []}
-        benchmarkPoints={q.data?.benchmark}
-        benchmarkLabel={q.data?.benchmarkLabel || "^ASPI"}
-        chartMeta={q.data?.chartMeta}
-        height={300}
-      />
+      <TradingChart symbol={symbol} height={260} compact />
     </div>
   );
 }
@@ -364,7 +344,7 @@ export function MultiViewDesk({
               {/* Pane Content */}
               <div className="min-h-0 flex-1 overflow-auto">
                 {pane.module === "chart" && (
-                  <PaneChartView symbol={pane.symbol} overview={overview} />
+                  <PaneChartView symbol={pane.symbol} />
                 )}
                 {pane.module === "tape" && (
                   <MarketTable

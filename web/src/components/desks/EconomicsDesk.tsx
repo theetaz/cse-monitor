@@ -17,6 +17,7 @@ import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { CBSLYieldsPanel } from "@/components/desks/CBSLYieldsPanel";
 import { MacroSnapshotPanel } from "@/components/macro/MacroSnapshotPanel";
+import { EconomicCalendarPanel } from "@/components/macro/EconomicCalendarPanel";
 import { api } from "@/lib/api";
 import { deltaTone, fmtNum, fmtSign } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -117,6 +118,9 @@ export function EconomicsDesk({ onInspectStock }: { onInspectStock?: (sym: strin
 
       {/* Live macro series (CBSL, DCS, FRED, CSE) with source and as-of dates */}
       <MacroSnapshotPanel />
+
+      {/* Release dates from CBSL, DCS and PDMO schedules (MA13) */}
+      <EconomicCalendarPanel />
 
       {/* 6 Macro KPI Cards */}
       <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">

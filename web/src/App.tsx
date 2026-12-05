@@ -49,6 +49,7 @@ const GeopoliticsDesk = lazy(() =>
 const EconomicsDesk = lazy(() =>
   import("@/components/desks/EconomicsDesk").then((m) => ({ default: m.EconomicsDesk }))
 );
+const ResearchDesk = lazy(() => import("@/components/desks/ResearchDesk"));
 const PortfolioDesk = lazy(() =>
   import("@/components/desks/PortfolioDesk").then((m) => ({ default: m.PortfolioDesk }))
 );
@@ -570,6 +571,8 @@ export function App() {
               {desk === "economics" && (
                 <EconomicsDesk onInspectStock={(sym) => handleSelectStock(sym, true)} />
               )}
+
+              {desk === "research" && <ResearchDesk onInspectStock={(sym) => handleSelectStock(sym, true)} />}
 
               {desk === "portfolio" && (
                 <PortfolioDesk

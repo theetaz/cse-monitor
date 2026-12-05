@@ -291,3 +291,30 @@ func (r *Repo) GetBrief(ctx context.Context, userID string, id int64) (Brief, er
 	b.Payload = payload
 	return b, err
 }
+
+// reassignAIAgentData moves a guest's API tokens, brief settings and briefs to the account they
+// signed in to (part of ReassignUserData). Settings and briefs the account already has win.
+func reassignAIAgentData(ctx context.Context, tx pgx.Tx, fromID, toID string) error {
+	both, from := []any{fromID, toID}, []any{fromID}
+	steps := []struct {
+		sql  string
+		args []any
+	}{
+		{`UPDATE api_tokens SET user_id = $2 WHERE user_id = $1`, both},
+		{`INSERT INTO ai_brief_settings (user_id, morning_enabled, morning_time, digest_enabled, digest_time, push,
+			last_morning_date, last_digest_date, updated_at)
+		 SELECT $2, morning_enabled, morning_time, digest_enabled, digest_time, push, last_morning_date, last_digest_date, updated_at
+		 FROM ai_brief_settings WHERE user_id = $1
+		 ON CONFLICT (user_id) DO NOTHING`, both},
+		{`DELETE FROM ai_brief_settings WHERE user_id = $1`, from},
+		{`UPDATE ai_briefs b SET user_id = $2 WHERE b.user_id = $1 AND NOT EXISTS (
+			SELECT 1 FROM ai_briefs t WHERE t.user_id = $2 AND t.kind = b.kind AND t.for_date = b.for_date)`, both},
+		{`DELETE FROM ai_briefs WHERE user_id = $1`, from},
+	}
+	for _, st := range steps {
+		if _, err := tx.Exec(ctx, st.sql, st.args...); err != nil {
+			return fmt.Errorf("reassign ai agent data: %w", err)
+		}
+	}
+	return nil
+}

@@ -49,7 +49,11 @@ func TestNewRawToken(t *testing.T) {
 }
 
 func mcpPost(srv *Server, body string, hdr map[string]string) *httptest.ResponseRecorder {
-	req := httptest.NewRequest(http.MethodPost, "/mcp", strings.NewReader(body))
+	return mcpPostTo(srv, MCPPath, body, hdr)
+}
+
+func mcpPostTo(srv *Server, path, body string, hdr map[string]string) *httptest.ResponseRecorder {
+	req := httptest.NewRequest(http.MethodPost, path, strings.NewReader(body))
 	req.RemoteAddr = "127.0.0.1:5000"
 	req.Header.Set("Content-Type", "application/json")
 	for k, v := range hdr {
@@ -66,11 +70,12 @@ func TestMCPEndpointWithoutDatabase(t *testing.T) {
 	st.ReplaceQuotesForTest([]cse.StockQuote{{Symbol: "JKH.N0000", ShortSymbol: "JKH", Name: "JOHN KEELLS HOLDINGS PLC", Price: 20}})
 	srv := NewServer(st)
 
-	req := httptest.NewRequest(http.MethodGet, "/mcp", nil)
-	rec := httptest.NewRecorder()
-	srv.ServeHTTP(rec, req)
-	if rec.Code != http.StatusMethodNotAllowed || rec.Header().Get("Allow") != "POST" {
-		t.Fatalf("GET /mcp = %d", rec.Code)
+	for _, path := range []string{"/mcp", MCPPath} {
+		rec := httptest.NewRecorder()
+		srv.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, path, nil))
+		if rec.Code != http.StatusMethodNotAllowed || rec.Header().Get("Allow") != "POST" {
+			t.Fatalf("GET %s = %d", path, rec.Code)
+		}
 	}
 	ping := `{"jsonrpc":"2.0","id":1,"method":"ping"}`
 	if rec := mcpPost(srv, ping, nil); rec.Code != http.StatusServiceUnavailable {
@@ -84,9 +89,12 @@ func TestMCPEndpointWithoutDatabase(t *testing.T) {
 	}
 
 	t.Setenv("MCP_ALLOW_ANONYMOUS", "true")
-	rec = mcpPost(srv, `{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"cse_quote","arguments":{"symbols":"JKH"}}}`, nil)
+	rec := mcpPost(srv, `{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"cse_quote","arguments":{"symbols":"JKH"}}}`, nil)
 	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "JKH.N0000") {
 		t.Fatalf("anonymous call = %d %s", rec.Code, rec.Body.String())
+	}
+	if rec := mcpPostTo(srv, "/mcp", `{"jsonrpc":"2.0","id":5,"method":"ping"}`, nil); rec.Code != http.StatusOK {
+		t.Fatalf("/mcp alias = %d", rec.Code)
 	}
 	if rec := mcpPost(srv, `{"jsonrpc":"2.0","method":"notifications/initialized"}`, nil); rec.Code != http.StatusAccepted {
 		t.Fatalf("notification = %d", rec.Code)
@@ -97,10 +105,10 @@ func TestMCPEndpointWithoutDatabase(t *testing.T) {
 	}
 
 	info := httptest.NewRecorder()
-	srv.ServeHTTP(info, httptest.NewRequest(http.MethodGet, "/api/v1/mcp", nil))
+	srv.ServeHTTP(info, httptest.NewRequest(http.MethodGet, "/api/v1/mcp/info", nil))
 	var body map[string]any
 	_ = json.Unmarshal(info.Body.Bytes(), &body)
-	if !strings.HasSuffix(body["endpoint"].(string), "/mcp") || body["tokensEnabled"] != false || body["anonymous"] != true {
+	if !strings.HasSuffix(body["endpoint"].(string), MCPPath) || body["tokensEnabled"] != false || body["anonymous"] != true {
 		t.Fatalf("info = %s", info.Body.String())
 	}
 }

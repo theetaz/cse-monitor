@@ -53,6 +53,12 @@ func classifyRoute(r *http.Request) routeClass {
 	case http.MethodPost, http.MethodPut, http.MethodPatch, http.MethodDelete:
 		c.write = true
 	}
+	if p == MCPPath {
+		// Read-only JSON-RPC over POST from agents: the handler authenticates the API token,
+		// rate limits per token and checks the Origin, and no session cookie is involved.
+		c.exempt = true
+		return c
+	}
 	if strings.HasPrefix(p, "/api/v1/auth/") {
 		c.exempt = true
 		c.session = r.Method == http.MethodPost && p == "/api/v1/auth/guest"

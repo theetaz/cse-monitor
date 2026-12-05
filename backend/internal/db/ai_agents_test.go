@@ -111,6 +111,21 @@ func TestAPITokensAndBriefSchedule(t *testing.T) {
 	if _, err := repo.GetBrief(ctx, "gst_b", b1.ID); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("foreign brief err = %v", err)
 	}
+
+	// Signing in moves a guest's tokens, settings and briefs; the account's own settings win.
+	keep, _ := repo.CreateAPIToken(ctx, "gst_a", "keep", "hash-keep", "csm_keep00", []string{"read"}, nil)
+	if _, err := repo.ReassignUserData(ctx, "gst_a", "gst_b"); err != nil {
+		t.Fatalf("ReassignUserData: %v", err)
+	}
+	if got, err := repo.LookupAPIToken(ctx, "hash-keep"); err != nil || got.UserID != "gst_b" || got.ID != keep.ID {
+		t.Fatalf("token after reassign = %+v %v", got, err)
+	}
+	if s, _ := repo.GetBriefSettings(ctx, "gst_b"); s.MorningTime != "09:00" || !s.DigestEnabled {
+		t.Fatalf("target settings overwritten: %+v", s)
+	}
+	if moved, _ := repo.ListBriefs(ctx, "gst_b", "", 10); len(moved) != 1 || moved[0].Title != "v2" {
+		t.Fatalf("briefs after reassign = %+v", moved)
+	}
 }
 
 func itoaDB(i int) string { return string(rune('a'+i/26)) + string(rune('a'+i%26)) }

@@ -53,9 +53,15 @@ func isAgentExpensivePath(p string) bool {
 		(strings.HasPrefix(p, "/api/v1/charts/") && strings.HasSuffix(p, "/ai-read"))
 }
 
+// MCPPath is the MCP endpoint. It sits under /api/ so the web app's reverse proxy (nginx, the
+// Vite dev server) forwards it like every other API route; /mcp is an alias for clients that
+// talk to the backend directly.
+const MCPPath = "/api/v1/mcp"
+
 func (s *Server) registerAgentRoutes() {
+	s.mux.HandleFunc(MCPPath, s.handleMCP)
 	s.mux.HandleFunc("/mcp", s.handleMCP)
-	s.mux.HandleFunc("GET /api/v1/mcp", s.handleMCPInfo)
+	s.mux.HandleFunc("GET /api/v1/mcp/info", s.handleMCPInfo)
 	s.mux.HandleFunc("GET /api/v1/tokens", s.handleListTokens)
 	s.mux.HandleFunc("POST /api/v1/tokens", s.handleCreateToken)
 	s.mux.HandleFunc("DELETE /api/v1/tokens/{id}", s.handleRevokeToken)
@@ -181,8 +187,9 @@ func (s *Server) handleMCP(w http.ResponseWriter, r *http.Request) {
 	_, _ = w.Write(out)
 }
 
+// publicBaseURL is PUBLIC_API_URL when set, else the scheme and host of the request.
 func publicBaseURL(r *http.Request) string {
-	if u := strings.TrimRight(strings.TrimSpace(os.Getenv("PUBLIC_API_URL")), "/"); u != "" {
+	if u := configuredPublicURL(); u != "" {
 		return u
 	}
 	scheme := "http"
@@ -196,6 +203,10 @@ func publicBaseURL(r *http.Request) string {
 		}
 	}
 	return scheme + "://" + host
+}
+
+func configuredPublicURL() string {
+	return strings.TrimRight(strings.TrimSpace(os.Getenv("PUBLIC_API_URL")), "/")
 }
 
 // handleMCPInfo describes the MCP endpoint and its tools for the "Connect agents" panel.
@@ -212,7 +223,9 @@ func (s *Server) handleMCPInfo(w http.ResponseWriter, r *http.Request) {
 		list = append(list, toolInfo{Name: t.Name, Title: t.Title, Description: t.Description, Scope: t.Scope})
 	}
 	writeJSON(w, http.StatusOK, map[string]any{
-		"endpoint":         publicBaseURL(r) + "/mcp",
+		"endpoint":         publicBaseURL(r) + MCPPath,
+		"endpointPath":     MCPPath,
+		"publicUrlSet":     configuredPublicURL() != "",
 		"transport":        "streamable-http",
 		"protocolVersions": mcpserver.SupportedVersions,
 		"server":           map[string]string{"name": mcpserver.ServerName, "version": mcpserver.ServerVersion},

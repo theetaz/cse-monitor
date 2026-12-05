@@ -1,8 +1,9 @@
 // Command mcp is the stdio MCP server of CSE Monitor (roadmap 3.1). It serves the same read-only
 // tools as the API server's /mcp endpoint (internal/tools) in one of two modes:
 //
-//   - Proxy mode (CSE_MONITOR_URL set): every JSON-RPC message is forwarded to the running
-//     server's Streamable HTTP endpoint with CSE_MONITOR_TOKEN as the bearer token, so the agent
+//   - Proxy mode (CSE_MONITOR_URL set to the app or API base URL): every JSON-RPC message is
+//     forwarded to the server's Streamable HTTP endpoint (/api/v1/mcp) with CSE_MONITOR_TOKEN as
+//     the bearer token, so the agent
 //     shares the server's live cache and database and fires no upstream requests of its own.
 //   - Local mode: the tools read DATABASE_URL directly; quotes and CBSL rates are refreshed at
 //     most once a minute through the shared CSE rate limiter. With CSE_MONITOR_TOKEN set (and the
@@ -57,7 +58,11 @@ func main() {
 
 	var handle func(line []byte) []byte
 	if base := strings.TrimRight(strings.TrimSpace(os.Getenv("CSE_MONITOR_URL")), "/"); base != "" {
-		p := &proxy{url: base + "/mcp", token: strings.TrimSpace(os.Getenv("CSE_MONITOR_TOKEN")),
+		endpoint := base + "/api/v1/mcp" // works on the API server and behind the web app's /api proxy
+		if strings.HasSuffix(base, "/mcp") {
+			endpoint = base // a full endpoint URL was given
+		}
+		p := &proxy{url: endpoint, token: strings.TrimSpace(os.Getenv("CSE_MONITOR_TOKEN")),
 			client: &http.Client{Timeout: 90 * time.Second}}
 		log.Printf("proxy mode: forwarding to %s", p.url)
 		handle = p.forward

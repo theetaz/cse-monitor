@@ -216,7 +216,7 @@ var statementFields = []statementField{
 	{FieldInterestIncome, "income", rules(`^(?:total )?interest income$`, 0)},
 	{FieldInterestExpense, "income", rules(`^(?:total )?interest expenses?$`, 0)},
 	{FieldTotalOpIncome, "income", rules(`^total operating income$`, 0)},
-	{FieldOperatingExpenses, "income", rules(`^(?:total )?operating expenses$`, 0)},
+	{FieldOperatingExpenses, "income", rules(`^(?:total )?operating expenses$`, 0, `^expenses$`, 1)}, // banks: "Less: Expenses"
 	{FieldCFO, "cashflow", rules(
 		`^net cash\b.*\boperating activities$`, 0,
 		`^net cash\b.*\b(?:from|in) operations$`, 1,

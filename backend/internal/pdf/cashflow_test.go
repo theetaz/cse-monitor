@@ -136,3 +136,23 @@ func TestCashFlowLabels(t *testing.T) {
 		}
 	}
 }
+
+func TestCashFlowBankYearEndWrappedLabel(t *testing.T) {
+	// COMB Q4 2025: the audited year-end cash flow statement wraps a row label onto
+	// "Statements of foreign operations", which must not end the statement; the income statement
+	// prints operating expenses as "Less: Expenses".
+	res := ParseStatements("Interim Financial Statements for the Quarter ended 31st December 2025", loadFixture(t, "comb_q4_cashflow.txt"))
+	if res.Layout != "bank" {
+		t.Fatalf("layout %s", res.Layout)
+	}
+	checkFacts(t, res, []wantFact{
+		{FieldCFO, EntityGroup, 12, d(2025, 12, 31), 12_105_540_000},
+		{FieldCFO, EntityGroup, 12, d(2024, 12, 31), -92_347_097_000},
+		{FieldCFI, EntityCompany, 12, d(2025, 12, 31), -6_716_223_000},
+		{FieldCFF, EntityGroup, 12, d(2025, 12, 31), -6_607_006_000},
+		{FieldCapexPPE, EntityGroup, 12, d(2025, 12, 31), -3_186_791_000},
+		{FieldOperatingExpenses, EntityGroup, 12, d(2025, 12, 31), 57_502_998_000},
+		{FieldOperatingExpenses, EntityGroup, 3, d(2025, 12, 31), 18_091_177_000},
+		{FieldTotalOpIncome, EntityGroup, 12, d(2025, 12, 31), 191_158_269_000},
+	})
+}

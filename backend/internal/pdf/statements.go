@@ -102,7 +102,20 @@ func isStatementHeading(line string) bool {
 		return false
 	}
 	l := strings.ToLower(line)
+	if m := statementsOfRe.FindStringSubmatch(strings.TrimSpace(l)); m != nil && !statementNameWords[m[1]] {
+		// The wrapped end of a row label ("… translating the Financial / Statements of foreign
+		// operations"), not a statement title.
+		return false
+	}
 	return strings.Contains(l, "statement") || strings.Contains(l, "balance sheet")
+}
+
+var statementsOfRe = regexp.MustCompile(`^statements?\s+of\s+(?:the\s+)?([a-z]+)`)
+
+// statementNameWords start the name of a primary statement after "Statement of".
+var statementNameWords = map[string]bool{
+	"financial": true, "profit": true, "comprehensive": true, "income": true, "cash": true,
+	"changes": true, "other": true, "operations": true, "affairs": true, "assets": true,
 }
 
 func isHeadingLine(line string) bool {

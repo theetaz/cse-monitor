@@ -173,7 +173,7 @@ export function MarketHeatmap({ stocks, onSelectStock }: MarketHeatmapProps) {
             HEATMAP
           </span>
           <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-foreground">
-            CSE Industry Groups
+            {t("markets.heatmap.groups")}
           </span>
           <div className="flex items-center border border-border bg-background">
             {METRICS.map((opt) => (

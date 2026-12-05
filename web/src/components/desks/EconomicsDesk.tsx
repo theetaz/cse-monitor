@@ -290,7 +290,7 @@ export function EconomicsDesk({ onInspectStock }: { onInspectStock?: (sym: strin
       {yieldsQuery.data && <CBSLYieldsPanel data={yieldsQuery.data} onInspectStock={onInspectStock} />}
       {yieldsQuery.isError && (
         <Card>
-          <div className="p-4 text-xs text-muted-foreground">CBSL yields unavailable: {String(yieldsQuery.error)}</div>
+          <div className="p-4 text-xs text-muted-foreground">{t("economics.yieldsErr", { err: String(yieldsQuery.error) })}</div>
         </Card>
       )}
 

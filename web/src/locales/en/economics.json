@@ -88,5 +88,6 @@
     "loading": "loading macro series…",
     "error": "macro ticker unavailable",
     "empty": "no macro series stored yet"
-  }
+  },
+  "yieldsErr": "CBSL yields unavailable: {err}"
 }

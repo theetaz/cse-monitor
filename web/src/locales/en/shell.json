@@ -285,5 +285,11 @@
   "ts": {
     "title": "Download a two-page tear-sheet PDF: chart, key metrics, valuation, financial trends, dividends, ownership and announcements",
     "label": "Tear-sheet PDF"
+  },
+  "ws": {
+    "defaultName": "My workspace",
+    "saveErr": "Could not save your layout: {err}",
+    "notSaved": "Layout not saved: {err}",
+    "needSession": "Named layouts need a session; the server has no database configured."
   }
 }

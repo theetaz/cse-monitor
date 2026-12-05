@@ -84,7 +84,8 @@
     "exitFullscreen": "Exit fullscreen (Esc)",
     "waiting": "Waiting for live quotes…",
     "noneYet": "No stock has a positive {metric} yet today.",
-    "groupTitle": "{sector}: {count} stocks, {share}% of total, weighted change {change}"
+    "groupTitle": "{sector}: {count} stocks, {share}% of total, weighted change {change}",
+    "groups": "CSE Industry Groups"
   },
   "insights": {
     "tab": {

@@ -20,7 +20,7 @@ function RateChip({ obs }: { obs: MacroObservation }) {
       href={obs.sourceUrl}
       target="_blank"
       rel="noreferrer"
-      title={`${obs.label}: ${obs.value}${obs.unit === "%" ? "%" : " " + obs.unit}. ${obs.asOfBasis} ${obs.asOf}. Source: ${obs.source}`}
+      title={`${obs.label}: ${obs.value}${obs.unit === "%" ? "%" : " " + obs.unit}. ${obs.asOfBasis} ${obs.asOf}. ${t("economics.cal.source", { url: obs.source })}`}
       className="rounded border border-border/60 bg-background/60 px-1.5 py-0.5 hover:bg-accent/60"
     >
       <span className="text-muted-foreground">{short}</span>{" "}
@@ -118,7 +118,7 @@ export function CBSLYieldsPanel({
                   <div className="text-[9px] text-muted-foreground">{pt.tenor.replace(" T-", " ")}</div>
                   <div className="font-bold text-foreground tabular">{pt.yieldPct.toFixed(2)}%</div>
                   <div className="text-[9px] text-muted-foreground tabular">
-                    {pt.changeBps === null ? t("economics.curve.chg", { na: NA }) : `${pt.changeBps > 0 ? "+" : ""}${pt.changeBps} bps`}
+                    {pt.changeBps === null ? t("economics.curve.chg", { na: NA }) : `${pt.changeBps > 0 ? "+" : ""}${pt.changeBps} bp`}
                   </div>
                 </div>
               ))}

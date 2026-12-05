@@ -105,8 +105,13 @@ var (
 
 // normLabel lower-cases a statement row label and strips currency markers, "(loss)" qualifiers
 // and leading "Less:" style prefixes so label variants collapse to one canonical form.
+var lncomeRe = regexp.MustCompile(`\blncome\b`)
+
 func normLabel(label string) string {
 	s := strings.ToLower(label)
+	// Typographic ligatures ("Proﬁt") and the OCR-style "lncome" in some text layers.
+	s = strings.NewReplacer("\ufb01", "fi", "\ufb02", "fl", "\ufb00", "ff").Replace(s)
+	s = lncomeRe.ReplaceAllString(s, "income")
 	s = strings.NewReplacer("’", "'", "‘", "'", "`", "'", "&", " and ", "–", "-", "—", "-").Replace(s)
 	s = rsParenRe.ReplaceAllString(s, " ")
 	s = noteRefRe.ReplaceAllString(s, " ")

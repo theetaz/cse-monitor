@@ -97,3 +97,51 @@ func TestRevenuePreferredOverGrossTurnover(t *testing.T) {
 		{FieldRevenue, EntityCompany, 9, d(2026, 9, 30), 50_181_000_000},
 	})
 }
+
+func TestUndatedYearEndedColumnIsFiscalYear(t *testing.T) {
+	// MGT Q2 2026/27 prints the audited year to 31 March 2026 left of the labels, its header
+	// split over "Year ended 31st" / "March" / "2026". Version 7 dated it at the interim's own
+	// period end (12 months to 30 September 2026).
+	res := ParseStatements(q2026Sep, loadFixture(t, "mgt_q2_year_ended_left.txt"))
+	checkFacts(t, res, []wantFact{
+		{FieldRevenue, EntityGroup, 12, d(2026, 3, 31), 38_265_146_000},
+		{FieldEPSBasic, EntityGroup, 12, d(2026, 3, 31), 1.54},
+		{FieldRevenue, EntityGroup, 6, d(2026, 9, 30), 23_101_603_000},
+		{FieldRevenue, EntityGroup, 3, d(2026, 9, 30), 12_206_512_000},
+		{FieldEPSBasic, EntityGroup, 3, d(2026, 9, 30), 0.84},
+	})
+	for _, f := range res.Facts {
+		if f.Months == 12 && f.PeriodEnd.Equal(d(2026, 9, 30)) {
+			t.Fatalf("12-month %s dated at the interim period end: %v", f.Field, f.Value)
+		}
+	}
+}
+
+func TestLigatureLabels(t *testing.T) {
+	// SUN Q2 2026/27 sets "Proﬁt" with the U+FB01 ligature, so no profit row matched and the
+	// filing was reported as having no income statement.
+	res := ParseStatements(q2026Sep, loadFixture(t, "sun_q2_ligature.txt"))
+	checkFacts(t, res, []wantFact{
+		{FieldPBT, EntityGroup, 3, d(2026, 9, 30), 3_562_233_000},
+		{FieldProfit, EntityGroup, 3, d(2026, 9, 30), 2_330_872_000},
+		{FieldEPSBasic, EntityGroup, 3, d(2026, 9, 30), 0.74},
+	})
+	if got := normLabel("Proﬁt Before lncome Taxes"); got != "profit before income taxes" {
+		t.Fatalf("normLabel = %q", got)
+	}
+}
+
+func TestSideBySideLabelStraddlesCut(t *testing.T) {
+	// RENU Q4 2025/26 prints the balance sheet, income statement and cash flow side by side; the
+	// income-statement labels start five columns left of the heading the page is cut at. Version 7
+	// split "Profit before taxation" across two bands and found no income statement.
+	res := ParseStatements("Interim Financial Statements for the Quarter ended 31st March 2026", loadFixture(t, "renu_q4_side_by_side.txt"))
+	checkFacts(t, res, []wantFact{
+		{FieldPBT, EntityCompany, 3, d(2026, 3, 31), 402_816_000},
+		{FieldPBT, EntityCompany, 12, d(2026, 3, 31), 1_367_854_000},
+		{FieldProfit, EntityCompany, 12, d(2026, 3, 31), 1_357_854_000},
+		{FieldProfit, EntityCompany, 12, d(2025, 3, 31), 689_830_000},
+		{FieldEPSBasic, EntityCompany, 12, d(2026, 3, 31), 193.98},
+		{FieldRevenue, EntityCompany, 3, d(2026, 3, 31), 88_491_000},
+	})
+}

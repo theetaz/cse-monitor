@@ -28,7 +28,9 @@ import (
 // number as part of the row label, reads a net-assets-per-share label whose figures sit on
 // the next line, keeps an "other comprehensive income" heading printed under the income
 // statement's columns inside that statement, prefers the IFRS revenue line over gross turnover
-// that includes excise duty and levies, and reads lenders with an insurance arm as banks.
+// that includes excise duty and levies, reads lenders with an insurance arm as banks, dates an
+// undated "Year ended" column of an interim at the fiscal year end, reads labels set with "ﬁ"
+// ligatures, and keeps a side-by-side row label that starts left of its statement's heading.
 const StatementParserVersion = 7
 
 // Entity values for facts.
@@ -630,6 +632,10 @@ func ParseStatements(title string, text string) *StatementParse {
 	var segs []parsedSegment
 	var fyeVotes = map[time.Month]int{}
 	yearEndVotes := map[time.Month]int{}
+	// wrappedYearEndVotes guess the year end from "Twelve months ended" columns whose date is on
+	// another line; weaker than the narrative "year ended 31.03.2026" (MGT prints an undated
+	// "Year ended 31st / March" column beside its September interim columns).
+	wrappedYearEndVotes := map[time.Month]int{}
 	docScaleVotes := map[float64]int{}
 
 	for pi, pageText := range pages {
@@ -659,7 +665,7 @@ func ParseStatements(title string, text string) *StatementParse {
 						case !c.phrase.DayMonth && !c.HasDay && hasDocEnd && docEnd.Day() >= 28:
 							// "Twelve months ended" with the date wrapped onto another line: the column
 							// ends on the document period end.
-							yearEndVotes[docEnd.Month()]++
+							wrappedYearEndVotes[docEnd.Month()]++
 						}
 					}
 					date := c.Date
@@ -727,6 +733,13 @@ func ParseStatements(title string, text string) *StatementParse {
 	}
 	if fye == 0 {
 		fye = fyeFromText(text)
+	}
+	if fye == 0 {
+		for m, n := range wrappedYearEndVotes {
+			if n > best {
+				fye, best = m, n
+			}
+		}
 	}
 	res.FYEMonth = fye
 
@@ -888,26 +901,71 @@ func pageBands(pageText string) [][]string {
 	bands := make([][]string, len(cuts)+1)
 	for _, line := range lines {
 		rs := []rune(line)
+		segs := make([][]rune, len(cuts)+1)
 		from := 0
 		for i := 0; i <= len(cuts); i++ {
 			to := len(rs)
 			if i < len(cuts) && cuts[i] < to {
 				to = cuts[i]
 			}
-			seg := ""
 			if from < to {
-				seg = string(rs[from:to])
+				segs[i] = append([]rune(nil), rs[from:to]...)
 			}
-			bands[i] = append(bands[i], seg)
 			if i < len(cuts) {
-				from = cuts[i]
-				if from > len(rs) {
-					from = len(rs)
-				}
+				from = min(cuts[i], len(rs))
 			}
+		}
+		for i, c := range cuts {
+			lo := 0
+			if i > 0 {
+				lo = cuts[i-1]
+			}
+			moveLabel(rs, c, lo, &segs[i], &segs[i+1])
+		}
+		for i := range segs {
+			bands[i] = append(bands[i], string(segs[i]))
 		}
 	}
 	return bands
+}
+
+// moveLabel handles a band cut that falls inside a row label: RENU's income-statement rows
+// start a few columns left of the heading ("Profit before taxation" at column 88 under a heading
+// at 93). The label's head moves from the left band to the right one, and as many spaces after
+// the label are dropped, so every value keeps its column position. The label must start with a
+// letter after a gap of at least two spaces, within 12 columns of the cut, and be followed by
+// enough spaces; otherwise the line is left as cut.
+func moveLabel(rs []rune, cut, lo int, left, right *[]rune) {
+	if cut <= 0 || cut >= len(rs) || rs[cut] == ' ' || rs[cut-1] == ' ' {
+		return
+	}
+	j := cut
+	for j > lo && !(j >= 2 && rs[j-1] == ' ' && rs[j-2] == ' ') {
+		j--
+		if cut-j > 12 {
+			return
+		}
+	}
+	if j <= lo || !unicode.IsLetter(rs[j]) {
+		return
+	}
+	n := cut - j
+	r := *right
+	k := 0
+	for k+1 < len(r) && !(r[k] == ' ' && r[k+1] == ' ') {
+		k++
+	}
+	if k+n+2 > len(r) {
+		return
+	}
+	for _, c := range r[k : k+n+2] {
+		if c != ' ' {
+			return
+		}
+	}
+	moved := append(append(append([]rune(nil), rs[j:cut]...), r[:k]...), r[k+n:]...)
+	*right = moved
+	*left = (*left)[:len(*left)-n]
 }
 
 var yearEndedRe = regexp.MustCompile(`(?i)\b(?:financial\s+)?year\s+end(?:ed|ing)\s+(?:on\s+)?([^\n]{4,30})`)
@@ -1534,6 +1592,11 @@ func resolveColumn(c *colMeta, kind string, docEnd time.Time, hasDocEnd bool, fy
 			mo, day = c.dmMonth, c.dmDay
 		} else if c.phrase != nil && c.phrase.DayMonth {
 			mo, day = c.phrase.Month, c.phrase.Day
+		} else if hasDocEnd && c.phrase != nil && c.phrase.Months == 12 && fye != 0 && fye != docEnd.Month() {
+			// "Year ended 31st / March / 2026" with the day and month on separate lines: an
+			// undated full-year column in an interim filing is the fiscal year (MGT), not twelve
+			// months to the interim's own period end.
+			mo, day = fye, 0
 		} else if hasDocEnd {
 			mo, day = docEnd.Month(), docEnd.Day()
 		}

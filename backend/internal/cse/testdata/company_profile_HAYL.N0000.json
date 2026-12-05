@@ -1,0 +1,70 @@
+{
+ "infoCompanyDirector": [
+  {
+   "directorId": 3784,
+   "firstName": "S.C.(Executive Director)",
+   "lastName": "Ganegoda",
+   "description": null
+  },
+  {
+   "directorId": 4030,
+   "firstName": "H.S.R. (Executive Director)",
+   "lastName": "Kariyawasan",
+   "description": null
+  },
+  {
+   "directorId": 4381,
+   "firstName": "H. (Non-Executive Director)",
+   "lastName": "Cabral",
+   "description": null
+  },
+  {
+   "directorId": 5456,
+   "firstName": "L.R.V. (Executive Director)",
+   "lastName": "Waidyaratne",
+   "description": null
+  },
+  {
+   "directorId": 8943,
+   "firstName": "J. (Executive Director)",
+   "lastName": "Dharmasena",
+   "description": null
+  },
+  {
+   "directorId": 10357,
+   "firstName": "R. J. (Executive Director)",
+   "lastName": "Karunarajah",
+   "description": null
+  },
+  {
+   "directorId": 10669,
+   "firstName": "K D G (Non Executive Director) ",
+   "lastName": "Gunaratne",
+   "description": null
+  },
+  {
+   "directorId": 15233,
+   "firstName": "T. A. B. (Non Executive Independent Director)",
+   "lastName": "Speldewinde",
+   "description": null
+  },
+  {
+   "directorId": 15542,
+   "firstName": "P.Y.S. (Senior Independent Director)",
+   "lastName": "Perera",
+   "description": null
+  },
+  {
+   "directorId": 16086,
+   "firstName": "A. J. (Independent Non Executive Director)",
+   "lastName": "Alles ",
+   "description": null
+  },
+  {
+   "directorId": 17163,
+   "firstName": "S.R.(Independent Non Executive Director)",
+   "lastName": "Fernando",
+   "description": null
+  }
+ ]
+}

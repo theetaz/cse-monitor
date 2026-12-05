@@ -4,31 +4,6 @@ import (
 	"testing"
 )
 
-func TestPaperFillPrice(t *testing.T) {
-	cases := []struct {
-		side        string
-		last, limit float64
-		want        float64
-		wantErr     bool
-	}{
-		{"BUY", 20, 0, 20, false},   // market order fills at last
-		{"BUY", 20, 21, 20, false},  // marketable buy limit fills at last, not at the limit
-		{"BUY", 20, 19.5, 0, true},  // non-marketable buy limit cannot rest
-		{"SELL", 20, 19, 20, false}, // marketable sell limit
-		{"SELL", 20, 20.5, 0, true}, // non-marketable sell limit
-		{"BUY", 20, 100, 0, true},   // absurd limit rejected
-		{"SELL", 20, 1, 0, true},    // absurd limit rejected
-		{"BUY", 20, -1, 0, true},    // negative limit
-		{"BUY", 0, 0, 0, true},      // no last price
-	}
-	for _, c := range cases {
-		got, err := paperFillPrice(c.side, c.last, c.limit)
-		if (err != nil) != c.wantErr || (!c.wantErr && got != c.want) {
-			t.Errorf("paperFillPrice(%s, %v, %v) = %v, %v", c.side, c.last, c.limit, got, err)
-		}
-	}
-}
-
 func TestValidTrade(t *testing.T) {
 	zero := 0.0
 	tr, err := validTrade(tradeBody{Date: "2026-11-03", Symbol: "jkh", Side: "buy", Shares: 100, Price: 20, Fees: &zero}, "2026-12-05")

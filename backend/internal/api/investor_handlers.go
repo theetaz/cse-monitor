@@ -6,27 +6,47 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/theetaz/cse-monitor/backend/internal/store"
 )
 
+// handleInvestorLeaderboard ranks every holder in the stored top-20 tables.
+// Query: sort (value | companies | qoq | qoqDown | qoqPct | today), category
+// (comma list of holder categories), foreign=1, minCompanies, q, limit, offset.
 func (s *Server) handleInvestorLeaderboard(w http.ResponseWriter, r *http.Request) {
-	limit := 60
-	if raw := r.URL.Query().Get("limit"); raw != "" {
-		if n, err := strconv.Atoi(raw); err == nil && n > 0 && n <= 200 {
-			limit = n
+	qv := r.URL.Query()
+	q := store.LeaderboardQuery{Sort: qv.Get("sort"), ForeignOnly: qv.Get("foreign") == "1", Text: qv.Get("q"), Limit: 60}
+	if n, err := strconv.Atoi(qv.Get("limit")); err == nil && n > 0 && n <= 500 {
+		q.Limit = n
+	}
+	if n, err := strconv.Atoi(qv.Get("offset")); err == nil && n > 0 {
+		q.Offset = n
+	}
+	if n, err := strconv.Atoi(qv.Get("minCompanies")); err == nil && n > 0 {
+		q.MinCompanies = n
+	}
+	for _, c := range strings.Split(qv.Get("category"), ",") {
+		if c = strings.TrimSpace(c); c != "" {
+			q.Categories = append(q.Categories, c)
 		}
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), 12*time.Second)
 	defer cancel()
 
-	items, companiesIndexed, err := s.store.InvestorLeaderboard(ctx, limit)
+	res, err := s.store.RankInvestors(ctx, q)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, err.Error())
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{
-		"companiesIndexed": companiesIndexed,
-		"count":            len(items),
-		"investors":        items,
+		"companiesIndexed": res.CompaniesIndexed,
+		"count":            len(res.Investors),
+		"total":            res.Total,
+		"sort":             res.Sort,
+		"categories":       res.Categories,
+		"valueBasis":       res.ValueBasis,
+		"qoqBasis":         res.QoQBasis,
+		"investors":        res.Investors,
 	})
 }
 

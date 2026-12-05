@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"math"
 	"net/http"
 	"sort"
@@ -12,14 +11,12 @@ import (
 	"strings"
 	"time"
 
+	"github.com/theetaz/cse-monitor/backend/internal/analytics"
 	"github.com/theetaz/cse-monitor/backend/internal/db"
 	"github.com/theetaz/cse-monitor/backend/internal/portfolio"
+	"github.com/theetaz/cse-monitor/backend/internal/store"
 	"github.com/theetaz/cse-monitor/backend/internal/tz"
 )
-
-// cseStatutoryFeeRate is the standard CSE equity transaction cost (brokerage
-// plus SEC, CSE, CDS and STL levies), 1.12% of consideration.
-const cseStatutoryFeeRate = portfolio.FeeRate
 
 // PortfolioHistoryPoint is one daily point on the 400-day portfolio valuation curve.
 type PortfolioHistoryPoint struct {
@@ -409,6 +406,11 @@ func (s *Server) handlePaperSummary(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithTimeout(r.Context(), 10*time.Second)
 	defer cancel()
 
+	// Fill resting orders on the latest quotes before reporting.
+	if _, err := s.store.EvaluatePaperOrders(ctx, userID, time.Now()); err != nil {
+		writeError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
 	acct, err := repo.GetOrCreatePaperAccount(ctx, userID)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, err.Error())
@@ -478,6 +480,12 @@ func (s *Server) handlePaperSummary(w http.ResponseWriter, r *http.Request) {
 	}
 	sort.Slice(positions, func(i, j int) bool { return positions[i].MarketValue > positions[j].MarketValue })
 
+	pending, _ := repo.ListPendingPaperOrders(ctx, userID)
+	if pending == nil {
+		pending = []db.PaperOrderRow{}
+	}
+	reserved, _ := repo.PendingBuyReserve(ctx, userID, s.store.PaperBuyEstimate)
+
 	totalVal := acct.CashLKR + equityVal
 	totalRetPct := 0.0
 	if acct.InitialCashLKR > 0 {
@@ -492,105 +500,49 @@ func (s *Server) handlePaperSummary(w http.ResponseWriter, r *http.Request) {
 		"realizedPnl":   math.Round(realizedPnL*100) / 100,
 		"unrealizedPnl": math.Round(unrealizedPnL*100) / 100,
 		"totalFees":     math.Round(totalFees*100) / 100,
-		"feeRatePct":    1.12,
+		"feeRatePct":    analytics.CSEFeePctRetail,
 		"positions":     positions,
 		"orders":        txs,
+		"pendingOrders": pending,
+		"reservedCash":  reserved,
+		"rules":         store.PaperTradingRules(time.Now()),
 	})
 }
 
+// handlePlacePaperOrder places a paper order under the CSE trading rules in
+// internal/papertrade: it fills only during the session at a price traded
+// today, within the price band and the session volume, with CSE fees; orders
+// that cannot fill yet rest as pending (see /api/v1/paper/orders).
 func (s *Server) handlePlacePaperOrder(w http.ResponseWriter, r *http.Request) {
-	repo := s.store.Repo()
-	if repo == nil {
-		writeError(w, http.StatusServiceUnavailable, "PostgreSQL is required for paper trading")
+	_, uid, ok := s.userRepo(w, r)
+	if !ok {
 		return
 	}
-	var req struct {
-		Symbol     string  `json:"symbol"`
-		Side       string  `json:"side"` // BUY | SELL
-		Shares     float64 `json:"shares"`
-		LimitPrice float64 `json:"limitPrice,omitempty"`
-		Note       string  `json:"note,omitempty"`
-	}
+	var req store.PaperOrderRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		writeError(w, http.StatusBadRequest, "invalid JSON")
 		return
 	}
-	sym := normalizeCSESymbol(req.Symbol)
-	side := strings.ToUpper(strings.TrimSpace(req.Side))
-	if sym == "" || (side != "BUY" && side != "SELL") || req.Shares <= 0 {
-		writeError(w, http.StatusBadRequest, "symbol, side (BUY/SELL), and positive shares are required")
+	if strings.TrimSpace(req.Symbol) == "" {
+		writeError(w, http.StatusBadRequest, "symbol is required")
 		return
 	}
-
-	if req.Shares != math.Trunc(req.Shares) {
-		writeError(w, http.StatusBadRequest, "shares must be a whole number (CSE trades whole shares)")
-		return
-	}
-	q, ok := s.store.StockBySymbol(sym)
-	if !ok || q.Price <= 0 {
-		writeError(w, http.StatusBadRequest, fmt.Sprintf("no live market price for %s; paper orders fill only at a known last traded price", sym))
-		return
-	}
-	execPrice, err := paperFillPrice(side, q.Price, req.LimitPrice)
-	if err != nil {
-		writeError(w, http.StatusBadRequest, err.Error())
-		return
-	}
-	fees := math.Round(req.Shares*execPrice*cseStatutoryFeeRate*100) / 100
-
 	ctx, cancel := context.WithTimeout(r.Context(), 10*time.Second)
 	defer cancel()
-	created, _, err := repo.PlacePaperOrder(ctx, db.PaperOrder{
-		UserID:    s.currentUserID(r),
-		TradeDate: tz.Today(),
-		Symbol:    sym,
-		Side:      side,
-		Shares:    req.Shares,
-		Price:     execPrice,
-		FeesLKR:   fees,
-		Note:      req.Note,
-	})
-	var orderErr *db.PaperOrderError
-	if errors.As(err, &orderErr) {
-		writeError(w, http.StatusBadRequest, orderErr.Error())
+	order, tx, err := s.store.PlacePaperOrder(ctx, uid, req, time.Now())
+	if errors.Is(err, store.ErrPaperOrder) {
+		writeError(w, http.StatusBadRequest, strings.TrimPrefix(err.Error(), store.ErrPaperOrder.Error()+": "))
 		return
 	}
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, err.Error())
 		return
 	}
-	writeJSON(w, http.StatusCreated, created)
-}
-
-// paperFillPrice decides the fill price of a paper order. Paper trading has
-// no order book, so orders fill immediately at the last traded price or not
-// at all: a market order (no limit) fills at last; a buy limit fills at last
-// only when the limit is at or above it, a sell limit only when the limit is
-// at or below it. Limits far from the market are rejected as input errors.
-func paperFillPrice(side string, last, limit float64) (float64, error) {
-	if last <= 0 {
-		return 0, fmt.Errorf("no last traded price")
+	status := http.StatusAccepted
+	if tx != nil {
+		status = http.StatusCreated
 	}
-	if limit < 0 {
-		return 0, fmt.Errorf("limitPrice must be positive")
-	}
-	if limit == 0 {
-		return last, nil
-	}
-	if limit > last*1.5 || limit < last*0.5 {
-		return 0, fmt.Errorf("limit price LKR %.2f is more than 50%% away from the last traded price LKR %.2f", limit, last)
-	}
-	switch side {
-	case "BUY":
-		if limit+1e-9 < last {
-			return 0, fmt.Errorf("buy limit LKR %.2f is below the last traded price LKR %.2f; paper orders do not rest, so it cannot fill", limit, last)
-		}
-	case "SELL":
-		if limit-1e-9 > last {
-			return 0, fmt.Errorf("sell limit LKR %.2f is above the last traded price LKR %.2f; paper orders do not rest, so it cannot fill", limit, last)
-		}
-	}
-	return last, nil
+	writeJSON(w, status, map[string]any{"order": order, "transaction": tx})
 }
 
 func (s *Server) handleResetPaperAccount(w http.ResponseWriter, r *http.Request) {

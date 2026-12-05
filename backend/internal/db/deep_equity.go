@@ -568,6 +568,10 @@ func (r *Repo) ResetPaperAccount(ctx context.Context, userID string, initialCash
 	if _, err := tx.Exec(ctx, `DELETE FROM portfolio_transactions WHERE user_id = $1 AND account_type = 'paper'`, userID); err != nil {
 		return PaperAccount{}, err
 	}
+	if _, err := tx.Exec(ctx, `UPDATE paper_orders SET status = 'cancelled', reason = 'paper account reset', updated_at = NOW()
+		WHERE user_id = $1 AND status = 'pending'`, userID); err != nil {
+		return PaperAccount{}, err
+	}
 	var acct PaperAccount
 	err = tx.QueryRow(ctx, `
 		INSERT INTO paper_accounts (user_id, cash_lkr, initial_cash_lkr, updated_at)

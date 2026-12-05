@@ -16,7 +16,7 @@ import { StatusBar } from "@/components/StatusBar";
 import { StockExplorer } from "@/components/StockExplorer";
 import { TopBar } from "@/components/TopBar";
 import { WirePanel } from "@/components/WirePanel";
-import { WatchlistBar } from "@/components/watchlist/WatchlistBar";
+import { WatchlistWorkspace } from "@/components/watchlist/WatchlistWorkspace";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useMarketStream } from "@/hooks/useMarketStream";
 import { openPopoutWindow, useTerminalSync, type LinkGroup } from "@/hooks/useTerminalSync";
@@ -482,7 +482,7 @@ export function App() {
                     compactPane
                     onOpenFullProfile={() => setDesk("explorer")}
                   />
-                  {preset === "watchlist" && <WatchlistBar />}
+                  <WatchlistWorkspace enabled={preset === "watchlist"} onOpen={(sym) => handleSelectStock(sym, true)}>
                   <MarketTable
                     stocks={stocks}
                     loading={stocksQuery.isLoading}
@@ -496,6 +496,7 @@ export function App() {
                     onSelectStock={(sym) => handleSelectStock(sym, false)}
                     onOpenProfile={(sym) => handleSelectStock(sym, true)}
                   />
+                  </WatchlistWorkspace>
                 </>
               )}
             </section>

@@ -131,6 +131,9 @@ func (r *Repo) ReassignUserData(ctx context.Context, fromID, toID string) (Reass
 		}
 		res.PaperAccount = tag.RowsAffected() > 0
 		txFilter = `TRUE`
+		if _, err := tx.Exec(ctx, `UPDATE paper_orders SET user_id = $2 WHERE user_id = $1`, fromID, toID); err != nil {
+			return res, err
+		}
 	}
 	// Imported rows that the target already has (same fingerprint) are dropped
 	// instead of violating the unique index.

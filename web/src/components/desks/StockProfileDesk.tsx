@@ -46,6 +46,7 @@ import { TickerLink } from "@/components/TickerLink";
 import { InvestorLink } from "@/components/InvestorLink";
 import { FilingStatusBadge, filingPeriodLabel, isUsableFiling } from "@/components/FilingStatusBadge";
 import { Skeleton, TopProgressBar } from "@/components/ui/skeleton";
+import { StockResearchActions } from "@/components/research/StockNotes";
 
 interface StockProfileDeskProps {
   symbol: string;
@@ -526,6 +527,7 @@ export function StockProfileDesk({
               >
                 <Star className={`h-3.5 w-3.5 ${starred ? "fill-amber-500" : ""}`} />
               </button>
+              <StockResearchActions symbol={symbol} />
 
               <div className="min-w-[125px]">
                 <div className="font-mono text-lg font-bold leading-none text-foreground tabular">

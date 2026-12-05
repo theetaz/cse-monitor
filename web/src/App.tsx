@@ -14,6 +14,7 @@ import { StatusBar } from "@/components/StatusBar";
 import { StockExplorer } from "@/components/StockExplorer";
 import { TopBar } from "@/components/TopBar";
 import { WirePanel } from "@/components/WirePanel";
+import { WatchlistBar } from "@/components/watchlist/WatchlistBar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useMarketStream } from "@/hooks/useMarketStream";
 import { openPopoutWindow, useTerminalSync, type LinkGroup } from "@/hooks/useTerminalSync";
@@ -56,6 +57,9 @@ const BacktestDesk = lazy(() =>
 );
 const CalendarDesk = lazy(() =>
   import("@/components/desks/CalendarDesk").then((m) => ({ default: m.CalendarDesk }))
+);
+const CompareDesk = lazy(() =>
+  import("@/components/desks/CompareDesk").then((m) => ({ default: m.CompareDesk }))
 );
 const WorkflowsDesk = lazy(() =>
   import("@/components/desks/WorkflowsDesk").then((m) => ({ default: m.WorkflowsDesk }))
@@ -458,6 +462,7 @@ export function App() {
                     compactPane
                     onOpenFullProfile={() => setDesk("explorer")}
                   />
+                  {preset === "watchlist" && <WatchlistBar />}
                   <MarketTable
                     stocks={stocks}
                     loading={stocksQuery.isLoading}
@@ -564,6 +569,14 @@ export function App() {
               )}
 
               {desk === "backtest" && <BacktestDesk defaultSymbol={selectedSymbol} />}
+
+              {desk === "compare" && (
+                <CompareDesk
+                  stocks={stocks}
+                  defaultSymbol={selectedSymbol}
+                  onInspectStock={(sym) => handleSelectStock(sym, true)}
+                />
+              )}
 
               {desk === "calendar" && (
                 <CalendarDesk onInspectStock={(sym) => handleSelectStock(sym, true)} />

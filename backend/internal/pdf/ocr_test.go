@@ -2,6 +2,7 @@ package pdf
 
 import (
 	"context"
+	"fmt"
 	"os"
 	"os/exec"
 	"strings"
@@ -63,7 +64,7 @@ func TestOCRHelpers(t *testing.T) {
 	if !NeedsOCR("\f\f  \f") || NeedsOCR(loadFixture(t, "calt_q2.txt")) {
 		t.Error("NeedsOCR")
 	}
-	text := "cover letter with enough words " + strings.Repeat("word ", 60) + "\f\f\fnotes page " + strings.Repeat("word ", 30) + "\f"
+	text := "cover letter with enough words " + strings.Repeat("word ", 80) + "\f\f\fnotes page " + strings.Repeat("word ", 80) + "\f"
 	if !NeedsOCR(text) || len(ImagePages(text)) != 2 {
 		t.Errorf("partly scanned: NeedsOCR %v image pages %v", NeedsOCR(text), ImagePages(text))
 	}
@@ -97,5 +98,34 @@ func TestOCRTextScannedPDF(t *testing.T) {
 	fp := ParseFiling(q2026SepPeriod, txt)
 	if !fp.OCR || len(fp.Statements.Facts) == 0 {
 		t.Fatalf("ocr %v facts %d (%s)", fp.OCR, len(fp.Statements.Facts), fp.Statements.Reason)
+	}
+}
+
+// KZOO (Ceylon Land & Equity) types a contents page, footnotes and a "Page n of 9" footer over
+// scanned statements. The contents line "Statement of Profit or Loss ... -1" must not count as
+// a statement, and the footnote-only pages are image pages for OCR.
+func TestNeedsOCRScannedWithContentsLine(t *testing.T) {
+	text := loadFixture(t, "kzoo_q1_scanned.txt")
+	if !NeedsOCR(text) {
+		t.Fatal("scanned KZOO filing with a contents page not sent to OCR")
+	}
+	if got := fmt.Sprint(ImagePages(text)); got != "[2 3 4 5 8]" {
+		t.Errorf("image pages = %s, want [2 3 4 5 8]", got)
+	}
+
+	// A short typed line over a scanned page is still an image page; a real statement is not.
+	scanned := "Page 2 of 9                 INTERIM FINANCIAL STATEMENTS\n1. The above figures are provisional."
+	if !imageLike(scanned) {
+		t.Error("footer-only page not image-like")
+	}
+	statement := "STATEMENT OF FINANCIAL POSITION\n" + strings.Repeat("Property, plant and equipment   1,234,567   1,100,200\n", 8)
+	if imageLike(statement) {
+		t.Error("statement page taken for an image")
+	}
+	if amountCount("Statement of Profit or Loss and Other Comprehensive Income -1 30TH JUNE 2026") != 0 {
+		t.Error("contents line or year counted as an amount")
+	}
+	if NeedsOCR(statement + "\f" + strings.Repeat("narrative text ", 40) + "\f\f\f") {
+		t.Error("filing with a text statement page sent to OCR")
 	}
 }

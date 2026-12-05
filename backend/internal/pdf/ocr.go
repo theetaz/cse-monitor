@@ -49,15 +49,37 @@ func OCRAvailable() bool {
 }
 
 // NeedsOCR reports whether pdftotext output lacks the statements because pages are images:
-// the document has almost no text, or it has image-only pages and no statement heading.
+// the document has almost no text, or it has image pages and no page with a statement heading
+// and statement figures. A heading alone is not enough: a contents page lists "Statement of
+// Profit or Loss ... 1" while the statements themselves are scanned (KZOO's filings do this).
 func NeedsOCR(text string) bool {
 	if nonSpace(text) < 200 {
 		return true
 	}
-	if statementHeadingRe.MatchString(text) {
-		return false
+	for _, p := range strings.Split(text, "\f") {
+		if statementHeadingRe.MatchString(p) && amountCount(p) >= minStatementAmounts {
+			return false
+		}
 	}
 	return len(imagePages(text)) >= 2
+}
+
+// minStatementAmounts is the fewest money amounts a text page needs to count as a statement.
+const minStatementAmounts = 12
+
+// amountRe matches amounts as statements print them: grouped thousands (1,234 or (12,345)) or
+// a bare number of four or more digits that is not a year.
+var amountRe = regexp.MustCompile(`\(?\d{1,3}(?:,\d{3})+(?:\.\d+)?\)?|\b\d{4,}(?:\.\d+)?\b`)
+
+func amountCount(page string) int {
+	n := 0
+	for _, m := range amountRe.FindAllString(page, -1) {
+		if len(m) == 4 && (strings.HasPrefix(m, "19") || strings.HasPrefix(m, "20")) {
+			continue // a year such as 2026
+		}
+		n++
+	}
+	return n
 }
 
 var statementHeadingRe = regexp.MustCompile(`(?i)statements?\s+of\s+(?:profit|comprehensive|financial\s+position|income)|income\s+statement|balance\s+sheet`)
@@ -72,7 +94,9 @@ func nonSpace(s string) int {
 	return n
 }
 
-// ImagePages returns the 1-based numbers of pages with (almost) no text.
+// ImagePages returns the 1-based numbers of pages that are (almost certainly) images: no text,
+// or only a few short lines without figures, such as the footnotes and "Page 2 of 9" footer
+// that some companies type over a scanned statement.
 func ImagePages(text string) []int { return imagePages(text) }
 
 // MergeOCR replaces the pages of pdftotext output that OCRText read, keeping the text layer of
@@ -103,7 +127,7 @@ func MergeOCR(text, ocr string) string {
 func imagePages(text string) []int {
 	var out []int
 	for i, p := range strings.Split(text, "\f") {
-		if nonSpace(p) < 40 {
+		if imageLike(p) {
 			out = append(out, i+1)
 		}
 	}
@@ -112,6 +136,25 @@ func imagePages(text string) []int {
 		out = out[:n-1]
 	}
 	return out
+}
+
+// imageLike reports whether a text-layer page carries too little to be the page's content: under
+// 40 visible characters, or under 300 with at most six text lines and no more than two amounts.
+func imageLike(page string) bool {
+	ns := nonSpace(page)
+	if ns < 40 {
+		return true
+	}
+	if ns >= 300 || amountCount(page) > 2 {
+		return false
+	}
+	lines := 0
+	for _, l := range strings.Split(page, "\n") {
+		if strings.TrimSpace(l) != "" {
+			lines++
+		}
+	}
+	return lines <= 6
 }
 
 // OCRText reads the statement pages of a scanned filing. candidates limits the pages considered

@@ -2,6 +2,7 @@ package db
 
 import (
 	"context"
+	"log"
 	"time"
 
 	"github.com/theetaz/cse-monitor/backend/internal/jobs"
@@ -70,7 +71,13 @@ func (r *Repo) SaveJobRun(ctx context.Context, rec jobs.Record, run jobs.Run) er
 	`, run.Name, run.Trigger, run.StartedAt, run.FinishedAt, run.Status, run.Error); err != nil {
 		return err
 	}
-	return tx.Commit(ctx)
+	if err := tx.Commit(ctx); err != nil {
+		return err
+	}
+	if err := r.pruneJobRuns(ctx); err != nil {
+		log.Printf("job_runs prune: %v", err)
+	}
+	return nil
 }
 
 // TryJobLock implements jobs.Locker with a session-level PostgreSQL advisory lock,

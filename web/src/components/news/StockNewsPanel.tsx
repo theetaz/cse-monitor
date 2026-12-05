@@ -3,6 +3,7 @@ import { ExternalLink, Info } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { newsApi } from "@/lib/api/news";
 import { TagChips } from "@/components/news/TaggedNewsList";
+import { t } from "@/lib/i18n";
 
 /** Per-stock news sidebar (N2/P7): stories that name the company, by legal name or press alias. */
 export function StockNewsPanel({ symbol, onOpenProfile }: { symbol: string; onOpenProfile?: (s: string) => void }) {
@@ -22,7 +23,7 @@ export function StockNewsPanel({ symbol, onOpenProfile }: { symbol: string; onOp
   if (q.isError || !q.data) {
     return (
       <div className="border border-dashed border-border p-3 text-center font-mono text-[11px] text-rose-500">
-        News unavailable: {(q.error as Error)?.message || "no response"}
+        {t("news.stock.unavailable", { message: (q.error as Error)?.message || t("screener.presets.noResponse") })}
       </div>
     );
   }
@@ -32,13 +33,13 @@ export function StockNewsPanel({ symbol, onOpenProfile }: { symbol: string; onOp
       <div className="flex items-start gap-1 border border-border bg-muted/30 px-2 py-1 font-mono text-[9.5px] text-muted-foreground" title={d.method}>
         <Info className="mt-[1px] h-3 w-3 shrink-0" />
         <span>
-          Matched on {d.matchNames.length > 0 ? d.matchNames.map((n) => `"${n}"`).join(", ") : "the ticker only"}
+          {d.matchNames.length > 0 ? t("news.stock.matchedOn", { names: d.matchNames.map((n) => `"${n}"`).join(", ") }) : t("news.stock.matchedTicker")}
           {d.searchNote ? `. ${d.searchNote}` : ""}
         </span>
       </div>
       {d.media.length === 0 ? (
         <div className="border border-dashed border-border p-3 text-center font-mono text-[11px] text-muted-foreground">
-          No stored or searched story names {d.company || symbol}.
+          {t("news.stock.none", { name: d.company || symbol })}
         </div>
       ) : (
         d.media.map((n, i) => (
@@ -56,7 +57,7 @@ export function StockNewsPanel({ symbol, onOpenProfile }: { symbol: string; onOp
               <TagChips tags={n.tags.filter((tx) => tx.symbol.split(".")[0] !== symbol.split(".")[0])} onOpenProfile={onOpenProfile} />
               <span className="min-w-0 truncate text-right" title={`${n.source} · ${n.dateIso || n.date}`}>
                 {n.source} · {n.dateIso || n.date}
-                {n.origin === "search" ? " · search" : ""}
+                {n.origin === "search" ? ` · ${t("news.stock.search")}` : ""}
               </span>
             </div>
           </div>

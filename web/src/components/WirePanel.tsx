@@ -143,9 +143,9 @@ export function WirePanel({
             title={sources
               .map(
                 (src) =>
-                  `${src.name}: ${src.ok ? "ok" : `failing (${src.lastError || "error"})`}${
-                    src.stale ? ", showing last-known-good items" : ""
-                  }${src.lastSuccess ? `, last success ${src.lastSuccess}` : ""}`
+                  `${src.name}: ${src.ok ? t("markets.wire.ok") : t("markets.wire.failing", { error: src.lastError || "error" })}${
+                    src.stale ? `, ${t("markets.wire.stale")}` : ""
+                  }${src.lastSuccess ? `, ${t("markets.wire.lastSuccess", { when: src.lastSuccess })}` : ""}`
               )
               .join("\n")}
           >

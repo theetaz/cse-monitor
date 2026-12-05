@@ -64,7 +64,11 @@
     "sources": "Sources {up}/{total} up:",
     "cached": " (cached)",
     "down": " (down)",
-    "allFailing": "All news sources are failing."
+    "allFailing": "All news sources are failing.",
+    "ok": "ok",
+    "failing": "failing ({error})",
+    "stale": "showing last-known-good items",
+    "lastSuccess": "last success {when}"
   },
   "heatmap": {
     "metric": {

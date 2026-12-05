@@ -243,6 +243,8 @@ docker compose --profile full up --build
 
 This starts PostgreSQL/TimescaleDB, Redis, the backend on `http://localhost:8090` and the Nginx-hosted web terminal on **http://localhost:5180**, which proxies `/api/`, `/c/`, `/sitemap.xml` and `/robots.txt` to the backend. The backend applies migrations on start. Its environment comes from the `backend` service in `docker-compose.yml`, which reads every setting from `.env` with the defaults listed under [Configuration](#configuration).
 
+To run it on a server (loopback-only ports, HTTPS through nginx or Tailscale, nightly backups, moving an existing database), see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+
 The database starts empty. Load history once with the backfill commands below, run from the host against the exposed database:
 
 ```bash

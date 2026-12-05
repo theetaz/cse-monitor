@@ -552,8 +552,10 @@ func Derive(symbol string, facts []db.FilingFact, shares float64, today time.Tim
 				eq, elabel = buildSeries(facts, pdf.FieldTotalEquity, v.Entity, lenient), "total equity"
 			}
 			ep, et, eok := eq.latestBalance()
-			// The reported figure wins unless equity is materially newer (more than a quarter).
-			useReported := nok && (!eok || shares <= 0 || !et.After(pdf.AddMonthsEnd(nt, 4)))
+			// The reported figure wins unless equity is for a later balance date: a quarter-old
+			// NAV per share is staler than equity ÷ issued shares, which is checked below against
+			// the reported figure at the reported date.
+			useReported := nok && (!eok || shares <= 0 || !et.After(nt))
 			switch {
 			case useReported:
 				if val, nonzero := roundPerShare(np.value); nonzero {

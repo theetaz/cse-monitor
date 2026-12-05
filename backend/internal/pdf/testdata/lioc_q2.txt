@@ -64,3 +64,40 @@ Sgd.                                                                   Sgd.
 K. Raghu                                                   H.Manil Anthony Jayasinghe
 Managing Director                                          Director
 Date : 16th October 2026                                   Date : 16th October 2026
+Lanka IOC PLC
+Statement of Comprehensive Income
+(all amounts in Sri Lanka Rupees 000's)
+                                                           Three Months Ended                 Six Months Ended
+                                                         July- Sep        July- Sep         Apr- Sep        Apr- Sep
+                                                          2026-27          2025-26          2026-27         2025-26
+
+Revenue                                                  97,311,908       70,356,099     189,418,981      132,894,520
+Cost of Sales                                            (94,841,135)    (64,624,411)    (183,157,950)   (122,366,350)
+Gross Profit                                              2,470,773       5,731,688        6,261,031       10,528,170
+
+
+Other Operating Income                                      133,853             47,889       162,577         149,545
+
+Selling and Distribution Expenses                         (2,100,066)     (2,481,131)      (4,003,644)     (4,802,040)
+Administrative Expenses                                     (800,530)       (797,336)      (1,621,987)     (1,507,359)
+Operating Profit/(Loss)                                    (295,970)      2,501,110          797,977       4,368,316
+
+
+Finance Income                                            1,758,219        1,306,284       2,822,581        2,453,887
+Finance Expenses                                             (83,585)       (119,529)        (172,783)       (229,060)
+Profit/(Loss) Before Tax                                  1,378,664       3,687,865        3,447,775       6,593,143
+Income Tax                                                  (416,151)       (730,607)        (957,966)     (1,312,860)
+Profit/(Loss) for the period                               962,513        2,957,258        2,489,809       5,280,283
+
+
+Other Comprehensive Income /(Loss)
+Items that will not be reclassified to profit or loss:
+Actuarial Loss on Defined Benefit Obligations                    -                 -              -               -
+Income tax on other Comprehensive income/(loss)                  -                 -              -               -
+Fair Value Adjustment on CPSTL                                   -                 -              -               -
+                                                                                   -                              -
+Total Comprehensive Income/(Loss), Net of Tax              962,513        2,957,258        2,489,809       5,280,283
+
+
+Earnings Per Share                                              1.81              5.55           4.68            9.92
+(The above figures are unaudited)

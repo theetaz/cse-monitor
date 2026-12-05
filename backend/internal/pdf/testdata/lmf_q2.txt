@@ -1,0 +1,129 @@
+                                                       LANKA MILK FOODS (CWE) PLC.
+                                                    CONDENSED FINANCIAL STATEMENTS
+                                              FOR THE SIX MONTHS ENDED 30TH SEPTEMBER 2026
+                                       STATEMENT OF PROFIT OR LOSS AND OTHER COMPREHENSIVE INCOME
+
+
+                                                                                                 GROUP
+
+                                                                 Quarter Ended                              FOR THE SIX MONTHS ENDED
+
+                                                           2026.09.30     2025.09.30       Change         2026.09.30      2025.09.30    Change
+                                                            Rs. 000's      Rs. 000's       Rs. 000's       Rs. 000's       Rs. 000's    Rs. 000's
+                                                                                            + / (-)                                      + / (-)
+
+Revenue                                                      6,818,067       5,415,955       1,402,112      12,665,526     10,084,324    2,581,202
+
+Cost of Sales                                              (5,565,467)      (4,342,903)    (1,222,564)-    (10,242,177)   (8,050,432)   (2,191,745)
+GROSS PROFIT/(LOSS)                                           1,252,600        1,073,052       179,548        2,423,349     2,033,892       389,457
+
+Other Operating Income                                         363,779          48,790         314,989          688,034       425,246       262,788
+Administrative Expenses                                      (442,279)       (351,698)        (90,581)        (815,922)     (652,773)     (163,149)
+Distribution Expenses                                        (422,606)       (280,286)       (142,320)        (808,873)     (546,607)     (262,266)
+Other Operating Expenses                                        (1,621)        147,597       (149,218)         (58,511)      (41,929)      (16,582)
+PROFIT/(LOSS) FROM OPERATIONS                                   749,873         637,455        112,418       1,428,077      1,217,829      210,248
+Finance Income                                                 543,736         406,462        137,274          568,671        458,841      109,830
+Finance Expense                                              (141,297)       (115,291)        (26,006)       (284,218)      (254,581)      (29,637)
+Net Finance - Income / (Expense)                               402,439           291,171       111,268         284,453        204,260        80,193
+PROFIT /(LOSS) BEFORE TAXATION                                1,152,312          928,626       223,686       1,712,530      1,422,089       290,441
+
+Income Tax (Expenses)/Reversal                               (181,129)       (119,642)        (61,487)        (317,405)     (236,018)      (81,387)
+PROFIT/(LOSS) FOR THE PERIOD                                   971,183           808,984        162,199      1,395,125      1,186,071       209,054
+
+Other Comprehensive Income/(Expense) for the Period
+Items that will never be reclassified to profit or loss
+
+Tax change
+Net        in Comprehensive
+    On Other  Fair Value of Equity Securities-at FVOCI
+                              Income                         (873,839)-      4,170,141-    (5,043,980)-      2,503,933-     7,518,064
+                                                                                                                                    -   (5,014,131)
+                                                                                                                                                  0
+Other Comprehensive Income/(Expense) for the Period           (873,839)       4,170,141     (5,043,980)      2,503,933      7,518,064   (5,014,131)
+Total Comprehensive Income/(Expense) For the Period              97,344       4,979,125     (4,881,781)      3,899,058      8,704,135   (4,805,077)
+Profit /(Loss) Attributable To:
+Owners of the Company                                          971,223           809,015       162,208       1,395,208      1,186,133       209,075
+Non Controlling Interest                                           (40)             (31)            (9)           (83)           (62)          (21)
+PROFIT/(LOSS) FOR THE PERIOD                                    971,183          808,984        162,199
+                                                                                                      -      1,395,125      1,186,071       209,054
+Total Comprehensive Income/(Expense) Attributable To :
+Owners of the Company                                           97,384        4,979,156    (4,881,772)       3,899,141      8,704,197   (4,805,056)
+Non Controlling Interest                                          (40)             (31)             (9)            (83)          (62)           (21)
+Total Comprehensive Income/(Expense) For the Period             97,344        4,979,125     (4,881,781)      3,899,058      8,704,135    (4,805,077)
+EARNINGS PER SHARE OF Rs.                                        2.43             2.02                            3.49          2.97
+                                                          STATEMENT OF FINANCIAL POSITION
+
+                                                                                                         GROUP                                       COMPANY
+                                                                                                                         .                                                .
+As At                                                                                       2026.09.30            2026.03.31               2026.09.30             2026.03.31
+                                                                                             Rs. 000's             Rs. 000's                Rs. 000's              Rs. 000's
+ASSETS
+NON-CURRENT ASSETS
+Property Plant and Equipment                                                                 6,659,640             6,360,749                   199,477                182,839
+Intangible Assets                                                                                  374                   747                       374                    747
+Investment in Subsidiaries                                                                        -                      -                  5,015,000              5,015,000
+Other Investments                                                                           30,964,230            27,962,160                30,964,230             27,962,160
+Biological Assets                                                                            3,777,805             3,633,867                         -                   -
+Deferred Tax Asset                                                                            217,068                241,192                   16,517                 21,617
+Right
+Net    Of Use Assets
+    Investment                                                                                 225,789
+                                                                                                   -                 230,319
+                                                                                                                          -                       176-                   194-
+TOTAL NON CURRENT ASSETS                                                                    41,844,906             38,429,034               36,195,774            33,182,557
+CURRENT ASSETS
+Inventories                                                                                   5,479,645              5,196,426               1,333,450               1,830,860
+Biological Assets                                                                               23,094                  58,039                     -                      -
+Other Investments                                                                                  -                   522,321                     -                   522,321
+Trade Receivable                                                                              1,909,927              1,664,449                  464,702                564,022
+Other Receivables                                                                               302,158                427,227                  201,267                166,208
+Amounts Due from Related Parties                                                                50,910                 50,770                 2,421,411              1,863,556
+Income Tax Receivables                                                                           9,500                  9,501                         -                      -
+Cash & Cash equivalents                                                                         428,641                467,227                  260,613                358,724
+TOTAL CURRENT ASSETS                                                                          8,203,875              8,395,960                4,681,443              5,305,691
+TOTAL ASSETS                                                                                50,048,781             46,824,994               40,877,217             38,488,248
+EQUITY AND LIABILITIES
+EQUITY
+Stated Capital ( Note 7)                                                                       999,950                999,950                  999,950                999,950
+Capital Reserves                                                                               105,116                105,116                  105,116                105,116
+Fair ValueThrough Other Comprehensive Income Reserve                                        29,895,007             27,391,073               29,895,007             27,391,073
+Revenue Reserves                                                                            11,054,215              9,659,007                8,683,608              7,910,622
+Total Equity attributable to Equity Holders                                                 42,054,288             38,155,146               39,683,681             36,406,761
+of the company
+Non Controlling Interest                                                                            (852)                    (769)                      -                       -
+TOTAL EQUITY                                                                                42,053,436             38,154,377               39,683,681             36,406,761
+
+LIABILITIES
+NON-CURRENT LIABILITIES
+Loans and Borrowings                                                                            966,750             1,031,250                   123,000                    -
+Lease Liabilities                                                                               609,957               634,746                       257                    243
+Deferred Tax Liability                                                                        1,140,999             1,093,712                          -                   -
+Retirement Benefits Obligations                                                                 290,720               268,495                    127,569                117,071
+TOTAL NON CURRENT LIABILITIES                                                                  3,008,426               3,028,203                  250,826                117,314
+CURRENT LIABILITIES
+Trade and Other Payables                                                                     1,215,869             1,326,219                   231,538               360,957
+Amounts Due to Related Parties                                                                 123,852                93,018                   122,130               338,938
+Income Tax Payable                                                                            144,184                257,778                    4,204                112,024
+Loans and Borrowings                                                                          925,000              2,125,000                         -                   -
+Shoart Term Borrowings                                                                      1,850,000              1,100,000                  550,000              1,100,000
+Lease Liabilities                                                                              59,838                 61,858                       18                     18
+Bank Overdraft                                                                                668,176                678,541                   34,820                 52,236
+TOTAL CURRENT LIABILITIES                                                                    4,986,919              5,642,414                  942,710              1,964,173
+TOTAL LIABILITIES                                                                            7,995,345              8,670,617                1,193,536              2,081,487
+TOTAL EQUITY AND LIABILITIES                                                                50,048,781             46,824,994               40,877,217             38,488,248
+
+Net Asset Value Per Share Rs. Cts.                                                                 105.14                    95.39                    99.21                    91.02
+
+I certify that the Financial Statements have been prepared in compliance with the requirements of Companies Act No 07 of 2007.
+                                                                                         The Board of Directors is responsible for the preparation and presentation of these
+                                                                                         Financial statements .Signed for and on behalf of the Board by,
+
+
+
+
+ W.A Dharmathilaka
+Group Chief Financial Officer                                                            C.R Jansz                                    C.R
+                                                                                                                                       D.Hasitha.
+                                                                                                                                          Jansz S. Jayawardena
+09th November 2026                                                                       Chairman                                     Director
+                                                                                                                                      Director

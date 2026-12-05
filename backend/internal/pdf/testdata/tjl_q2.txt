@@ -1,0 +1,197 @@
+TEEJAY LANKA PLC
+
+
+
+
+Statement of Profit or Loss
+(All amounts in Sri Lanka Rupees Thousands)
+                                                                 -0.7%            -0.9%                        -0.8%            -1.0%
+
+                                                                                                       Group
+                                                                         Quarter Ended                                 Period Ended                Year Ended
+                                                                         30 September                                  30 September                 31 March
+                                                            2026             2025         Variance     2026                2025         Variance      2026
+                                                          Unaudited       Unaudited                  Unaudited          Unaudited                    Audited
+
+Revenue from contracts with customers                      18,309,930      15,483,088       18%        33,946,718         31,251,874      9%         60,044,407
+
+Cost of sales                                             (16,700,103)     (14,241,840)    -17%       (32,023,156)       (28,758,637)    -11%       (55,054,441)
+
+Gross profit                                                1,609,827       1,241,248       30%         1,923,562          2,493,237     -23%         4,989,966
+                                                                 8.8%            8.0%                        5.7%               8.0%                       8.3%
+Other income - net                                            124,853          77,766       61%           257,472            145,273      77%           580,021
+
+Distribution expenses                                        (130,129)       (142,395)      9%           (266,301)          (304,424)     13%          (505,106)
+
+Administrative expenses                                      (821,761)       (914,076)      10%        (1,754,139)        (1,871,412)     6%         (4,406,001)
+
+Net impairment (provision)/reversal on financial assets       (16,115)         32,229      -150%          (68,451)          282,851      -124%         (216,627)
+
+Results from operating activities                             766,675         294,772      160%            92,143            745,525     -88%           442,253
+                                                                 4.2%            1.9%                        0.3%               2.4%                       0.7%
+Finance income                                                 55,650         104,279      -47%           193,985            201,480      -4%           619,936
+Finance costs                                                (189,533)       (181,488)      -4%          (309,806)          (364,751)     15%          (741,158)
+Finance (costs)/income- net                                  (133,883)        (77,209)     -73%          (115,821)          (163,271)     29%          (121,222)
+
+Profit/(loss) before tax                                      632,792         217,563      191%           (23,678)           582,254     -104%          321,031
+                                                                 3.5%            1.4%                        -0.1%              1.9%                       0.5%
+Income tax (expense) / credit                                (231,216)        (67,689)     -242%          (54,622)          (225,109)     76%          (267,935)
+
+Profit/(loss) for the period                                 401,576          149,874      168%           (78,300)          357,145      -122%          53,096
+                                                                2.2%            0.97%                       -0.23%            1.14%                       0.1%
+Attributable to:
+Equity holders of the parent                                 401,576          149,874      168%           (78,300)          357,145      -122%          53,096
+Non-controlling interest                                          Nil              Nil      Nil                Nil               Nil       Nil              Nil
+                                                             401,576          149,874      168%           (78,300)          357,145      -122%          53,096
+
+
+
+Basic earnings/(loss) per share (LKR)                            0.56             0.21                      (0.11)              0.50                       0.07
+PE
+
+
+
+
+                                                                                                                                                                   |3
+TEEJAY LANKA PLC
+
+
+
+
+Statement Of Financial Position
+(All amounts in Sri Lanka Rupees Thousands)
+
+                                                                                                               Group                                               Company
+                                                                                                     As at 30 September                 As at 31 March        As at 30 September            As at 31 March
+                                                                                                   2026              2025                    2026           2026              2025               2026
+                                                                                                 Unaudited         Unaudited               Audited        Unaudited         Unaudited          Audited
+
+
+ASSETS
+Non - current assets
+Property, plant & equipment                                                                       17,581,247             16,990,800         17,497,628      8,009,010          7,420,419        8,053,898
+Capital work-in-progress                                                                           1,867,024                777,922            830,196      1,848,348            741,443          609,359
+Intangible assets                                                                                    206,134                351,792            280,910        162,292            266,856          217,103
+Goodwill                                                                                             108,489                 99,345            103,664             Nil                Nil              Nil
+Investment in Subsidiaries                                                                                Nil                    Nil                Nil     5,659,201          5,182,224        5,407,530
+Right-of-use assets                                                                                1,750,059              1,563,583          1,719,506        732,976            579,618          719,915
+Deferred tax assets                                                                                2,560,588              1,739,969          2,300,862             Nil                Nil              Nil
+Non-current receivables                                                                                   Nil               474,689                 Nil        70,150            795,877          201,092
+Other financial assets                                                                             1,644,997                     Nil         1,572,025      1,631,400                 Nil       1,558,850
+                                                                                                  25,718,538            21,998,100          24,304,791     18,113,377        14,986,437        16,767,747
+Current assets
+Inventories                                                                                       12,757,864            11,982,668          12,247,187      7,847,679         7,744,102         7,636,732
+Trade and other receivables                                                                       14,046,582            10,814,532          13,223,761     10,636,741         9,924,714        11,474,409
+Current tax receivables                                                                              969,978               935,512             887,005             Nil               Nil               Nil
+Other financial assets                                                                             4,971,172             4,226,171           4,705,623      4,099,041         3,415,379         3,856,627
+Cash and cash equivalents                                                                          6,104,492             5,214,698           3,561,777      4,612,653         3,826,106         2,238,282
+                                                                                                  38,850,088            33,173,581          34,625,353     27,196,114        24,910,301        25,206,050
+Total assets                                                                                      64,568,626            55,171,681          58,930,144     45,309,491        39,896,738        41,973,797
+EQUITY AND LIABILITIES
+Capital and reserves
+Stated capital                                                                                     4,582,871             4,582,871           4,582,871      4,582,871         4,582,871         4,582,871
+Share option scheme                                                                                  186,667               186,667             186,667        186,667           186,667           186,667
+Exchange equalisation reserve                                                                     18,960,764            16,107,306          17,453,771     16,338,419        13,717,929        14,953,327
+Retained earnings                                                                                 10,095,183            10,569,182          10,173,483     10,135,221        10,598,107        10,012,175
+                                                                                                  33,825,485            31,446,026          32,396,792     31,243,178        29,085,574        29,735,040
+Non - current liabilities
+Borrowings                                                                                          3,144,872            1,805,796           3,005,732      1,131,104                Nil          249,416
+Lease liabilities                                                                                   1,353,255            1,287,219           1,249,657        503,345           456,037           465,489
+Deferred tax liabilities                                                                            2,707,012            2,027,667           2,552,304        302,969           645,945           363,910
+Retirement benefit obligations                                                                      1,633,764            1,260,720           1,402,275        989,213           781,456           873,911
+                                                                                                    8,838,903            6,381,402           8,209,968      2,926,631         1,883,438         1,952,726
+Current liabilities
+Trade and other payables                                                                          15,926,509            12,458,463          13,620,817      8,680,695         7,222,862         8,411,828
+Current tax liabilities                                                                              161,679               108,907             131,918        150,444           106,802           115,278
+Lease liabilities                                                                                     88,447                81,332              83,961         19,057            19,754            17,730
+Borrowings                                                                                         5,727,603             4,695,551           4,486,688      2,289,486         1,578,308         1,741,195
+                                                                                                  21,904,238            17,344,253          18,323,384     11,139,682         8,927,726        10,286,031
+Total liabilities                                                                                 30,743,141            23,725,655          26,533,352     14,066,313        10,811,164        12,238,757
+Total equity and liabilities                                                                      64,568,626            55,171,681          58,930,144     45,309,491        39,896,738        41,973,797
+
+Net asset per share                                                                                     46.88                 43.59              44.90          43.31              40.32            41.22
+PBV                                                                                                         0.96
+                                                                                                               0                -                                 -                  -
+I certify that financial statements comply with the requirements of the Companies Act No. 07 of 2007.
+
+
+
+
+sgd.
+Renuja Selvanathan
+Chief Financial Officer
+
+
+
+
+sgd.
+Pubudu De Silva
+Chief Executive Officer
+
+The Board of Directors is responsible for the preparation and presentation of these financial statements.
+
+
+
+
+sgd.                                                                                                               sgd.
+Ashroff Omar                                                                                                       Hasitha Premaratne
+Director                                                                                                           Director
+
+5-Nov-2026
+
+
+
+
+                                                                                                                                                                                                             |7
+TEEJAY LANKA PLC
+
+
+
+
+Statement of Profit or Loss
+(All amounts in United States Dollars)
+                                                                 -0.7%            -0.9%                        -0.8%            -1.0%
+
+                                                                                                       Group
+                                                                         Quarter Ended                                 Period Ended                Year Ended
+                                                                         30 September                                  30 September                 31 March
+                                                            2026             2025         Variance     2026                2025         Variance      2026
+                                                          Unaudited       Unaudited                  Unaudited          Unaudited                    Audited
+
+Revenue from contracts with customers                      55,805,525      52,019,294       7%        105,075,426        105,616,336      -1%       200,335,002
+
+Cost of sales                                             (50,840,063)     (47,848,777)     -6%       (99,121,415)       (97,190,392)     -2%      (183,686,243)
+
+Gross profit                                                4,965,462       4,170,517       19%         5,954,011          8,425,944     -29%        16,648,759
+                                                                 8.9%            8.0%                        5.7%               8.0%                       8.3%
+Other income - net                                            379,085         261,502       45%           796,954            490,954      62%         1,935,212
+
+Distribution expenses                                        (395,220)       (478,080)      17%          (824,283)        (1,028,807)     20%        (1,685,258)
+
+Administrative expenses                                    (2,491,769)      (3,070,553)     19%        (5,429,595)        (6,324,473)     14%       (14,700,388)
+
+Net impairment (provision)/reversal on financial assets       (46,972)        104,055      -145%         (211,877)          955,901      -122%         (722,766)
+
+Results from operating activities                           2,410,586         987,441      144%           285,210          2,519,519     -89%          1,475,559
+                                                                 4.3%            1.9%                        0.3%               2.4%                        0.7%
+Finance income                                                164,564         350,527      -53%           600,442            680,906     -12%          2,068,382
+Finance costs                                                (579,975)       (609,783)      5%           (958,944)        (1,232,683)     22%        (2,472,834)
+Finance (costs)/income- net                                  (415,411)       (259,256)     -60%          (358,502)          (551,777)     35%          (404,452)
+
+Profit/(loss) before tax                                    1,995,175         728,185      174%           (73,292)         1,967,742     -104%        1,071,107
+                                                                 3.6%            1.4%                        -0.1%              1.9%                       0.5%
+Income tax (expense)/credit                                  (725,502)       (225,701)     -221%         (169,072)          (760,762)     78%         (893,951)
+
+Profit/(loss) for the period                                1,269,673         502,484      153%          (242,364)         1,206,980     -120%         177,156
+                                                                 2.3%            1.0%                        -0.2%              1.1%                      0.1%
+
+Attributable to:
+Equity holders of the parent                                1,269,673         502,484      153%          (242,364)         1,206,980     -120%         177,156
+Non-controlling interest                                           Nil             Nil      Nil                Nil                Nil      Nil              Nil
+                                                            1,269,673         502,484      153%          (242,364)         1,206,980     -120%         177,156
+                                                                                                             1.0%               -6.1%
+
+
+
+
+                                                                                                                                                                  | 13

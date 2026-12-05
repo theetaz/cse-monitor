@@ -71,9 +71,9 @@ func TestInferScaleFromEPSOnRealFiling(t *testing.T) {
 }
 
 func TestInferScaleFromMarketCapOnRealFiling(t *testing.T) {
-	// LIOC Q2 2026/27 balance sheet without its unit line: no per-share figures parse, so market
-	// cap / equity decides (P/B 730 in rupees, 0.73 in Rs '000).
-	st := pdf.ParseStatements(titleQ, withoutUnitNotes(t, "lioc_q2.txt"))
+	// LIOC Q2 2026/27 balance sheet (the fixture page before the income statement) without its unit line: no per-share
+	// figures parse, so market cap / equity decides (P/B 730 in rupees, 0.73 in Rs '000).
+	st := pdf.ParseStatements(titleQ, strings.Split(withoutUnitNotes(t, "lioc_q2.txt"), "\f")[1])
 	inf := InferScale(st.Facts, liocQuote)
 	if inf.Scale != 1000 || inf.Method != "market_cap" || !inf.Rescaled() {
 		t.Fatalf("inference %+v", inf)

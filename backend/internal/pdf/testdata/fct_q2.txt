@@ -1,0 +1,114 @@
+STATEMENT OF PROFIT OR LOSS AND OTHER COMPREHENSIVE INCOME
+For the period                                                                                July - September            April - September
+                                                                                                 2026           2025          2026          2025
+                                                                                          (Unaudited)     (Unaudited)   (Unaudited) (Unaudited)
+                                                                                  Notes      Rs. '000        Rs. '000      Rs. '000     Rs. '000
+
+Income                                                                                     1,470,664       2,704,266     2,935,660    6,223,670
+
+Direct income                                                                              1,432,419       2,697,563     2,338,810    6,210,575
+
+Direct expenses                                                                           (1,388,529)     (1,729,910)   (2,592,315)   (3,455,663)
+
+Net trading income/ (loss)                                                                    43,890        967,653       (253,505)   2,754,912
+
+Other income                                                                        1         38,245           6,703       596,850       13,095
+
+Gain/ (loss) on fair valuation of financial assets recognised through profit or              379,518        (755,281)     (791,046)     (10,664)
+loss - measured at fair value
+Net income/ (loss) before operating expenses                                                 461,653        219,075       (447,701)   2,757,343
+
+Operating expenses
+Administrative expenses                                                                     (153,218)       (120,002)     (286,456)    (312,409)
+Sales and distribution expenses                                                               (5,460)         (4,994)       (9,280)     (10,294)
+Other operating expenses                                                                      (7,358)        (50,521)      (14,983)    (137,987)
+                                                                                            (166,036)       (175,517)     (310,719)    (460,690)
+
+Profit/ (loss) before tax                                                                    295,617          43,558      (758,420)   2,296,653
+
+Income tax (expense)/ reversal                                                      2        (91,323)        (25,069)      221,518     (724,777)
+
+Profit/ (loss) for the period                                                                204,294          18,489      (536,902)   1,571,876
+
+Other comprehensive income
+
+Items that will never be reclassified to profit or loss                                          -               -             -             -
+
+Items that are or may be reclassified to profit or loss                                          -               -             -             -
+
+Other comprehensive income                                                                       -               -             -             -
+
+Total comprehensive income/ (loss) for the period                                            204,294          18,489      (536,902)   1,571,876
+
+
+Basic earnings/ (loss) per share (Rs.)                                              3           0.33            0.03         (0.87)         2.55
+
+
+
+Figures in bracket indicate deductions.
+
+
+
+
+ Provisional Financial Statements                                                                              FIRST CAPITAL TREASURIES PLC
+ Quarter ended 30 September 2026                                                                                                                 2
+STATEMENT OF FINANCIAL POSITION
+As at                                                                                 30 September        31 March
+                                                                                              2026            2026
+                                                                                       (Unaudited)        (Audited)
+                                                                              Notes        Rs. '000        Rs. '000
+ASSETS
+Cash at banks and in hand                                                                   16,434          35,717
+Derivative financial assets                                                                  7,851          10,440
+Financial assets recognised through profit or loss - measured at fair value             66,713,187      47,438,317
+Financial assets - at amortised cost                                                    11,588,631       6,159,730
+Amounts due from related companies                                                           4,433           4,098
+Deferred tax asset                                                                         268,004          44,814
+Other assets                                                                               328,618         575,763
+Property, plant and equipment                                                              477,308         517,800
+Right of use assets                                                                          1,104           1,545
+Intangible assets                                                                           43,641           5,913
+TOTAL ASSETS                                                                            79,449,211      54,794,137
+
+LIABILITIES
+Derivative financial liabilities                                                            11,814           1,818
+Securities sold under re-purchase agreements                                            68,485,807      43,213,054
+Short-term borrowings                                                                      400,834             -
+Creditors and other payables                                                               253,339         514,460
+Amounts due to related companies                                                            30,569          16,269
+Taxes payable                                                                                  673         101,604
+Borrowing on listed debentures                                                  5        3,131,994       3,279,692
+Retirement benefit obligations                                                              21,726          17,883
+TOTAL LIABILITIES                                                                       72,336,756      47,144,780
+
+EQUITY
+Stated capital                                                                  6          256,500         256,500
+Risk reserve                                                                             3,254,630       3,254,630
+Retained earnings                                                                        3,603,325       4,140,227
+Fair valuation reserve                                                                      (2,000)         (2,000)
+TOTAL EQUITY                                                                             7,112,455       7,649,357
+
+TOTAL EQUITY & LIABILITIES                                                              79,449,211      54,794,137
+Net assets per share (Rs.)                                                                   11.55           12.43
+
+Figures in bracket indicate deductions.
+
+
+These financial statements are prepared and presented in compliance with the requirements of the Companies Act No.
+07 of 2007 and subsequent amendments thereto.
+
+
+Mangala Jayashantha
+Chief Financial Officer
+
+The Board of Directors is responsible for the preparation and presentation of these financial statements.
+Approved and signed for and on behalf of the Board.
+
+
+
+Sachith Perera                                                                                 Channa de Silva
+Director/CEO                                                                                   Chairman
+12 November 2026
+Colombo
+Provisional Financial Statements                                                                      FIRST CAPITAL TREASURIES PLC
+Quarter ended 30 September 2026                                                                                                 3

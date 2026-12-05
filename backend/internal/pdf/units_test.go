@@ -9,7 +9,8 @@ import (
 // monetary value was stored in rupees although the statements are in Rs '000:
 //   - CHOT Q2 2026/27: "(All amounts in Sri Lankan Rupees thousands)"
 //   - BUKI Q2 2026/27: "(All figures are in Sri Lankan Rupees Thousands)"
-//   - LIOC Q2 2026/27: "(all amounts in Sri Lanka Rupees 000's)"
+//   - LIOC Q2 2026/27: "(all amounts in Sri Lanka Rupees 000's)" (income statement read since
+//     version 5: "July- Sep" / "Apr- Sep" over "2026-27" columns)
 //   - JKL Q2 2026/27: "All values are in Rupees '000s" (footer); its Top-20 page lists
 //     "Mrs. M.L. De Silva", which the old millions pattern read as "Rs. M" (Rs million).
 func TestUnitNotesInRupeesWords(t *testing.T) {
@@ -20,7 +21,7 @@ func TestUnitNotesInRupeesWords(t *testing.T) {
 	}{
 		{"chot_q2.txt", 60, true},
 		{"buki_q2.txt", 30, true},
-		{"lioc_q2.txt", 4, false}, // balance sheet only; the income statement layout is not recognised
+		{"lioc_q2.txt", 20, true},
 		{"jkl_q2.txt", 40, true},
 	}
 	for _, c := range cases {

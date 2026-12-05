@@ -2,6 +2,7 @@ package pdf
 
 import (
 	"regexp"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -187,16 +188,22 @@ const monthAlt = `jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|jul
 var (
 	// 30.09.2026, 30/09/2026, 30-09-2026
 	numericDateRe = regexp.MustCompile(`\b(\d{1,2})[./-](\d{1,2})[./-]((?:19|20)\d{2})\b`)
-	// 30th September 2026, 30 Sep 2026, 30th Sept, 2026
-	dmyDateRe = regexp.MustCompile(`(?i)\b(\d{1,2})(?:st|nd|rd|th)?\s*(` + monthAlt + `)[a-z]*\.?,?\s*((?:19|20)\d{2})\b`)
+	// 30/09/26, 30.09.26, 30-09-26 (two-digit year; two-digit day and month keep note numbers out)
+	numericShortDateRe = regexp.MustCompile(`\b(\d{2})([./-])(\d{2})([./-])(\d{2})\b`)
+	// 2026.09.30, 2026-09-30, 2026/09/30
+	isoDateRe = regexp.MustCompile(`\b((?:19|20)\d{2})[./-](\d{1,2})[./-](\d{1,2})\b`)
+	// 30th September 2026, 30 Sep 2026, 30th Sept, 2026, 30-Sep-2026
+	dmyDateRe = regexp.MustCompile(`(?i)\b(\d{1,2})(?:st|nd|rd|th)?(?:\s*|[-/.])(` + monthAlt + `)[a-z]*\.?,?(?:\s*|[-/.])((?:19|20)\d{2})\b`)
+	// 30-Sep-26, 30 Sep 26, 30/Sep/26 (two-digit year)
+	dmyShortDateRe = regexp.MustCompile(`(?i)\b(\d{1,2})[-/. ](` + monthAlt + `)[a-z]*\.?[-/. ](\d{2})\b`)
 	// September 30, 2026
 	mdyDateRe = regexp.MustCompile(`(?i)\b(` + monthAlt + `)[a-z]*\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s*((?:19|20)\d{2})\b`)
 	// day + month without a year: "30 September", "30th Sept"
 	dmDateRe = regexp.MustCompile(`(?i)\b(\d{1,2})(?:st|nd|rd|th)?\s*(` + monthAlt + `)[a-z]*\b`)
 	// month + day without a year: "September 30"
 	mdDateRe = regexp.MustCompile(`(?i)\b(` + monthAlt + `)[a-z]*\.?\s+(\d{1,2})(?:st|nd|rd|th)?\b`)
-	// plain year or fiscal-year label: 2026, 2026/27, 2026/2027
-	yearRe = regexp.MustCompile(`^(?:\(?)((?:19|20)\d{2})(?:/((?:\d{2})|(?:(?:19|20)\d{2})))?(?:\)?)$`)
+	// plain year or fiscal-year label: 2026, 2026/27, 2026-27, 2026/2027
+	yearRe = regexp.MustCompile(`^(?:\(?)((?:19|20)\d{2})(?:[/-]((?:\d{2})|(?:(?:19|20)\d{2})))?(?:\)?)$`)
 )
 
 func mkDate(y int, m time.Month, d int) (time.Time, bool) {
@@ -236,10 +243,88 @@ func (d dateSpan) center() float64 { return float64(d.Start+d.End) / 2 }
 
 func runeOffset(s string, byteOff int) int { return utf8.RuneCountInString(s[:byteOff]) }
 
-// findDates returns every full date and stand-alone year in a header line.
-func findDates(line string) []dateSpan {
-	var out []dateSpan
-	taken := make([]bool, len(line)+1)
+// dateMatch is one full date found in text, with its byte span.
+type dateMatch struct {
+	b0, b1 int
+	t      time.Time
+	year   int
+}
+
+// shortYear expands a two-digit year (26 -> 2026, 95 -> 1995).
+func shortYear(s string) int {
+	y, _ := strconv.Atoi(s)
+	if len(s) == 2 {
+		if y >= 70 {
+			return 1900 + y
+		}
+		return 2000 + y
+	}
+	return y
+}
+
+// datePatterns lists the full-date forms in priority order; each returns the date of a submatch.
+var datePatterns = []struct {
+	re    *regexp.Regexp
+	parse func(s string, m []int) (time.Time, int, bool)
+}{
+	{numericDateRe, func(s string, m []int) (time.Time, int, bool) { // 30.09.2026
+		d, _ := strconv.Atoi(s[m[2]:m[3]])
+		mo, _ := strconv.Atoi(s[m[4]:m[5]])
+		y, _ := strconv.Atoi(s[m[6]:m[7]])
+		t, ok := mkDate(y, time.Month(mo), d)
+		return t, y, ok
+	}},
+	{isoDateRe, func(s string, m []int) (time.Time, int, bool) { // 2026.09.30
+		y, _ := strconv.Atoi(s[m[2]:m[3]])
+		mo, _ := strconv.Atoi(s[m[4]:m[5]])
+		d, _ := strconv.Atoi(s[m[6]:m[7]])
+		t, ok := mkDate(y, time.Month(mo), d)
+		return t, y, ok
+	}},
+	{numericShortDateRe, func(s string, m []int) (time.Time, int, bool) { // 30/09/26
+		if s[m[4]:m[5]] != s[m[8]:m[9]] {
+			return time.Time{}, 0, false // mixed separators: not a date
+		}
+		d, _ := strconv.Atoi(s[m[2]:m[3]])
+		mo, _ := strconv.Atoi(s[m[6]:m[7]])
+		y := shortYear(s[m[10]:m[11]])
+		t, ok := mkDate(y, time.Month(mo), d)
+		return t, y, ok
+	}},
+	{dmyDateRe, func(s string, m []int) (time.Time, int, bool) { // 30th September 2026
+		d, _ := strconv.Atoi(s[m[2]:m[3]])
+		mo, ok := lookupMonth(s[m[4]:m[5]])
+		y, _ := strconv.Atoi(s[m[6]:m[7]])
+		if !ok {
+			return time.Time{}, 0, false
+		}
+		t, ok := mkDate(y, mo, d)
+		return t, y, ok
+	}},
+	{dmyShortDateRe, func(s string, m []int) (time.Time, int, bool) { // 30-Sep-26
+		d, _ := strconv.Atoi(s[m[2]:m[3]])
+		mo, ok := lookupMonth(s[m[4]:m[5]])
+		y := shortYear(s[m[6]:m[7]])
+		if !ok {
+			return time.Time{}, 0, false
+		}
+		t, ok := mkDate(y, mo, d)
+		return t, y, ok
+	}},
+	{mdyDateRe, func(s string, m []int) (time.Time, int, bool) { // September 30, 2026
+		mo, ok := lookupMonth(s[m[2]:m[3]])
+		d, _ := strconv.Atoi(s[m[4]:m[5]])
+		y, _ := strconv.Atoi(s[m[6]:m[7]])
+		if !ok {
+			return time.Time{}, 0, false
+		}
+		t, ok := mkDate(y, mo, d)
+		return t, y, ok
+	}},
+}
+
+// allDates returns every non-overlapping full date in s, earlier patterns winning overlaps.
+func allDates(s string, taken []bool) []dateMatch {
 	mark := func(a, b int) bool {
 		for i := a; i < b; i++ {
 			if taken[i] {
@@ -251,35 +336,23 @@ func findDates(line string) []dateSpan {
 		}
 		return true
 	}
-	for _, m := range numericDateRe.FindAllStringSubmatchIndex(line, -1) {
-		d, _ := strconv.Atoi(line[m[2]:m[3]])
-		mo, _ := strconv.Atoi(line[m[4]:m[5]])
-		y, _ := strconv.Atoi(line[m[6]:m[7]])
-		if t, ok := mkDate(y, time.Month(mo), d); ok && mark(m[0], m[1]) {
-			out = append(out, dateSpan{Start: runeOffset(line, m[0]), End: runeOffset(line, m[1]), Date: t, Year: y, HasDay: true})
+	var out []dateMatch
+	for _, p := range datePatterns {
+		for _, m := range p.re.FindAllStringSubmatchIndex(s, -1) {
+			if t, y, ok := p.parse(s, m); ok && mark(m[0], m[1]) {
+				out = append(out, dateMatch{b0: m[0], b1: m[1], t: t, year: y})
+			}
 		}
 	}
-	for _, m := range dmyDateRe.FindAllStringSubmatchIndex(line, -1) {
-		d, _ := strconv.Atoi(line[m[2]:m[3]])
-		mo, ok := lookupMonth(line[m[4]:m[5]])
-		y, _ := strconv.Atoi(line[m[6]:m[7]])
-		if !ok {
-			continue
-		}
-		if t, ok := mkDate(y, mo, d); ok && mark(m[0], m[1]) {
-			out = append(out, dateSpan{Start: runeOffset(line, m[0]), End: runeOffset(line, m[1]), Date: t, Year: y, HasDay: true})
-		}
-	}
-	for _, m := range mdyDateRe.FindAllStringSubmatchIndex(line, -1) {
-		mo, ok := lookupMonth(line[m[2]:m[3]])
-		d, _ := strconv.Atoi(line[m[4]:m[5]])
-		y, _ := strconv.Atoi(line[m[6]:m[7]])
-		if !ok {
-			continue
-		}
-		if t, ok := mkDate(y, mo, d); ok && mark(m[0], m[1]) {
-			out = append(out, dateSpan{Start: runeOffset(line, m[0]), End: runeOffset(line, m[1]), Date: t, Year: y, HasDay: true})
-		}
+	return out
+}
+
+// findDates returns every full date and stand-alone year in a header line.
+func findDates(line string) []dateSpan {
+	var out []dateSpan
+	taken := make([]bool, len(line)+1)
+	for _, m := range allDates(line, taken) {
+		out = append(out, dateSpan{Start: runeOffset(line, m.b0), End: runeOffset(line, m.b1), Date: m.t, Year: m.year, HasDay: true})
 	}
 	// Stand-alone years ("2026", "2026/27") as separate fields not already inside a date.
 	for _, f := range splitFields(line) {
@@ -289,51 +362,39 @@ func findDates(line string) []dateSpan {
 		}
 		bStart := len(string([]rune(line)[:f.Start]))
 		bEnd := len(string([]rune(line)[:f.End]))
-		if !mark(bStart, bEnd) {
+		free := true
+		for i := bStart; i < bEnd; i++ {
+			if taken[i] {
+				free = false
+				break
+			}
+		}
+		if !free {
 			continue
+		}
+		for i := bStart; i < bEnd; i++ {
+			taken[i] = true
 		}
 		y, _ := strconv.Atoi(m[1])
 		out = append(out, dateSpan{Start: f.Start, End: f.End, Year: y, FYLabel: m[2] != ""})
 	}
+	sort.Slice(out, func(i, j int) bool { return out[i].Start < out[j].Start })
 	return out
 }
 
 // parseAnyDate finds the first full date in free text (titles, section headers).
 func parseAnyDate(s string) (time.Time, bool) {
-	best := -1
-	var bestT time.Time
-	try := func(idx int, t time.Time) {
-		if best < 0 || idx < best {
-			best, bestT = idx, t
+	ms := allDates(s, make([]bool, len(s)+1))
+	if len(ms) == 0 {
+		return time.Time{}, false
+	}
+	best := ms[0]
+	for _, m := range ms[1:] {
+		if m.b0 < best.b0 {
+			best = m
 		}
 	}
-	if m := numericDateRe.FindStringSubmatchIndex(s); m != nil {
-		d, _ := strconv.Atoi(s[m[2]:m[3]])
-		mo, _ := strconv.Atoi(s[m[4]:m[5]])
-		y, _ := strconv.Atoi(s[m[6]:m[7]])
-		if t, ok := mkDate(y, time.Month(mo), d); ok {
-			try(m[0], t)
-		}
-	}
-	if m := dmyDateRe.FindStringSubmatchIndex(s); m != nil {
-		d, _ := strconv.Atoi(s[m[2]:m[3]])
-		if mo, ok := lookupMonth(s[m[4]:m[5]]); ok {
-			y, _ := strconv.Atoi(s[m[6]:m[7]])
-			if t, ok := mkDate(y, mo, d); ok {
-				try(m[0], t)
-			}
-		}
-	}
-	if m := mdyDateRe.FindStringSubmatchIndex(s); m != nil {
-		if mo, ok := lookupMonth(s[m[2]:m[3]]); ok {
-			d, _ := strconv.Atoi(s[m[4]:m[5]])
-			y, _ := strconv.Atoi(s[m[6]:m[7]])
-			if t, ok := mkDate(y, mo, d); ok {
-				try(m[0], t)
-			}
-		}
-	}
-	return bestT, best >= 0
+	return best.t, true
 }
 
 // parseDayMonth finds "30 September" / "September 30" without a year.

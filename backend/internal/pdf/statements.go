@@ -5,9 +5,11 @@ import (
 	"math"
 	"regexp"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 	"unicode"
+	"unicode/utf8"
 )
 
 // StatementParserVersion identifies the column-aware statement parser. Documents parsed by an
@@ -120,7 +122,10 @@ func isHeadingLine(line string) bool {
 	if float64(upper)/float64(letters) >= 0.7 {
 		return true
 	}
-	return mixedHeadingRe.MatchString(t) && len(t) < 90
+	// Mixed-case headings start with a capital ("Statement of Financial Position"); a lower-case
+	// line is a wrapped row label ("statement of comprehensive income").
+	first, _ := utf8.DecodeRuneInString(t)
+	return unicode.IsUpper(first) && mixedHeadingRe.MatchString(t) && len(t) < 90
 }
 
 var headerNoiseWords = map[string]bool{
@@ -141,18 +146,18 @@ func isYearHeaderLine(line string) bool {
 	fs := splitFields(line)
 	words := 0
 	for _, f := range fs {
-		if nv, ok := parseNumericField(f); ok && !nv.Nil && strings.Contains(f.Text, ",") {
-			return false
-		}
-		if !hasLetter(f.Text) {
-			continue
-		}
 		inDate := false
 		for _, d := range ds {
 			if f.Start >= d.Start && f.End <= d.End {
 				inDate = true
 				break
 			}
+		}
+		if nv, ok := parseNumericField(f); ok && !nv.Nil && !inDate && (strings.Contains(f.Text, ",") || strings.Contains(f.Text, ".")) {
+			return false // an amount or price: a data row that happens to carry dates
+		}
+		if !hasLetter(f.Text) {
+			continue
 		}
 		if inDate || headerNoiseWords[strings.ToLower(strings.Trim(f.Text, ",:;"))] {
 			continue
@@ -336,10 +341,28 @@ func partition(colCenters []float64, labelCenters []float64) []int {
 	return out
 }
 
-var phraseRe = regexp.MustCompile(`(?i)\b(?:(?:three|3|03)\s*months?|quarter|(?:six|6|06)\s*months?|half[\s-]*year|(?:nine|9|09)\s*months?|(?:twelve|12)\s*months?|year\s+ended|year\s+ending|financial\s+year|for\s+the\s+year|year\s+to\s+date|for\s+the\s+period|period\s+ended|cumulative)\b`)
+var monthRangeRe = regexp.MustCompile(`(?i)^(` + monthAlt + `)[a-z]*\.?\s*(?:-|to)\s*(` + monthAlt + `)`)
+
+var phraseRe = regexp.MustCompile(`(?i)\b(?:(?:` + monthAlt + `)[a-z]*\.?\s*(?:-|to)\s*(?:` + monthAlt + `)[a-z]*\b|[1-4]Q|Q[1-4]|(?:3|6|9|12)M|YTD|(?:three|3|03)\s*months?|quarter|(?:six|6|06)\s*months?|half[\s-]*year|(?:nine|9|09)\s*months?|(?:twelve|12)\s*months?|year\s+ended|year\s+ending|financial\s+year|for\s+the\s+year|year\s+to\s+date|for\s+the\s+period|period\s+ended|cumulative)\b`)
+
+var shortQuarterRe = regexp.MustCompile(`^(?:[1-4]q|q[1-4])$`)
 
 func phraseMonths(s string) int {
 	l := strings.ToLower(s)
+	if m := monthRangeRe.FindStringSubmatch(l); m != nil {
+		// "July - September", "Apr- Sep": the months from the first to the last, inclusive.
+		a, ok1 := lookupMonth(m[1])
+		b, ok2 := lookupMonth(m[2])
+		if ok1 && ok2 {
+			return (int(b)-int(a)+12)%12 + 1
+		}
+	}
+	if shortQuarterRe.MatchString(l) {
+		return 3 // "2Q", "Q2": the quarter alone
+	}
+	if l == "ytd" {
+		return -1
+	}
 	switch {
 	case strings.Contains(l, "three") || strings.HasPrefix(l, "3") || strings.HasPrefix(l, "03") || strings.Contains(l, "quarter"):
 		return 3
@@ -436,6 +459,8 @@ func detectScale(text string) float64 {
 
 type colMeta struct {
 	anchor
+	dmMonth   time.Month // day and month printed above a year-only column ("31 March" over "2026")
+	dmDay     int
 	entity    string
 	months    int // resolved later; -1 cumulative, 0 unknown
 	phrase    *phrase
@@ -462,6 +487,7 @@ type parsedSegment struct {
 // period end come from the column headers; values that cannot be tied to a column are dropped.
 func ParseStatements(title string, text string) *StatementParse {
 	res := &StatementParse{}
+	text = dashReplacer.Replace(text)
 	pages := strings.Split(text, "\f")
 	res.Pages = len(pages)
 	if len(strings.TrimSpace(text)) < 200 {
@@ -477,45 +503,50 @@ func ParseStatements(title string, text string) *StatementParse {
 	docScaleVotes := map[float64]int{}
 
 	for pi, pageText := range pages {
-		lines := strings.Split(pageText, "\n")
-		for _, s := range findSegments(pi+1, lines) {
-			ps, ok := analyseSegment(s, docHasGroup)
-			if !ok {
-				continue
-			}
-			if ps.scale > 0 {
-				docScaleVotes[ps.scale]++
-			}
-			// Fiscal-year-end votes: balance-sheet comparison dates and "year ended" columns.
-			for _, c := range ps.cols {
-				// "For the year ended 31 March" over a 12-month column names the fiscal year end even
-				// in a fourth-quarter filing, where it equals the document period end.
-				if ps.kind == "income" && c.phrase != nil && c.phrase.Months == 12 {
-					switch {
-					case c.phrase.DayMonth && c.phrase.Day >= 28:
-						yearEndVotes[c.phrase.Month]++
-					case !c.phrase.DayMonth && !c.HasDay && hasDocEnd && docEnd.Day() >= 28:
-						// "Twelve months ended" with the date wrapped onto another line: the column
-						// ends on the document period end.
-						yearEndVotes[docEnd.Month()]++
+		for _, lines := range pageBands(pageText) {
+			for _, s := range findSegments(pi+1, lines) {
+				ps, ok := analyseSegment(s, docHasGroup)
+				if !ok {
+					continue
+				}
+				if ps.scale > 0 {
+					docScaleVotes[ps.scale]++
+				}
+				// Fiscal-year-end votes: balance-sheet comparison dates and "year ended" columns.
+				for _, c := range ps.cols {
+					// "For the year ended 31 March" over a 12-month column names the fiscal year end even
+					// in a fourth-quarter filing, where it equals the document period end.
+					if ps.kind == "income" && c.phrase != nil && c.phrase.Months == 12 {
+						switch {
+						case c.phrase.DayMonth && c.phrase.Day >= 28:
+							yearEndVotes[c.phrase.Month]++
+						case !c.phrase.DayMonth && !c.HasDay && hasDocEnd && docEnd.Day() >= 28:
+							// "Twelve months ended" with the date wrapped onto another line: the column
+							// ends on the document period end.
+							yearEndVotes[docEnd.Month()]++
+						}
+					}
+					date := c.Date
+					if !c.HasDay {
+						if c.dmMonth == 0 {
+							continue
+						}
+						date = time.Date(c.Year, c.dmMonth, c.dmDay, 0, 0, 0, 0, time.UTC)
+					}
+					if hasDocEnd && date.Equal(docEnd) {
+						continue
+					}
+					if ps.kind == "balance" && hasDocEnd && date.Month() == docEnd.Month() {
+						continue
+					}
+					if ps.kind == "balance" || (c.phrase != nil && c.phrase.Months == 12) {
+						if date.Day() >= 28 {
+							fyeVotes[date.Month()]++
+						}
 					}
 				}
-				if !c.HasDay {
-					continue
-				}
-				if hasDocEnd && c.Date.Equal(docEnd) {
-					continue
-				}
-				if ps.kind == "balance" && hasDocEnd && c.Date.Month() == docEnd.Month() {
-					continue
-				}
-				if ps.kind == "balance" || (c.phrase != nil && c.phrase.Months == 12) {
-					if c.Date.Day() >= 28 {
-						fyeVotes[c.Date.Month()]++
-					}
-				}
+				segs = append(segs, ps)
 			}
-			segs = append(segs, ps)
 		}
 	}
 
@@ -557,6 +588,9 @@ func ParseStatements(title string, text string) *StatementParse {
 	}
 	if fye == 0 && hasDocEnd && strings.Contains(strings.ToLower(title), "annual") {
 		fye = docEnd.Month()
+	}
+	if fye == 0 {
+		fye = fyeFromText(text)
 	}
 	res.FYEMonth = fye
 
@@ -664,6 +698,95 @@ func ParseStatements(title string, text string) *StatementParse {
 	return res
 }
 
+// dashReplacer maps Unicode hyphens, dashes and the minus sign to ASCII "-" (one rune each, so
+// column positions are unchanged): "30‐Sep‐2026" then reads as a date and "–" as a nil cell.
+var dashReplacer = strings.NewReplacer("\u2010", "-", "\u2011", "-", "\u2012", "-", "\u2013", "-", "\u2014", "-", "\u2212", "-")
+
+var sideHeadingRe = regexp.MustCompile(`(?i)\bstatements? {1,2}of {1,2}[a-z]|\bincome {1,2}statement\b|\bbalance {1,2}sheet\b`)
+
+// pageBands splits a landscape page that prints statements side by side (income statement,
+// statement of financial position and cash flow statement next to each other) into vertical
+// bands, one per statement, cut where the headings start. Other pages come back whole.
+func pageBands(pageText string) [][]string {
+	lines := strings.Split(pageText, "\n")
+	var cuts []int
+	for _, line := range lines {
+		ms := sideHeadingRe.FindAllStringIndex(line, -1)
+		if len(ms) < 2 || !isHeadingLine(strings.TrimSpace(line[:ms[1][0]])) {
+			continue
+		}
+		var cs []int
+		prevEnd := -1
+		ok := true
+		for i, m := range ms {
+			start := runeOffset(line, m[0])
+			if i > 0 {
+				// A side-by-side heading is separated from the previous one by a wide gap.
+				if start-prevEnd < 6 || !strings.HasSuffix(line[:m[0]], "      ") {
+					ok = false
+					break
+				}
+				cs = append(cs, start)
+			}
+			prevEnd = runeOffset(line, m[1])
+		}
+		if ok && len(cs) > 0 {
+			cuts = cs
+			break
+		}
+	}
+	if len(cuts) == 0 {
+		return [][]string{lines}
+	}
+	bands := make([][]string, len(cuts)+1)
+	for _, line := range lines {
+		rs := []rune(line)
+		from := 0
+		for i := 0; i <= len(cuts); i++ {
+			to := len(rs)
+			if i < len(cuts) && cuts[i] < to {
+				to = cuts[i]
+			}
+			seg := ""
+			if from < to {
+				seg = string(rs[from:to])
+			}
+			bands[i] = append(bands[i], seg)
+			if i < len(cuts) {
+				from = cuts[i]
+				if from > len(rs) {
+					from = len(rs)
+				}
+			}
+		}
+	}
+	return bands
+}
+
+var yearEndedRe = regexp.MustCompile(`(?i)\b(?:financial\s+)?year\s+end(?:ed|ing)\s+(?:on\s+)?([^\n]{4,30})`)
+
+// fyeFromText reads the fiscal year end from narrative text ("the year ended 31 March 2026",
+// "financial year ending 31st December 2025") when no column header names it. Only month ends
+// count, and the most frequent month wins.
+func fyeFromText(text string) time.Month {
+	votes := map[time.Month]int{}
+	for _, m := range yearEndedRe.FindAllStringSubmatch(text, 200) {
+		t, ok := parseAnyDate(m[1])
+		if !ok || t.Day() < 28 {
+			continue
+		}
+		votes[t.Month()]++
+	}
+	var best time.Month
+	n := 0
+	for m, c := range votes {
+		if c > n || (c == n && m < best) {
+			best, n = m, c
+		}
+	}
+	return best
+}
+
 // analyseSegment reads the header region and the data rows of one statement segment.
 func analyseSegment(s segment, docHasGroup bool) (parsedSegment, bool) {
 	ps := parsedSegment{page: s.page}
@@ -683,6 +806,21 @@ func analyseSegment(s segment, docHasGroup bool) (parsedSegment, bool) {
 			break
 		}
 	}
+	// A bare entity line just above the heading ("CONSOLIDATED" / "STATEMENT OF FINANCIAL
+	// POSITION") belongs to it.
+	if hStart >= 0 {
+		for i, seen := hStart-1, 0; i >= 0 && seen < 2; i-- {
+			t := strings.TrimSpace(lines[i])
+			if t == "" {
+				continue
+			}
+			seen++
+			if entityWordRe.MatchString(strings.Trim(t, ",:;()-")) {
+				hStart = i
+			}
+			break
+		}
+	}
 	headerFrom := s.headStart
 	heading := ""
 	if hStart >= 0 {
@@ -697,6 +835,11 @@ func analyseSegment(s segment, docHasGroup bool) (parsedSegment, bool) {
 	region := strings.ToLower(strings.Join(lines[headerFrom:s.firstData], "\n"))
 	if strings.Contains(hl, "cash flow") || strings.Contains(hl, "changes in equity") || strings.Contains(region, "segment") ||
 		strings.Contains(region, "cash flow") || strings.Contains(region, "changes in equity") {
+		return ps, false
+	}
+	// Convenience translations ("All amounts in United States Dollars") repeat the statements in
+	// another currency; only rupee statements are read.
+	if hdr := strings.Join(lines[s.headStart:s.firstData], "\n"); foreignCurrencyRe.MatchString(hdr) && !rupeeRe.MatchString(hdr) {
 		return ps, false
 	}
 	// Segment notes repeat "Total assets" / "Profit before tax" per segment and for the group;
@@ -791,13 +934,26 @@ func analyseSegment(s segment, docHasGroup bool) (parsedSegment, bool) {
 				others = append(others, otherAnchor{field: f, kind: kind})
 			}
 		}
-		phrases = append(phrases, findPhrases(lines[i])...)
+		for _, p := range findPhrases(lines[i]) {
+			if !p.DayMonth {
+				// "Year ended" with "31 March" on the header line below it.
+				for j := i + 1; j < s.firstData && j <= i+2; j++ {
+					if mo, d, ok := dayMonthUnder(lines[j], p); ok {
+						p.DayMonth, p.Month, p.Day = true, mo, d
+						break
+					}
+				}
+			}
+			phrases = append(phrases, p)
+		}
 		if entityLine == nil {
 			if et := findEntityTokens(lines[i]); len(et) > 0 {
 				entityLine = et
 			}
 		}
 	}
+
+	phrases = columnPhrases(phrases, anchors)
 
 	colCenters := make([]float64, len(anchors))
 	for i, a := range anchors {
@@ -844,6 +1000,9 @@ func analyseSegment(s segment, docHasGroup bool) (parsedSegment, bool) {
 				}
 			}
 		}
+		if !a.HasDay {
+			c.dmMonth, c.dmDay = dayMonthAbove(lines[headerFrom:s.firstData], a)
+		}
 		ps.cols[i] = c
 	}
 
@@ -865,6 +1024,7 @@ func analyseSegment(s segment, docHasGroup bool) (parsedSegment, bool) {
 
 	// Data rows.
 	attribCtx := ""
+	attribPrio := 0
 	tciSeen := false
 	epsUntil := -1
 	equityParentUntil := -1
@@ -884,6 +1044,13 @@ func analyseSegment(s segment, docHasGroup bool) (parsedSegment, bool) {
 			default:
 				attribCtx = "profit"
 			}
+			// "Profit attributable to: (Continuing operations)" splits the total; the total block wins.
+			attribPrio = 0
+			if strings.Contains(norm, "discontinued") {
+				attribCtx = "discontinued"
+			} else if strings.Contains(norm, "continuing") {
+				attribPrio = 1
+			}
 		} else if norm != "" && comprehensiveRe.MatchString(norm) {
 			attribCtx = "" // entering other comprehensive income
 			if strings.Contains(norm, "total comprehensive") {
@@ -899,7 +1066,7 @@ func analyseSegment(s segment, docHasGroup bool) (parsedSegment, bool) {
 				continue
 			}
 		} else if attribCtx == "profit" && ownersRowRe.MatchString(norm) {
-			fieldName = FieldProfitParent
+			fieldName, prio = FieldProfitParent, attribPrio
 		} else if kind := ps.kind; kind != "" {
 			if fn, p, ok := matchStatementField(norm, kind); ok {
 				fieldName, prio = fn, p
@@ -961,6 +1128,104 @@ func analyseSegment(s segment, docHasGroup bool) (parsedSegment, bool) {
 	return ps, true
 }
 
+var (
+	foreignCurrencyRe = regexp.MustCompile(`(?i)united\s+states\s+dollars?|\bus\s?dollars?\b|\bus\$|\busd\b`)
+	rupeeRe           = regexp.MustCompile(`(?i)\brupees?\b|\blkr\b|\brs\.?(?:\s|'|’|$)`)
+)
+
+// dayMonthUnder returns a day and month ("31 March") printed on a header line inside the span of
+// a period phrase from the line above, i.e. the second line of a two-line header cell.
+func dayMonthUnder(line string, p phrase) (time.Month, int, bool) {
+	for _, m := range dmDateRe.FindAllStringSubmatchIndex(line, -1) {
+		a, b := runeOffset(line, m[0]), runeOffset(line, m[1])
+		c := float64(a+b) / 2
+		if c < float64(p.Start)-3 || c > float64(p.End)+3 {
+			continue
+		}
+		d, _ := strconv.Atoi(line[m[2]:m[3]])
+		if mo, ok := lookupMonth(line[m[4]:m[5]]); ok && d >= 1 && d <= 31 {
+			return mo, d, true
+		}
+	}
+	for _, m := range mdDateRe.FindAllStringSubmatchIndex(line, -1) {
+		a, b := runeOffset(line, m[0]), runeOffset(line, m[1])
+		c := float64(a+b) / 2
+		if c < float64(p.Start)-3 || c > float64(p.End)+3 {
+			continue
+		}
+		d, _ := strconv.Atoi(line[m[4]:m[5]])
+		if mo, ok := lookupMonth(line[m[2]:m[3]]); ok && d >= 1 && d <= 31 {
+			return mo, d, true
+		}
+	}
+	return 0, 0, false
+}
+
+// dayMonthAbove finds a day and month without a year ("30 September") centred over a year-only
+// column anchor on another header line: two-line headers print "30 September | 31 March" above
+// "2026 | 2026". Several distinct dates in one cell are ambiguous and ignored.
+func dayMonthAbove(header []string, a anchor) (time.Month, int) {
+	type hit struct {
+		mo   time.Month
+		day  int
+		dist float64
+	}
+	var best *hit
+	for _, line := range header {
+		if findDates(line) != nil && len(allDates(line, make([]bool, len(line)+1))) > 0 {
+			continue // full dates on this line are column anchors themselves
+		}
+		for _, m := range dmDateRe.FindAllStringSubmatchIndex(line, -1) {
+			if m[1] < len(line) && unicode.IsDigit(rune(line[m[1]])) {
+				continue
+			}
+			c := float64(runeOffset(line, m[0])+runeOffset(line, m[1])) / 2
+			dist := math.Abs(c - a.center())
+			if dist > 8 {
+				continue
+			}
+			d, _ := strconv.Atoi(line[m[2]:m[3]])
+			mo, ok := lookupMonth(line[m[4]:m[5]])
+			if !ok || d < 1 || d > 31 {
+				continue
+			}
+			if best == nil || dist < best.dist {
+				best = &hit{mo, d, dist}
+			}
+		}
+	}
+	if best == nil {
+		return 0, 0
+	}
+	return best.mo, best.day
+}
+
+// columnPhrases drops period phrases that start in the label area (a title line such as
+// "Financial statements for the six months ended ...") when other phrases sit over the columns
+// themselves ("2Q", "6M", "Quarter ended"); a lone left-hand phrase ("FOR THE SIX MONTHS ENDED"
+// beside the dates) still applies to every column.
+func columnPhrases(phrases []phrase, anchors []anchor) []phrase {
+	if len(anchors) == 0 || len(phrases) < 2 {
+		return phrases
+	}
+	left := anchors[0].Start
+	for _, a := range anchors {
+		if a.Start < left {
+			left = a.Start
+		}
+	}
+	var inCols []phrase
+	for _, p := range phrases {
+		if p.Start >= left-15 {
+			inCols = append(inCols, p)
+		}
+	}
+	if len(inCols) == 0 {
+		return phrases
+	}
+	return inCols
+}
+
 func spanDist(a0, a1, b0, b1 int) float64 {
 	if a0 < b1 && b0 < a1 {
 		return 0
@@ -1007,7 +1272,66 @@ func assignValues(vals []numValue, cols []colMeta, others []otherAnchor) map[int
 	for c, cd := range best {
 		out[c] = cd.v
 	}
+	// pdftotext sometimes shifts a whole row (often the per-share rows) by several characters, so
+	// nearest-column matching drops or misplaces values. When the row has exactly one value per
+	// column and matching by distance lost some of them, read the values in column order instead.
+	if len(cols) >= 2 {
+		var kept []numValue
+		for _, v := range vals {
+			if v.Nil || v.Pct {
+				continue
+			}
+			nearOther := false
+			for _, o := range others {
+				d := math.Min(math.Abs(float64(v.End-o.End)), math.Abs(v.center()-o.center()))
+				if d <= 3 {
+					nearOther = true
+					break
+				}
+			}
+			if !nearOther {
+				kept = append(kept, v)
+			}
+		}
+		nonNil := 0
+		for _, v := range vals {
+			if !v.Nil && !v.Pct {
+				nonNil++
+			}
+		}
+		allCells := 0
+		for _, v := range vals {
+			if !v.Pct {
+				allCells++
+			}
+		}
+		if len(kept) == len(cols) && len(out) < len(kept) && allCells-(nonNil-len(kept)) == len(cols) && inColumnOrder(kept, cols) {
+			out = make(map[int]numValue, len(kept))
+			for i, v := range kept {
+				out[i] = v
+			}
+		}
+	}
 	return out
+}
+
+// inColumnOrder reports whether values line up with the columns under one common shift: each
+// value lies after the previous column and within half a column gap of its own column.
+func inColumnOrder(vals []numValue, cols []colMeta) bool {
+	for i, v := range vals {
+		shift := v.center() - cols[i].center()
+		if i > 0 {
+			prevShift := vals[i-1].center() - cols[i-1].center()
+			gap := cols[i].center() - cols[i-1].center()
+			if math.Abs(shift-prevShift) > gap/2 {
+				return false
+			}
+		}
+		if math.Abs(shift) > 30 {
+			return false
+		}
+	}
+	return true
 }
 
 // resolveColumn fixes the period end date and period length of a column.
@@ -1019,7 +1343,9 @@ func resolveColumn(c *colMeta, kind string, docEnd time.Time, hasDocEnd bool, fy
 	default:
 		var mo time.Month
 		var day int
-		if c.phrase != nil && c.phrase.DayMonth {
+		if c.dmMonth != 0 {
+			mo, day = c.dmMonth, c.dmDay
+		} else if c.phrase != nil && c.phrase.DayMonth {
 			mo, day = c.phrase.Month, c.phrase.Day
 		} else if hasDocEnd {
 			mo, day = docEnd.Month(), docEnd.Day()
@@ -1063,6 +1389,12 @@ func resolveColumn(c *colMeta, kind string, docEnd time.Time, hasDocEnd bool, fy
 		}
 		return m
 	}
+	// A column dated at the fiscal year end that is not under its (nearest) period phrase is the
+	// audited prior-year column printed beside the interim columns ("Audited 31/03/26").
+	if c.phrase != nil && c.phrase.Months != 12 && c.HasDay && c.phrase.dist(c.center()) > 0 && isPriorFYEnd(c.periodEnd, fye, docEnd, hasDocEnd) {
+		c.months = 12
+		return
+	}
 	if c.phrase != nil {
 		switch c.phrase.Months {
 		case -1:
@@ -1074,12 +1406,17 @@ func resolveColumn(c *colMeta, kind string, docEnd time.Time, hasDocEnd bool, fy
 	}
 	cm := cumulative()
 	switch {
-	case fye != 0 && c.periodEnd.Month() == fye && c.periodEnd.Day() >= 28 && hasDocEnd && !c.periodEnd.Equal(docEnd) &&
-		c.periodEnd.Month() != docEnd.Month():
+	case isPriorFYEnd(c.periodEnd, fye, docEnd, hasDocEnd):
 		c.months = 12 // stand-alone audited prior-year column
 	case cm == 3:
 		c.months = 3
 	default:
 		c.months = 0
 	}
+}
+
+// isPriorFYEnd reports whether a column date is a fiscal year end other than the document's own
+// period end month (the audited prior-year comparative of an interim filing).
+func isPriorFYEnd(end time.Time, fye time.Month, docEnd time.Time, hasDocEnd bool) bool {
+	return fye != 0 && end.Month() == fye && end.Day() >= 28 && hasDocEnd && !end.Equal(docEnd) && end.Month() != docEnd.Month()
 }

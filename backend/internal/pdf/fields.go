@@ -117,11 +117,13 @@ var statementFields = []statementField{
 		`^(?:profit|loss) from operations$`, 1,
 	)},
 	{FieldPBT, "income", rules(
-		`^(?:net )?(?:profit|loss) before (?:income )?tax(?:ation|es)?(?: expenses?)?(?: for the (?:period|year))?(?: from continuing operations)?$`, 0,
+		`^(?:net )?(?:profit|loss) before (?:income )?tax(?:ation|es)?(?: expenses?)?(?: for the (?:period|year))?$`, 0,
+		`^(?:net )?(?:profit|loss) before (?:income )?tax(?:ation|es)?(?: expenses?)?(?: for the (?:period|year))? from continuing operations$`, 1,
 	)},
 	{FieldProfit, "income", rules(
-		`^(?:net )?(?:profit|loss) for the (?:period|year|quarter|half[- ]year|three months|six months|nine months)(?: from continuing operations)?$`, 0,
-		`^(?:net )?(?:profit|loss) after tax(?:ation)?(?: for the (?:period|year))?$`, 0,
+		`^(?:net )?(?:profit|loss) for the (?:period|year|quarter|half[- ]year|three months|six months|nine months)$`, 0,
+		`^(?:net )?(?:profit|loss) for the (?:period|year|quarter|half[- ]year|three months|six months|nine months) from continuing operations$`, 1,
+		`^(?:net )?(?:profit|loss) after (?:income )?tax(?:ation|es)?(?: expenses?)?(?: for the (?:period|year|quarter))?$`, 0,
 		`^net (?:profit|loss)$`, 2,
 	)},
 	{FieldProfitParent, "income", rules(
@@ -147,6 +149,7 @@ var (
 	epsPhraseRe     = regexp.MustCompile(`\b(?:earnings?|profit|loss|eps)\b.*\bper\b.*\bshare\b|^(?:basic |diluted )?eps\b|\beps\)?$`)
 	epsBareBasicRe  = regexp.MustCompile(`^(?:basic|basic ?/ ?diluted|basic and diluted|basic/ diluted)(?: eps| earnings per share)?$`)
 	epsBareDilRe    = regexp.MustCompile(`^diluted(?: eps| earnings per share)?$`)
+	epsBlockRowRe   = regexp.MustCompile(`^(basic|diluted)\b[ ,/-]*(?:and diluted\b)?[ ,]*(?:profit|loss|earnings)\b`)
 	ownersRowRe     = regexp.MustCompile(`^(?:the )?(?:equity )?(?:holders|owners|shareholders|equity shareholders)(?: of)? (?:the )?(?:parent|company|bank|holding company)(?: plc)?$`)
 	attributableRe  = regexp.MustCompile(`\battributable\b`)
 	comprehensiveRe = regexp.MustCompile(`\bcomprehensive\b`)
@@ -159,6 +162,17 @@ func matchEPS(norm string, inEPSBlock bool) (string, int, bool) {
 		return "", 0, false
 	}
 	if inEPSBlock {
+		// "Basic, profit for the period attributable to ordinary equity holders of the parent"
+		if m := epsBlockRowRe.FindStringSubmatch(norm); m != nil {
+			prio := 0
+			if strings.Contains(norm, "continuing") || strings.Contains(norm, "discontinued") {
+				prio = 1
+			}
+			if m[1] == "diluted" {
+				return FieldEPSDiluted, prio, true
+			}
+			return FieldEPSBasic, prio, true
+		}
 		if epsBareBasicRe.MatchString(norm) {
 			return FieldEPSBasic, 0, true
 		}

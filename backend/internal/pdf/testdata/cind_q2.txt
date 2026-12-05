@@ -1,0 +1,122 @@
+                                                     CENTRAL INDUSTRIES PLC
+                                INTERIM CONDENSED CONSOLIDATED FINANCIAL STATEMENTS (UNAUDITED)
+                                                STATEMENT OF FINANCIAL POSITION
+
+                                                                                                GROUP                                  COMPANY
+
+AS AT                                                               30/09/26                   31/03/26     30/09/25      30/09/26     31/03/26    30/09/25
+                                                                  (Unaudited)                  (Audited)   (Unaudited)   (Unaudited)   (Audited)   (Unaudited)
+                                                                    (Rs'000)                   (Rs'000)      (Rs'000)      (Rs'000)    (Rs'000)      (Rs'000)
+ASSETS
+Property, Plant and Equipment                                       1,266,764                  1,280,136    1,272,190     1,266,764    1,280,136    1,272,190
+Intangible Assets                                                       2,626                      3,132        3,717         2,626        3,132        3,717
+Financial Assets at amortised cost                                    195,526                    194,716      297,529       195,526      194,716      297,529
+Investment in Subsidiary                                                  -                          -            -           1,000        1,000        1,000
+NON-CURRENT ASSETS                                                  1,464,915                  1,477,984    1,573,436     1,465,915    1,478,984    1,574,436
+
+Inventories                                                         1,195,876                  1,637,984    1,249,825     1,195,876    1,637,984    1,249,825
+Trade Receivables                                                   2,037,313                  1,911,968    1,639,028     2,037,246    1,911,901    1,639,028
+Other Receivables                                                     693,725                    153,403      288,197       693,725      153,403      288,197
+Investment valued at Fair Value Through Profit and Loss               259,966                     99,329      144,229       259,966       99,329      144,229
+Investments measured at amortized cost                                384,951                    377,494      485,253       384,951      377,494      485,253
+Current Tax Assets                                                         26                         26           26           -            -            -
+Cash and Cash Equivalents                                              24,148                    111,620      119,891        24,025      111,497      119,767
+CURRENT ASSETS                                                      4,596,006                  4,291,824    3,926,450     4,595,790    4,291,608    3,926,300
+
+TOTAL ASSETS                                                        6,060,921                  5,769,808    5,499,885     6,061,705    5,770,592    5,500,735
+
+
+EQUITY AND LIABILITIES
+EQUITY
+Stated Capital                                                        453,539                    453,539      453,539       453,539      453,539      453,539
+Revaluation Reserve                                                   507,853                    510,055      512,259       507,853      510,055      512,259
+General Reserve                                                       100,814                    100,814      100,814       100,814      100,814      100,814
+Retained Earnings                                                   4,062,265                  3,828,975    3,501,528     4,061,958    3,828,710    3,501,245
+EQUITY ATTRIBUTABLE TO OWNERS OF THE COMPANY                        5,124,471                  4,893,383    4,568,140     5,124,164    4,893,118    4,567,857
+TOTAL EQUITY                                                        5,124,471                  4,893,383    4,568,140     5,124,164    4,893,118    4,567,857
+
+
+LIABILITIES
+Employee Benefits                                                       88,935                    87,487       87,168       88,935        87,487       87,168
+Deferred Tax Liabilities                                               157,622                   159,387      159,340      157,622       159,387      159,340
+NON-CURRENT LIABILITIES                                                246,556                   246,874      246,508      246,557       246,874      246,508
+
+Trade Creditors                                                        125,154                    64,522       87,770      125,087        64,456       87,770
+Other Payables                                                         459,931                   442,405      306,025      459,865       442,289      305,959
+Loans and Borrowings                                                       -                         -        200,311          -             -        200,311
+Warranty Provision                                                       9,504                     8,251        7,357        9,504         8,251        7,357
+Current Tax Liabilities                                                 93,473                   113,503       82,505       93,473       113,503       82,505
+Amounts due to Related Parties                                           1,831                       870        1,270        1,831           870        1,270
+Amounts due to Subsidiaries                                                -                         -            -          1,224         1,231        1,198
+CURRENT LIABILITIES                                                    689,893                   629,551      685,238      690,984       630,600      686,370
+
+TOTAL LIABILITIES                                                      936,449                   876,425      931,745      937,541       877,474      932,878
+
+TOTAL EQUITY AND LIABILITIES                                        6,060,921                  5,769,808    5,499,885     6,061,705    5,770,592    5,500,735
+
+Net Assets per Ordinary Share (Rs.)                                      211.80                   202.25       188.80        211.78       202.24       188.79
+
+The annexed notes to the Financial Statements form an integral part of these Financial Statements.
+These Financial Statements are in compliance with the requirements of the Companies Act No.7 of 2007.
+                                                                     ########
+
+….........................
+Mahesh Amaradasa
+Manager - Finance
+
+The Board of Directors is responsible for the preparation and presentation of these financial statements.
+Approved and signed for and on behalf of the Board.
+
+
+
+
+ ….........................                                       ….........................
+C. S. Hettiarachchi                                               I.M.P. Rupatunge
+Chairman                                                          Director/ CEO
+Colombo, 06th November 2026
+                                                CENTRAL INDUSTRIES PLC
+                    INTERIM CONDENSED CONSOLIDATED FINANCIAL STATEMENTS (UNAUDITED)
+                         STATEMENT OF PROFIT OR LOSS AND OTHER COMPREHENSIVE INCOME
+
+
+
+                                                           GROUP                                     COMPANY
+
+FOR THE SIX MONTHS ENDED                                                  Increase /                                 Increase /
+                                             30/09/26      30/09/25      (Decrease)    30/09/26       30/09/25      (Decrease)
+                                              Rs.'000       Rs.'000           %         Rs.'000        Rs.'000           %
+
+Revenue
+                                             3,854,521     3,129,455             23    3,854,521       3,129,455            23
+Cost of Sales                                (2,986,248)   (2,478,746)           20    (2,986,248)    (2,478,746)           20
+
+Gross Profit                                   868,272       650,708             33      868,272        650,708             33
+
+Other Income                                       299           301             (1)         299            301             (1)
+
+Selling and Distribution Expenses             (258,653)     (141,990)            82     (258,653)      (141,990)            82
+Administrative Expenses                       (116,702)      (97,990)            19     (116,702)       (97,989)            19
+
+Operating Profit                               493,216       411,029             20      493,216        411,031             20
+
+Finance Income                                  53,094        60,690            (13)      51,772         60,683            (15)
+Finance Expense                                  (4,754)       (2,844)           67        (3,474)        (2,879)           21
+
+Net Finance Income/ (Cost)                      48,340        57,846            (16)      48,298         57,804            (16)
+
+
+
+Profit Before Taxation                         541,557       468,876             16      541,514        468,835             16
+Income Tax Expenses                           (165,297)     (140,359)            18     (165,297)      (140,359)            18
+Profit for the Period                          376,259       328,517             15      376,217        328,476             15
+
+
+Profit attributable to
+Owners of the Company                          376,259      328,517                      376,217        328,476
+Non - Controlling Interests                        -             -                           -               -
+
+Total Comprehensive Income attributable to
+Owners of the Company                          376,259      328,517                      376,217        328,476
+Non - Controlling Interests                                      -                                           -
+
+Basic and diluted Earnings per share (Rs.)       15.55         13.58                       15.55          13.58

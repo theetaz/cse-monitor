@@ -1,0 +1,133 @@
+                                                                                 HDFC BANK
+                                                                             INCOME STATEMENT
+                                                               FOR THE QUARTER ENDED 30.09.2026
+                                                                                                                                            Bank
+
+                                        Description                                                     For the Quarter ended                         For the period ended
+
+                                                                                                     30‐Sep‐2026          30‐Sep‐2025            30‐Sep‐2026           30‐Sep‐2025
+                                            Rs. Mn                                                    Unaudited            Unaudited              Unaudited             Unaudited
+Interest Income                                                                                          1,922                  1,877                 5,491                  5,613
+Interest Expenses                                                                                        1,209                  1,152                 3,412                  3,471
+Net Interest Income                                                                                       713                    726                  2,078                 2,142
+Fee and Commission Income                                                                                  61                     68                   194                   186
+Fee and Commission Expenses                                                                                       -                     -                      -                     -
+Net fee and Commission Income                                                                              61                     68                   194                    186
+Net gains/(losses) from trading
+Net fair value gains/(losses) on:
+ financial assets at fair value through profit or loss
+ financial liabilities at fair value through profit or loss
+Net gains/(losses) on derecognition of financial assets:
+ at fair value through profit or loss
+ at amortised cost
+ at fair value through other comprehensive income
+Net other Operating Income
+Total Operating Income                                                                                    774                    793                  2,273                 2,328
+Impairment Charges                                                                                       (239)                   (60)                 (322)                  (99)
+Net Operating Income                                                                                     1,013                   854                  2,595                 2,428
+Personnel Expenses                                                                                        427                    437                  1,233                 1,330
+Depreciation and amortisation expenses                                                                     38                     46                   116                   122
+Other expenses                                                                                            171                    139                   458                   430
+
+Operating Profit/(loss) before VAT & SSCL on financial services                                           377                    231                   788                    546
+Value Added Tax (VAT) on financial services *                                                              135                    98                    313                   274
+Social Security Contribution *                                                                                    -               15                    28                     43
+Nation Building Tax (NBT) on inancial services
+Operating profit/(loss) after VAT on financial services & Social
+security contribution on financial services                                                               242                    118                   447                    229
+Share of profits of associates and joint ventures
+Profit/(loss) before tax                                                                                  242                    118                   447                    229
+Income tax expenses                                                                                        111                    54                    212                   139
+Profit/(loss) for the period                                                                              131                     64                   235                     90
+Profit attributable to:
+Equity holders of the parent                                                                               131                    64                    235                    90
+Non- controlling interests
+Earning per share on profit
+Basic Earnings per Ordinary Share (Rs.)                                                                          2.02                   0.98                  3.64                  1.40
+
+Diluted earnings per ordinary share (Rs.)                                                                         -                     -                      -                     -
+
+* For any taxable period commencing on or after 1 July 2026, the VAT rate applicable to the supply of financial services shall be 20.5%
+* In terms of Item 25 of Part II of the First Schedule to the Social Security Contribution Levy Act, No. 25 of 2022, as amended ("SSCL Act"), the supply of financial services that is
+subject to VAT at the rate of 20.5% (twenty point five per cent) is exempt from the Social Security Contribution Levy (SSCL).
+
+
+
+                                                                                            Page 1
+                                                                                                           ok
+                                                     HDFC BANK
+                                          STATEMENT OF FINANCIAL POSITION
+                                              AS AT 30 SEPTEMBER 2026
+                                                                                              Bank
+                                     Description                              Current Period        Previous Period
+                                                                             As at 30/09/2026       As at 31/12/2025
+                                        Rs. Mn                                  (Unaudited)             (Audited)
+Assets
+Cash and Cash Equivalents                                                                    296                   261
+Balance with Central Bank
+Placements with banks                                                                       5,589                2,674
+Derivative financial instruments
+Financial assets recognized through Profit or Loss
+    - measured at fair value
+    - designated at fair value
+Financial assets at amortised cost
+    - loans and advances                                                                   32,128               34,510
+   - debt and other instruments                                                            21,024               23,481
+Financial assets measured at fair value through other comprehensive income                  2,555                  -
+Investment in subsidiaries
+Investments in associates and joint ventures
+Property, plant and equipment                                                             176                      165
+Right of uese assets                                                                      304                      284
+Investment properties                                                                   1,335                    1,335
+Goodwill and intangible assets                                                             12                       27
+Deferred tax assets                                                                       571                      650
+Other assets                                                                              342                      350
+Total Assets                                                                           64,331                   63,736
+Liabilities
+Due to banks                                                                                1,620                1,904
+Derivative financial instruments
+Financial liabilities recognized through profit or loss
+      - measured at fair value
+     - designated at fair value
+Financial liabilities at amortised cost
+      - due to depositors                                                                  51,296               50,569
+      - due to debt securities holders
+      - due to other borrowers                                                              1,426                1,498
+Debt securities issued
+Lease Liability                                                                               345                  328
+Retirement benefit obligations                                                              1,104                1,061
+Current tax liabilities                                                                        98                  158
+Deferred tax liabilities
+Other provisions
+Other liabilities                                                                            349                   385
+Due to subsidiaries
+Total Liabilities                                                                      56,238                   55,903
+
+
+Capital
+AT ‐ 1 Capital
+Perpetual Bond                                                                               305                   281
+Total AT ‐ 1 Capital                                                                         305                   281
+
+Equity Capital
+  Stated capital/Assigned capital                                                         962                      962
+  Statutory reserve fund                                                                  354                       354
+  OCI reserve                                                                           (170)                    (170)
+  Retained earnings                                                                     6,008                    5,773
+  Other reserves                                                                          634                       634
+Total shareholders' equity                                                              7,788                    7,552
+Non-controlling Interest                                                                  -                        -
+Total Equity Capital and AT‐1 Capital                                                   8,092                    7,834
+Total equity and liabilities                                                           64,331                   63,736
+Contingent liabilities and commitments                                                       126                       29
+
+Net Assets value per Ordinary Share (Rs)                                               120.35                   116.71
+
+Memorandum information
+  Number of employees                                                                        441                   453
+  Number of Branches                                                                          39                    39
+Note: Amounts stated are net of impairment and depreciation.
+
+
+
+                                                                                  Page 3

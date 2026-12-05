@@ -29,11 +29,17 @@ func normSymbol(s string) string { return strings.ToUpper(strings.TrimSpace(s)) 
 
 // ---- Watchlist ----
 
-// ListWatchlist returns the user's watchlist symbols in insertion order.
+// ListWatchlist returns the symbols of the user's default watchlist in
+// insertion order (the single-list API kept for the TUI and older clients;
+// named lists live in watchlists, see portfolios.go).
 func (r *Repo) ListWatchlist(ctx context.Context, userID string) ([]string, error) {
+	id, err := r.EnsureDefaultWatchlist(ctx, userID)
+	if err != nil {
+		return nil, err
+	}
 	rows, err := r.pool.Query(ctx, `
-		SELECT symbol FROM watchlist_items WHERE user_id = $1 ORDER BY added_at ASC, symbol ASC
-	`, userID)
+		SELECT symbol FROM watchlist_symbols WHERE watchlist_id = $1 ORDER BY added_at ASC, symbol ASC
+	`, id)
 	if err != nil {
 		return nil, err
 	}
@@ -49,18 +55,22 @@ func (r *Repo) ListWatchlist(ctx context.Context, userID string) ([]string, erro
 	return out, rows.Err()
 }
 
-// AddWatchlist adds a symbol to the user's watchlist (idempotent).
+// AddWatchlist adds a symbol to the user's default watchlist (idempotent).
 func (r *Repo) AddWatchlist(ctx context.Context, userID, symbol string) error {
-	_, err := r.pool.Exec(ctx, `
-		INSERT INTO watchlist_items (user_id, symbol) VALUES ($1, $2) ON CONFLICT DO NOTHING
-	`, userID, normSymbol(symbol))
-	return err
+	id, err := r.EnsureDefaultWatchlist(ctx, userID)
+	if err != nil {
+		return err
+	}
+	return r.AddToWatchlist(ctx, userID, id, symbol)
 }
 
-// RemoveWatchlist removes a symbol from the user's watchlist.
+// RemoveWatchlist removes a symbol from the user's default watchlist.
 func (r *Repo) RemoveWatchlist(ctx context.Context, userID, symbol string) error {
-	_, err := r.pool.Exec(ctx, `DELETE FROM watchlist_items WHERE user_id = $1 AND symbol = $2`, userID, normSymbol(symbol))
-	return err
+	id, err := r.EnsureDefaultWatchlist(ctx, userID)
+	if err != nil {
+		return err
+	}
+	return r.RemoveFromWatchlist(ctx, userID, id, symbol)
 }
 
 // SeedDefaultWatchlist gives a new user the default blue-chip watchlist.

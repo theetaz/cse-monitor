@@ -99,7 +99,7 @@ func TestReplayOversellIsClamped(t *testing.T) {
 func TestRightsAndBonus(t *testing.T) {
 	trades := []Trade{{ID: 1, Date: "2025-01-01", Symbol: "R.N0000", Side: SideBuy, Shares: 1000, Price: 10}}
 	actions := []Action{
-		{ID: 1, Symbol: "R.N0000", Kind: KindBonus, ExDate: "2025-02-01", Factor: f(1.1), Status: StatusApplied},  // 1 for 10
+		{ID: 1, Symbol: "R.N0000", Kind: KindBonus, ExDate: "2025-02-01", Factor: f(1.1), Status: StatusApplied},               // 1 for 10
 		{ID: 2, Symbol: "R.N0000", Kind: KindRights, ExDate: "2025-03-01", Factor: f(0.2), Price: f(8), Status: StatusApplied}, // 1 for 5
 	}
 	res := Replay(trades, actions, "", 15)
@@ -111,11 +111,11 @@ func TestRightsAndBonus(t *testing.T) {
 func TestNewEntitledActions(t *testing.T) {
 	trades := []Trade{{ID: 1, Date: "2025-01-15", Symbol: "JKH.N0000", Side: SideBuy, Shares: 100, Price: 20}}
 	events := []cse.DividendEvent{
-		{CompanyCode: "JKH", EventKey: "e1", Kind: "cash", XDDate: "2024-12-01", VotingDPS: f(1)},                         // before holding
+		{CompanyCode: "JKH", EventKey: "e1", Kind: "cash", XDDate: "2024-12-01", VotingDPS: f(1)},                            // before holding
 		{CompanyCode: "JKH", EventKey: "e2", Kind: "cash", XDDate: "2025-02-01", PaymentDate: "2025-02-20", VotingDPS: f(1)}, // entitled
-		{CompanyCode: "JKH", EventKey: "e3", Kind: "cash", XDDate: "2099-01-01", VotingDPS: f(1)},                         // upcoming
-		{CompanyCode: "JKH", EventKey: "e4", Kind: "scrip", XDDate: "2025-03-01", VotingDPS: f(2), ScripVotingPrice: f(40)}, // ratio 20
-		{CompanyCode: "JKH", EventKey: "e5", Kind: "cash", XDDate: "2025-04-01", NonVotingDPS: f(1)},                      // non-voting only
+		{CompanyCode: "JKH", EventKey: "e3", Kind: "cash", XDDate: "2099-01-01", VotingDPS: f(1)},                            // upcoming
+		{CompanyCode: "JKH", EventKey: "e4", Kind: "scrip", XDDate: "2025-03-01", VotingDPS: f(2), ScripVotingPrice: f(40)},  // ratio 20
+		{CompanyCode: "JKH", EventKey: "e5", Kind: "cash", XDDate: "2025-04-01", NonVotingDPS: f(1)},                         // non-voting only
 	}
 	cands := DividendActions("JKH.N0000", events, "2025-12-31")
 	if len(cands) != 3 {

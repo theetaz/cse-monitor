@@ -342,11 +342,14 @@ func NormalizeSpec(def *IndicatorDef, given []string) (IndicatorSpec, error) {
 	return spec, nil
 }
 
-// ParseIndicatorList parses a ";"-separated list of specs, dropping duplicates.
+// ParseIndicatorList parses a list of specs separated by "|" or ";",
+// dropping duplicates. (URL queries cannot carry ";"; the API also accepts a
+// repeated ind= parameter, joined with "|".)
 func ParseIndicatorList(raw string) ([]IndicatorSpec, error) {
 	var out []IndicatorSpec
 	seen := map[string]bool{}
-	for _, part := range strings.Split(raw, ";") {
+	parts := strings.FieldsFunc(raw, func(r rune) bool { return r == '|' || r == ';' })
+	for _, part := range parts {
 		if strings.TrimSpace(part) == "" {
 			continue
 		}

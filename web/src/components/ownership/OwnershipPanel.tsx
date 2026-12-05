@@ -1,0 +1,539 @@
+import { useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import {
+  Bar,
+  CartesianGrid,
+  Cell,
+  ComposedChart,
+  Line,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
+import { Globe2, Grid3x3, Info, PieChart as PieIcon, UserCheck } from "lucide-react";
+import {
+  CATEGORY_COLOR,
+  CATEGORY_LABEL,
+  ownershipApi,
+  type CapitalLine,
+  type Concentration,
+  type ForeignPoint,
+  type MatrixCell,
+  type MatrixHolder,
+  type PublicHoldingPoint,
+  type StockOwnershipPayload,
+} from "@/lib/ownership";
+import { formatCompact, formatLKR } from "@/lib/format";
+import { InvestorLink } from "@/components/InvestorLink";
+import { Skeleton } from "@/components/ui/skeleton";
+import { DealingsTable } from "@/components/ownership/DirectorDealings";
+
+const pct = (v: number | null | undefined, dec = 2) =>
+  v === null || v === undefined || Number.isNaN(v) ? "n/a" : `${v.toFixed(dec)}%`;
+const lkr = (v: number | null | undefined) =>
+  v === null || v === undefined || Number.isNaN(v) ? "n/a" : formatLKR(v);
+
+function shortDate(iso: string) {
+  const d = new Date(`${iso}T00:00:00Z`);
+  if (Number.isNaN(d.getTime())) return iso;
+  return d.toLocaleDateString("en-GB", { month: "short", year: "2-digit", timeZone: "UTC" });
+}
+
+function SectionTitle({ icon: Icon, children, right }: { icon: React.ComponentType<{ className?: string }>; children: React.ReactNode; right?: React.ReactNode }) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-muted/30 px-2.5 py-1.5 font-mono text-[10px] font-semibold uppercase">
+      <span className="inline-flex items-center gap-1.5 text-muted-foreground">
+        <Icon className="h-3.5 w-3.5 text-amber-500" />
+        {children}
+      </span>
+      {right}
+    </div>
+  );
+}
+
+function Hint({ text }: { text: string }) {
+  return (
+    <span title={text} className="inline-flex cursor-help items-center text-muted-foreground">
+      <Info className="h-3 w-3" />
+    </span>
+  );
+}
+
+/* ---------- Capital line ---------- */
+
+function CapitalTiles({ c, latest }: { c: CapitalLine; latest?: Concentration }) {
+  const floatEstimate = c.floatSource === "top20_estimate";
+  const tiles = [
+    {
+      label: "Free float",
+      value: pct(c.floatPct),
+      sub: c.floatPct === null ? c.reason || "No filing or table" : floatEstimate ? "Estimate from top 20" : `Filing · ${c.floatAsOf ?? ""}`,
+      hint: floatEstimate ? c.floatRule || "" : c.publicLine || "Public holding % disclosed under CSE listing rule 7.13",
+      tone: floatEstimate ? "text-amber-500" : "text-foreground",
+    },
+    {
+      label: "Float value",
+      value: lkr(c.floatValueLkr),
+      sub: "Market cap × float %",
+      hint: `Market cap ${lkr(c.marketCapLkr)} × float ${pct(c.floatPct)}`,
+      tone: "text-foreground",
+    },
+    {
+      label: "Foreign (est.)",
+      value: pct(c.foreignPct),
+      sub: c.foreignAsOf ? `Top-20 lower bound · ${c.foreignAsOf}` : "Top-20 lower bound",
+      hint: `${c.foreignNote}\n\n${c.foreignRule}`,
+      tone: "text-rose-500",
+    },
+    {
+      label: "Foreign value",
+      value: lkr(c.foreignValueLkr),
+      sub: "Market cap × foreign %",
+      hint: c.foreignHolders?.length ? `Counted as foreign: ${c.foreignHolders.join("; ")}` : "No foreign-classified holder in the top 20",
+      tone: "text-foreground",
+    },
+    {
+      label: "Top 20 held",
+      value: pct(latest?.top20Pct),
+      sub: latest ? `${latest.label} (heuristic)` : "No stored table",
+      hint: latest?.labelRule || "",
+      tone: "text-sky-500",
+    },
+    {
+      label: "Public holders",
+      value: c.publicHolders ? c.publicHolders.toLocaleString() : "n/a",
+      sub: c.publicHolders ? `Filing · ${c.floatAsOf ?? ""}` : "Not disclosed in stored filings",
+      hint: c.publicLine || "",
+      tone: "text-foreground",
+    },
+  ];
+  return (
+    <div className="grid grid-cols-2 gap-2 font-mono @xl:grid-cols-3 @5xl:grid-cols-6">
+      {tiles.map((t) => (
+        <div key={t.label} className="border border-border bg-background/60 p-2.5" title={t.hint}>
+          <div className="flex items-center justify-between text-[9.5px] uppercase text-muted-foreground">
+            {t.label}
+            {t.hint && <Hint text={t.hint} />}
+          </div>
+          <div className={`mt-0.5 text-sm font-bold tabular ${t.tone}`}>{t.value}</div>
+          <div className="truncate text-[10px] text-muted-foreground">{t.sub}</div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/* ---------- Concentration & holder-type split ---------- */
+
+function ConcentrationCard({ latest, history }: { latest?: Concentration; history: Concentration[] }) {
+  if (!latest) {
+    return (
+      <div className="flex h-full flex-col border border-border bg-background/50">
+        <SectionTitle icon={PieIcon}>Concentration & holder types</SectionTitle>
+        <div className="flex flex-1 items-center justify-center p-4 font-mono text-[11px] text-muted-foreground">
+          No top-20 table stored for this company yet.
+        </div>
+      </div>
+    );
+  }
+  const prev = history.length > 1 ? history[history.length - 2] : undefined;
+  const bars = [
+    { label: "Top 5", v: latest.top5Pct, p: prev?.top5Pct },
+    { label: "Top 10", v: latest.top10Pct, p: prev?.top10Pct },
+    { label: "Top 20", v: latest.top20Pct, p: prev?.top20Pct },
+  ];
+  const other = Math.max(0, 100 - latest.top20Pct);
+  return (
+    <div className="flex h-full flex-col border border-border bg-background/50">
+      <SectionTitle
+        icon={PieIcon}
+        right={
+          <span className="normal-case text-muted-foreground" title={latest.labelRule}>
+            {latest.label} · heuristic · as at {latest.asOf}
+          </span>
+        }
+      >
+        Concentration & holder types
+      </SectionTitle>
+      <div className="flex-1 space-y-3 p-3 font-mono text-[11px]">
+        <div className="space-y-1.5">
+          {bars.map((b) => (
+            <div key={b.label} className="grid grid-cols-[52px_minmax(0,1fr)_96px] items-center gap-2">
+              <span className="text-muted-foreground">{b.label}</span>
+              <div className="h-2 overflow-hidden bg-border">
+                <div className="h-full bg-sky-500" style={{ width: `${Math.min(100, b.v)}%` }} />
+              </div>
+              <span className="text-right tabular">
+                <span className="font-semibold text-foreground">{b.v.toFixed(2)}%</span>
+                {b.p !== undefined && (
+                  <span className={`ml-1 text-[9.5px] ${b.v - b.p >= 0 ? "text-emerald-500" : "text-rose-500"}`}>
+                    {b.v - b.p >= 0 ? "+" : ""}
+                    {(b.v - b.p).toFixed(2)}
+                  </span>
+                )}
+              </span>
+            </div>
+          ))}
+        </div>
+
+        <div>
+          <div className="mb-1 flex items-center justify-between text-[9.5px] uppercase text-muted-foreground">
+            <span>Share of issued capital by holder type (top 20 only)</span>
+            <Hint text="Categories come from name rules (see each holder's tooltip in the matrix). Shares outside the top 20 are not classified." />
+          </div>
+          <div className="flex h-3 w-full overflow-hidden bg-border">
+            {latest.byCategory.map((c) => (
+              <div
+                key={c.category}
+                title={`${c.label}: ${c.pct.toFixed(2)}% (${c.count} holders)`}
+                style={{ width: `${c.pct}%`, backgroundColor: CATEGORY_COLOR[c.category] }}
+              />
+            ))}
+            <div title={`Outside the top 20: ${other.toFixed(2)}%`} style={{ width: `${other}%` }} className="bg-muted" />
+          </div>
+          <div className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1">
+            {latest.byCategory.map((c) => (
+              <div key={c.category} className="flex items-center justify-between gap-2">
+                <span className="flex min-w-0 items-center gap-1.5">
+                  <span className="h-2.5 w-2.5 shrink-0" style={{ backgroundColor: CATEGORY_COLOR[c.category] }} />
+                  <span className="truncate font-sans text-foreground">{c.label}</span>
+                  <span className="text-[9.5px] text-muted-foreground">×{c.count}</span>
+                </span>
+                <span className="font-semibold tabular">{c.pct.toFixed(2)}%</span>
+              </div>
+            ))}
+            <div className="flex items-center justify-between gap-2">
+              <span className="flex items-center gap-1.5">
+                <span className="h-2.5 w-2.5 shrink-0 bg-muted ring-1 ring-border" />
+                <span className="font-sans text-muted-foreground">Outside top 20</span>
+              </span>
+              <span className="tabular text-muted-foreground">{other.toFixed(2)}%</span>
+            </div>
+          </div>
+        </div>
+
+        {history.length > 1 && (
+          <div className="border-t border-border/60 pt-2">
+            <div className="mb-1 text-[9.5px] uppercase text-muted-foreground">By quarter</div>
+            <table className="w-full text-right text-[10.5px] tabular">
+              <thead className="text-[9px] uppercase text-muted-foreground">
+                <tr>
+                  <th className="py-0.5 text-left font-normal">Table</th>
+                  <th className="py-0.5 font-normal">Top 5</th>
+                  <th className="py-0.5 font-normal">Top 10</th>
+                  <th className="py-0.5 font-normal">Top 20</th>
+                  <th className="py-0.5 font-normal">Foreign</th>
+                </tr>
+              </thead>
+              <tbody>
+                {[...history].reverse().map((h) => (
+                  <tr key={h.asOf} className="border-t border-border/30">
+                    <td className="py-0.5 text-left text-muted-foreground">{h.asOf}</td>
+                    <td className="py-0.5">{h.top5Pct.toFixed(2)}</td>
+                    <td className="py-0.5">{h.top10Pct.toFixed(2)}</td>
+                    <td className="py-0.5 font-semibold">{h.top20Pct.toFixed(2)}</td>
+                    <td className="py-0.5 text-rose-500">{h.foreignPct.toFixed(2)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/* ---------- Foreign trend & public holding history ---------- */
+
+function ForeignCard({ points, note, publicHoldings }: { points: ForeignPoint[]; note: string; publicHoldings: PublicHoldingPoint[] }) {
+  const data = points.map((p) => ({ ...p, label: shortDate(p.asOf), flow: p.estFlowLkr ?? 0 }));
+  return (
+    <div className="flex h-full flex-col border border-border bg-background/50">
+      <SectionTitle icon={Globe2} right={<Hint text={note} />}>
+        Foreign holding (top-20 estimate) & public float
+      </SectionTitle>
+      <div className="flex-1 space-y-2 p-3">
+        {data.length < 2 ? (
+          <div className="flex h-[150px] items-center justify-center text-center font-mono text-[11px] text-muted-foreground">
+            {data.length === 0
+              ? "No stored top-20 table to estimate foreign holding."
+              : `One quarter stored (${pct(data[0].pct)} foreign-classified). A trend needs two or more.`}
+          </div>
+        ) : (
+          <div className="h-[150px] w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <ComposedChart data={data} margin={{ top: 6, right: 4, left: 0, bottom: 0 }}>
+                <CartesianGrid strokeDasharray="2 3" stroke="var(--border)" opacity={0.4} />
+                <XAxis dataKey="label" tick={{ fontSize: 10, fill: "var(--muted-foreground)" }} />
+                <YAxis
+                  yAxisId="flow"
+                  tick={{ fontSize: 10, fill: "var(--muted-foreground)" }}
+                  tickFormatter={(v) => formatCompact(Number(v))}
+                  width={58}
+                />
+                <YAxis
+                  yAxisId="pct"
+                  orientation="right"
+                  tick={{ fontSize: 10, fill: "var(--muted-foreground)" }}
+                  tickFormatter={(v) => `${Number(v).toFixed(0)}%`}
+                  width={36}
+                  domain={[0, "auto"]}
+                />
+                <Tooltip
+                  contentStyle={{ backgroundColor: "var(--card)", borderColor: "var(--border)", fontSize: "10.5px", fontFamily: "var(--font-mono)" }}
+                  formatter={(val, name) =>
+                    name === "pct" ? [`${Number(val).toFixed(2)}%`, "Foreign % (est.)"] : [formatLKR(Number(val)), "Est. net flow"]
+                  }
+                />
+                <Bar yAxisId="flow" dataKey="flow" isAnimationActive={false}>
+                  {data.map((d, i) => (
+                    <Cell key={i} fill={d.flow >= 0 ? "#10b981" : "#f43f5e"} fillOpacity={0.7} />
+                  ))}
+                </Bar>
+                <Line yAxisId="pct" type="monotone" dataKey="pct" stroke="#f43f5e" strokeWidth={2} dot={{ r: 2 }} isAnimationActive={false} />
+              </ComposedChart>
+            </ResponsiveContainer>
+          </div>
+        )}
+        <div className="font-mono text-[9.5px] leading-snug text-muted-foreground">
+          Line: foreign-classified top-20 holders as % of issued shares (lower bound). Bars: change in their shares × close at
+          the table date (estimated flow, not traded value).
+        </div>
+        <div className="border-t border-border/60 pt-2">
+          <div className="mb-1 font-mono text-[9.5px] uppercase text-muted-foreground">Public holding disclosed in filings</div>
+          {publicHoldings.length === 0 ? (
+            <div className="font-mono text-[11px] text-muted-foreground">n/a · no stored filing states the public holding.</div>
+          ) : (
+            <div className="grid grid-cols-2 gap-1 font-mono text-[10.5px] sm:grid-cols-4">
+              {publicHoldings
+                .slice(-8)
+                .reverse()
+                .map((p) => (
+                  <a
+                    key={p.asOf}
+                    href={p.sourcePdf}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="border border-border bg-card px-1.5 py-1 hover:border-amber-500/50"
+                    title={p.holders ? `${p.holders.toLocaleString()} public holders` : "Holder count not stated"}
+                  >
+                    <div className="text-[9px] text-muted-foreground">{p.asOf}</div>
+                    <div className="font-semibold tabular text-foreground">{p.pct.toFixed(2)}%</div>
+                  </a>
+                ))}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ---------- Quarter-by-quarter matrix ---------- */
+
+const MARKER_STYLE: Record<string, { text: string; cls: string; title: string }> = {
+  entered: { text: "NEW", cls: "text-emerald-500", title: "Entered the top 20" },
+  exited: { text: "OUT", cls: "text-rose-500", title: "Left the top 20" },
+  increased: { text: "▲", cls: "text-emerald-500", title: "Increased" },
+  decreased: { text: "▼", cls: "text-rose-500", title: "Decreased" },
+  unchanged: { text: "", cls: "text-muted-foreground", title: "Unchanged" },
+};
+
+function MatrixCellView({ c }: { c: MatrixCell | null }) {
+  if (!c) return <span className="text-muted-foreground/50">·</span>;
+  const m = c.marker ? MARKER_STYLE[c.marker] : undefined;
+  if (c.marker === "exited") {
+    return (
+      <span className="font-semibold text-rose-500" title={`Left the top 20 (was ${(-(c.deltaShares ?? 0)).toLocaleString()} shares)`}>
+        OUT
+      </span>
+    );
+  }
+  const delta = c.deltaShares ? ` (${c.deltaShares > 0 ? "+" : ""}${c.deltaShares.toLocaleString()} shares)` : "";
+  return (
+    <span title={`#${c.rank ?? "?"} · ${c.shares.toLocaleString()} shares${delta}${m ? ` · ${m.title}` : ""}`} className="whitespace-nowrap">
+      <span className="font-semibold text-foreground">{c.pct ? c.pct.toFixed(2) : "n/a"}</span>
+      {m?.text && <span className={`ml-1 text-[9px] font-bold ${m.cls}`}>{m.text}</span>}
+    </span>
+  );
+}
+
+function MatrixTable({
+  periods,
+  periodStatus,
+  sources,
+  holders,
+  onSelectInvestor,
+}: {
+  periods: string[];
+  periodStatus: string[];
+  sources: string[];
+  holders: MatrixHolder[];
+  onSelectInvestor?: (name: string) => void;
+}) {
+  const [showFormer, setShowFormer] = useState(false);
+  const current = holders.filter((h) => h.inLatest);
+  const former = holders.filter((h) => !h.inLatest);
+  const rows = showFormer ? holders : current;
+  // Newest quarter first, so the latest table reads left to right like a filing.
+  const order = periods.map((_, i) => periods.length - 1 - i);
+
+  return (
+    <div className="border border-border bg-background/50">
+      <SectionTitle
+        icon={Grid3x3}
+        right={
+          former.length > 0 ? (
+            <button
+              type="button"
+              onClick={() => setShowFormer((v) => !v)}
+              className={`cursor-pointer border px-1.5 py-0.5 text-[9.5px] normal-case ${
+                showFormer ? "border-amber-500/60 bg-amber-500/15 text-amber-500" : "border-border text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              {showFormer ? "Hide" : "Show"} {former.length} former holders
+            </button>
+          ) : undefined
+        }
+      >
+        Shareholder matrix · % of issued shares by quarter
+      </SectionTitle>
+      {periods.length === 0 ? (
+        <div className="p-4 text-center font-mono text-[11px] text-muted-foreground">No top-20 tables stored for this company.</div>
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="w-full text-left font-mono text-[11px] tabular">
+            <thead className="border-b border-border bg-muted/20 text-[9.5px] uppercase text-muted-foreground">
+              <tr>
+                <th className="w-8 px-2 py-1.5">#</th>
+                <th className="min-w-[220px] px-2 py-1.5">Holder</th>
+                <th className="px-2 py-1.5">Type</th>
+                {order.map((i) => (
+                  <th key={periods[i]} className="whitespace-nowrap px-2 py-1.5 text-right">
+                    {sources[i] ? (
+                      <a href={sources[i]} target="_blank" rel="noreferrer" className="hover:text-amber-500 hover:underline" title="Source filing">
+                        {periods[i]}
+                      </a>
+                    ) : (
+                      periods[i]
+                    )}
+                    {periodStatus[i] === "needs_review" && (
+                      <span className="ml-1 text-amber-500" title="Table incomplete or inconsistent in the filing">
+                        ?
+                      </span>
+                    )}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border/40">
+              {rows.map((h) => (
+                <tr key={h.key} className={`hover:bg-muted/30 ${h.inLatest ? "" : "opacity-70"}`}>
+                  <td className="px-2 py-1.5 text-muted-foreground">{h.inLatest ? h.latestRank : "—"}</td>
+                  <td className="px-2 py-1.5 font-sans text-xs">
+                    <InvestorLink name={h.name} onNavigate={onSelectInvestor} className="text-left font-medium text-sky-600 dark:text-sky-400">
+                      {h.name}
+                    </InvestorLink>
+                  </td>
+                  <td className="whitespace-nowrap px-2 py-1.5" title={`Rule: ${h.rule}`}>
+                    <span className="inline-flex cursor-help items-center gap-1 text-[10px]">
+                      <span className="h-2 w-2" style={{ backgroundColor: CATEGORY_COLOR[h.category] }} />
+                      {CATEGORY_LABEL[h.category] ?? h.category}
+                    </span>
+                  </td>
+                  {order.map((i) => (
+                    <td key={periods[i]} className={`px-2 py-1.5 text-right ${i === periods.length - 1 ? "bg-amber-500/5" : ""}`}>
+                      <MatrixCellView c={h.cells[i] ?? null} />
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      <div className="flex flex-wrap gap-x-3 gap-y-1 border-t border-border/60 px-2.5 py-1.5 font-mono text-[9.5px] text-muted-foreground">
+        <span>
+          <span className="font-bold text-emerald-500">NEW</span> entered top 20
+        </span>
+        <span>
+          <span className="font-bold text-rose-500">OUT</span> left top 20
+        </span>
+        <span>
+          <span className="text-emerald-500">▲</span>/<span className="text-rose-500">▼</span> more/fewer shares than the previous table
+        </span>
+        <span>· not in that table</span>
+        <span>Hover a cell for rank and share change; hover a type for the rule used.</span>
+      </div>
+    </div>
+  );
+}
+
+/* ---------- Panel ---------- */
+
+export function OwnershipPanel({
+  symbol,
+  onSelectInvestor,
+  onSelectSymbol,
+}: {
+  symbol: string;
+  onSelectInvestor?: (name: string) => void;
+  onSelectSymbol?: (symbol: string) => void;
+}) {
+  const q = useQuery({
+    queryKey: ["stock-ownership", symbol],
+    queryFn: () => ownershipApi.stockOwnership(symbol),
+    enabled: Boolean(symbol),
+    staleTime: 5 * 60_000,
+  });
+  const data: StockOwnershipPayload | undefined = q.data;
+  const history = useMemo(() => data?.matrix.concentration ?? [], [data]);
+
+  if (q.isError) {
+    return (
+      <div className="border border-rose-500/40 bg-rose-500/5 p-3 font-mono text-[11px] text-rose-500">
+        Could not load ownership data: {(q.error as Error).message}
+      </div>
+    );
+  }
+  if (q.isLoading || !data) {
+    return (
+      <div className="space-y-2">
+        <div className="grid grid-cols-2 gap-2 @xl:grid-cols-3 @5xl:grid-cols-6">
+          {Array.from({ length: 6 }).map((_, i) => (
+            <Skeleton key={i} className="h-16 w-full" />
+          ))}
+        </div>
+        <Skeleton className="h-52 w-full" />
+        <Skeleton className="h-72 w-full" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="@container space-y-3">
+      <CapitalTiles c={data.capital} latest={data.latest} />
+      <div className="grid grid-cols-1 gap-3 @3xl:grid-cols-2">
+        <ConcentrationCard latest={data.latest} history={history} />
+        <ForeignCard points={data.foreignTrend} note={data.foreignTrendNote} publicHoldings={data.publicHoldings} />
+      </div>
+      <MatrixTable
+        periods={data.matrix.periods}
+        periodStatus={data.periodStatus}
+        sources={data.matrix.sources}
+        holders={data.matrix.holders}
+        onSelectInvestor={onSelectInvestor}
+      />
+      <div className="border border-border bg-background/50">
+        <SectionTitle icon={UserCheck}>Director dealings ({data.dealings.length})</SectionTitle>
+        <DealingsTable
+          rows={data.dealings}
+          onSelectSymbol={onSelectSymbol}
+          emptyText="No director dealing notices stored for this company."
+        />
+      </div>
+    </div>
+  );
+}

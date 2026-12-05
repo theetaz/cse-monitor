@@ -14,14 +14,20 @@ import {
 } from "recharts";
 import {
   Building2,
+  CalendarRange,
+  Download,
   Network,
   RefreshCw,
   Search,
   TrendingUp,
+  UserCheck,
   Users,
   Wallet,
 } from "lucide-react";
-import { api, type InvestorProfilePayload } from "@/lib/api";
+import { api } from "@/lib/api";
+import { CATEGORY_COLOR, ownershipApi, type InvestorProfileV2 } from "@/lib/ownership";
+import { HolderSearchResults } from "@/components/ownership/HolderSearchResults";
+import { DirectorDealingsFeed } from "@/components/ownership/DirectorDealings";
 import { formatCompact, formatLKR, formatPct, formatPrice } from "@/lib/format";
 import { TickerLink } from "@/components/TickerLink";
 import { InvestorLink } from "@/components/InvestorLink";
@@ -35,12 +41,21 @@ interface InvestorProfileDeskProps {
 
 const SECTOR_COLORS = ["#f59e0b", "#10b981", "#38bdf8", "#a855f7", "#f43f5e", "#64748b"];
 
+const TYPE_FILTERS = ["ALL", "Institution", "Individual", "Government", "Fund", "Foreign", "Nominee / margin"];
+
+const CHANGE_STYLE: Record<string, { text: string; cls: string }> = {
+  entered: { text: "NEW", cls: "text-emerald-500" },
+  increased: { text: "▲", cls: "text-emerald-500" },
+  decreased: { text: "▼", cls: "text-rose-500" },
+  unchanged: { text: "=", cls: "text-muted-foreground" },
+};
+
 function InvestorRelationshipGraph({
   profile,
   onInspectStock,
   onSelectInvestor,
 }: {
-  profile: InvestorProfilePayload;
+  profile: InvestorProfileV2;
   onInspectStock: (sym: string) => void;
   onSelectInvestor: (name: string) => void;
 }) {
@@ -231,6 +246,8 @@ export function InvestorProfileDesk({
   const qc = useQueryClient();
   const [filterText, setFilterText] = useState("");
   const [typeFilter, setTypeFilter] = useState<string>("ALL");
+  const [view, setView] = useState<"profile" | "dealings">("profile");
+  const [fuzzyQuery, setFuzzyQuery] = useState("");
 
   const boardQuery = useQuery({
     queryKey: ["investor-leaderboard"],
@@ -243,7 +260,7 @@ export function InvestorProfileDesk({
 
   const profileQuery = useQuery({
     queryKey: ["investor-profile", activeName],
-    queryFn: () => api.investorProfile(activeName),
+    queryFn: () => ownershipApi.investorProfile(activeName),
     enabled: Boolean(activeName),
     placeholderData: keepPreviousData,
     staleTime: 60_000,
@@ -312,7 +329,7 @@ export function InvestorProfileDesk({
               />
             </div>
             <div className="flex flex-wrap gap-1 font-mono text-[9px]">
-              {["ALL", "Sovereign / Pension", "Institutional Fund", "Corporate Group", "Individual / HNW"].map(
+              {TYPE_FILTERS.map(
                 (t) => (
                   <button
                     key={t}
@@ -324,7 +341,7 @@ export function InvestorProfileDesk({
                         : "border-border text-muted-foreground hover:text-foreground"
                     }`}
                   >
-                    {t === "ALL" ? "All" : t.split(" / ")[0]}
+                    {t === "ALL" ? "All" : t}
                   </button>
                 )
               )}
@@ -333,6 +350,18 @@ export function InvestorProfileDesk({
               <span>{boardQuery.data?.companiesIndexed ?? 0} CSE companies indexed</span>
               <span>{filteredBoard.length} investors</span>
             </div>
+            {filterText.trim().length >= 2 && (
+              <button
+                type="button"
+                onClick={() => {
+                  setFuzzyQuery(filterText.trim());
+                  setView("profile");
+                }}
+                className="w-full cursor-pointer border border-sky-500/50 bg-sky-500/10 px-2 py-1 text-left font-mono text-[10px] font-semibold text-sky-600 dark:text-sky-400"
+              >
+                Fuzzy search every top-20 table for &ldquo;{filterText.trim()}&rdquo; →
+              </button>
+            )}
           </div>
 
           <div className="flex-1 divide-y divide-border/40 overflow-y-auto">
@@ -354,7 +383,10 @@ export function InvestorProfileDesk({
                   <button
                     key={inv.name}
                     type="button"
-                    onClick={() => onSelectInvestor(inv.name)}
+                    onClick={() => {
+                      onSelectInvestor(inv.name);
+                      setView("profile");
+                    }}
                     className={`flex w-full items-start justify-between gap-2 px-2.5 py-2 text-left transition-colors cursor-pointer ${
                       isSelected ? "bg-amber-500/12 border-l-2 border-l-amber-500" : "hover:bg-muted/40"
                     }`}
@@ -367,7 +399,13 @@ export function InvestorProfileDesk({
                         {inv.name}
                       </div>
                       <div className="mt-0.5 flex flex-wrap items-center gap-1.5 font-mono text-[9.5px] text-muted-foreground">
-                        <span className="text-sky-500">{inv.investorType}</span>
+                        <span className="inline-flex items-center gap-1 text-sky-500">
+                          <span
+                            className="h-1.5 w-1.5"
+                            style={{ backgroundColor: CATEGORY_COLOR[(inv as { category?: string }).category as keyof typeof CATEGORY_COLOR] ?? "#64748b" }}
+                          />
+                          {inv.investorType}
+                        </span>
                         <span>· {inv.companyCount} co.</span>
                       </div>
                     </div>
@@ -392,6 +430,30 @@ export function InvestorProfileDesk({
 
         {/* MAIN RIGHT WORKSPACE: DEEP INVESTOR WEALTH, P&L, GROWTH & NETWORK PROFILE */}
         <section className="flex min-w-0 flex-col border border-border bg-card lg:h-full lg:min-h-0">
+          <div className="flex items-center gap-1 border-b border-border bg-muted/20 px-2 py-1 font-mono text-[10px] uppercase tracking-wider">
+            {([
+              ["profile", "Holder profile", Wallet],
+              ["dealings", "Director dealings", UserCheck],
+            ] as const).map(([id, label, Icon]) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => setView(id)}
+                className={`inline-flex cursor-pointer items-center gap-1 px-2 py-0.5 ${
+                  view === id
+                    ? "border border-amber-500/40 bg-amber-500/15 font-semibold text-amber-600 dark:text-amber-400"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                <Icon className="h-3 w-3" />
+                {label}
+              </button>
+            ))}
+          </div>
+          {view === "dealings" ? (
+            <DirectorDealingsFeed onSelectSymbol={onInspectStock} />
+          ) : (
+          <>
           {/* Header */}
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-muted/30 px-3.5 py-2.5">
             <div>
@@ -399,30 +461,75 @@ export function InvestorProfileDesk({
                 <Wallet className="h-4 w-4 text-sky-500" />
                 <h2 className="text-base font-bold text-foreground">{profile?.name || activeName}</h2>
                 {profile && (
-                  <span className="border border-sky-500/40 bg-sky-500/12 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-sky-500">
+                  <span
+                    title={`Rule: ${profile.categoryRule}`}
+                    className="cursor-help border border-sky-500/40 bg-sky-500/12 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-sky-500"
+                  >
                     {profile.investorType}
+                  </span>
+                )}
+                {profile?.foreign && profile.category !== "foreign" && (
+                  <span className="border border-rose-500/40 bg-rose-500/10 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-rose-500">
+                    Foreign
                   </span>
                 )}
               </div>
               <p className="mt-0.5 font-mono text-[10px] text-muted-foreground">
-                Interconnected Sri Lanka CSE Investor Profile · Tracked across Top 20 official CSE
-                shareholder filings
+                {profile && profile.matchScore < 1 ? (
+                  <>
+                    Closest holder name to &ldquo;{profile.query}&rdquo; (match{" "}
+                    {(profile.matchScore * 100).toFixed(0)}%) ·{" "}
+                  </>
+                ) : null}
+                {profile?.spellings && profile.spellings.length > 1 && (
+                  <span title={profile.spellings.join("\n")} className="cursor-help underline decoration-dotted">
+                    {profile.spellings.length} spellings merged
+                  </span>
+                )}
+                {profile?.spellings && profile.spellings.length > 1 ? " · " : ""}
+                Top-20 tables of {profile?.companiesIndexed ?? boardQuery.data?.companiesIndexed ?? 0} CSE
+                companies
               </p>
             </div>
             {profile && (
-              <div className="text-right font-mono tabular">
-                <div className="text-[9.5px] uppercase text-muted-foreground">
-                  Tracked CSE Equity Wealth
-                </div>
-                <div className="text-xl font-bold text-amber-500">
-                  {formatLKR(profile.totalWealthLkr)}
+              <div className="flex items-center gap-3">
+                <a
+                  href={ownershipApi.investorExportUrl(profile.name)}
+                  className="inline-flex items-center gap-1 border border-border px-2 py-1 font-mono text-[10px] font-semibold text-muted-foreground hover:border-amber-500/50 hover:text-foreground"
+                  title="Every stored top-20 row for this holder, with values at each table date"
+                >
+                  <Download className="h-3 w-3" />
+                  CSV
+                </a>
+                <div className="text-right font-mono tabular" title={profile.valueBasis}>
+                  <div className="text-[9.5px] uppercase text-muted-foreground">
+                    Est. value of disclosed stakes
+                  </div>
+                  <div className="text-xl font-bold text-amber-500">
+                    {formatLKR(profile.totalWealthLkr)}
+                  </div>
                 </div>
               </div>
             )}
           </div>
 
           <div className="flex-1 space-y-3 overflow-y-auto p-3">
-            {profileQuery.isLoading && !profile ? (
+            {fuzzyQuery && (
+              <HolderSearchResults
+                query={fuzzyQuery}
+                onClear={() => setFuzzyQuery("")}
+                onSelectSymbol={onInspectStock}
+                onSelectInvestor={(n) => {
+                  onSelectInvestor(n);
+                  setFuzzyQuery("");
+                }}
+              />
+            )}
+            {profileQuery.isError && !profile ? (
+              <div className="border border-rose-500/40 bg-rose-500/5 p-3 font-mono text-[11px] text-rose-500">
+                Could not load this holder: {(profileQuery.error as Error).message}
+              </div>
+            ) : profileQuery.isLoading && !profile ? (
               <div className="space-y-3">
                 <div className="grid grid-cols-2 gap-2 md:grid-cols-5">
                   {Array.from({ length: 5 }).map((_, i) => (
@@ -452,8 +559,8 @@ export function InvestorProfileDesk({
                   </div>
 
                   <div className="border border-border bg-background/60 p-2.5">
-                    <div className="text-[9.5px] uppercase text-muted-foreground">
-                      1Y Portfolio Growth
+                    <div className="text-[9.5px] uppercase text-muted-foreground" title={profile.wealthBasis}>
+                      1Y Price Return (TWR)
                     </div>
                     <div
                       className={`mt-0.5 text-sm font-bold tabular ${
@@ -463,7 +570,7 @@ export function InvestorProfileDesk({
                       {profile.growth1YPct !== undefined ? formatPct(profile.growth1YPct) : "—"}
                     </div>
                     <div className="text-[10px] text-muted-foreground">
-                      Replayed on TimescaleDB
+                      Holdings dated per quarter
                     </div>
                   </div>
 
@@ -516,7 +623,7 @@ export function InvestorProfileDesk({
                     <div className="mb-1.5 flex items-center justify-between font-mono text-[10px]">
                       <span className="inline-flex items-center gap-1.5 font-semibold uppercase text-muted-foreground">
                         <TrendingUp className="h-3.5 w-3.5 text-emerald-500" />
-                        365-Day Tracked Portfolio Wealth Trajectory (LKR)
+                        Value of dated holdings, 1 year (LKR)
                       </span>
                       {profile.growth1YPct !== undefined && (
                         <span className={wealthUp ? "font-bold text-emerald-500" : "font-bold text-rose-500"}>
@@ -527,7 +634,7 @@ export function InvestorProfileDesk({
                     <div className="h-[205px] w-full">
                       {profile.wealthHistory.length < 2 ? (
                         <div className="flex h-full items-center justify-center font-mono text-xs text-muted-foreground">
-                          Historical daily candles still warming for these holdings.
+                          Not enough dated holdings and daily prices to draw a trend.
                         </div>
                       ) : (
                         <ResponsiveContainer width="100%" height="100%">
@@ -569,7 +676,7 @@ export function InvestorProfileDesk({
                                 fontSize: "10.5px",
                                 fontFamily: "var(--font-mono)",
                               }}
-                              formatter={(val) => [formatLKR(Number(val)), "Tracked Wealth"]}
+                              formatter={(val) => [formatLKR(Number(val)), "Value"]}
                             />
                             <Area
                               type="monotone"
@@ -583,6 +690,9 @@ export function InvestorProfileDesk({
                         </ResponsiveContainer>
                       )}
                     </div>
+                    <p className="mt-1.5 font-mono text-[9.5px] leading-snug text-muted-foreground">
+                      {profile.wealthBasis}
+                    </p>
                   </div>
 
                   {/* GICS Sector Allocation Donut */}
@@ -660,6 +770,9 @@ export function InvestorProfileDesk({
                         <tr>
                           <th className="px-2.5 py-1.5">CSE Company</th>
                           <th className="px-2 py-1.5 text-right">Rank</th>
+                          <th className="px-2 py-1.5 text-right" title="Change vs the company's previous stored table">
+                            Chg
+                          </th>
                           <th className="px-2 py-1.5 text-right">Shares</th>
                           <th className="px-2 py-1.5 text-right">Stake %</th>
                           <th className="px-2 py-1.5 text-right">Price</th>
@@ -684,7 +797,23 @@ export function InvestorProfileDesk({
                                 {h.companyName}
                               </div>
                             </td>
-                            <td className="px-2 py-1.5 text-right text-muted-foreground">#{h.rank}</td>
+                            <td className="px-2 py-1.5 text-right text-muted-foreground" title={h.asOfLabel ? `Table as at ${h.asOfLabel}` : undefined}>
+                              #{h.rank}
+                            </td>
+                            <td
+                              className={`px-2 py-1.5 text-right text-[10px] font-bold ${CHANGE_STYLE[h.change ?? ""]?.cls ?? "text-muted-foreground"}`}
+                              title={
+                                h.changeShares
+                                  ? `${h.changeShares > 0 ? "+" : ""}${h.changeShares.toLocaleString()} shares vs previous table`
+                                  : h.change === "entered"
+                                    ? "Entered the top 20"
+                                    : h.change
+                                      ? "Unchanged"
+                                      : "Only one table stored"
+                              }
+                            >
+                              {CHANGE_STYLE[h.change ?? ""]?.text ?? "·"}
+                            </td>
                             <td className="px-2 py-1.5 text-right">{formatCompact(h.shares)}</td>
                             <td className="px-2 py-1.5 text-right font-semibold text-sky-500">
                               {h.pctHolding.toFixed(2)}%
@@ -716,6 +845,92 @@ export function InvestorProfileDesk({
                       </tbody>
                     </table>
                   </div>
+                </div>
+
+                {/* Quarter-end value trend + former holdings */}
+                <div
+                  className={`grid grid-cols-1 gap-3 ${
+                    profile.formerHoldings.length > 0 ? "xl:grid-cols-2" : ""
+                  }`}
+                >
+                  <div className="border border-border bg-background/50">
+                    <div className="flex items-center justify-between border-b border-border bg-muted/30 px-3 py-1.5 font-mono text-[10.5px] font-semibold uppercase">
+                      <span className="inline-flex items-center gap-1.5">
+                        <CalendarRange className="h-3.5 w-3.5 text-sky-500" />
+                        Quarter-end value of dated holdings
+                      </span>
+                      <span className="normal-case text-muted-foreground">shares in each table × close</span>
+                    </div>
+                    {profile.quarterTrend.length === 0 ? (
+                      <div className="p-3 text-center font-mono text-[11px] text-muted-foreground">
+                        n/a · no quarter-end prices for the stored tables.
+                      </div>
+                    ) : (
+                      <table className="w-full text-left font-mono text-[11px] tabular">
+                        <thead className="border-b border-border bg-muted/20 text-[9.5px] uppercase text-muted-foreground">
+                          <tr>
+                            <th className="px-2.5 py-1.5">Quarter end</th>
+                            <th className="px-2 py-1.5 text-right">Companies</th>
+                            <th className="px-2 py-1.5 text-right">Value</th>
+                            <th className="px-2.5 py-1.5 text-right">QoQ</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-border/40">
+                          {[...profile.quarterTrend].reverse().map((q, i, arr) => {
+                            const prev = arr[i + 1];
+                            const chg = prev && prev.valueLkr ? ((q.valueLkr - prev.valueLkr) / prev.valueLkr) * 100 : undefined;
+                            return (
+                              <tr key={q.asOf} className="hover:bg-muted/30">
+                                <td className="px-2.5 py-1.5">{q.asOf}</td>
+                                <td className="px-2 py-1.5 text-right text-muted-foreground">{q.companies}</td>
+                                <td className="px-2 py-1.5 text-right font-semibold">{formatLKR(q.valueLkr)}</td>
+                                <td
+                                  className={`px-2.5 py-1.5 text-right ${
+                                    chg === undefined ? "text-muted-foreground" : chg >= 0 ? "text-emerald-500" : "text-rose-500"
+                                  }`}
+                                  title="Includes changes in holdings and in prices"
+                                >
+                                  {chg === undefined ? "—" : formatPct(chg)}
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    )}
+                  </div>
+                  {profile.formerHoldings.length > 0 && (
+                    <div className="border border-border bg-background/50">
+                      <div className="border-b border-border bg-muted/30 px-3 py-1.5 font-mono text-[10.5px] font-semibold uppercase">
+                        Former top-20 positions ({profile.formerHoldings.length})
+                      </div>
+                      <table className="w-full text-left font-mono text-[11px] tabular">
+                        <thead className="border-b border-border bg-muted/20 text-[9.5px] uppercase text-muted-foreground">
+                          <tr>
+                            <th className="px-2.5 py-1.5">Company</th>
+                            <th className="px-2 py-1.5">Last listed</th>
+                            <th className="px-2 py-1.5 text-right">Shares</th>
+                            <th className="px-2.5 py-1.5 text-right">Stake</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-border/40">
+                          {profile.formerHoldings.map((f) => (
+                            <tr key={f.symbol} className="hover:bg-muted/30" title={`Absent from the ${f.currentAsOf} table`}>
+                              <td className="px-2.5 py-1.5">
+                                <TickerLink symbol={f.symbol} onNavigate={onInspectStock} className="font-bold text-amber-600 dark:text-amber-400">
+                                  {f.symbol.split(".")[0]}
+                                </TickerLink>
+                                <div className="max-w-[180px] truncate font-sans text-[10px] text-muted-foreground">{f.companyName}</div>
+                              </td>
+                              <td className="px-2 py-1.5 text-muted-foreground">{f.lastAsOf}</td>
+                              <td className="px-2 py-1.5 text-right">{formatCompact(f.lastShares)}</td>
+                              <td className="px-2.5 py-1.5 text-right">{f.lastPct ? `${f.lastPct.toFixed(2)}%` : "n/a"}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
                 </div>
 
                 {/* Co-Investors Directory */}
@@ -754,6 +969,8 @@ export function InvestorProfileDesk({
               </>
             ) : null}
           </div>
+          </>
+          )}
         </section>
       </div>
     </div>

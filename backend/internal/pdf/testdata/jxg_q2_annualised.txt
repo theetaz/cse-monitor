@@ -1,0 +1,53 @@
+
+
+                                                                 Page | 4
+JANASHAKTHI PLC                                                                                         Group                            Company
+STATEMENT OF PROFIT OR LOSS AND OTHER COMPREHENSIVE INCOME                                    2026                2025            2026            2025
+LKR '000                                                                                    Unaudited           Unaudited       Unaudited       Unaudited
+
+For the quarter ended 30th September,
+
+
+Revenue                                                                                        6,566,293          7,289,977          38,853              -
+Cost of sales and direct expenses                                                             (5,321,119)       (5,109,865)             -                -
+Gross profit                                                                                 1,245,174           2,180,112          38,853              -
+
+Other operating income                                                                          205,975             104,501          25,083         108,930
+Change in fair value of financial assets- Fair value through profit or loss                    (264,527)           (855,631)         33,038         (76,662)
+                                                                                             1,186,622           1,428,982          96,974           32,268
+
+Operating expenses
+Selling & distribution expenses                                                                  (83,083)            (41,198)       (13,249)        (12,743)
+Administrative & other operating expenses                                                     (1,756,001)         (1,973,708)      (212,235)       (289,578)
+Impairment charges                                                                              (149,745)            (53,780)       (34,303)         18,406
+Profit / (Loss) from operations                                                                 (802,207)           (639,704)      (162,813)       (251,647)
+
+Finance income                                                                                  947,412           2,334,915          57,348          10,553
+Finance cost                                                                                   (623,640)           (527,756)       (526,979)       (449,116)
+Net finance income / (cost)                                                                     323,772           1,807,159        (469,631)       (438,564)
+
+Share of profit/(loss) from equity accounted investee (net of tax)                                  -                   -            (2,220)       1,174,202
+Profit / (Loss) before Tax                                                                     (478,435)          1,167,455        (634,664)         483,992
+
+Income tax expense                                                                             (201,198)           (272,910)            -               -
+Net Profit /(Loss) for the period                                                              (679,633)            894,545        (634,664)        483,992
+
+Other comprehensive income
+Gain/(loss) on financial assets measured at fair value through other comprehensive income        (4,216)            453,619             -               -
+Available for sale financial assets transferred to Income statement                              22,696                 -               -               -
+Share of other comprehensive income from equity accounted investee (net of tax)                     -                   -            12,963         348,636
+Other comprehensive (loss) / income for the period net of tax                                    18,480             453,619          12,963         348,636
+Total comprehensive (loss) / income for the period                                             (661,153)          1,348,164        (621,701)        832,628
+
+Profit / (Loss) attributable to:
+Equity holders of the company                                                                  (662,278)            483,993        (634,664)        483,993
+Non - Controlling Interests                                                                     (17,355)            410,552             -               -
+                                                                                               (679,633)            894,545        (634,664)        483,993
+
+Total comprehensive (expense)/income attributable to :
+Equity holders of the company                                                                  (649,316)            832,629        (621,701)        832,629
+Non - Controlling Interests                                                                     (11,838)            515,535             -               -
+                                                                                               (661,153)          1,348,164        (621,701)        832,629
+
+Annualised EPS                                                                                      (1.2)                1.1           (1.1)             1.1
+

@@ -23,8 +23,11 @@ import (
 // of property, plant and equipment and of intangible assets) and the balance-sheet and income lines
 // used by the ratio library (current assets and liabilities, total liabilities, inventories, cash,
 // finance cost, and the bank lines: interest income and expense, total operating income, operating
-// expenses, loans to customers and deposits).
-const StatementParserVersion = 6
+// expenses, loans to customers and deposits); version 7 reads period headers wrapped over two
+// lines ("for the six" / "months ended"), skips "Annualised EPS" rows, treats a leading item
+// number as part of the row label and reads a net-assets-per-share label whose figures sit on
+// the next line.
+const StatementParserVersion = 7
 
 // Entity values for facts.
 const (
@@ -421,6 +424,55 @@ func findPhrases(line string) []phrase {
 		}
 		out = append(out, p)
 	}
+	return out
+}
+
+var (
+	trailingCountRe = regexp.MustCompile(`(?i)\b(three|six|nine|twelve|3|6|9|12)$`)
+	leadingMonthsRe = regexp.MustCompile(`(?i)^months?\b`)
+)
+
+// wrappedMonthPhrases finds period phrases split over two header lines, "for the six" above
+// "months ended": a cell ending in a month count over a cell starting with "months". Each
+// becomes one phrase spanning both cells (findPhrases sees neither half as a phrase).
+func wrappedMonthPhrases(line, next string) []phrase {
+	var out []phrase
+	upper := cellsOf(line)
+	lower := cellsOf(next)
+	for _, u := range upper {
+		m := trailingCountRe.FindStringSubmatch(strings.TrimSpace(u.Text))
+		if m == nil {
+			continue
+		}
+		for _, l := range lower {
+			if l.End <= u.Start || l.Start >= u.End || !leadingMonthsRe.MatchString(strings.TrimSpace(l.Text)) {
+				continue
+			}
+			p := phrase{Start: min(u.Start, l.Start), End: max(u.End, l.End), Months: phraseMonths(m[1] + " months")}
+			if mo, d, ok := parseDayMonth(l.Text); ok {
+				p.DayMonth, p.Month, p.Day = true, mo, d
+			}
+			out = append(out, p)
+			break
+		}
+	}
+	return out
+}
+
+// cellsOf splits a header line into cells separated by runs of three or more spaces.
+func cellsOf(line string) []field {
+	var out []field
+	prev := 0
+	add := func(b0, b1 int) {
+		if t := strings.TrimSpace(line[b0:b1]); t != "" {
+			out = append(out, field{Text: t, Start: runeOffset(line, b0), End: runeOffset(line, b1)})
+		}
+	}
+	for _, g := range gapRe.FindAllStringIndex(line, -1) {
+		add(prev, g[0])
+		prev = g[1]
+	}
+	add(prev, len(line))
 	return out
 }
 
@@ -974,6 +1026,9 @@ func analyseSegment(s segment, docHasGroup bool) (parsedSegment, bool) {
 				others = append(others, otherAnchor{field: f, kind: kind})
 			}
 		}
+		if i+1 < s.firstData {
+			phrases = append(phrases, wrappedMonthPhrases(lines[i], lines[i+1])...)
+		}
 		for _, p := range findPhrases(lines[i]) {
 			if !p.DayMonth {
 				// "Year ended" with "31 March" on the header line below it.
@@ -1068,8 +1123,16 @@ func analyseSegment(s segment, docHasGroup bool) (parsedSegment, bool) {
 	tciSeen := false
 	epsUntil := -1
 	equityParentUntil := -1
+	navUntil, navPrio, navLabel := -1, 0, ""
 	matchedKinds := map[string]int{}
 	seen := map[string]int{}
+	// A net-assets-per-share label on the year line or just below it, with its figures on the
+	// first data line ("2 Net Asset Value per Share (Rs.)   30.09.2026   30.09.2025").
+	for i := s.yearLine; i < s.firstData; i++ {
+		if fn, p, ok := matchStatementField(normLabel(splitRow(lines[i]).Label), "balance"); ok && fn == FieldNAVPS && s.firstData-i <= 2 {
+			navUntil, navPrio, navLabel = s.firstData, p, strings.TrimSpace(splitRow(lines[i]).Label)
+		}
+	}
 	for i := s.firstData; i < s.end; i++ {
 		rc := splitRow(lines[i])
 		norm := normLabel(rc.Label)
@@ -1138,10 +1201,23 @@ func analyseSegment(s segment, docHasGroup bool) (parsedSegment, bool) {
 			equityParentUntil = i + 12
 			continue
 		}
+		if fieldName == FieldNAVPS && !hasRealValue(rc) {
+			// "Net Asset Value per Share (Rs.)" with its figures on the next line.
+			navUntil, navPrio, navLabel = i+2, prio, strings.TrimSpace(rc.Label)
+			continue
+		}
 		if fieldName == "" && norm == "" && i <= equityParentUntil && hasRealValue(rc) {
 			fieldName = FieldEquityParent
 			prio = 0
 			equityParentUntil = -1
+		}
+		if fieldName == "" && norm == "" && i <= navUntil && hasRealValue(rc) {
+			fieldName, prio = FieldNAVPS, navPrio
+			rc.Label = navLabel
+			navUntil = -1
+			if ps.kind == "" {
+				matchedKinds["balance"]++
+			}
 		}
 		if fieldName == "" || !hasRealValue(rc) {
 			continue

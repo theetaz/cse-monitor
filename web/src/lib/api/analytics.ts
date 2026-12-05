@@ -125,6 +125,8 @@ export interface LeaderboardEntry {
   qoqCompared: number;
   entered: number;
   exited: number;
+  enteredLkr: number;
+  exitedLkr: number;
   increased: number;
   decreased: number;
   asOfOldest?: string;

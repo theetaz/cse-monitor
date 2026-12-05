@@ -56,12 +56,15 @@ func TestLeaderboardQoQHandWorked(t *testing.T) {
 	if le.TotalWealthLKR != 12600 || le.CompanyCount != 3 {
 		t.Fatalf("value %v companies %d", le.TotalWealthLKR, le.CompanyCount)
 	}
-	// QoQ: A +200 x 10 = +2,000; C exited -300 x 20 = -6,000 => -4,000 on a
-	// previous value of 8,000 + 6,000 = 14,000 => -28.57%.
-	if le.QoQChangeLKR == nil || *le.QoQChangeLKR != -4000 || le.QoQChangePct == nil || *le.QoQChangePct != -28.57 {
+	// QoQ over continuing positions: A +200 x 10 = +2,000 on 800 x 10 = 8,000
+	// => +25%. C's exit (300 x 20 = 6,000) is reported apart.
+	if le.QoQChangeLKR == nil || *le.QoQChangeLKR != 2000 || le.QoQChangePct == nil || *le.QoQChangePct != 25 {
 		t.Fatalf("qoq %v %v", le.QoQChangeLKR, le.QoQChangePct)
 	}
-	if le.QoQCompared != 2 || le.Exited != 1 || le.Increased != 1 || le.Entered != 0 {
+	if le.ExitedLKR != 6000 || le.EnteredLKR != 0 {
+		t.Fatalf("exit value %v entry value %v", le.ExitedLKR, le.EnteredLKR)
+	}
+	if le.QoQCompared != 1 || le.Exited != 1 || le.Increased != 1 || le.Entered != 0 {
 		t.Fatalf("counts %+v", le)
 	}
 

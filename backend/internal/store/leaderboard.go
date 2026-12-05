@@ -25,15 +25,17 @@ type LeaderboardQuery struct {
 type LeaderboardEntry struct {
 	InvestorSummary
 	Rank int `json:"rank"`
-	// Quarter-on-quarter change of the holder's top-20 positions, valued at
-	// today's price so only share changes count: sum over companies of
-	// (shares in the current table - shares in the previous table) x price.
-	// nil when none of the holder's companies has a previous table.
+	// Quarter-on-quarter change of the holder's continuing top-20 positions,
+	// valued at today's price so only share changes count: sum over companies
+	// listing the holder in both tables of (current - previous shares) x price.
+	// nil when no company lists the holder in both tables.
 	QoQChangeLKR *float64 `json:"qoqChangeLkr"`
 	QoQChangePct *float64 `json:"qoqChangePct"`
-	QoQCompared  int      `json:"qoqCompared"` // companies with a previous table
+	QoQCompared  int      `json:"qoqCompared"` // companies whose last two tables both list the holder
 	Entered      int      `json:"entered"`     // companies where the holder is new to the top 20
 	Exited       int      `json:"exited"`      // companies whose newer table no longer lists the holder
+	EnteredLKR   float64  `json:"enteredLkr"`  // value of the new top-20 lines at today's price
+	ExitedLKR    float64  `json:"exitedLkr"`   // value of the dropped lines at today's price
 	Increased    int      `json:"increased"`
 	Decreased    int      `json:"decreased"`
 	AsOfOldest   string   `json:"asOfOldest,omitempty"`
@@ -52,7 +54,7 @@ type LeaderboardResult struct {
 }
 
 // LeaderboardQoQBasis explains the quarter-on-quarter change.
-const LeaderboardQoQBasis = "Change between each company's current and previous stored top-20 tables, in shares, valued at today's price (price moves excluded). A holder that left a company's top 20 counts as a full exit, although it may still hold shares below rank 20."
+const LeaderboardQoQBasis = "Change in shares between each company's current and previous stored top-20 tables, valued at today's price (price moves excluded), over companies whose two tables both list the holder. New and dropped top-20 lines are counted separately: a new line is often a renamed or re-registered account, and a dropped holder may still own shares below rank 20."
 
 // prevSnapshotAsOf returns, per company, the as-of date of the table before the current one.
 func prevSnapshotAsOf(snaps map[string][]holders.Snapshot, status map[string]map[string]string) map[string]string {
@@ -115,8 +117,10 @@ func leaderboardEntry(e *holderIndexEntry, prevAsOf, curAsOf map[string]string, 
 			}
 		}
 	}
-	// QoQ over companies that have a previous table, including exits.
-	var chg, base float64
+	// QoQ over companies whose current and previous tables both list the
+	// holder. Entries and exits are reported apart: a new top-20 line is often
+	// a renamed or re-registered account rather than a purchase.
+	var chg, base, inVal, outVal float64
 	compared := 0
 	seen := map[string]bool{}
 	for sym := range cur {
@@ -129,23 +133,28 @@ func leaderboardEntry(e *holderIndexEntry, prevAsOf, curAsOf map[string]string, 
 		if _, ok := prevAsOf[sym]; !ok {
 			continue
 		}
-		compared++
 		px := quotePrice(stockMap[sym])
 		c, p := cur[sym], prev[sym]
-		chg += float64(c-p) * px
-		base += float64(p) * px
 		switch {
 		case p == 0 && c > 0:
 			le.Entered++
+			inVal += float64(c) * px
+			continue
 		case c == 0 && p > 0:
 			le.Exited++
+			outVal += float64(p) * px
+			continue
 		case c > p:
 			le.Increased++
 		case c < p:
 			le.Decreased++
 		}
+		compared++
+		chg += float64(c-p) * px
+		base += float64(p) * px
 	}
 	le.QoQCompared = compared
+	le.EnteredLKR, le.ExitedLKR = math.Round(inVal), math.Round(outVal)
 	if compared > 0 {
 		v := math.Round(chg)
 		le.QoQChangeLKR = &v

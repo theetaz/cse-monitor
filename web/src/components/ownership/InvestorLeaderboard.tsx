@@ -135,7 +135,7 @@ export function InvestorLeaderboard({ onSelectInvestor, onSelectStock }: Investo
         ) : !data || data.investors.length === 0 ? (
           <div className="p-3 font-mono text-[11px] text-muted-foreground">No holder matches these filters.</div>
         ) : (
-          <table className={cn("w-full font-mono text-[10.5px] tabular", query.isFetching && "opacity-70")}>
+          <table className={cn("w-full font-mono text-[10.5px] tabular [&_td]:whitespace-nowrap [&_th]:whitespace-nowrap", query.isFetching && "opacity-70")}>
             <thead className="sticky top-0 z-10 bg-muted/90 text-[9.5px] uppercase text-muted-foreground backdrop-blur">
               <tr>
                 <th className="px-2 py-1.5 text-left">#</th>
@@ -149,8 +149,11 @@ export function InvestorLeaderboard({ onSelectInvestor, onSelectStock }: Investo
                   QoQ change
                 </th>
                 <th className="px-2 py-1.5 text-right">QoQ %</th>
-                <th className="px-2 py-1.5 text-left" title="Companies entered / increased / decreased / exited between the last two tables">
-                  In · ↑ · ↓ · Out
+                <th className="px-2 py-1.5 text-left" title="Companies where the holder increased / decreased its continuing position">
+                  ↑ · ↓
+                </th>
+                <th className="px-2 py-1.5 text-right" title="New top-20 lines (often renamed or re-registered accounts) and dropped lines, valued at today's price">
+                  New lines · Dropped
                 </th>
                 <th className="px-2 py-1.5 text-right">Today</th>
                 <th className="px-2 py-1.5 text-left">Largest</th>
@@ -181,15 +184,19 @@ export function InvestorLeaderboard({ onSelectInvestor, onSelectStock }: Investo
                   <td className={cn("px-2 py-1 text-right", (inv.qoqChangePct ?? 0) > 0 ? "text-emerald-500" : (inv.qoqChangePct ?? 0) < 0 ? "text-rose-500" : "text-muted-foreground")}>
                     {inv.qoqChangePct === null ? "n/a" : formatPct(inv.qoqChangePct)}
                   </td>
-                  <td className="px-2 py-1 text-muted-foreground" title={`${inv.qoqCompared} of the holder's companies have a previous table`}>
+                  <td className="px-2 py-1 text-muted-foreground" title={`${inv.qoqCompared} companies list the holder in both of their last two tables`}>
                     {inv.qoqCompared === 0 ? (
                       "n/a"
                     ) : (
                       <>
-                        <span className="text-sky-500">{inv.entered}</span> · <span className="text-emerald-500">{inv.increased}</span> ·{" "}
-                        <span className="text-rose-400">{inv.decreased}</span> · <span className="text-rose-500">{inv.exited}</span>
+                        <span className="text-emerald-500">{inv.increased}</span> · <span className="text-rose-400">{inv.decreased}</span>
                       </>
                     )}
+                  </td>
+                  <td className="px-2 py-1 text-right text-muted-foreground">
+                    {inv.entered > 0 ? <span className="text-sky-500">{inv.entered} · {formatLKR(inv.enteredLkr)}</span> : "—"}
+                    {" / "}
+                    {inv.exited > 0 ? <span className="text-rose-500">{inv.exited} · {formatLKR(inv.exitedLkr)}</span> : "—"}
                   </td>
                   <td className={cn("px-2 py-1 text-right", inv.todayPnlLkr >= 0 ? "text-emerald-500" : "text-rose-500")}>{formatPct(inv.todayPnlPct)}</td>
                   <td className="px-2 py-1">

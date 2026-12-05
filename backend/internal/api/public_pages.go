@@ -180,11 +180,9 @@ func svgPriceChart(closes []float64, w, h int) template.HTML {
 	if closes[len(closes)-1] < closes[0] {
 		stroke = "#dc2626"
 	}
-	svg := fmt.Sprintf(`<svg viewBox="0 0 %d %d" width="100%%" height="%d" role="img" aria-label="Closing price, one year: low %s, high %s" xmlns="http://www.w3.org/2000/svg">`+
-		`<path d="%s" fill="none" stroke="%s" stroke-width="1.6" stroke-linejoin="round"/>`+
-		`<text x="%d" y="12" font-size="10" text-anchor="end" fill="#888">%s</text>`+
-		`<text x="%d" y="%d" font-size="10" text-anchor="end" fill="#888">%s</text></svg>`,
-		w, h, h, fmtNum(lo, 2), fmtNum(hi, 2), path.String(), stroke, w-4, fmtNum(hi, 2), w-4, h-4, fmtNum(lo, 2))
+	svg := fmt.Sprintf(`<svg viewBox="0 0 %d %d" width="100%%" height="%d" preserveAspectRatio="none" role="img" aria-label="Closing price, one year: low %s, high %s" xmlns="http://www.w3.org/2000/svg">`+
+		`<path d="%s" fill="none" stroke="%s" stroke-width="1.6" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>`,
+		w, h, h, fmtNum(lo, 2), fmtNum(hi, 2), path.String(), stroke)
 	return template.HTML(svg) //nolint:gosec // built from numbers only
 }
 
@@ -193,6 +191,7 @@ func (s *Server) buildPublicCompany(ctx context.Context, r *http.Request, q cse.
 	p := publicCompany{Base: base, Symbol: q.Symbol, Name: q.Name, Sector: q.Sector,
 		Canonical: base + "/c/" + q.Symbol, Generated: time.Now().UTC().Format("2006-01-02 15:04 UTC")}
 	ref := s.store.RefData()
+	shareClassCode := ""
 	if sec, ok := ref.Security(q.Symbol); ok {
 		if sec.CompanyName != "" {
 			p.Name = sec.CompanyName
@@ -200,7 +199,7 @@ func (s *Server) buildPublicCompany(ctx context.Context, r *http.Request, q cse.
 		if sec.Sector != "" {
 			p.Sector = sec.Sector
 		}
-		p.ShareClass = sec.ShareClassLabel
+		p.ShareClass, shareClassCode = sec.ShareClassLabel, sec.ShareClass
 	}
 	price := q.Price
 	if price <= 0 {
@@ -264,7 +263,7 @@ func (s *Server) buildPublicCompany(ctx context.Context, r *http.Request, q cse.
 		}
 	}
 
-	if val := s.store.Valuation(q.Symbol).ForQuote(q.Symbol, p.ShareClass, price); val != nil && p.HasPrice {
+	if val := s.store.Valuation(q.Symbol).ForQuote(q.Symbol, shareClassCode, price); val != nil && p.HasPrice {
 		if pe, basis := val.PE(price); pe != nil {
 			p.Metrics = append(p.Metrics, publicMetric{"P/E (TTM)", fmtNum(*pe, 2), basis})
 		}
@@ -485,11 +484,12 @@ const publicTemplates = publicHead + `
 <div class="card"><div class="k">Turnover (session)</div><div class="v">{{if gt .Turnover 0.0}}{{lkr .Turnover}}{{else}}n/a{{end}}</div></div>
 <div class="card"><div class="k">52-week range</div><div class="v">{{if .Has52}}{{num .Low52 2}} – {{num .High52 2}}{{else}}n/a{{end}}</div></div>
 </div>
-<div class="card"><h2>Price, one year</h2>{{if .Chart}}{{.Chart}}<div class="sub mono">{{.ChartFrom}} to {{.ChartTo}}, daily closes</div>{{else}}<div class="sub">No stored price history.</div>{{end}}</div>
+<div class="card"><h2>Price, one year</h2>{{if .Chart}}{{.Chart}}<div class="sub mono">{{.ChartFrom}} to {{.ChartTo}}, daily closes{{if .Has52}} · range {{num .Low52 2}} – {{num .High52 2}}{{end}}</div>{{else}}<div class="sub">No stored price history.</div>{{end}}</div>
 <div class="two" style="margin-top:8px">
 <div class="card"><h2>Key metrics</h2>{{if .Metrics}}<table>{{range .Metrics}}<tr><td>{{.Label}}</td><td class="mono" title="{{.Basis}}">{{.Value}}</td></tr>{{end}}</table>
 <div class="sub" style="margin-top:6px">From parsed company filings; hover a value for its basis.</div>{{else}}<div class="sub">n/a: no parsed filings yet.</div>{{end}}</div>
-<div class="card"><h2>Dividends</h2>{{if .Dividends}}<table><tr><th>XD date</th><th>Type</th><th>Per share</th></tr>{{range .Dividends}}<tr><td class="mono">{{if .XD}}{{.XD}}{{else}}n/a{{end}}</td><td>{{.Kind}}</td><td class="mono">{{.DPS}}</td></tr>{{end}}</table>{{else}}<div class="sub">No dividends on record.</div>{{end}}</div>
+<div class="card"><h2>Dividends</h2>{{if .Dividends}}<table><tr><th>XD date</th><th>Type</th><th>Per share</th></tr>{{range .Dividends}}<tr><td class="mono">{{if .XD}}{{.XD}}{{else}}n/a{{end}}</td><td>{{.Kind}}</td><td class="mono">{{.DPS}}</td></tr>{{end}}</table>
+<div class="sub" style="margin-top:6px">Latest five, per share of this line, from CSE announcements.</div>{{else}}<div class="sub">No dividends on record.</div>{{end}}</div>
 </div>
 <div class="card" style="margin-top:8px"><h2>Latest filings</h2>{{if .Filings}}<table>{{range .Filings}}<tr><td class="mono" style="white-space:nowrap">{{.Date}}</td><td><a href="{{.URL}}" rel="nofollow noopener" target="_blank">{{.Title}}</a></td></tr>{{end}}</table>{{else}}<div class="sub">No filings stored.</div>{{end}}</div>
 <a class="btn" href="/?stock={{.Symbol}}">Open in the terminal</a>

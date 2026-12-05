@@ -1,5 +1,6 @@
 import {
   Activity,
+  BellRing,
   Bot,
   Briefcase,
   CalendarDays,
@@ -21,6 +22,7 @@ export type DeskId =
   | "economics"
   | "calendar"
   | "portfolio"
+  | "alerts"
   | "ai"
   | "backtest"
   | "workflows";
@@ -42,6 +44,7 @@ export const DESKS: DeskDef[] = [
   { id: "economics", label: "Economics", short: "ECO", code: "ECST", icon: Landmark },
   { id: "calendar", label: "Calendar", short: "CAL", code: "EVTS", icon: CalendarDays },
   { id: "portfolio", label: "Portfolio", short: "PORT", code: "PORT", icon: Briefcase },
+  { id: "alerts", label: "Alerts", short: "ALRT", code: "ALRT", icon: BellRing },
   { id: "ai", label: "AI Chat", short: "AI", code: "ASK", icon: Bot },
   { id: "backtest", label: "Backtest", short: "BT", code: "BTST", icon: FlaskConical },
   { id: "workflows", label: "Nodes", short: "NODE", code: "FLOW", icon: Workflow },

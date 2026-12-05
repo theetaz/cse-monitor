@@ -2,9 +2,15 @@
 // alerts to the toast layer without either knowing about the other.
 
 export interface AlertNotice {
-  /** Unique per notice (alert id plus trigger time). */
+  /** Unique per notice (event id, else alert id plus trigger time). */
   key: string;
   alertId: number;
+  /** Notification-centre event id (alert, topic or test notification). */
+  eventId?: number;
+  kind?: string;
+  source?: string;
+  title?: string;
+  link?: string;
   symbol: string;
   name?: string;
   message: string;
@@ -31,11 +37,25 @@ export function emitAlert(notice: AlertNotice) {
 interface AlertFramePayload {
   alert?: {
     id?: number;
+    kind?: string;
     symbol?: string;
     note?: string;
     triggeredAt?: string;
     triggerMsg?: string;
   };
+  event?: {
+    id?: number;
+    alertId?: number;
+    source?: string;
+    kind?: string;
+    symbol?: string;
+    title?: string;
+    message?: string;
+    link?: string;
+    note?: string;
+    createdAt?: string;
+  };
+  title?: string;
   message?: string;
   price?: number;
   name?: string;
@@ -45,17 +65,25 @@ interface AlertFramePayload {
 export function parseAlertFrame(data: string): AlertNotice | null {
   try {
     const frame = JSON.parse(data) as { type?: string; payload?: AlertFramePayload };
-    if (frame.type !== "alert_triggered" || !frame.payload?.alert?.id) return null;
-    const { alert, message, price, name } = frame.payload;
+    if (frame.type !== "alert_triggered" || !frame.payload) return null;
+    const { alert, event, title, message, price, name } = frame.payload;
+    if (!event?.id && !alert?.id) return null;
+    const symbol = event?.symbol ?? alert?.symbol ?? "";
+    const triggeredAt = event?.createdAt ?? alert?.triggeredAt;
     return {
-      key: `${alert.id}-${alert.triggeredAt ?? Date.now()}`,
-      alertId: alert.id ?? 0,
-      symbol: alert.symbol ?? "",
+      key: event?.id ? `ev-${event.id}` : `${alert?.id}-${triggeredAt ?? Date.now()}`,
+      alertId: alert?.id ?? event?.alertId ?? 0,
+      eventId: event?.id,
+      kind: event?.kind ?? alert?.kind,
+      source: event?.source ?? "alert",
+      title: title || event?.title,
+      link: event?.link,
+      symbol,
       name,
-      message: message || alert.triggerMsg || `${alert.symbol} alert triggered`,
-      price,
-      note: alert.note,
-      triggeredAt: alert.triggeredAt,
+      message: message || event?.message || alert?.triggerMsg || `${symbol} alert triggered`,
+      price: price || undefined,
+      note: event?.note ?? alert?.note,
+      triggeredAt,
     };
   } catch {
     return null;

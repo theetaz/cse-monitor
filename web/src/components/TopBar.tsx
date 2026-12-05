@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Braces, Database, ExternalLink, LogIn, LogOut, Moon, Radio, Search, Sun } from "lucide-react";
+import { Braces, CircleHelp, Database, ExternalLink, LogIn, LogOut, Moon, Radio, Search, Sun } from "lucide-react";
+import { NotificationBell } from "@/components/alerts/NotificationBell";
+import { openHelp } from "@/lib/help";
 import { Button } from "@/components/ui/button";
 import { deltaTone, fmtCompact, fmtNum, fmtSign } from "@/lib/format";
 import { api, type HealthInfo, type MarketOverview } from "@/lib/api";
@@ -119,6 +121,7 @@ export function TopBar({
         <button
           type="button"
           onClick={onOpenCommand}
+          data-tour="search"
           className="ml-1 flex h-6 flex-1 max-w-md items-center justify-between gap-2 rounded-[2px] border border-input bg-secondary/70 px-2 text-left font-mono text-[11px] text-muted-foreground hover:border-primary/60 hover:text-foreground cursor-pointer"
         >
           <span className="flex items-center gap-1.5 truncate">
@@ -163,6 +166,7 @@ export function TopBar({
             variant="agent"
             size="xs"
             onClick={onOpenContext}
+            data-tour="context"
             className="h-5 rounded-[2px] font-mono text-[10px] uppercase"
             title="Structured LLM-friendly market context"
           >
@@ -181,6 +185,18 @@ export function TopBar({
               <span className="hidden xl:inline">POP OUT</span>
             </Button>
           )}
+          <NotificationBell onOpenAlerts={() => onSelectDesk("alerts")} />
+          <Button
+            variant="outline"
+            size="xs"
+            onClick={() => openHelp()}
+            className="h-5 w-6 p-0 rounded-[2px]"
+            aria-label="Help and glossary"
+            title="Help, glossary and tour (?)"
+            data-tour="help"
+          >
+            <CircleHelp className="h-3 w-3" />
+          </Button>
           <Button
             variant="outline"
             size="xs"
@@ -252,6 +268,7 @@ export function TopBar({
       {/* Row 2: Fincept-Style Horizontal Desk Tab Strip (Solid Orange Active Tab) */}
       <nav
         aria-label="Terminal desks"
+        data-tour="desks"
         className="flex items-stretch overflow-x-auto border-b border-border bg-card"
       >
         {DESKS.map((d) => {

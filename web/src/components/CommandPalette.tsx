@@ -108,6 +108,7 @@ export function CommandPalette({
       { code: "ECST", label: "Sri Lanka Economics & CBSL Yield Curve", keywords: "economics cbsl tbill yield gdp inflation", run: () => onSelectDesk("economics") },
       { code: "CAL", label: "Corporate Calendar & Event Predictions", keywords: "calendar dividends agm predictions earnings", run: () => onSelectDesk("calendar") },
       { code: "PORT", label: "Portfolio, Paper Trading & ATrad Import", keywords: "portfolio paper trading atrad alerts", run: () => onSelectDesk("portfolio") },
+      { code: "ALRT", label: "Alerts, Notifications & Push Devices", keywords: "alerts notifications push price rsi graham filings topics", run: () => onSelectDesk("alerts") },
       { code: "ASK", label: "Multi-Agent AI Research Desk", keywords: "ai chat analyst research", run: () => onSelectDesk("ai") },
       { code: "BTST", label: "CSE Strategy Backtesting Lab", keywords: "backtest strategy sma rsi", run: () => onSelectDesk("backtest") },
       { code: "FLOW", label: "Visual Node Research Editor", keywords: "nodes workflow graph pipeline", run: () => onSelectDesk("workflows") },

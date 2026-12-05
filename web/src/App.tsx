@@ -1,8 +1,8 @@
-import { lazy, Suspense, useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { CommandPalette } from "@/components/CommandPalette";
 import { ContextModal } from "@/components/ContextModal";
-import type { DeskId } from "@/components/DeskRail";
+import { DESKS, type DeskId } from "@/components/DeskRail";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { FilterSidebar, type ScreenerPreset } from "@/components/FilterSidebar";
 import { CustomScreenerView } from "@/components/CustomScreenerView";
@@ -20,6 +20,7 @@ import { openPopoutWindow, useTerminalSync, type LinkGroup } from "@/hooks/useTe
 import { useTheme } from "@/hooks/useTheme";
 import { useWatchlist } from "@/hooks/useWatchlist";
 import { api } from "@/lib/api";
+import { useServiceWorkerMessages, type OpenTarget } from "@/lib/pwa";
 
 // Code-split secondary desks so initial bundle loads fast.
 const StockProfileDesk = lazy(() =>
@@ -57,6 +58,12 @@ const BacktestDesk = lazy(() =>
 const CalendarDesk = lazy(() =>
   import("@/components/desks/CalendarDesk").then((m) => ({ default: m.CalendarDesk }))
 );
+const AlertsDesk = lazy(() =>
+  import("@/components/desks/AlertsDesk").then((m) => ({ default: m.AlertsDesk }))
+);
+const MARKET_VIEWS = ["tape", "heatmap", "screener", "insights"] as const;
+type MarketView = (typeof MARKET_VIEWS)[number];
+const isDeskId = (v: string | null | undefined): v is DeskId => Boolean(v && DESKS.some((d) => d.id === v));
 const WorkflowsDesk = lazy(() =>
   import("@/components/desks/WorkflowsDesk").then((m) => ({ default: m.WorkflowsDesk }))
 );
@@ -85,8 +92,17 @@ export function App() {
   const [linkGroup, setLinkGroup] = useState<LinkGroup>(
     ["A", "B", "OFF"].includes(initialGroupParam) ? initialGroupParam : "A"
   );
+  // ?desk= and ?view= come from manifest shortcuts and notification links.
+  const initialDeskParam = urlParams?.get("desk");
+  const initialViewParam = urlParams?.get("view");
   const [desk, setDesk] = useState<DeskId>(
-    initialInvestorParam ? "investors" : initialStockParam ? "explorer" : "markets"
+    initialInvestorParam
+      ? "investors"
+      : initialStockParam
+        ? "explorer"
+        : isDeskId(initialDeskParam)
+          ? initialDeskParam
+          : "markets"
   );
   const [heroMode, setHeroMode] = useState<"STOCK" | "ASPI">("STOCK");
   const [selectedSymbol, setSelectedSymbol] = useState(
@@ -120,11 +136,15 @@ export function App() {
       url.searchParams.delete("stock");
       url.searchParams.delete("investor");
     }
+    url.searchParams.delete("desk");
+    url.searchParams.delete("view");
     window.history.replaceState({}, "", url.toString());
   }, [desk, selectedSymbol, selectedInvestor, popoutModule]);
   const [preset, setPreset] = useState<ScreenerPreset>("all");
   const [activeSector, setActiveSector] = useState<string | null>(null);
-  const [marketView, setMarketView] = useState<"tape" | "heatmap" | "screener" | "insights">("tape");
+  const [marketView, setMarketView] = useState<MarketView>(
+    MARKET_VIEWS.includes(initialViewParam as MarketView) ? (initialViewParam as MarketView) : "tape"
+  );
   const [compact, setCompact] = useState(true);
   const [cmdOpen, setCmdOpen] = useState(false);
   const [ctxOpen, setCtxOpen] = useState(false);
@@ -197,6 +217,21 @@ export function App() {
       setDesk("explorer");
     }
   };
+
+  // Notification clicks (service worker) and in-app links open their target.
+  const openTarget = useCallback(
+    (t: OpenTarget) => {
+      if (t.stock) {
+        setSelectedSymbol(t.stock);
+        setHeroMode("STOCK");
+        setDesk("explorer");
+      } else if (isDeskId(t.desk)) {
+        setDesk(t.desk);
+      }
+    },
+    []
+  );
+  useServiceWorkerMessages(openTarget);
 
   const handleSelectInvestor = (investorName: string) => {
     setSelectedInvestor(investorName);
@@ -567,6 +602,14 @@ export function App() {
 
               {desk === "calendar" && (
                 <CalendarDesk onInspectStock={(sym) => handleSelectStock(sym, true)} />
+              )}
+
+              {desk === "alerts" && (
+                <AlertsDesk
+                  stocks={stocks}
+                  selectedSymbol={selectedSymbol}
+                  onInspectStock={(sym) => handleSelectStock(sym, true)}
+                />
               )}
 
               {desk === "workflows" && (

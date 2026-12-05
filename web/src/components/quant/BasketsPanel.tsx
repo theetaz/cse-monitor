@@ -12,6 +12,7 @@ import { cn } from "@/lib/utils";
 import { COMPARE_COLORS } from "@/components/charts/chartUtils";
 import { EmptyState, ErrorLine, Kpi, selectClass, short } from "@/components/portfolio/common";
 import { Assumptions, Field, Segmented, signed, tone } from "./shared";
+import { t } from "@/lib/i18n";
 
 const EMPTY: BasketInput = { name: "", weighting: "equal", rebalance: "quarterly", baseDate: "", symbols: [] };
 
@@ -71,16 +72,14 @@ export function BasketsPanel({ onInspectStock }: { onInspectStock: (s: string) =
       <div className="flex min-w-0 flex-col gap-2.5">
         <Card>
           <CardHeader>
-            <CardTitle>My baskets</CardTitle>
-            <Button size="xs" onClick={() => startEdit()}>
-              New
-            </Button>
+            <CardTitle>{t("quant.bk.mine")}</CardTitle>
+            <Button size="xs" onClick={() => startEdit()}>{t("workflows.new")}</Button>
           </CardHeader>
           <div className="max-h-[220px] overflow-y-auto">
             {list.isLoading && <Skeleton className="m-2.5 h-16" />}
             <ErrorLine error={list.error} />
             {list.data && baskets.length === 0 && (
-              <EmptyState className="m-2.5 min-h-[70px]">{list.data.personal ? "No baskets yet. Build one below." : "Baskets are saved per session; build one below to start."}</EmptyState>
+              <EmptyState className="m-2.5 min-h-[70px]">{list.data.personal ? t("quant.bk.none") : t("quant.bk.perSession")}</EmptyState>
             )}
             {baskets.map((b) => (
               <button
@@ -102,41 +101,39 @@ export function BasketsPanel({ onInspectStock }: { onInspectStock: (s: string) =
         </Card>
         <Card className="flex-1">
           <CardHeader>
-            <CardTitle>{editingId ? "Edit basket" : "New basket"}</CardTitle>
+            <CardTitle>{editingId ? t("quant.bk.edit") : t("quant.bk.new")}</CardTitle>
             {editingId && (
-              <Button size="xs" variant="ghost" className="text-rose-500" onClick={() => del.mutate(editingId)} disabled={del.isPending}>
-                Delete
-              </Button>
+              <Button size="xs" variant="ghost" className="text-rose-500" onClick={() => del.mutate(editingId)} disabled={del.isPending}>{t("alerts.delete")}</Button>
             )}
           </CardHeader>
           <div className="space-y-2 p-2.5">
-            <Field label="Name">
+            <Field label={t("common.name")}>
               <Input className="h-7 text-xs" value={draft.name} maxLength={60} onChange={(e) => setDraft({ ...draft, name: e.target.value })} placeholder="Blue-chip banks" />
             </Field>
-            <Field label="Weighting">
+            <Field label={t("quant.bk.weighting")}>
               <Segmented<Weighting>
                 value={draft.weighting}
                 onChange={(w) => setDraft({ ...draft, weighting: w })}
                 options={[
-                  { id: "equal", label: "Equal" },
-                  { id: "mcap", label: "Market cap" },
-                  { id: "float", label: "Free float", title: "Market cap × free-float proxy from ownership data" },
+                  { id: "equal", label: t("quant.bk.equal") },
+                  { id: "mcap", label: t("common.marketCap") },
+                  { id: "float", label: t("ownership.freeFloat"), title: t("quant.bk.floatTitle") },
                 ]}
               />
             </Field>
             <div className="grid grid-cols-2 gap-2">
-              <Field label="Rebalance">
+              <Field label={t("quant.bk.rebalance")}>
                 <select className={selectClass} value={draft.rebalance} onChange={(e) => setDraft({ ...draft, rebalance: e.target.value as Rebalance })}>
-                  <option value="quarterly">Quarterly</option>
-                  <option value="monthly">Monthly</option>
-                  <option value="none">Never (drift)</option>
+                  <option value="quarterly">{t("quant.bk.quarterly")}</option>
+                  <option value="monthly">{t("quant.bk.monthly")}</option>
+                  <option value="none">{t("quant.bk.never")}</option>
                 </select>
               </Field>
-              <Field label="Base date (optional)">
+              <Field label={t("quant.bk.baseDate")}>
                 <Input type="date" className="h-7 text-xs" value={draft.baseDate ?? ""} onChange={(e) => setDraft({ ...draft, baseDate: e.target.value })} />
               </Field>
             </div>
-            <Field label={`Symbols (${parsed.length}, max 100)`}>
+            <Field label={t("quant.bk.symbols", { parsedCount: parsed.length })}>
               <textarea
                 className="h-20 w-full resize-none rounded-[2px] border border-input bg-background px-2 py-1 font-mono text-[11px] uppercase outline-none focus:border-primary"
                 value={symText}
@@ -145,12 +142,10 @@ export function BasketsPanel({ onInspectStock }: { onInspectStock: (s: string) =
               />
             </Field>
             <Button variant="default" size="sm" className="w-full" onClick={() => save.mutate()} disabled={save.isPending || !draft.name.trim() || parsed.length === 0}>
-              {save.isPending ? "Saving…" : editingId ? "Save changes" : "Save basket"}
+              {save.isPending ? t("common.saving") : editingId ? t("workflows.saveChanges") : t("quant.bk.save")}
             </Button>
             <ErrorLine error={save.error ?? del.error} />
-            <p className="font-mono text-[10px] leading-relaxed text-muted-foreground">
-              Computed daily from stored closes (split-adjusted), base 1000. Saved baskets also appear in the chart compare picker.
-            </p>
+            <p className="font-mono text-[10px] leading-relaxed text-muted-foreground">{t("quant.bk.note")}</p>
           </div>
         </Card>
       </div>
@@ -159,7 +154,7 @@ export function BasketsPanel({ onInspectStock }: { onInspectStock: (s: string) =
           <BasketView basket={sel} onEdit={() => startEdit(sel)} onInspectStock={onInspectStock} />
         ) : (
           <Card className="flex-1">
-            <EmptyState className="m-2.5 min-h-[420px] flex-1">Save a basket to chart it against the ASPI and the S&amp;P SL20.</EmptyState>
+            <EmptyState className="m-2.5 min-h-[420px] flex-1">{t("quant.bk.empty")}</EmptyState>
           </Card>
         )}
       </div>
@@ -192,22 +187,20 @@ function BasketView({ basket, onEdit, onInspectStock }: { basket: Basket; onEdit
   return (
     <>
       <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
-        <Kpi label={basket.name} value={res ? fmtNum(res.last, 2) : "n/a"} sub={res ? `since ${res.baseDate} (base 1000)` : series.isLoading ? "loading…" : undefined} />
-        <Kpi label="Change since base" value={res ? signed(res.changePct) : "n/a"} tone={tone(res?.changePct)} />
+        <Kpi label={basket.name} value={res ? fmtNum(res.last, 2) : "n/a"} sub={res ? t("quant.bk.since", { baseDate: res.baseDate }) : series.isLoading ? t("alerts.loading") : undefined} />
+        <Kpi label={t("quant.bk.changeSince")} value={res ? signed(res.changePct) : "n/a"} tone={tone(res?.changePct)} />
         {(cmp.data?.series ?? [])
           .filter((s) => s.kind === "index")
           .map((s) => (
-            <Kpi key={s.key} label={`${s.label} (${range})`} value={signed(s.changePct)} tone={tone(s.changePct)} sub={`from ${s.baseDate ?? "n/a"}`} />
+            <Kpi key={s.key} label={`${s.label} (${range})`} value={signed(s.changePct)} tone={tone(s.changePct)} sub={t("quant.bk.from", { s: s.baseDate ?? "n/a" })} />
           ))}
       </div>
       <Card>
         <CardHeader>
-          <CardTitle>Basket vs ASPI and S&amp;P SL20 (rebased to 100)</CardTitle>
+          <CardTitle>{t("quant.bk.vs")}</CardTitle>
           <div className="flex items-center gap-2">
             <Segmented value={range} onChange={setRange} options={RANGES.map((r) => ({ id: r, label: r }))} />
-            <Button size="xs" onClick={onEdit}>
-              Edit
-            </Button>
+            <Button size="xs" onClick={onEdit}>{t("common.edit")}</Button>
           </div>
         </CardHeader>
         <div className="relative h-[280px]">
@@ -216,7 +209,7 @@ function BasketView({ basket, onEdit, onInspectStock }: { basket: Basket; onEdit
           ) : cmp.isError ? (
             <EmptyState className="absolute inset-2 text-rose-500">{(cmp.error as Error).message}</EmptyState>
           ) : rows.length < 2 ? (
-            <EmptyState className="absolute inset-2">{cmp.data?.note || "Not enough stored history for this range."}</EmptyState>
+            <EmptyState className="absolute inset-2">{cmp.data?.note || t("quant.bk.notEnough")}</EmptyState>
           ) : (
             <div className="absolute inset-2">
               <ResponsiveContainer width="100%" height="100%">
@@ -247,11 +240,9 @@ function BasketView({ basket, onEdit, onInspectStock }: { basket: Basket; onEdit
       </Card>
       <Card className="flex-1">
         <CardHeader>
-          <CardTitle>Constituents</CardTitle>
+          <CardTitle>{t("quant.bk.constituents")}</CardTitle>
           {res && (
-            <span className="font-mono text-[10px] text-muted-foreground">
-              {basket.weighting} weights · {res.rebalances} rebalance{res.rebalances === 1 ? "" : "s"}
-            </span>
+            <span className="font-mono text-[10px] text-muted-foreground">{t("quant.bk.meta", { weighting: basket.weighting === "equal" ? t("quant.bk.equal") : basket.weighting === "mcap" ? t("common.marketCap") : t("ownership.freeFloat"), count: res.rebalances })}</span>
           )}
         </CardHeader>
         {series.isLoading ? (
@@ -264,11 +255,11 @@ function BasketView({ basket, onEdit, onInspectStock }: { basket: Basket; onEdit
               <table className="w-full font-mono text-[11px] tabular">
                 <thead>
                   <tr className="border-b border-border text-[10px] uppercase text-muted-foreground">
-                    <th className="px-2.5 py-1 text-left font-normal">Stock</th>
-                    <th className="px-2 py-1 text-right font-normal">Weight now</th>
-                    <th className="px-2 py-1 text-right font-normal">Return</th>
-                    <th className="px-2 py-1 text-right font-normal">Free float</th>
-                    <th className="px-2.5 py-1 text-left font-normal">Included from</th>
+                    <th className="px-2.5 py-1 text-left font-normal">{t("workflows.stock")}</th>
+                    <th className="px-2 py-1 text-right font-normal">{t("quant.bk.weightNow")}</th>
+                    <th className="px-2 py-1 text-right font-normal">{t("quant.mc.return")}</th>
+                    <th className="px-2 py-1 text-right font-normal">{t("ownership.freeFloat")}</th>
+                    <th className="px-2.5 py-1 text-left font-normal">{t("quant.bk.includedFrom")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -298,7 +289,7 @@ function BasketView({ basket, onEdit, onInspectStock }: { basket: Basket; onEdit
                 </tbody>
               </table>
             </div>
-            <Assumptions title="Notes" items={res.notes} />
+            <Assumptions title={t("common.notes")} items={res.notes} />
           </>
         ) : null}
       </Card>

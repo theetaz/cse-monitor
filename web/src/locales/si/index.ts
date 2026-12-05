@@ -1,5 +1,6 @@
 // Sinhala catalogue, loaded on demand (one chunk). Machine-assisted: see docs/I18N.md.
 import alerts from "./alerts.json";
+import backtest from "./backtest.json";
 import calendar from "./calendar.json";
 import chart from "./chart.json";
 import common from "./common.json";
@@ -13,6 +14,7 @@ import markets from "./markets.json";
 import news from "./news.json";
 import ownership from "./ownership.json";
 import profile from "./profile.json";
+import quant from "./quant.json";
 import reports from "./reports.json";
 import research from "./research.json";
 import screener from "./screener.json";
@@ -22,7 +24,7 @@ import workflows from "./workflows.json";
 import glossary from "./glossary.json";
 import type { Catalogue } from "@/lib/i18n";
 
-export const messages = { alerts, calendar, chart, common, dashboard, desks, economics, financials, help, investors, markets, news, ownership, profile, reports, research, screener, shell, tour, workflows };
+export const messages = { alerts, backtest, calendar, chart, common, dashboard, desks, economics, financials, help, investors, markets, news, ownership, profile, quant, reports, research, screener, shell, tour, workflows };
 
 const catalogue: Catalogue = { messages, glossary };
 

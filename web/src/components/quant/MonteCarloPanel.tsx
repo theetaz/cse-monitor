@@ -7,12 +7,13 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { quantApi, type MCMethod, type MCResult } from "@/lib/api/quant";
 import { fmtCompact, fmtNum } from "@/lib/format";
 import { EmptyState, ErrorLine, Kpi, lkr, selectClass, short } from "@/components/portfolio/common";
-import { Assumptions, CoverageList, Field, NOT_ADVICE, NumberInput, Segmented, signed, tone } from "./shared";
+import { Assumptions, CoverageList, Field, NumberInput, Segmented, signed, tone } from "./shared";
+import { t } from "@/lib/i18n";
 
 const METHODS: { id: MCMethod; label: string; title: string }[] = [
-  { id: "bootstrap", label: "Bootstrap", title: "Whole past days drawn with replacement" },
-  { id: "block", label: "Block", title: "Blocks of consecutive past days (keeps short-run patterns)" },
-  { id: "normal", label: "Parametric", title: "Multivariate normal log returns with the sample mean and covariance" },
+  { id: "bootstrap", get label() { return t("quant.mc.bootstrap"); }, get title() { return t("quant.mc.bootstrapTitle"); } },
+  { id: "block", get label() { return t("quant.mc.block"); }, get title() { return t("quant.mc.blockTitle"); } },
+  { id: "normal", get label() { return t("quant.mc.parametric"); }, get title() { return t("quant.mc.parametricTitle"); } },
 ];
 
 /** One-year (or chosen horizon) Monte Carlo of the portfolio's value. */
@@ -42,56 +43,52 @@ export function MonteCarloPanel({ portfolioId }: { portfolioId: number }) {
       <div className="flex min-w-0 flex-col gap-2.5">
         <Card>
           <CardHeader>
-            <CardTitle>Monte Carlo set-up</CardTitle>
+            <CardTitle>{t("quant.mc.setup")}</CardTitle>
           </CardHeader>
           <div className="space-y-2 p-2.5">
-            <Field label="Method">
+            <Field label={t("quant.mc.method")}>
               <Segmented value={method} options={METHODS} onChange={setMethod} />
             </Field>
             <div className="grid grid-cols-2 gap-2">
-              <Field label="Paths (max 20,000)">
+              <Field label={t("quant.mc.paths")}>
                 <NumberInput value={paths} onChange={setPaths} min={100} max={20000} step={1000} />
               </Field>
-              <Field label="Horizon (sessions)">
+              <Field label={t("quant.mc.horizon")}>
                 <NumberInput value={horizon} onChange={setHorizon} min={5} max={1260} />
               </Field>
-              <Field label="History sample">
+              <Field label={t("quant.mc.sample")}>
                 <select className={selectClass} value={lookback} onChange={(e) => setLookback(Number(e.target.value))}>
-                  <option value={365}>Last 1 year</option>
-                  <option value={730}>Last 2 years</option>
-                  <option value={1825}>Last 5 years</option>
+                  <option value={365}>{t("quant.mc.last1")}</option>
+                  <option value={730}>{t("quant.mc.last2")}</option>
+                  <option value={1825}>{t("quant.mc.last5")}</option>
                 </select>
               </Field>
               {method === "block" ? (
-                <Field label="Block length (days)">
+                <Field label={t("quant.mc.blockLen")}>
                   <NumberInput value={block} onChange={setBlock} min={2} max={60} />
                 </Field>
               ) : (
-                <Field label="Seed (optional)">
+                <Field label={t("quant.mc.seed")}>
                   <NumberInput value={seed} onChange={setSeed} min={0} placeholder="random" />
                 </Field>
               )}
             </div>
             <Button variant="default" size="sm" className="w-full" onClick={() => run.mutate()} disabled={run.isPending}>
-              {run.isPending ? "Simulating…" : "Run simulation"}
+              {run.isPending ? t("backtest.simulating") : t("quant.mc.run")}
             </Button>
             <ErrorLine error={run.error} />
-            <p className="font-mono text-[10px] leading-relaxed text-muted-foreground">
-              Simulates buy-and-hold from today's holdings using their stored daily returns. 242 sessions ≈ one CSE year.
-            </p>
+            <p className="font-mono text-[10px] leading-relaxed text-muted-foreground">{t("quant.mc.intro")}</p>
           </div>
         </Card>
         <Card className="flex-1">
           <CardHeader>
-            <CardTitle>Sample</CardTitle>
+            <CardTitle>{t("quant.mc.sampleTitle")}</CardTitle>
             {r && (
-              <span className="font-mono text-[10px] text-muted-foreground">
-                {r.sampleReturns} returns · {r.sampleFrom} → {r.sampleTo}
-              </span>
+              <span className="font-mono text-[10px] text-muted-foreground">{t("quant.mc.sampleLine", { sampleReturns: r.sampleReturns, sampleFrom: r.sampleFrom, sampleTo: r.sampleTo })}</span>
             )}
           </CardHeader>
           <div className="p-2.5">
-            {r ? <CoverageList coverage={r.coverage} excluded={r.excluded} /> : <EmptyState className="min-h-[80px]">Run a simulation to see the history used.</EmptyState>}
+            {r ? <CoverageList coverage={r.coverage} excluded={r.excluded} /> : <EmptyState className="min-h-[80px]">{t("quant.mc.sampleEmpty")}</EmptyState>}
           </div>
         </Card>
       </div>
@@ -101,7 +98,7 @@ export function MonteCarloPanel({ portfolioId }: { portfolioId: number }) {
         {!run.isPending && !r && (
           <Card className="flex-1">
             <EmptyState className="m-2.5 min-h-[420px] flex-1">
-              {run.isError ? "The simulation could not run; see the message on the left." : "Choose a method and run the simulation to see the distribution of the portfolio's value."}
+              {run.isError ? t("quant.mc.failed") : t("quant.mc.empty")}
             </EmptyState>
           </Card>
         )}
@@ -118,20 +115,18 @@ function MCResultView({ r }: { r: MCResult }) {
   return (
     <>
       <div className="grid grid-cols-2 gap-2.5 md:grid-cols-3 2xl:grid-cols-6">
-        <Kpi label="Start value" value={lkr(r.startValue)} sub={r.flatValue > 0 ? `${lkr(r.flatValue)} held flat (no history)` : `${r.weights.length} positions`} />
-        <Kpi label="Median outcome" value={lkr(p(50)?.value)} sub={signed(p(50)?.returnPct)} tone={tone(p(50)?.returnPct)} />
+        <Kpi label={t("quant.mc.startValue")} value={lkr(r.startValue)} sub={r.flatValue > 0 ? t("quant.mc.flat", { lkr: lkr(r.flatValue) }) : t("quant.mc.positions", { count: r.weights.length })} />
+        <Kpi label={t("quant.mc.median")} value={lkr(p(50)?.value)} sub={signed(p(50)?.returnPct)} tone={tone(p(50)?.returnPct)} />
         <Kpi label="P(loss)" value={`${fmtNum(r.probLossPct, 1)}%`} sub={`≤ −10%: ${fmtNum(r.probLoss10Pct, 1)}% · ≤ −20%: ${fmtNum(r.probLoss20Pct, 1)}%`} />
-        <Kpi label="VaR 95%" value={t95 ? lkr(t95.varLkr) : "n/a"} sub={t95 ? `${fmtNum(t95.varPct, 2)}% of value` : undefined} tone="text-rose-500" />
+        <Kpi label="VaR 95%" value={t95 ? lkr(t95.varLkr) : "n/a"} sub={t95 ? t("quant.mc.ofValue", { varPct: fmtNum(t95.varPct, 2) }) : undefined} tone="text-rose-500" />
         <Kpi label="CVaR 95% / 99%" value={t95 ? lkr(t95.cvarLkr) : "n/a"} sub={t99 ? `99%: ${lkr(t99.cvarLkr)} (${fmtNum(t99.cvarPct, 1)}%)` : undefined} tone="text-rose-500" />
-        <Kpi label="Annual volatility" value={`${fmtNum(r.annualVolPct, 1)}%`} sub={`daily σ ${fmtNum(r.dailyStdPct, 2)}% · μ ${signed(r.dailyMeanPct, 3)}`} />
+        <Kpi label={t("quant.mc.annVol")} value={`${fmtNum(r.annualVolPct, 1)}%`} sub={t("quant.mc.daily", { dailyStdPct: fmtNum(r.dailyStdPct, 2), signed: signed(r.dailyMeanPct, 3) })} />
       </div>
       <div className="grid grid-cols-1 items-stretch gap-2.5 2xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <Card>
           <CardHeader>
-            <CardTitle>Value fan</CardTitle>
-            <span className="font-mono text-[10px] text-muted-foreground">
-              5–95% and 25–75% bands · {r.paths.toLocaleString()} paths · {r.horizonDays} sessions · {r.method}
-            </span>
+            <CardTitle>{t("quant.mc.fan")}</CardTitle>
+            <span className="font-mono text-[10px] text-muted-foreground">{t("quant.mc.fanNote", { paths: r.paths.toLocaleString(), horizonDays: r.horizonDays, method: r.method })}</span>
           </CardHeader>
           <div className="h-[260px] p-2">
             <ResponsiveContainer width="100%" height="100%">
@@ -141,8 +136,8 @@ function MCResultView({ r }: { r: MCResult }) {
                 <YAxis tick={{ fontSize: 10 }} width={52} tickFormatter={(v) => fmtCompact(Number(v))} domain={["auto", "auto"]} />
                 <Tooltip
                   contentStyle={{ fontSize: 11 }}
-                  labelFormatter={(d) => `Session ${d}`}
-                  formatter={(v, n) => [Array.isArray(v) ? `${fmtNum(Number(v[0]), 0)} – ${fmtNum(Number(v[1]), 0)}` : fmtNum(Number(v), 0), n === "outer" ? "5–95%" : n === "inner" ? "25–75%" : "Median"]}
+                  labelFormatter={(d) => t("quant.mc.session", { d: String(d) })}
+                  formatter={(v, n) => [Array.isArray(v) ? `${fmtNum(Number(v[0]), 0)} – ${fmtNum(Number(v[1]), 0)}` : fmtNum(Number(v), 0), n === "outer" ? "5–95%" : n === "inner" ? "25–75%" : t("financials.val.median")]}
                 />
                 <Area dataKey="outer" stroke="none" fill="#f59e0b" fillOpacity={0.14} isAnimationActive={false} />
                 <Area dataKey="inner" stroke="none" fill="#f59e0b" fillOpacity={0.28} isAnimationActive={false} />
@@ -153,7 +148,7 @@ function MCResultView({ r }: { r: MCResult }) {
         </Card>
         <Card>
           <CardHeader>
-            <CardTitle>Terminal return distribution</CardTitle>
+            <CardTitle>{t("quant.mc.terminal")}</CardTitle>
           </CardHeader>
           <div className="h-[260px] p-2">
             <ResponsiveContainer width="100%" height="100%">
@@ -165,9 +160,9 @@ function MCResultView({ r }: { r: MCResult }) {
                   contentStyle={{ fontSize: 11 }}
                   labelFormatter={(_, pl) => {
                     const b = pl?.[0]?.payload as { from: number; to: number } | undefined;
-                    return b ? `${fmtNum(b.from, 1)}% to ${fmtNum(b.to, 1)}%` : "";
+                    return b ? t("quant.mc.range", { from: fmtNum(b.from, 1), to: fmtNum(b.to, 1) }) : "";
                   }}
-                  formatter={(v) => [Number(v).toLocaleString(), "Paths"]}
+                  formatter={(v) => [Number(v).toLocaleString(), t("quant.mc.pathsShort")]}
                 />
                 <Bar dataKey="count" fill="#f59e0b" fillOpacity={0.8} isAnimationActive={false} />
               </BarChart>
@@ -177,14 +172,14 @@ function MCResultView({ r }: { r: MCResult }) {
       </div>
       <Card className="flex-1">
         <CardHeader>
-          <CardTitle>Percentiles of value after {r.horizonDays} sessions</CardTitle>
-          <span className="font-mono text-[10px] text-muted-foreground">Mean {lkr(r.meanValue)} ({signed(r.meanReturnPct)})</span>
+          <CardTitle>{t("quant.mc.percentiles", { horizonDays: r.horizonDays })}</CardTitle>
+          <span className="font-mono text-[10px] text-muted-foreground">{t("quant.mc.mean", { lkr: lkr(r.meanValue), signed: signed(r.meanReturnPct) })}</span>
         </CardHeader>
         <div className="overflow-x-auto">
           <table className="w-full font-mono text-[11px] tabular">
             <thead>
               <tr className="border-b border-border text-[10px] uppercase text-muted-foreground">
-                <th className="px-2.5 py-1 text-left font-normal">Percentile</th>
+                <th className="px-2.5 py-1 text-left font-normal">{t("quant.mc.percentile")}</th>
                 {r.percentiles.map((x) => (
                   <th key={x.p} className="px-2 py-1 text-right font-normal">
                     P{x.p}
@@ -194,7 +189,7 @@ function MCResultView({ r }: { r: MCResult }) {
             </thead>
             <tbody>
               <tr className="border-b border-border/60">
-                <td className="px-2.5 py-1 text-muted-foreground">Value</td>
+                <td className="px-2.5 py-1 text-muted-foreground">{t("common.value")}</td>
                 {r.percentiles.map((x) => (
                   <td key={x.p} className="px-2 py-1 text-right">
                     {fmtCompact(x.value)}
@@ -202,7 +197,7 @@ function MCResultView({ r }: { r: MCResult }) {
                 ))}
               </tr>
               <tr>
-                <td className="px-2.5 py-1 text-muted-foreground">Return</td>
+                <td className="px-2.5 py-1 text-muted-foreground">{t("quant.mc.return")}</td>
                 {r.percentiles.map((x) => (
                   <td key={x.p} className={`px-2 py-1 text-right ${tone(x.returnPct)}`}>
                     {signed(x.returnPct, 1)}
@@ -212,12 +207,9 @@ function MCResultView({ r }: { r: MCResult }) {
             </tbody>
           </table>
         </div>
-        <div className="px-2.5 py-1.5 font-mono text-[10.5px] text-muted-foreground">
-          Weights simulated:{" "}
-          {r.weights.map((w) => `${short(w.symbol)} ${lkr(w.value)}`).join(" · ")}
-        </div>
-        {r.warnings && r.warnings.length > 0 && <Assumptions title="Warnings" items={r.warnings} className="text-amber-600 dark:text-amber-400" />}
-        <Assumptions items={[...r.assumptions, NOT_ADVICE]} />
+        <div className="px-2.5 py-1.5 font-mono text-[10.5px] text-muted-foreground">{t("quant.mc.weights", { v: " ", list: r.weights.map((w) => `${short(w.symbol)} ${lkr(w.value)}`).join(" · ") })}</div>
+        {r.warnings && r.warnings.length > 0 && <Assumptions title={t("quant.mc.warnings")} items={r.warnings} className="text-amber-600 dark:text-amber-400" />}
+        <Assumptions items={[...r.assumptions, t("quant.notAdvice")]} />
       </Card>
     </>
   );

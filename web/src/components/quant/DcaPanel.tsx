@@ -10,6 +10,7 @@ import { quantApi, type AvgCostResult, type DCAResult } from "@/lib/api/quant";
 import { fmtCompact, fmtNum } from "@/lib/format";
 import { EmptyState, ErrorLine, Kpi, lkr } from "@/components/portfolio/common";
 import { Assumptions, Field, NumberInput, Segmented, signed, tone } from "./shared";
+import { t } from "@/lib/i18n";
 
 type Lot = { shares: number | ""; price: number | "" };
 
@@ -49,66 +50,60 @@ function AverageCostCard() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Average cost calculator</CardTitle>
+        <CardTitle>{t("quant.dca.calc")}</CardTitle>
         <label className="flex items-center gap-1.5 font-mono text-[10px] text-muted-foreground">
-          <input type="checkbox" checked={fees} onChange={(e) => setFees(e.target.checked)} />
-          include CSE fees
-        </label>
+          <input type="checkbox" checked={fees} onChange={(e) => setFees(e.target.checked)} />{t("quant.dca.inclFees")}</label>
       </CardHeader>
       <div className="space-y-2 p-2.5">
         <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_1.5rem] gap-1.5 font-mono text-[10px] uppercase text-muted-foreground">
-          <span>Shares</span>
-          <span>Price (LKR)</span>
+          <span>{t("investors.col.shares")}</span>
+          <span>{t("quant.dca.priceLkr")}</span>
           <span />
         </div>
         {lots.map((l, i) => (
           <div key={i} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_1.5rem] gap-1.5">
             <NumberInput value={l.shares} min={0} onChange={(v) => setLots(lots.map((x, j) => (j === i ? { ...x, shares: v } : x)))} />
             <NumberInput value={l.price} min={0} step={0.1} onChange={(v) => setLots(lots.map((x, j) => (j === i ? { ...x, price: v } : x)))} />
-            <button type="button" title="Remove lot" className="text-muted-foreground hover:text-rose-500 disabled:opacity-30" disabled={lots.length <= 1} onClick={() => setLots(lots.filter((_, j) => j !== i))}>
+            <button type="button" title={t("quant.dca.removeLot")} className="text-muted-foreground hover:text-rose-500 disabled:opacity-30" disabled={lots.length <= 1} onClick={() => setLots(lots.filter((_, j) => j !== i))}>
               <X className="h-3.5 w-3.5" />
             </button>
           </div>
         ))}
-        <Button size="xs" onClick={() => setLots([...lots, { shares: "", price: "" }])} disabled={lots.length >= 50}>
-          Add lot
-        </Button>
+        <Button size="xs" onClick={() => setLots([...lots, { shares: "", price: "" }])} disabled={lots.length >= 50}>{t("quant.dca.addLot")}</Button>
         <div className="grid grid-cols-3 gap-2">
-          <Field label="Market price">
+          <Field label={t("quant.dca.marketPrice")}>
             <NumberInput value={market} onChange={setMarket} min={0} step={0.1} placeholder="optional" />
           </Field>
-          <Field label="Target avg">
+          <Field label={t("quant.dca.targetAvg")}>
             <NumberInput value={target} onChange={setTarget} min={0} step={0.1} placeholder="optional" />
           </Field>
-          <Field label="Buy more at">
-            <NumberInput value={buyAt} onChange={setBuyAt} min={0} step={0.1} placeholder="for target" />
+          <Field label={t("quant.dca.buyMoreAt")}>
+            <NumberInput value={buyAt} onChange={setBuyAt} min={0} step={0.1} placeholder={t("quant.dca.forTarget")} />
           </Field>
         </div>
-        <Button variant="default" size="sm" className="w-full" onClick={() => calc.mutate()} disabled={calc.isPending || valid.length === 0}>
-          Calculate
-        </Button>
+        <Button variant="default" size="sm" className="w-full" onClick={() => calc.mutate()} disabled={calc.isPending || valid.length === 0}>{t("quant.dca.calculate")}</Button>
         <ErrorLine error={calc.error} />
       </div>
       {r ? (
         <div className="flex flex-1 flex-col border-t border-border">
           <dl className="grid grid-cols-2 gap-x-3 gap-y-1 p-2.5 font-mono text-[11px] tabular">
-            <dt className="text-muted-foreground">Shares</dt>
+            <dt className="text-muted-foreground">{t("investors.col.shares")}</dt>
             <dd className="text-right">{fmtNum(r.shares, 0)}</dd>
-            <dt className="text-muted-foreground">Average price</dt>
+            <dt className="text-muted-foreground">{t("quant.dca.avgPrice")}</dt>
             <dd className="text-right">{fmtNum(r.avgPrice, 4)}</dd>
-            <dt className="text-muted-foreground">Average cost (with fees)</dt>
+            <dt className="text-muted-foreground">{t("quant.dca.avgCostFees")}</dt>
             <dd className="text-right font-semibold">{fmtNum(r.avgCost, 4)}</dd>
-            <dt className="text-muted-foreground">Total cost</dt>
+            <dt className="text-muted-foreground">{t("quant.dca.totalCost")}</dt>
             <dd className="text-right">{lkr(r.totalCost, 2)}</dd>
-            <dt className="text-muted-foreground">Fees paid</dt>
+            <dt className="text-muted-foreground">{t("quant.dca.feesPaid")}</dt>
             <dd className="text-right">{lkr(r.fees, 2)}</dd>
-            <dt className="text-muted-foreground">Break-even sale price</dt>
+            <dt className="text-muted-foreground">{t("quant.dca.breakEven")}</dt>
             <dd className="text-right font-semibold text-amber-600 dark:text-amber-400">{fmtNum(r.breakEven, 4)}</dd>
             {r.marketValue !== undefined && (
               <>
-                <dt className="text-muted-foreground">Net proceeds if sold</dt>
+                <dt className="text-muted-foreground">{t("quant.dca.netProceeds")}</dt>
                 <dd className="text-right">{lkr(r.netProceeds, 2)}</dd>
-                <dt className="text-muted-foreground">Unrealised P&amp;L</dt>
+                <dt className="text-muted-foreground">{t("quant.dca.unrealised")}</dt>
                 <dd className={`text-right ${tone(r.unrealisedLkr)}`}>
                   {lkr(r.unrealisedLkr, 2)} ({signed(r.unrealisedPct)})
                 </dd>
@@ -116,20 +111,20 @@ function AverageCostCard() {
             )}
             {r.sharesToTarget !== undefined && (
               <>
-                <dt className="text-muted-foreground">Shares to reach target</dt>
+                <dt className="text-muted-foreground">{t("quant.dca.sharesToTarget")}</dt>
                 <dd className="text-right">{fmtNum(r.sharesToTarget, 0)}</dd>
-                <dt className="text-muted-foreground">Cost of those shares</dt>
+                <dt className="text-muted-foreground">{t("quant.dca.costOfThose")}</dt>
                 <dd className="text-right">{lkr(r.costToTarget, 2)}</dd>
-                <dt className="text-muted-foreground">New average cost</dt>
+                <dt className="text-muted-foreground">{t("quant.dca.newAvg")}</dt>
                 <dd className="text-right">{r.newAvgCost === undefined ? "n/a" : fmtNum(r.newAvgCost, 4)}</dd>
               </>
             )}
           </dl>
           {r.targetNote && <div className="px-2.5 pb-1.5 font-mono text-[10.5px] text-amber-600 dark:text-amber-400">{r.targetNote}</div>}
-          <Assumptions title="Fees" items={[r.feeBasis]} className="mt-auto" />
+          <Assumptions title={t("backtest.col.fees")} items={[r.feeBasis]} className="mt-auto" />
         </div>
       ) : (
-        <EmptyState className="m-2.5 min-h-[90px] flex-1">Enter your purchase lots to see the average cost and the break-even price after fees.</EmptyState>
+        <EmptyState className="m-2.5 min-h-[90px] flex-1">{t("quant.dca.calcEmpty")}</EmptyState>
       )}
     </Card>
   );
@@ -149,27 +144,27 @@ function DcaCard() {
     <div className="flex min-w-0 flex-col gap-2.5">
       <Card>
         <CardHeader>
-          <CardTitle>DCA replay on stored prices</CardTitle>
-          <span className="font-mono text-[10px] text-muted-foreground">fixed amount at each period's first session close</span>
+          <CardTitle>{t("quant.dca.replay")}</CardTitle>
+          <span className="font-mono text-[10px] text-muted-foreground">{t("quant.dca.replayNote")}</span>
         </CardHeader>
         <div className="grid grid-cols-2 gap-2 p-2.5 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_auto]">
-          <Field label="Stock">
+          <Field label={t("workflows.stock")}>
             <Input className="h-7 text-xs uppercase" list="pf-stocks" value={symbol} onChange={(e) => setSymbol(e.target.value)} placeholder="JKH" />
           </Field>
-          <Field label="Amount per buy (LKR)">
+          <Field label={t("quant.dca.amount")}>
             <NumberInput value={amount} onChange={setAmount} min={1000} step={5000} />
           </Field>
-          <Field label="Every">
+          <Field label={t("quant.dca.every")}>
             <Segmented
               value={freq}
               onChange={setFreq}
               options={[
-                { id: "monthly", label: "Month" },
-                { id: "weekly", label: "Week" },
+                { id: "monthly", label: t("calendar.month") },
+                { id: "weekly", label: t("common.week") },
               ]}
             />
           </Field>
-          <Field label="From (default 1Y)">
+          <Field label={t("quant.dca.from")}>
             <Input type="date" className="h-7 text-xs" value={from} onChange={(e) => setFrom(e.target.value)} />
           </Field>
           <div className="flex items-end gap-2">
@@ -178,7 +173,7 @@ function DcaCard() {
               fees
             </label>
             <Button variant="default" size="sm" onClick={() => sim.mutate()} disabled={sim.isPending || !symbol.trim() || amount === ""}>
-              {sim.isPending ? "…" : "Replay"}
+              {sim.isPending ? "…" : t("quant.dca.replayBtn")}
             </Button>
           </div>
         </div>
@@ -189,20 +184,20 @@ function DcaCard() {
       {sim.isPending && <Skeleton className="h-[420px] w-full" />}
       {!sim.isPending && !r && (
         <Card className="flex-1">
-          <EmptyState className="m-2.5 min-h-[360px] flex-1">Pick a stock and an amount to replay a regular-purchase plan against investing the same total at the start.</EmptyState>
+          <EmptyState className="m-2.5 min-h-[360px] flex-1">{t("quant.dca.replayEmpty")}</EmptyState>
         </Card>
       )}
       {!sim.isPending && r && (
         <>
           <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
-            <Kpi label="Invested" value={lkr(r.invested)} sub={`${r.buys.length} buys · cash left ${lkr(r.cash)}`} />
-            <Kpi label="Value now" value={lkr(r.value)} sub={`${fmtNum(r.shares, 0)} shares @ ${fmtNum(r.lastPrice, 2)} (${r.lastDate})`} />
-            <Kpi label="DCA return" value={signed(r.returnPct)} tone={tone(r.returnPct)} sub={`avg cost ${fmtNum(r.avgCost, 2)}`} />
-            <Kpi label="Lump sum at start" value={signed(r.lumpSumReturnPct)} tone={tone(r.lumpSumReturnPct)} sub={`${lkr(r.lumpSumValue)} · ${fmtNum(r.lumpSumShares, 0)} shares`} />
+            <Kpi label={t("quant.dca.invested")} value={lkr(r.invested)} sub={t("quant.dca.buys", { count: r.buys.length, cash: lkr(r.cash) })} />
+            <Kpi label={t("quant.dca.valueNow")} value={lkr(r.value)} sub={t("quant.dca.sharesAt", { shares: fmtNum(r.shares, 0), lastPrice: fmtNum(r.lastPrice, 2), lastDate: r.lastDate })} />
+            <Kpi label={t("quant.dca.return")} value={signed(r.returnPct)} tone={tone(r.returnPct)} sub={t("quant.dca.avgCost", { avgCost: fmtNum(r.avgCost, 2) })} />
+            <Kpi label={t("quant.dca.lump")} value={signed(r.lumpSumReturnPct)} tone={tone(r.lumpSumReturnPct)} sub={t("quant.dca.lumpSub", { lkr: lkr(r.lumpSumValue), lumpSumShares: fmtNum(r.lumpSumShares, 0) })} />
           </div>
           <Card>
             <CardHeader>
-              <CardTitle>Invested vs value</CardTitle>
+              <CardTitle>{t("quant.dca.investedVsValue")}</CardTitle>
             </CardHeader>
             <div className="h-[240px] p-2">
               <ResponsiveContainer width="100%" height="100%">
@@ -221,19 +216,19 @@ function DcaCard() {
           </Card>
           <Card className="flex-1">
             <CardHeader>
-              <CardTitle>Purchases</CardTitle>
+              <CardTitle>{t("quant.dca.purchases")}</CardTitle>
             </CardHeader>
             <div className="max-h-[260px] overflow-auto">
               <table className="w-full font-mono text-[11px] tabular">
                 <thead className="sticky top-0 bg-card">
                   <tr className="border-b border-border text-[10px] uppercase text-muted-foreground">
-                    <th className="px-2.5 py-1 text-left font-normal">Date</th>
-                    <th className="px-2 py-1 text-right font-normal">Price</th>
-                    <th className="px-2 py-1 text-right font-normal">Shares</th>
-                    <th className="px-2 py-1 text-right font-normal">Cost</th>
-                    <th className="px-2 py-1 text-right font-normal">Fees</th>
-                    <th className="px-2 py-1 text-right font-normal">Total shares</th>
-                    <th className="px-2.5 py-1 text-right font-normal">Avg cost</th>
+                    <th className="px-2.5 py-1 text-left font-normal">{t("calendar.date")}</th>
+                    <th className="px-2 py-1 text-right font-normal">{t("common.price")}</th>
+                    <th className="px-2 py-1 text-right font-normal">{t("investors.col.shares")}</th>
+                    <th className="px-2 py-1 text-right font-normal">{t("quant.dca.cost")}</th>
+                    <th className="px-2 py-1 text-right font-normal">{t("backtest.col.fees")}</th>
+                    <th className="px-2 py-1 text-right font-normal">{t("quant.dca.totalShares")}</th>
+                    <th className="px-2.5 py-1 text-right font-normal">{t("quant.dca.avgCostCol")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -251,7 +246,7 @@ function DcaCard() {
                 </tbody>
               </table>
             </div>
-            <Assumptions items={[...r.assumptions, "Past prices only; not a forecast or advice."]} />
+            <Assumptions items={[...r.assumptions, t("quant.dca.pastOnly")]} />
           </Card>
         </>
       )}

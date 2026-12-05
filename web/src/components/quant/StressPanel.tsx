@@ -9,6 +9,7 @@ import { fmtNum } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { EmptyState, ErrorLine, Kpi, lkr, short } from "@/components/portfolio/common";
 import { Assumptions, Field, NumberInput, signed, tone } from "./shared";
+import { t, useLang } from "@/lib/i18n";
 
 /** Parses "Banks: -15" / "JKH -30" lines into a map; returns an error for bad lines. */
 function parseShocks(text: string, upper: boolean): { map: Record<string, number>; error?: string } {
@@ -17,7 +18,7 @@ function parseShocks(text: string, upper: boolean): { map: Record<string, number
     const line = raw.trim();
     if (!line) continue;
     const m = line.match(/^(.+?)[\s:=]+(-?\d+(?:\.\d+)?)\s*%?$/);
-    if (!m) return { map, error: `Cannot read "${line}": use NAME: -15` };
+    if (!m) return { map, error: t("quant.st.parseError", { line: line }) };
     const key = m[1].trim();
     map[upper ? key.toUpperCase() : key] = Number(m[2]);
   }
@@ -65,19 +66,19 @@ export function StressPanel({ portfolioId }: { portfolioId: number }) {
       <div className="flex min-w-0 flex-col gap-2.5">
         <Card>
           <CardHeader>
-            <CardTitle>Historical windows</CardTitle>
+            <CardTitle>{t("quant.st.historical")}</CardTitle>
           </CardHeader>
           <div className="space-y-2 p-2.5">
-            <Field label="Worst ASPI weeks and months to replay">
+            <Field label={t("quant.st.worstToReplay")}>
               <NumberInput value={windows} onChange={setWindows} min={1} max={10} />
             </Field>
-            <p className="font-mono text-[10px] text-muted-foreground">Non-overlapping 5- and 21-session falls in the stored ASPI history.</p>
+            <p className="font-mono text-[10px] text-muted-foreground">{t("quant.st.historicalNote")}</p>
           </div>
         </Card>
         <Card>
           <CardHeader>
-            <CardTitle>Shock scenarios</CardTitle>
-            <span className="font-mono text-[10px] text-muted-foreground">hypothetical templates</span>
+            <CardTitle>{t("quant.st.scenarios")}</CardTitle>
+            <span className="font-mono text-[10px] text-muted-foreground">{t("quant.st.hypothetical")}</span>
           </CardHeader>
           <div className="space-y-1 p-2.5">
             {scenarios.isLoading && <Skeleton className="h-16 w-full" />}
@@ -100,18 +101,18 @@ export function StressPanel({ portfolioId }: { portfolioId: number }) {
         </Card>
         <Card className="flex-1">
           <CardHeader>
-            <CardTitle>Your own shock</CardTitle>
+            <CardTitle>{t("quant.st.own")}</CardTitle>
           </CardHeader>
           <div className="space-y-2 p-2.5">
             <div className="grid grid-cols-2 gap-2">
-              <Field label="Name">
-                <Input className="h-7 text-xs" value={name} onChange={(e) => setName(e.target.value)} placeholder="Custom shock" />
+              <Field label={t("common.name")}>
+                <Input className="h-7 text-xs" value={name} onChange={(e) => setName(e.target.value)} placeholder={t("quant.st.customShock")} />
               </Field>
-              <Field label="Market (ASPI) %">
+              <Field label={t("quant.st.market")}>
                 <NumberInput value={market} onChange={setMarket} min={-99} max={200} placeholder="-10" />
               </Field>
             </div>
-            <Field label="Sector shocks (one per line)">
+            <Field label={t("quant.st.sectorShocks")}>
               <textarea
                 className="h-14 w-full resize-none rounded-[2px] border border-input bg-background px-2 py-1 font-mono text-[11px] outline-none focus:border-primary"
                 value={sectorText}
@@ -119,7 +120,7 @@ export function StressPanel({ portfolioId }: { portfolioId: number }) {
                 placeholder={"Banks: -15\nCapital Goods: -8"}
               />
             </Field>
-            <Field label="Stock shocks (one per line)">
+            <Field label={t("quant.st.stockShocks")}>
               <textarea
                 className="h-14 w-full resize-none rounded-[2px] border border-input bg-background px-2 py-1 font-mono text-[11px] outline-none focus:border-primary"
                 value={stockText}
@@ -129,7 +130,7 @@ export function StressPanel({ portfolioId }: { portfolioId: number }) {
             </Field>
             {parseError && <p className="font-mono text-[10.5px] text-rose-500">{parseError}</p>}
             <Button variant="default" size="sm" className="w-full" onClick={() => run.mutate()} disabled={run.isPending || !!parseError}>
-              {run.isPending ? "Running…" : "Run stress tests"}
+              {run.isPending ? t("workflows.running") : t("quant.st.run")}
             </Button>
             <ErrorLine error={run.error} />
           </div>
@@ -140,7 +141,7 @@ export function StressPanel({ portfolioId }: { portfolioId: number }) {
         {!run.isPending && !run.data && (
           <Card className="flex-1">
             <EmptyState className="m-2.5 min-h-[420px] flex-1">
-              {run.isError ? "The stress test could not run; see the message on the left." : "Run the stress tests to replay the worst stored market weeks and months and the shock scenarios on today's holdings."}
+              {run.isError ? t("quant.st.failed") : t("quant.st.empty")}
             </EmptyState>
           </Card>
         )}
@@ -151,14 +152,15 @@ export function StressPanel({ portfolioId }: { portfolioId: number }) {
 }
 
 function StressView({ rep }: { rep: StressReport }) {
+  const lang = useLang();
   const rows = useMemo(
     () => [
-      ...rep.worstWeeks.map((r) => ({ group: "Worst week", r })),
-      ...rep.worstMonths.map((r) => ({ group: "Worst month", r })),
-      ...rep.scenarios.map((r) => ({ group: "Scenario", r })),
-      ...(rep.custom ? [{ group: "Custom", r: rep.custom }] : []),
+      ...rep.worstWeeks.map((r) => ({ group: t("quant.st.worstWeek"), r })),
+      ...rep.worstMonths.map((r) => ({ group: t("quant.st.worstMonth"), r })),
+      ...rep.scenarios.map((r) => ({ group: t("quant.st.scenario"), r })),
+      ...(rep.custom ? [{ group: t("screener.view.custom"), r: rep.custom }] : []),
     ],
-    [rep]
+    [rep, lang]
   );
   const [sel, setSel] = useState(0);
   const worst = rows.reduce<StressResult | null>((acc, x) => (acc === null || x.r.impactLkr < acc.impactLkr ? x.r : acc), null);
@@ -166,25 +168,25 @@ function StressView({ rep }: { rep: StressReport }) {
   return (
     <>
       <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
-        <Kpi label="Portfolio value" value={lkr(rep.startValue)} sub={`as of ${rep.asOf}`} />
-        <Kpi label="Worst case shown" value={worst ? lkr(worst.impactLkr) : "n/a"} sub={worst ? `${signed(worst.impactPct)} · ${worst.name}` : undefined} tone="text-rose-500" />
-        <Kpi label="Stored ASPI history" value={rep.historyFrom ? `${rep.historyFrom.slice(0, 7)} → ${rep.historyTo?.slice(0, 7)}` : "n/a"} sub="windows come only from this span" />
-        <Kpi label="Holdings with betas" value={`${rep.sensitivities.filter((s) => s.betaMarket !== null).length}/${rep.sensitivities.length}`} sub="others assume beta 1" />
+        <Kpi label={t("quant.st.value")} value={lkr(rep.startValue)} sub={t("quant.st.asOf", { asOf: rep.asOf })} />
+        <Kpi label={t("quant.st.worstShown")} value={worst ? lkr(worst.impactLkr) : "n/a"} sub={worst ? `${signed(worst.impactPct)} · ${worst.name}` : undefined} tone="text-rose-500" />
+        <Kpi label={t("quant.st.history")} value={rep.historyFrom ? `${rep.historyFrom.slice(0, 7)} → ${rep.historyTo?.slice(0, 7)}` : "n/a"} sub={t("quant.st.historySub")} />
+        <Kpi label={t("quant.st.betas")} value={`${rep.sensitivities.filter((s) => s.betaMarket !== null).length}/${rep.sensitivities.length}`} sub={t("quant.st.betasSub")} />
       </div>
       <div className="grid grid-cols-1 items-stretch gap-2.5 2xl:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
         <Card>
           <CardHeader>
-            <CardTitle>Results</CardTitle>
-            <span className="font-mono text-[10px] text-muted-foreground">click a row for the per-holding breakdown</span>
+            <CardTitle>{t("quant.st.results")}</CardTitle>
+            <span className="font-mono text-[10px] text-muted-foreground">{t("quant.st.resultsHint")}</span>
           </CardHeader>
           <div className="flex-1 overflow-x-auto">
             <table className="w-full font-mono text-[11px] tabular">
               <thead>
                 <tr className="border-b border-border text-[10px] uppercase text-muted-foreground">
-                  <th className="px-2.5 py-1 text-left font-normal">Type</th>
-                  <th className="px-2 py-1 text-left font-normal">Window / scenario</th>
+                  <th className="px-2.5 py-1 text-left font-normal">{t("common.type")}</th>
+                  <th className="px-2 py-1 text-left font-normal">{t("quant.st.window")}</th>
                   <th className="px-2 py-1 text-right font-normal">ASPI</th>
-                  <th className="px-2 py-1 text-right font-normal">Impact</th>
+                  <th className="px-2 py-1 text-right font-normal">{t("quant.st.impact")}</th>
                   <th className="px-2.5 py-1 text-right font-normal">%</th>
                 </tr>
               </thead>
@@ -213,9 +215,9 @@ function StressView({ rep }: { rep: StressReport }) {
         </Card>
         <Card>
           <CardHeader>
-            <CardTitle>{current ? current.name : "Breakdown"}</CardTitle>
+            <CardTitle>{current ? current.name : t("quant.st.breakdown")}</CardTitle>
             {current && current.proxiedPct > 0 && (
-              <span className="font-mono text-[10px] text-amber-600 dark:text-amber-400">{fmtNum(current.proxiedPct, 0)}% of value estimated via beta</span>
+              <span className="font-mono text-[10px] text-amber-600 dark:text-amber-400">{t("quant.st.proxied", { proxiedPct: fmtNum(current.proxiedPct, 0) })}</span>
             )}
           </CardHeader>
           {current ? (
@@ -223,10 +225,10 @@ function StressView({ rep }: { rep: StressReport }) {
               <table className="w-full font-mono text-[11px] tabular">
                 <thead>
                   <tr className="border-b border-border text-[10px] uppercase text-muted-foreground">
-                    <th className="px-2.5 py-1 text-left font-normal">Holding</th>
-                    <th className="px-2 py-1 text-right font-normal">Move</th>
-                    <th className="px-2 py-1 text-right font-normal">Impact</th>
-                    <th className="px-2.5 py-1 text-left font-normal">Basis</th>
+                    <th className="px-2.5 py-1 text-left font-normal">{t("quant.st.holding")}</th>
+                    <th className="px-2 py-1 text-right font-normal">{t("quant.st.move")}</th>
+                    <th className="px-2 py-1 text-right font-normal">{t("quant.st.impact")}</th>
+                    <th className="px-2.5 py-1 text-left font-normal">{t("economics.cal.basis")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -242,25 +244,25 @@ function StressView({ rep }: { rep: StressReport }) {
               </table>
             </div>
           ) : (
-            <EmptyState className="m-2.5 flex-1">No results.</EmptyState>
+            <EmptyState className="m-2.5 flex-1">{t("common.noResults")}</EmptyState>
           )}
           {current?.description && <div className="px-2.5 py-1.5 font-mono text-[10px] text-muted-foreground">{current.description}</div>}
         </Card>
       </div>
       <Card className="flex-1">
         <CardHeader>
-          <CardTitle>Sensitivities (last year)</CardTitle>
+          <CardTitle>{t("quant.st.sens")}</CardTitle>
         </CardHeader>
         <div className="overflow-x-auto">
           <table className="w-full font-mono text-[11px] tabular">
             <thead>
               <tr className="border-b border-border text-[10px] uppercase text-muted-foreground">
-                <th className="px-2.5 py-1 text-left font-normal">Holding</th>
+                <th className="px-2.5 py-1 text-left font-normal">{t("quant.st.holding")}</th>
                 <th className="px-2 py-1 text-right font-normal">β ASPI</th>
-                <th className="px-2 py-1 text-right font-normal">Obs</th>
-                <th className="px-2 py-1 text-left font-normal">Sector index</th>
-                <th className="px-2 py-1 text-right font-normal">β sector</th>
-                <th className="px-2.5 py-1 text-right font-normal">Obs</th>
+                <th className="px-2 py-1 text-right font-normal">{t("quant.st.obs")}</th>
+                <th className="px-2 py-1 text-left font-normal">{t("quant.st.sectorIndex")}</th>
+                <th className="px-2 py-1 text-right font-normal">{t("quant.st.betaSector")}</th>
+                <th className="px-2.5 py-1 text-right font-normal">{t("quant.st.obs")}</th>
               </tr>
             </thead>
             <tbody>

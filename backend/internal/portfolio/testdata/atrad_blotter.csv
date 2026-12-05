@@ -1,0 +1,10 @@
+Order Blotter,,,,,,,,,
+Generated,05/12/2026 15:01:22,,,,,,,,
+Client Order ID,Security ID,Side,Order Qty,Filled Qty,Gross Average Price,Order Status,Original Order Date & Time,Last Change Time,Commission
+A-1001,JKH.N0000,Buy,1000,400,19.80,Partially Filled,14/11/2026 09:31:02,14/11/2026 09:45:10,88.70
+A-1001,JKH.N0000,Buy,1000,1000,19.85,Filled,14/11/2026 09:31:02,14/11/2026 10:02:44,222.32
+A-1002,COMB.N0000,Buy,500,0,118.00,Cancelled,14/11/2026 10:15:00,14/11/2026 13:00:00,0
+A-1003,COMB,Sell,200,200,121.50,Filled,03/12/2026 11:20:00,03/12/2026 11:20:05,
+A-1004,HNB.N0000,BUY,100,100,0,Filled,03/12/2026 11:20:00,03/12/2026 11:20:05,
+A-1005,SAMP.N0000,BUY,100,100,95.10,Filled,31/02/2026 11:20:00,,
+Total,,,,,,,,,

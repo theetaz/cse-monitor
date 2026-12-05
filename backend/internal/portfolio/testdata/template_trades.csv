@@ -1,0 +1,5 @@
+Date,Symbol,Side,Quantity,Price,Fees,Note
+2025-01-15,JKH.N0000,BUY,1000,19.80,221.76,First lot
+2025-03-10,COMB,B,500,118.50,,
+15-Mar-2025,JKH,SELL,400,21.40,95.87,
+2025-13-40,JKH,BUY,1,1,,bad date

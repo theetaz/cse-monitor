@@ -5,6 +5,7 @@ import { ownershipApi, type DealingSide, type DirectorDealing } from "@/lib/owne
 import { formatCompact, formatLKR, formatPrice } from "@/lib/format";
 import { TickerLink } from "@/components/TickerLink";
 import { Skeleton } from "@/components/ui/skeleton";
+import { t } from "@/lib/i18n";
 
 const SIDE_CLASS: Record<DealingSide, string> = {
   buy: "border-emerald-500/35 bg-emerald-500/12 text-emerald-600 dark:text-emerald-400",
@@ -29,8 +30,8 @@ export function DealingSideBadge({ side, transType }: { side: DealingSide; trans
 }
 
 function accountLabel(d: DirectorDealing) {
-  if (d.account === "related") return d.relatedParty ? `Related: ${d.relatedParty}` : "Related interest";
-  if (d.account === "own") return "Own account";
+  if (d.account === "related") return d.relatedParty ? t("ownership.dd.related", { party: d.relatedParty }) : t("ownership.dd.relatedInterest");
+  if (d.account === "own") return t("ownership.dd.own");
   return d.account || "";
 }
 
@@ -58,14 +59,14 @@ export function DealingsTable({
       <table className="w-full text-left font-mono text-[11px] tabular">
         <thead className="border-b border-border bg-muted/30 text-[9.5px] uppercase text-muted-foreground">
           <tr>
-            <th className="px-2 py-1.5">Trade date</th>
-            {showCompany && <th className="px-2 py-1.5">Company</th>}
-            <th className="px-2 py-1.5">Director</th>
-            <th className="px-2 py-1.5">Side</th>
-            <th className="px-2 py-1.5 text-right">Quantity</th>
-            <th className="px-2 py-1.5 text-right">Price</th>
-            <th className="px-2 py-1.5 text-right">Value</th>
-            <th className="px-2 py-1.5 text-right">Notice</th>
+            <th className="px-2 py-1.5">{t("ownership.dd.tradeDate")}</th>
+            {showCompany && <th className="px-2 py-1.5">{t("common.company")}</th>}
+            <th className="px-2 py-1.5">{t("ownership.dd.director")}</th>
+            <th className="px-2 py-1.5">{t("backtest.col.side")}</th>
+            <th className="px-2 py-1.5 text-right">{t("ownership.dd.quantity")}</th>
+            <th className="px-2 py-1.5 text-right">{t("common.price")}</th>
+            <th className="px-2 py-1.5 text-right">{t("common.value")}</th>
+            <th className="px-2 py-1.5 text-right">{t("ownership.dd.notice")}</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-border/40">
@@ -115,10 +116,10 @@ export function DealingsTable({
                     target="_blank"
                     rel="noreferrer"
                     className="inline-flex items-center gap-0.5 text-amber-600 hover:underline dark:text-amber-400"
-                    title="Company letter to the CSE"
+                    title={t("ownership.dd.letterTitle")}
                   >
                     <FileText className="h-3 w-3" />
-                    {d.announcedDate || "letter"}
+                    {d.announcedDate || t("ownership.dd.letter")}
                   </a>
                 ) : (
                   d.announcedDate || "n/a"
@@ -136,7 +137,7 @@ const WINDOWS = [
   { days: 30, label: "30D" },
   { days: 90, label: "90D" },
   { days: 365, label: "1Y" },
-  { days: 0, label: "All" },
+  { days: 0, get label() { return t("alerts.all"); } },
 ];
 
 /** Market-wide director dealings feed with a per-company net summary. */
@@ -157,11 +158,9 @@ export function DirectorDealingsFeed({ onSelectSymbol }: { onSelectSymbol?: (sym
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-muted/30 px-3 py-2">
         <div>
           <div className="flex items-center gap-1.5 text-sm font-bold text-foreground">
-            <UserCheck className="h-4 w-4 text-sky-500" />
-            Director dealings
-          </div>
+            <UserCheck className="h-4 w-4 text-sky-500" />{t("investors.view.dealings")}</div>
           <p className="font-mono text-[10px] text-muted-foreground">
-            {data?.source ?? "CSE “Dealings by Directors” announcements."}
+            {data?.source ?? t("ownership.dd.source")}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-1 font-mono text-[9.5px]">
@@ -176,7 +175,7 @@ export function DirectorDealingsFeed({ onSelectSymbol }: { onSelectSymbol?: (sym
                   : "border-border text-muted-foreground hover:text-foreground"
               }`}
             >
-              {v || "All"}
+              {v || t("alerts.all")}
             </button>
           ))}
           <span className="mx-1 h-3 w-px bg-border" />
@@ -199,9 +198,7 @@ export function DirectorDealingsFeed({ onSelectSymbol }: { onSelectSymbol?: (sym
 
       <div className="@container min-h-0 flex-1 space-y-3 overflow-y-auto p-3">
         {q.isError ? (
-          <div className="border border-rose-500/40 bg-rose-500/5 p-3 font-mono text-[11px] text-rose-500">
-            Could not load director dealings: {(q.error as Error).message}
-          </div>
+          <div className="border border-rose-500/40 bg-rose-500/5 p-3 font-mono text-[11px] text-rose-500">{t("ownership.dd.loadError", { message: (q.error as Error).message })}</div>
         ) : q.isLoading || !data || !s ? (
           <div className="space-y-2">
             <div className="grid grid-cols-2 gap-2 @2xl:grid-cols-4">
@@ -214,23 +211,21 @@ export function DirectorDealingsFeed({ onSelectSymbol }: { onSelectSymbol?: (sym
         ) : (
           <>
             <div className="grid grid-cols-2 gap-2 font-mono @2xl:grid-cols-4">
-              <Tile label="Director buys" value={formatLKR(s.buyLkr)} sub={`${s.buys} lines`} tone="text-emerald-500" />
-              <Tile label="Director sells" value={formatLKR(s.sellLkr)} sub={`${s.sells} lines`} tone="text-rose-500" />
+              <Tile label={t("ownership.dd.buys")} value={formatLKR(s.buyLkr)} sub={t("ownership.dd.lines", { count: s.buys })} tone="text-emerald-500" />
+              <Tile label={t("ownership.dd.sells")} value={formatLKR(s.sellLkr)} sub={t("ownership.dd.lines", { count: s.sells })} tone="text-rose-500" />
               <Tile
-                label="Net"
+                label={t("portfolio.st.net")}
                 value={`${s.buyLkr - s.sellLkr >= 0 ? "+" : ""}${formatLKR(s.buyLkr - s.sellLkr)}`}
-                sub={`${s.others} other lines (gifts, transfers…)`}
+                sub={t("ownership.dd.otherLines", { count: s.others })}
                 tone={s.buyLkr - s.sellLkr >= 0 ? "text-emerald-500" : "text-rose-500"}
               />
-              <Tile label="Notices" value={String(s.notices)} sub={`${s.companies.length} companies`} tone="text-foreground" />
+              <Tile label={t("ownership.dd.notices")} value={String(s.notices)} sub={t("ownership.dd.companies", { count: s.companies.length })} tone="text-foreground" />
             </div>
 
             <div className="border border-border bg-background/50">
-              <div className="border-b border-border bg-muted/30 px-2.5 py-1.5 font-mono text-[10px] font-semibold uppercase text-muted-foreground">
-                Net by company ({s.companies.length})
-              </div>
+              <div className="border-b border-border bg-muted/30 px-2.5 py-1.5 font-mono text-[10px] font-semibold uppercase text-muted-foreground">{t("ownership.dd.netByCompany", { count: s.companies.length })}</div>
               {s.companies.length === 0 ? (
-                <div className="p-3 text-center font-mono text-[11px] text-muted-foreground">No dealings in this window.</div>
+                <div className="p-3 text-center font-mono text-[11px] text-muted-foreground">{t("ownership.dd.noneWindow")}</div>
               ) : (
                 <div className="grid grid-cols-[repeat(auto-fit,minmax(210px,1fr))] gap-px bg-border/40">
                   {s.companies.map((c) => (
@@ -243,9 +238,7 @@ export function DirectorDealingsFeed({ onSelectSymbol }: { onSelectSymbol?: (sym
                         ) : (
                           <span className="font-bold">{c.company}</span>
                         )}
-                        <div className="truncate text-[9.5px] text-muted-foreground" title={c.company}>
-                          {c.buys} buy · {c.sells} sell · {c.directors} dir · {c.lastDate}
-                        </div>
+                        <div className="truncate text-[9.5px] text-muted-foreground" title={c.company}>{t("ownership.dd.companyMeta", { buys: c.buys, sells: c.sells, directors: c.directors, date: c.lastDate })}</div>
                       </div>
                       <span className={`shrink-0 font-semibold tabular ${c.netLkr >= 0 ? "text-emerald-500" : "text-rose-500"}`}>
                         {c.netLkr >= 0 ? "+" : ""}
@@ -257,14 +250,12 @@ export function DirectorDealingsFeed({ onSelectSymbol }: { onSelectSymbol?: (sym
               )}
             </div>
               <div className="min-w-0 border border-border bg-background/50">
-                <div className="border-b border-border bg-muted/30 px-2.5 py-1.5 font-mono text-[10px] font-semibold uppercase text-muted-foreground">
-                  Dealing lines ({data.count})
-                </div>
+                <div className="border-b border-border bg-muted/30 px-2.5 py-1.5 font-mono text-[10px] font-semibold uppercase text-muted-foreground">{t("ownership.dd.dealingLines", { count: data.count })}</div>
                 <DealingsTable
                   rows={data.dealings}
                   showCompany
                   onSelectSymbol={onSelectSymbol}
-                  emptyText="No director dealings stored for this window. They are read from the CSE wire every two hours on trading days."
+                  emptyText={t("ownership.dd.empty")}
                 />
               </div>
           </>

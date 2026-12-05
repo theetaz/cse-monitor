@@ -1,6 +1,6 @@
 services:
   postgres:
-    image: timescale/timescaledb:latest-pg16
+    image: timescale/timescaledb:${TIMESCALE_TAG:-2.32.2-pg16}
     container_name: cse-monitor-postgres
     restart: unless-stopped
     environment:
@@ -120,7 +120,7 @@ services:
       MACRO_AUTO_SYNC: ${MACRO_AUTO_SYNC:-true}
       CBSL_MIN_REQUEST_INTERVAL_MS: ${CBSL_MIN_REQUEST_INTERVAL_MS:-1000}
     ports:
-      - "8090:8090"
+      - "${BACKEND_PORT:-8090}:8090"
 
   web:
     profiles: ["full"]
@@ -132,7 +132,7 @@ services:
     depends_on:
       - backend
     ports:
-      - "5180:80"
+      - "${WEB_PORT:-5180}:80"
 
 volumes:
   cse_pg_data:

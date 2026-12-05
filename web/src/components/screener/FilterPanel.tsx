@@ -1,6 +1,8 @@
 import { Plus, X } from "lucide-react";
 import type { MetricsCatalog, RangeFilter, ScreenerSpec } from "@/lib/api/screener";
 import { cn } from "@/lib/utils";
+import { currentLang, tDynamic, useT } from "@/lib/i18n";
+import { groupLabel, metricLabel } from "./columns";
 
 interface FilterPanelProps {
   spec: ScreenerSpec;
@@ -42,6 +44,7 @@ function toggle(list: string[] | undefined, id: string): string[] | undefined {
  * workspace shows how many were excluded and "include n/a" keeps them.
  */
 export function FilterPanel({ spec, catalog, sectors, onChange }: FilterPanelProps) {
+  const t = useT();
   const ranges = spec.ranges ?? [];
   const metrics = catalog?.metrics ?? [];
   const used = new Set(ranges.map((r) => r.metric));
@@ -54,11 +57,11 @@ export function FilterPanel({ spec, catalog, sectors, onChange }: FilterPanelPro
   return (
     <div className="space-y-1.5 border-b border-border bg-muted/20 px-2.5 py-1.5 font-mono text-[10px]">
       <div className="flex flex-wrap items-center gap-1.5">
-        <span className="text-[9px] uppercase tracking-wide text-muted-foreground/70">Sectors</span>
+        <span className="text-[9px] uppercase tracking-wide text-muted-foreground/70">{t("screener.filter.sectors")}</span>
         {(spec.sectors ?? []).map((s) => (
           <span key={s} className="inline-flex items-center gap-0.5 border border-amber-500/40 bg-amber-500/10 px-1 py-0.5">
             {s}
-            <button type="button" onClick={() => onChange({ sectors: toggle(spec.sectors, s) })} aria-label={`Remove ${s}`}>
+            <button type="button" onClick={() => onChange({ sectors: toggle(spec.sectors, s) })} aria-label={t("screener.filter.remove", { name: s })}>
               <X className="h-2.5 w-2.5" />
             </button>
           </span>
@@ -68,7 +71,7 @@ export function FilterPanel({ spec, catalog, sectors, onChange }: FilterPanelPro
           onChange={(e) => e.target.value && onChange({ sectors: toggle(spec.sectors, e.target.value) })}
           className="max-w-[190px] border border-border bg-background px-1 py-0.5 text-[10.5px] text-foreground outline-none"
         >
-          <option value="">+ official CSE sector</option>
+          <option value="">{t("screener.filter.addSector")}</option>
           {sectors
             .filter((s) => !(spec.sectors ?? []).includes(s))
             .map((s) => (
@@ -78,7 +81,7 @@ export function FilterPanel({ spec, catalog, sectors, onChange }: FilterPanelPro
             ))}
         </select>
 
-        <span className="ml-2 text-[9px] uppercase tracking-wide text-muted-foreground/70">Flags</span>
+        <span className="ml-2 text-[9px] uppercase tracking-wide text-muted-foreground/70">{t("screener.filter.flags")}</span>
         <label className="inline-flex cursor-pointer items-center gap-1 text-muted-foreground">
           <input
             type="checkbox"
@@ -93,14 +96,14 @@ export function FilterPanel({ spec, catalog, sectors, onChange }: FilterPanelPro
             checked={Boolean(spec.crossingsOnly)}
             onChange={(e) => onChange({ crossingsOnly: e.target.checked || undefined })}
           />
-          Crossings
+          {t("screener.filter.crossings")}
         </label>
         {VERDICT_FILTERS.map((v) => (
           <button
             key={v.id}
             type="button"
             onClick={() => onChange({ verdicts: toggle(spec.verdicts, v.id) })}
-            title={catalog?.verdictNote}
+            title={currentLang() === "en" ? catalog?.verdictNote : t("screener.verdictNote")}
             className={cn(
               "border px-1 py-0.5",
               spec.verdicts?.includes(v.id)
@@ -108,7 +111,7 @@ export function FilterPanel({ spec, catalog, sectors, onChange }: FilterPanelPro
                 : "border-border text-muted-foreground hover:text-foreground"
             )}
           >
-            {v.label}
+            {tDynamic(`screener.filter.verdict.${v.id}`, v.label)}
           </button>
         ))}
       </div>
@@ -116,7 +119,7 @@ export function FilterPanel({ spec, catalog, sectors, onChange }: FilterPanelPro
       {catalog && catalog.signals.length > 0 && (
         <div className="flex flex-wrap items-center gap-1">
           <span className="text-[9px] uppercase tracking-wide text-muted-foreground/70" title={catalog.signalNote}>
-            Signals (any)
+            {t("screener.filter.signalsAny")}
           </span>
           {catalog.signals.map((s) => (
             <button
@@ -138,22 +141,22 @@ export function FilterPanel({ spec, catalog, sectors, onChange }: FilterPanelPro
       )}
 
       <div className="flex flex-wrap items-center gap-1.5">
-        <span className="text-[9px] uppercase tracking-wide text-muted-foreground/70">Ranges</span>
+        <span className="text-[9px] uppercase tracking-wide text-muted-foreground/70">{t("screener.filter.ranges")}</span>
         {ranges.map((r, i) => {
           const m = metrics.find((x) => x.key === r.metric);
           return (
             <span key={r.metric} className="inline-flex items-center gap-1 border border-border bg-background/60 px-1 py-0.5">
               <span className="text-foreground" title={m?.help}>
-                {m?.label ?? r.metric}
+                {m ? metricLabel(m.key, m.label) : r.metric}
                 {m?.unit ? ` (${m.unit})` : ""}
               </span>
-              <NumberBox value={r.min} onChange={(v) => setRange(i, { min: v })} placeholder="min" />
+              <NumberBox value={r.min} onChange={(v) => setRange(i, { min: v })} placeholder={t("screener.filter.min")} />
               <span className="text-muted-foreground">–</span>
-              <NumberBox value={r.max} onChange={(v) => setRange(i, { max: v })} placeholder="max" />
+              <NumberBox value={r.max} onChange={(v) => setRange(i, { max: v })} placeholder={t("screener.filter.max")} />
               <button
                 type="button"
                 onClick={() => onChange({ ranges: ranges.filter((_, j) => j !== i) })}
-                aria-label={`Remove ${m?.label ?? r.metric} filter`}
+                aria-label={t("screener.filter.removeFilter", { name: m ? metricLabel(m.key, m.label) : r.metric })}
                 className="text-muted-foreground hover:text-rose-500"
               >
                 <X className="h-2.5 w-2.5" />
@@ -168,15 +171,15 @@ export function FilterPanel({ spec, catalog, sectors, onChange }: FilterPanelPro
             onChange={(e) => e.target.value && onChange({ ranges: [...ranges, { metric: e.target.value }] })}
             className="max-w-[190px] border border-border bg-background px-1 py-0.5 text-[10.5px] text-foreground outline-none"
           >
-            <option value="">add range filter</option>
+            <option value="">{t("screener.filter.addRange")}</option>
             {["market", "liquidity", "technical", "fundamental", "dividend", "ownership"].map((g) => {
               const opts = metrics.filter((m) => m.group === g && !used.has(m.key));
               if (opts.length === 0) return null;
               return (
-                <optgroup key={g} label={g}>
+                <optgroup key={g} label={groupLabel(g)}>
                   {opts.map((m) => (
                     <option key={m.key} value={m.key}>
-                      {m.label}
+                      {metricLabel(m.key, m.label)}
                       {m.unit ? ` (${m.unit})` : ""}
                     </option>
                   ))}
@@ -188,14 +191,14 @@ export function FilterPanel({ spec, catalog, sectors, onChange }: FilterPanelPro
         {ranges.length > 0 && (
           <label
             className="inline-flex cursor-pointer items-center gap-1 text-muted-foreground"
-            title="Keep stocks that have no value for a filtered metric (they are flagged in the table)"
+            title={t("screener.filter.includeNaTitle")}
           >
             <input
               type="checkbox"
               checked={Boolean(spec.includeNa)}
               onChange={(e) => onChange({ includeNa: e.target.checked || undefined })}
             />
-            include n/a
+            {t("screener.filter.includeNa")}
           </label>
         )}
       </div>

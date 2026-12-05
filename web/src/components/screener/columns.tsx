@@ -3,6 +3,7 @@ import type { ScreenerRow, ViewMode } from "@/lib/api/screener";
 import { NA } from "@/lib/coverage";
 import { deltaTone, fmtCompact, fmtNum, fmtSign } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { currentLang, t, tDynamic } from "@/lib/i18n";
 import { RangeBar, SignalChips, Sparkline, VerdictChip } from "./cells";
 
 export type ColumnGroup = "market" | "technical" | "fundamental" | "dividend" | "liquidity" | "events";
@@ -49,12 +50,16 @@ function pctColumn(id: keyof ScreenerRow & string, label: string, title: string,
   };
 }
 
-const crossLabel: Record<string, string> = {
-  golden_cross: "Golden ✕",
-  death_cross: "Death ✕",
-  above: "Above",
-  below: "Below",
-};
+const crossLabel = (state: string) => tDynamic(`screener.cross.${state}`, state);
+
+/** Localised column name and tooltip (the English text above is the fallback). */
+export const columnLabel = (c: ScreenerColumn) => tDynamic(`screener.col.${c.id}`, c.label);
+export const columnTitle = (c: ScreenerColumn) => tDynamic(`screener.colTitle.${c.id}`, c.title);
+/** Server metric label; keeps the server's English wording in English. */
+export const metricLabel = (key: string, fallback: string) =>
+  currentLang() === "en" ? fallback : tDynamic(`screener.col.${key}`, fallback);
+export const viewLabel = (v: ViewMode) => t(`screener.view.${v}`);
+export const groupLabel = (g: string) => tDynamic(`screener.group.${g}`, g);
 
 /** Every column the screener can show. Symbol is always first and is not listed here. */
 export const COLUMNS: ScreenerColumn[] = [
@@ -73,7 +78,7 @@ export const COLUMNS: ScreenerColumn[] = [
       ) : (
         <span
           className="block max-w-[130px] truncate font-sans text-[10px] text-muted-foreground/60"
-          title="Not an official CSE industry group; excluded from sector medians and verdicts"
+          title={t("screener.notOfficialSector")}
         >
           {r.sectorLabel || r.sector || NA}
         </span>
@@ -239,7 +244,7 @@ export const COLUMNS: ScreenerColumn[] = [
             (r.crossState === "above" || r.crossState === "below") && "text-muted-foreground"
           )}
         >
-          {crossLabel[r.crossState]}
+          {crossLabel(r.crossState)}
         </span>
       ) : (
         na
@@ -455,7 +460,7 @@ export const SCORE_COLUMN: ScreenerColumn = {
     r.score == null ? (
       na
     ) : (
-      <span className="font-semibold text-amber-600 dark:text-amber-400" title={`${r.scoreCoverage ?? 0} metrics with data`}>
+      <span className="font-semibold text-amber-600 dark:text-amber-400" title={t("screener.scoreCoverage", { count: r.scoreCoverage ?? 0 })}>
         {fmtNum(r.score, 0)}
       </span>
     ),

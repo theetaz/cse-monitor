@@ -6,6 +6,7 @@ import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { TickerLink } from "@/components/TickerLink";
 import { api, type Announcement, type FinancialReport, type NewsItem, type StockQuote } from "@/lib/api";
 import { cn } from "@/lib/utils";
+import { useT } from "@/lib/i18n";
 import { TaggedNewsList } from "@/components/news/TaggedNewsList";
 import { WireStories } from "@/components/news/WireStories";
 
@@ -24,6 +25,7 @@ export function WirePanel({
   stocks = [],
   onOpenProfile,
 }: WirePanelProps) {
+  const t = useT();
   const [tab, setTab] = useState<"announcements" | "financials" | "news" | "stories">("announcements");
   // Same query key as the App-level wire query, so this reuses its cache and
   // only adds the per-source health that the news list itself does not carry.
@@ -50,29 +52,29 @@ export function WirePanel({
       <CardHeader>
         <div className="flex items-center gap-2">
           <Badge variant="amber">WIRE · CN</Badge>
-          <CardTitle>Market Disclosures &amp; News</CardTitle>
+          <CardTitle>{t("markets.wire.title")}</CardTitle>
         </div>
         <div className="inline-flex rounded-md border border-border bg-background p-0.5">
           {(
             [
-              { id: "announcements", label: "Filings" },
-              { id: "financials", label: "PDFs" },
-              { id: "news", label: "News" },
-              { id: "stories", label: "Stories" },
+              { id: "announcements", label: t("markets.wire.filings") },
+              { id: "financials", label: t("markets.wire.pdfs") },
+              { id: "news", label: t("markets.wire.news") },
+              { id: "stories", label: t("markets.wire.stories") },
             ] as const
-          ).map((t) => (
+          ).map((v) => (
             <button
-              key={t.id}
+              key={v.id}
               type="button"
-              onClick={() => setTab(t.id)}
+              onClick={() => setTab(v.id)}
               className={cn(
                 "rounded px-2 py-0.5 text-[11px] font-medium cursor-pointer",
-                tab === t.id
+                tab === v.id
                   ? "bg-secondary text-foreground"
                   : "text-muted-foreground hover:text-foreground"
               )}
             >
-              {t.label}
+              {v.label}
             </button>
           ))}
         </div>
@@ -141,12 +143,12 @@ export function WirePanel({
               )
               .join("\n")}
           >
-            Sources {sourcesUp}/{sources.length} up:{" "}
+            {t("markets.wire.sources", { up: sourcesUp, total: sources.length })}{" "}
             {sources.map((src, i) => (
               <span key={src.id} className={src.ok ? "" : "text-amber-600 dark:text-amber-400"}>
                 {i > 0 ? " · " : ""}
                 {src.name}
-                {src.ok ? "" : src.stale ? " (cached)" : " (down)"}
+                {src.ok ? "" : src.stale ? t("markets.wire.cached") : t("markets.wire.down")}
               </span>
             ))}
           </div>
@@ -155,7 +157,7 @@ export function WirePanel({
           <TaggedNewsList
             fallback={news}
             onOpenProfile={onOpenProfile}
-            emptyNote={sources.length > 0 && sourcesUp === 0 ? "All news sources are failing." : ""}
+            emptyNote={sources.length > 0 && sourcesUp === 0 ? t("markets.wire.allFailing") : ""}
           />
         )}
         {tab === "stories" && <WireStories onOpenProfile={onOpenProfile} />}

@@ -46,5 +46,40 @@
     "filtersTitle": "Show or hide the filter sidebar",
     "pulse": "Pulse",
     "pulseTitle": "Show or hide the pulse and wire panels"
+  },
+  "pulse": {
+    "title": "Market Pulse",
+    "breadth": "CSE BREADTH ({total})",
+    "up": "UP",
+    "down": "DN",
+    "gainers": "Top Gainers",
+    "losers": "Top Losers"
+  },
+  "wire": {
+    "title": "Market Disclosures & News",
+    "filings": "Filings",
+    "pdfs": "PDFs",
+    "news": "News",
+    "stories": "Stories",
+    "sources": "Sources {up}/{total} up:",
+    "cached": " (cached)",
+    "down": " (down)",
+    "allFailing": "All news sources are failing."
+  },
+  "heatmap": {
+    "metric": {
+      "marketCap": "Market Cap",
+      "turnover": "Turnover",
+      "volume": "Volume",
+      "trades": "Trades"
+    },
+    "summary": "{groups} groups · {stocks} stocks",
+    "hidden": " · {count} with no {metric} hidden",
+    "hint": "Hover a tile for detail · click to open the profile",
+    "fullscreen": "Fullscreen",
+    "exitFullscreen": "Exit fullscreen (Esc)",
+    "waiting": "Waiting for live quotes…",
+    "noneYet": "No stock has a positive {metric} yet today.",
+    "groupTitle": "{sector}: {count} stocks, {share}% of total, weighted change {change}"
   }
 }

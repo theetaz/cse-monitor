@@ -13,7 +13,8 @@ import {
 import { useWatchlist } from "@/hooks/useWatchlist";
 import { cn } from "@/lib/utils";
 import { ColumnPicker } from "./ColumnPicker";
-import { SCORE_COLUMN, VIEW_PACKS, columnsFor } from "./columns";
+import { SCORE_COLUMN, VIEW_PACKS, columnsFor, metricLabel, viewLabel } from "./columns";
+import { useT } from "@/lib/i18n";
 import { csvFilename, downloadCSV, toCSV } from "./csv";
 import { FilterPanel } from "./FilterPanel";
 import { PresetBar } from "./PresetBar";
@@ -49,6 +50,7 @@ export function ScreenerWorkspace({
   onOpen,
   onResult,
 }: ScreenerWorkspaceProps) {
+  const t = useT();
   const qc = useQueryClient();
   const watch = useWatchlist();
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -169,7 +171,7 @@ export function ScreenerWorkspace({
       }
     }
     await qc.invalidateQueries({ queryKey: ["watchlist"] });
-    setBulk({ busy: false, msg: `Added ${ok}${failed ? `, ${failed} failed` : ""}` });
+    setBulk({ busy: false, msg: failed ? t("screener.ws.addedFailed", { ok, failed }) : t("screener.ws.added", { ok }) });
   };
 
   const activeFilters =
@@ -209,7 +211,7 @@ export function ScreenerWorkspace({
                 setSearch(text.split(/[\s,;|]+/).filter(Boolean).join(", "));
               }
             }}
-            placeholder="Fuzzy name/symbol, or paste symbols: JKH, COMB, SAMP"
+            placeholder={t("screener.ws.searchPlaceholder")}
             className="w-full bg-transparent text-[11px] text-foreground outline-none"
           />
         </label>
@@ -225,14 +227,14 @@ export function ScreenerWorkspace({
                 prefs.view === v ? "bg-amber-500/15 font-semibold text-amber-600 dark:text-amber-400" : "text-muted-foreground hover:text-foreground"
               )}
             >
-              {v === "custom" ? "Custom" : VIEW_PACKS[v].label}
+              {viewLabel(v)}
             </button>
           ))}
         </div>
         <button
           type="button"
           onClick={() => setFiltersOpen((o) => !o)}
-          title="Sectors, range filters, signals and valuation flags (evaluated on the server)"
+          title={t("screener.ws.filtersTitle")}
           className={cn(
             "inline-flex items-center gap-1 border px-1.5 py-0.5",
             filtersOpen || activeFilters > 0
@@ -240,7 +242,7 @@ export function ScreenerWorkspace({
               : "border-border text-muted-foreground hover:text-foreground"
           )}
         >
-          <Filter className="h-3 w-3" /> Filters{activeFilters > 0 ? ` (${activeFilters})` : ""}
+          <Filter className="h-3 w-3" /> {t("screener.ws.filters")}{activeFilters > 0 ? ` (${activeFilters})` : ""}
         </button>
         <button
           type="button"
@@ -248,25 +250,25 @@ export function ScreenerWorkspace({
             if (prefs.view !== "custom") setView("custom");
             else setPickerOpen((o) => !o);
           }}
-          title="Choose columns (saved per user)"
+          title={t("screener.ws.columnsTitle")}
           className={cn("inline-flex items-center gap-1 border px-1.5 py-0.5", pickerOpen ? "border-sky-500/60 text-sky-600" : "border-border text-muted-foreground hover:text-foreground")}
         >
-          <Columns3 className="h-3 w-3" /> Columns
+          <Columns3 className="h-3 w-3" /> {t("screener.ws.columns")}
         </button>
         <button
           type="button"
           onClick={() => (smartOn && !smartOpen ? setSmartOpen(true) : toggleSmart())}
-          title="Weighted percentile ranking (heuristic)"
+          title={t("screener.ws.smartTitle")}
           className={cn(
             "inline-flex items-center gap-1 border px-1.5 py-0.5",
             smartOn ? "border-amber-500/60 bg-amber-500/15 font-semibold text-amber-600 dark:text-amber-400" : "border-border text-muted-foreground hover:text-foreground"
           )}
         >
-          <Sigma className="h-3 w-3" /> Smart Sort{smartOn ? " on" : ""}
+          <Sigma className="h-3 w-3" /> {t("screener.ws.smart")}{smartOn ? t("screener.ws.smartOn") : ""}
         </button>
         {smartOn && (
           <button type="button" onClick={toggleSmart} className="text-muted-foreground underline hover:text-foreground">
-            off
+            {t("screener.ws.off")}
           </button>
         )}
 
@@ -275,7 +277,7 @@ export function ScreenerWorkspace({
             type="button"
             onClick={exportCSV}
             disabled={rows.length === 0}
-            title="Download the rows and columns in view as CSV"
+            title={t("screener.ws.csvTitle")}
             className="inline-flex items-center gap-1 border border-border px-1.5 py-0.5 text-muted-foreground hover:text-foreground disabled:opacity-40"
           >
             <Download className="h-3 w-3" /> CSV
@@ -284,10 +286,10 @@ export function ScreenerWorkspace({
             type="button"
             onClick={addAllToWatchlist}
             disabled={toAdd.length === 0 || bulk.busy}
-            title={`Add up to ${BULK_WATCH_MAX} results not already on your watchlist`}
+            title={t("screener.ws.watchTitle", { max: BULK_WATCH_MAX })}
             className="inline-flex items-center gap-1 border border-border px-1.5 py-0.5 text-muted-foreground hover:text-foreground disabled:opacity-40"
           >
-            <Star className="h-3 w-3" /> {bulk.busy ? "Adding…" : `Watch ${toAdd.length}`}
+            <Star className="h-3 w-3" /> {bulk.busy ? t("screener.ws.adding") : t("screener.ws.watch", { count: toAdd.length })}
           </button>
           {bulk.msg && <span className="text-emerald-600 dark:text-emerald-400">{bulk.msg}</span>}
         </div>
@@ -315,32 +317,33 @@ export function ScreenerWorkspace({
       {/* Result status: matched, excluded for missing data, unresolved symbols */}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 border-b border-border bg-muted/30 px-2.5 py-1 font-mono text-[10px]">
         <span className="font-semibold text-foreground tabular">
-          {result ? `${result.matched} / ${result.total} MATCHES` : resultQ.isLoading ? "LOADING…" : "—"}
+          {result ? t("screener.ws.matches", { matched: result.matched, total: result.total }) : resultQ.isLoading ? t("screener.ws.loading") : "—"}
         </span>
-        {result?.mode === "fuzzy" && <span className="text-muted-foreground">fuzzy search, best match first</span>}
-        {result?.mode === "symbols" && <span className="text-muted-foreground">symbol list</span>}
+        {result?.mode === "fuzzy" && <span className="text-muted-foreground">{t("screener.ws.fuzzy")}</span>}
+        {result?.mode === "symbols" && <span className="text-muted-foreground">{t("screener.ws.symbolList")}</span>}
         {result?.unresolved && result.unresolved.length > 0 && (
-          <span className="text-rose-500">Not found: {result.unresolved.join(", ")}</span>
+          <span className="text-rose-500">{t("screener.ws.notFound", { symbols: result.unresolved.join(", ") })}</span>
         )}
         {excluded && excluded.total > 0 && (
           <span
             className="tabular text-amber-600 dark:text-amber-400"
-            title="Stocks with no value for a filtered metric. They are not dropped silently: tick 'include n/a' to show them."
+            title={t("screener.ws.excludedTitle")}
           >
-            {excluded.total} EXCLUDED: NO DATA (
-            {Object.entries(excluded.byMetric)
-              .map(([k, v]) => `${catalogQ.data?.metrics.find((m) => m.key === k)?.label ?? k} ${v}`)
-              .join(", ")}
-            )
+            {t("screener.ws.excluded", {
+              count: excluded.total,
+              detail: Object.entries(excluded.byMetric)
+                .map(([k, v]) => `${metricLabel(k, catalogQ.data?.metrics.find((m) => m.key === k)?.label ?? k)} ${v}`)
+                .join(", "),
+            })}
             {!spec.includeNa && (
               <button type="button" onClick={() => patch({ includeNa: true })} className="ml-1 underline">
-                include
+                {t("screener.ws.include")}
               </button>
             )}
           </span>
         )}
         {spec.includeNa && (spec.ranges?.length ?? 0) > 0 && (
-          <span className="text-muted-foreground">n/a rows kept and flagged</span>
+          <span className="text-muted-foreground">{t("screener.ws.naKept")}</span>
         )}
         {result?.preset && <span className="text-muted-foreground">{result.preset.description}</span>}
         {result?.notes?.map((n) => (
@@ -348,12 +351,12 @@ export function ScreenerWorkspace({
             {n}
           </span>
         ))}
-        {resultQ.isFetching && result && <span className="ml-auto text-muted-foreground/60">updating…</span>}
+        {resultQ.isFetching && result && <span className="ml-auto text-muted-foreground/60">{t("screener.ws.updating")}</span>}
       </div>
 
       <div className="min-h-0 flex-1 overflow-auto">
         {err && !result ? (
-          <div className="p-4 font-mono text-[11px] text-rose-500">Screener unavailable: {err}</div>
+          <div className="p-4 font-mono text-[11px] text-rose-500">{t("screener.ws.unavailable", { error: err })}</div>
         ) : resultQ.isLoading ? (
           <div className="space-y-1 p-3">
             {Array.from({ length: 12 }).map((_, i) => (
@@ -362,8 +365,8 @@ export function ScreenerWorkspace({
           </div>
         ) : rows.length === 0 ? (
           <div className="p-4 font-mono text-[11px] text-muted-foreground">
-            No stocks match these filters.
-            {excluded && excluded.total > 0 ? ` ${excluded.total} were excluded for missing data.` : ""}
+            {t("screener.ws.noMatch")}
+            {excluded && excluded.total > 0 ? t("screener.ws.noMatchExcluded", { count: excluded.total }) : ""}
           </div>
         ) : (
           <ScreenerTable
@@ -382,7 +385,7 @@ export function ScreenerWorkspace({
       </div>
       {err && result && (
         <div className="border-t border-rose-500/40 px-2.5 py-0.5 font-mono text-[10px] text-rose-500">
-          Refresh failed, showing the last result: {err}
+          {t("screener.ws.refreshFailed", { error: err })}
         </div>
       )}
     </div>

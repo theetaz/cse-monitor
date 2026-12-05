@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Maximize2, Minimize2 } from "lucide-react";
 import type { StockQuote } from "@/lib/api";
-import { formatLKR, formatPct, formatPrice } from "@/lib/format";
+import { formatLKR, formatPct, formatPrice, lkrSymbol } from "@/lib/format";
 import { sectorKey } from "@/lib/sectors";
 import { squarify, type Rect } from "@/lib/treemap";
 import { cn } from "@/lib/utils";
+import { useT } from "@/lib/i18n";
 
 interface MarketHeatmapProps {
   stocks: StockQuote[];
@@ -102,6 +103,8 @@ function useElementSize<T extends HTMLElement>() {
  * change. Supports fullscreen.
  */
 export function MarketHeatmap({ stocks, onSelectStock }: MarketHeatmapProps) {
+  const t = useT();
+  const metricLabel = (m: SizeMetric) => t(`markets.heatmap.metric.${m}`);
   const [metric, setMetric] = useState<SizeMetric>("marketCap");
   const [hovered, setHovered] = useState<StockQuote | null>(null);
   const [fullscreen, setFullscreen] = useState(false);
@@ -183,13 +186,13 @@ export function MarketHeatmap({ stocks, onSelectStock }: MarketHeatmapProps) {
                   metric === opt.id ? "bg-amber-500 font-semibold text-black" : "text-muted-foreground hover:text-foreground"
                 )}
               >
-                {opt.label}
+                {metricLabel(opt.id)}
               </button>
             ))}
           </div>
           <span className="font-mono text-[9.5px] text-muted-foreground">
-            {groups.length} groups · {stocks.length - hidden} stocks
-            {hidden > 0 ? ` · ${hidden} with no ${METRICS.find((m) => m.id === metric)?.label.toLowerCase()} hidden` : ""}
+            {t("markets.heatmap.summary", { groups: groups.length, stocks: stocks.length - hidden })}
+            {hidden > 0 ? t("markets.heatmap.hidden", { count: hidden, metric: metricLabel(metric).toLowerCase() }) : ""}
           </span>
         </div>
 
@@ -197,12 +200,12 @@ export function MarketHeatmap({ stocks, onSelectStock }: MarketHeatmapProps) {
           <div className="hidden min-w-[260px] text-right text-muted-foreground md:block">
             {hovered ? (
               <span>
-                <span className="font-semibold text-foreground">{hovered.symbol}</span> · LKR {formatPrice(hovered.price)} ·{" "}
+                <span className="font-semibold text-foreground">{hovered.symbol}</span> · {lkrSymbol()} {formatPrice(hovered.price)} ·{" "}
                 <span className={hovered.pct >= 0 ? "text-emerald-500" : "text-rose-500"}>{formatPct(hovered.pct)}</span> ·{" "}
                 {metricText(hovered, metric)}
               </span>
             ) : (
-              <span>Hover a tile for detail · click to open the profile</span>
+              <span>{t("markets.heatmap.hint")}</span>
             )}
           </div>
           <div className="flex items-center gap-1">
@@ -215,7 +218,7 @@ export function MarketHeatmap({ stocks, onSelectStock }: MarketHeatmapProps) {
           <button
             type="button"
             onClick={toggleFullscreen}
-            title={isFull ? "Exit fullscreen (Esc)" : "Fullscreen"}
+            title={isFull ? t("markets.heatmap.exitFullscreen") : t("markets.heatmap.fullscreen")}
             className="grid h-5 w-5 place-items-center border border-border text-muted-foreground hover:text-foreground"
           >
             {isFull ? <Minimize2 className="h-3 w-3" /> : <Maximize2 className="h-3 w-3" />}
@@ -225,10 +228,10 @@ export function MarketHeatmap({ stocks, onSelectStock }: MarketHeatmapProps) {
 
       <div ref={areaRef} className="relative min-h-[420px] flex-1 overflow-hidden">
         {stocks.length === 0 ? (
-          <div className="p-4 font-mono text-[11px] text-muted-foreground">Waiting for live quotes…</div>
+          <div className="p-4 font-mono text-[11px] text-muted-foreground">{t("markets.heatmap.waiting")}</div>
         ) : groups.length === 0 ? (
           <div className="p-4 font-mono text-[11px] text-muted-foreground">
-            No stock has a positive {METRICS.find((m) => m.id === metric)?.label.toLowerCase()} yet today.
+            {t("markets.heatmap.noneYet", { metric: metricLabel(metric).toLowerCase() })}
           </div>
         ) : (
           layout.map(({ g, rect, tiles }) => {
@@ -238,7 +241,7 @@ export function MarketHeatmap({ stocks, onSelectStock }: MarketHeatmapProps) {
                 key={g.key}
                 className="absolute overflow-hidden border border-border bg-background/70"
                 style={{ left: rect.x, top: rect.y, width: rect.w, height: rect.h }}
-                title={`${g.sector}: ${g.items.length} stocks, ${share.toFixed(1)}% of total, weighted change ${formatPct(g.avgPct)}`}
+                title={t("markets.heatmap.groupTitle", { sector: g.sector, count: g.items.length, share: share.toFixed(1), change: formatPct(g.avgPct) })}
               >
                 <div
                   className="flex items-center justify-between gap-1 overflow-hidden px-1 font-mono text-[9px] leading-none"

@@ -3,7 +3,8 @@ import type { ScreenerRow } from "@/lib/api/screener";
 import { TickerLink } from "@/components/TickerLink";
 import { cn } from "@/lib/utils";
 import { MetricInfo } from "@/components/help/MetricInfo";
-import type { ScreenerColumn } from "./columns";
+import { useT } from "@/lib/i18n";
+import { columnLabel, columnTitle, type ScreenerColumn } from "./columns";
 
 interface ScreenerTableProps {
   rows: ScreenerRow[];
@@ -31,6 +32,7 @@ export function ScreenerTable({
   coverage,
   total,
 }: ScreenerTableProps) {
+  const t = useT();
   const header = (label: string, key: string | undefined, align: "left" | "right", title: string, id: string) => {
     const active = key !== undefined && key === sort;
     const cov = coverage?.[id];
@@ -62,10 +64,10 @@ export function ScreenerTable({
     <table className="w-full text-left font-mono text-[11px] tabular">
       <thead className="sticky top-0 z-10 border-b border-border bg-card text-[9.5px] uppercase text-muted-foreground">
         <tr>
-          <th className="w-6 px-1.5 py-1.5" aria-label="Watchlist" />
-          {header("Symbol", "symbol", "left", "Symbol and company name", "symbol")}
-          {columns.map((c) => header(c.label, c.sortKey, c.align ?? "right", c.title, c.id))}
-          <th className="w-6 px-1.5 py-1.5" aria-label="Open profile" />
+          <th className="w-6 px-1.5 py-1.5" aria-label={t("screener.table.watchlist")} />
+          {header(t("screener.table.symbol"), "symbol", "left", t("screener.table.symbolTitle"), "symbol")}
+          {columns.map((c) => header(columnLabel(c), c.sortKey, c.align ?? "right", columnTitle(c), c.id))}
+          <th className="w-6 px-1.5 py-1.5" aria-label={t("screener.table.openProfile")} />
         </tr>
       </thead>
       <tbody className="divide-y divide-border/40">
@@ -77,7 +79,7 @@ export function ScreenerTable({
                 <button
                   type="button"
                   onClick={() => onToggleWatch(r.symbol)}
-                  title={watched ? "Remove from watchlist" : "Add to watchlist"}
+                  title={watched ? t("screener.table.removeWatch") : t("screener.table.addWatch")}
                   className="text-muted-foreground hover:text-amber-500"
                 >
                   <Star className={cn("h-3 w-3", watched && "fill-amber-500 text-amber-500")} />
@@ -94,12 +96,12 @@ export function ScreenerTable({
                     </span>
                   )}
                   {r.sl20 && (
-                    <span className="rounded-[2px] border border-sky-500/40 px-0.5 text-[8.5px] text-sky-600 dark:text-sky-400" title="S&P SL20 constituent">
+                    <span className="rounded-[2px] border border-sky-500/40 px-0.5 text-[8.5px] text-sky-600 dark:text-sky-400" title={t("screener.table.sl20")}>
                       SL20
                     </span>
                   )}
                   {r.fundamentalsUnverified && (
-                    <span className="text-[9px] text-amber-500" title="Some fundamentals come from filings that failed a consistency check">
+                    <span className="text-[9px] text-amber-500" title={t("screener.table.inconsistent")}>
                       ⚠
                     </span>
                   )}
@@ -122,7 +124,7 @@ export function ScreenerTable({
                 <button
                   type="button"
                   onClick={() => onOpen(r.symbol)}
-                  title="Open stock profile"
+                  title={t("screener.table.openProfile")}
                   className="text-muted-foreground opacity-40 hover:text-foreground group-hover:opacity-100"
                 >
                   <ExternalLink className="h-3 w-3" />

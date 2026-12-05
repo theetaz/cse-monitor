@@ -4,11 +4,12 @@ import common from "./common.json";
 import desks from "./desks.json";
 import help from "./help.json";
 import markets from "./markets.json";
+import screener from "./screener.json";
 import shell from "./shell.json";
 import tour from "./tour.json";
 import glossary from "./glossary.json";
 
-export const messages = { common, desks, help, markets, shell, tour };
+export const messages = { common, desks, help, markets, screener, shell, tour };
 
 const catalogue: Catalogue = { messages, glossary };
 

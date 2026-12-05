@@ -177,5 +177,5 @@ func CanonicalLink(raw string) string {
 		return strings.ToLower(strings.TrimSpace(raw))
 	}
 	host := strings.TrimPrefix(strings.ToLower(u.Host), "www.")
-	return host + strings.TrimSuffix(u.Path, "/")
+	return host + strings.TrimSuffix(u.EscapedPath(), "/")
 }

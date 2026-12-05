@@ -85,53 +85,63 @@ var explicitSectors = map[string]string{
 // fallback (SectorSourceHeuristic); the official industry group comes from
 // the security master (SectorSourceCSE).
 func ClassifySector(symbol, companyName string) string {
+	g, _ := classifySector(symbol, companyName)
+	if cg, _, ok := CanonicalIndustryGroup(g); ok {
+		return cg // official spelling ("Real Estate" -> "Real Estate Management&Development")
+	}
+	return g
+}
+
+// classifySector is ClassifySector; ok is false when nothing matched and the
+// default bucket was returned.
+func classifySector(symbol, companyName string) (string, bool) {
 	sym := strings.ToUpper(strings.TrimSpace(symbol))
 	short := strings.Split(sym, ".")[0]
 	if sec, ok := explicitSectors[sym]; ok {
-		return sec
+		return sec, true
 	}
 	if sec, ok := explicitSectors[short]; ok {
-		return sec
+		return sec, true
 	}
 
 	u := strings.ToUpper(companyName)
 	switch {
 	case containsAnyStr(u, "BANK"):
-		return "Banks"
+		return "Banks", true
 	case containsAnyStr(u, "INSURANCE", "ASSURANCE", "TAKAFUL"):
-		return "Insurance"
+		return "Insurance", true
 	case containsAnyStr(u, "FINANCE", "LEASING", "CAPITAL", "INVESTMENT", "SECURITIES", "CREDIT", "FUND", "TRUST", "ASSET MANAGEMENT"):
-		return "Diversified Financials"
+		return "Diversified Financials", true
 	case containsAnyStr(u, "HOTEL", "RESORT", "LEISURE", "TRAVEL", "TOUR", "BEACH", "PALMS", "HOSPITALITY"):
-		return "Consumer Services"
+		return "Consumer Services", true
 	case containsAnyStr(u, "PLANTATION", "ESTATE", "TEA", "RUBBER", "FOOD", "BEVERAGE", "BREWERY", "DISTILLER", "TOBACCO", "SUGAR", "DAIRY", "FLOUR", "FARMS", "POULTRY", "AGRO", "MILK", "COFFEE", "COCONUT"):
-		return "Food, Beverage & Tobacco"
+		return "Food, Beverage & Tobacco", true
 	case containsAnyStr(u, "HOSPITAL", "HEALTH", "MEDICAL", "CLINIC", "PHARMA"):
-		return "Health Care Equipment & Services"
+		return "Health Care Equipment & Services", true
 	case containsAnyStr(u, "POWER", "HYDRO", "ENERGY", "SOLAR", "WIND", "ELECTRIC"):
-		return "Utilities"
+		return "Utilities", true
 	case containsAnyStr(u, "GAS", "OIL", "PETROLEUM", "LUBRICANT", "IOC"):
-		return "Energy"
+		return "Energy", true
 	case containsAnyStr(u, "TELECOM", "AXIATA"):
-		return "Telecommunication Services"
+		return "Telecommunication Services", true
 	case containsAnyStr(u, "LAND", "PROPERTY", "REALTY", "ESTATES & PROPERTY", "DEVELOPMENT", "RESIDENCIES", "TOWER"):
-		return "Real Estate"
+		return "Real Estate", true
 	case containsAnyStr(u, "TEXTILE", "APPAREL", "GARMENT", "FOOTWEAR", "KNIT", "WEAVING", "CLOTHING", "FASHION"):
-		return "Consumer Durables & Apparel"
+		return "Consumer Durables & Apparel", true
 	case containsAnyStr(u, "CERAMIC", "CEMENT", "CHEMICAL", "ALUMINIUM", "PLASTIC", "PACKAGING", "PRINT", "POLY", "PAINT", "GLASS", "CARBONS", "FERTILIZER", "TILE"):
-		return "Materials"
+		return "Materials", true
 	case containsAnyStr(u, "MOTOR", "TYRE", "AUTO", "VEHICLE"):
-		return "Automobiles & Components"
+		return "Automobiles & Components", true
 	case containsAnyStr(u, "SHIPPING", "LOGISTICS", "FREIGHT", "CARGO", "TRANSPORT", "MARINE"):
-		return "Transportation"
+		return "Transportation", true
 	case containsAnyStr(u, "SOFTWARE", "TECH", "SYSTEMS", "DIGITAL", "INFO"):
-		return "Software & Services"
+		return "Software & Services", true
 	case containsAnyStr(u, "RETAIL", "SUPERMARKET", "STORES", "TRADING", "MARKETING", "MART"):
-		return "Retailing"
+		return "Retailing", true
 	case containsAnyStr(u, "ENGINEERING", "HOLDINGS", "CONGLOMERATE", "CABLE", "CONSTRUCTION", "INDUSTRIAL"):
-		return "Capital Goods"
+		return "Capital Goods", true
 	default:
-		return "Commercial & Professional Services"
+		return "Commercial & Professional Services", false
 	}
 }
 

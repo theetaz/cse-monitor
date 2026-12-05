@@ -76,6 +76,9 @@ type MarketStore struct {
 	// macroSync holds CBSL data, the news wire aggregator and crossing
 	// values (see macro_sync.go and crossings.go).
 	macroSync macroSyncState
+	// internals holds daily market statistics, external macro series and
+	// market-internals analytics (see market_internals.go).
+	internals internalsState
 }
 
 // NewMarketStore constructs a MarketStore backed by the CSE and macro clients.

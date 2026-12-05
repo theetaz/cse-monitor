@@ -150,8 +150,10 @@ func (s *Service) SyncSecurityMasterWithOptions(ctx context.Context, opts SecMas
 				sec.Board = prof.BoardType
 				sec.FinYearEnd = prof.FinYearEnd
 				if prof.Sector != "" {
+					// Raw CSE label; mapped to its industry group by normalizeSector.
 					sec.Sector = prof.Sector
 					sec.SectorSource = cse.SectorSourceCSE
+					sec.SectorLabel, sec.SectorMapping = "", ""
 				}
 			}
 			rep.Requests++
@@ -221,18 +223,48 @@ func (s *Service) SyncSecurityMasterWithOptions(ctx context.Context, opts SecMas
 	return rep, nil
 }
 
-// applySectorFallback labels ordinary-share lines that CSE has not given a
-// sector for with the hand-made classifier, marked as heuristic.
+// applySectorFallback maps the CSE company-profile label to its official
+// industry group (see normalizeSector) and labels ordinary-share lines that
+// CSE has not given a usable sector with the hand-made classifier, marked as
+// heuristic.
 func applySectorFallback(sec *cse.Security) {
+	normalizeSector(sec)
+}
+
+// normalizeSector puts a security's sector on one of the 20 official CSE
+// industry groups. A CSE label is kept as SectorSourceCSE when it maps to a
+// group (exactly, by alias, or as a legacy label narrowed to one group);
+// CSE's own spelling is kept in SectorLabel. A CSE label that cannot be
+// placed in one group is kept in SectorLabel and the line falls back to the
+// heuristic classifier. It reports whether anything changed.
+func normalizeSector(sec *cse.Security) bool {
+	before := [4]string{sec.Sector, sec.SectorSource, sec.SectorLabel, sec.SectorMapping}
 	if sec.SectorSource == cse.SectorSourceCSE && sec.Sector != "" {
-		return
+		raw := sec.Sector
+		if sec.SectorLabel != "" {
+			raw = sec.SectorLabel
+		}
+		if g, m, ok := cse.ResolveIndustryGroup(raw, sec.Symbol, sec.CompanyName); ok {
+			sec.Sector, sec.SectorMapping, sec.SectorLabel = g, m, ""
+			if raw != g {
+				sec.SectorLabel = raw
+			}
+			return before != [4]string{sec.Sector, sec.SectorSource, sec.SectorLabel, sec.SectorMapping}
+		}
+		sec.SectorLabel = raw
+		sec.Sector, sec.SectorSource, sec.SectorMapping = "", "", ""
+	}
+	if sec.SectorSource == cse.SectorSourceCSE {
+		sec.SectorSource = ""
 	}
 	if !sec.IsEquity() && sec.ShareClass != "" {
-		sec.Sector, sec.SectorSource = "", ""
-		return
+		sec.Sector, sec.SectorSource, sec.SectorMapping = "", "", ""
+	} else {
+		sec.Sector = cse.ClassifySector(sec.Symbol, sec.CompanyName)
+		sec.SectorSource = cse.SectorSourceHeuristic
+		sec.SectorMapping = ""
 	}
-	sec.Sector = cse.ClassifySector(sec.Symbol, sec.CompanyName)
-	sec.SectorSource = cse.SectorSourceHeuristic
+	return before != [4]string{sec.Sector, sec.SectorSource, sec.SectorLabel, sec.SectorMapping}
 }
 
 func shareRank(class string) int {

@@ -20,6 +20,7 @@ import { NA, coverageApi, countWith, shortDate } from "@/lib/coverage";
 import { deltaBg, deltaTone, fmtCompact, fmtNum, fmtSign, rangePct } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { ScreenerPreset } from "./FilterSidebar";
+import { sameSector } from "@/lib/sectors";
 
 function MiniSparkline({ data }: { data?: number[] }) {
   if (!data || data.length < 3) {
@@ -116,7 +117,7 @@ export function MarketTable({
     let excludedMissing = 0;
     let presetField = "";
     if (activeSector) {
-      list = list.filter((s) => (s.sector || "").toLowerCase() === activeSector.toLowerCase());
+      list = list.filter((s) => sameSector(s.sector, activeSector));
     } else if (preset === "watchlist") {
       list = list.filter((s) => isStarred(s.symbol));
     } else if (preset === "gainers") {

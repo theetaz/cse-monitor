@@ -6,8 +6,10 @@ import { DESKS, type DeskId } from "@/components/DeskRail";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { FilterSidebar, type ScreenerPreset } from "@/components/FilterSidebar";
 import { CustomScreenerView } from "@/components/CustomScreenerView";
+import { countBySector, industryGroups } from "@/lib/sectors";
 import { MarketHeatmap } from "@/components/MarketHeatmap";
 import { MarketInsightsView } from "@/components/MarketInsightsView";
+import { MacroTickerStrip } from "@/components/macro/MacroTickerStrip";
 import { MarketPulsePanel } from "@/components/MarketPulsePanel";
 import { MarketTable } from "@/components/MarketTable";
 import { StatusBar } from "@/components/StatusBar";
@@ -190,7 +192,7 @@ export function App() {
   });
 
   const stocks = stocksQuery.data?.stocks || [];
-  const sectors = sectorsQuery.data?.sectors || [];
+  const sectors = useMemo(() => industryGroups(sectorsQuery.data?.sectors || []), [sectorsQuery.data]);
 
   const counts = useMemo(() => {
     return {
@@ -205,13 +207,10 @@ export function App() {
     };
   }, [stocks, watchlistSymbols]);
 
-  const sectorCounts = useMemo(() => {
-    const map: Record<string, number> = {};
-    stocks.forEach((s) => {
-      if (s.sector) map[s.sector] = (map[s.sector] || 0) + 1;
-    });
-    return map;
-  }, [stocks]);
+  const sectorCounts = useMemo(
+    () => countBySector(stocks, sectors.map((s) => s.name)),
+    [stocks, sectors]
+  );
 
   const handleSelectStock = (sym: string, openResearch = false) => {
     setSelectedSymbol(sym);
@@ -404,6 +403,7 @@ export function App() {
           setDesk("markets");
         }}
       />
+      <MacroTickerStrip />
 
       {/* Desktop viewport-locked multi-pane grid (zero empty voids); mobile scrolls naturally */}
       <main className="flex-1 min-h-0 overflow-y-auto lg:overflow-hidden p-1.5">

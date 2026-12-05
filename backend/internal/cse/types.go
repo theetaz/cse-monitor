@@ -104,6 +104,11 @@ type StockQuote struct {
 	ForeignPct      *float64 `json:"foreignPct,omitempty"`
 	ForeignValueLKR *float64 `json:"foreignValueLkr,omitempty"`
 	OwnershipAsOf   string   `json:"ownershipAsOf,omitempty"`
+
+	// CSE's own sector label when it was mapped to Sector, and how
+	// (exact | alias | legacy); see ResolveIndustryGroup.
+	SectorLabel   string `json:"sectorLabel,omitempty"`
+	SectorMapping string `json:"sectorMapping,omitempty"`
 }
 
 // CalendarEvent is a structured corporate event for the Corporate Calendar desk.

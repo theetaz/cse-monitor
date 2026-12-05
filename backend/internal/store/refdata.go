@@ -45,6 +45,8 @@ func (s *MarketStore) applySecurityMaster(stocks []cse.StockQuote) {
 			if sec.Sector != "" {
 				st.Sector = sec.Sector
 				st.SectorSource = sec.SectorSource
+				st.SectorLabel = sec.SectorLabel
+				st.SectorMapping = sec.SectorMapping
 				continue
 			}
 		} else {

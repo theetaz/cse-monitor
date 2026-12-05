@@ -49,7 +49,7 @@ func (s *Server) agentService() *agent.Service {
 
 // isAgentExpensivePath marks the AI routes of this file for the expensive-route rate limit.
 func isAgentExpensivePath(p string) bool {
-	return strings.HasSuffix(p, "/messages/stream") || p == "/api/v1/ai/briefs/generate" ||
+	return strings.HasSuffix(p, "/messages/stream") || p == "/api/v1/ai/briefs/generate" || p == DiversificationPath ||
 		(strings.HasPrefix(p, "/api/v1/charts/") && strings.HasSuffix(p, "/ai-read"))
 }
 
@@ -401,7 +401,7 @@ func (s *Server) handleChatMessageStream(w http.ResponseWriter, r *http.Request)
 	ctx, cancel := context.WithTimeout(r.Context(), 150*time.Second)
 	defer cancel()
 	send("start", map[string]any{"model": cfg.Model, "usesModel": cfg.Enabled()})
-	res, err := s.agentService().Turn(ctx, uid, id, body.Content, cfg, func(ev llm.AgentEvent) { send(ev.Type, ev) })
+	res, err := s.agentService().Turn(ctx, uid, id, body.Content, body.Persona, cfg, func(ev llm.AgentEvent) { send(ev.Type, ev) })
 	if err != nil {
 		send("error", map[string]string{"error": err.Error()})
 		return

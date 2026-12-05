@@ -143,6 +143,7 @@ func (s *Server) registerRoutes() {
 	s.registerReportRoutes()
 	s.registerResearchRoutes()
 	s.registerAgentRoutes()
+	s.registerPersonaRoutes()
 }
 
 func (s *Server) handleHealth(w http.ResponseWriter, _ *http.Request) {

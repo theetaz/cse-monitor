@@ -339,6 +339,7 @@ type ChatMessage struct {
 	UsedLLM   bool            `json:"usedLlm"`
 	Model     string          `json:"model,omitempty"`
 	ToolCalls json.RawMessage `json:"toolCalls,omitempty"` // tools the answer called (see llm.ToolCallRecord)
+	Persona   string          `json:"persona,omitempty"`   // persona agent that wrote the answer ('' = general)
 	CreatedAt time.Time       `json:"createdAt"`
 }
 
@@ -420,7 +421,7 @@ func (r *Repo) GetChatThread(ctx context.Context, userID string, id int64) (*Cha
 		return nil, err
 	}
 	rows, err := r.pool.Query(ctx, `
-		SELECT id, role, content, citations, used_llm, model, tool_calls, created_at
+		SELECT id, role, content, citations, used_llm, model, tool_calls, persona, created_at
 		FROM ai_chat_messages WHERE thread_id = $1 ORDER BY id
 	`, id)
 	if err != nil {
@@ -431,7 +432,7 @@ func (r *Repo) GetChatThread(ctx context.Context, userID string, id int64) (*Cha
 	for rows.Next() {
 		var m ChatMessage
 		var cites, calls []byte
-		if err := rows.Scan(&m.ID, &m.Role, &m.Content, &cites, &m.UsedLLM, &m.Model, &calls, &m.CreatedAt); err != nil {
+		if err := rows.Scan(&m.ID, &m.Role, &m.Content, &cites, &m.UsedLLM, &m.Model, &calls, &m.Persona, &m.CreatedAt); err != nil {
 			return nil, err
 		}
 		m.Citations = cites
@@ -458,10 +459,10 @@ func (r *Repo) AppendChatMessage(ctx context.Context, userID string, threadID in
 		WITH owned AS (
 			UPDATE ai_chat_threads SET updated_at = NOW() WHERE id = $1 AND user_id = $2 RETURNING id
 		)
-		INSERT INTO ai_chat_messages (thread_id, role, content, citations, used_llm, model, tool_calls)
-		SELECT id, $3, $4, $5, $6, $7, $8 FROM owned
+		INSERT INTO ai_chat_messages (thread_id, role, content, citations, used_llm, model, tool_calls, persona)
+		SELECT id, $3, $4, $5, $6, $7, $8, $9 FROM owned
 		RETURNING id, created_at
-	`, threadID, userID, m.Role, m.Content, cites, m.UsedLLM, m.Model, calls).Scan(&m.ID, &m.CreatedAt)
+	`, threadID, userID, m.Role, m.Content, cites, m.UsedLLM, m.Model, calls, m.Persona).Scan(&m.ID, &m.CreatedAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return m, ErrNotFound
 	}

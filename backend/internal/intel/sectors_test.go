@@ -34,8 +34,8 @@ func TestAggregateSectorsHandWorked(t *testing.T) {
 	}
 	b := out[0]
 	// Earnings 200 - 300 + 100 = 0 -> no aggregate P/E (combined earnings not positive).
-	if b.PE != nil {
-		t.Fatalf("pe = %v", *b.PE)
+	if b.PE != nil || b.PENote == "" {
+		t.Fatalf("pe = %v note %q", b.PE, b.PENote)
 	}
 	// Book 500 + 6,000 = 6,500 over cap 4,000 -> P/B 0.62; covers 4,000 / 4,400 = 90.9%.
 	if b.PB == nil || *b.PB != 0.62 || *b.PBCoveragePct != 90.9 {
@@ -66,7 +66,15 @@ func TestAggregateSectorsHandWorked(t *testing.T) {
 	// With positive earnings: drop B's loss -> earnings 300 over cap 1,400 -> P/E 4.67.
 	rows[1].EPSTTM = nil
 	out = AggregateSectors(rows, nil, nil)
-	if out[0].PE == nil || *out[0].PE != 4.67 {
-		t.Fatalf("pe %v", out[0].PE)
+	if out[0].PE == nil || *out[0].PE != 4.67 || out[0].PENote != "" {
+		t.Fatalf("pe %v note %q", out[0].PE, out[0].PENote)
+	}
+
+	// Earnings barely positive: A at EPS -9.9 (-99) plus A.X (+100) = 1 over
+	// cap 1,400 -> P/E 1,400, flagged as not meaningful.
+	rows[0].EPSTTM = f(-9.9)
+	out = AggregateSectors(rows, nil, nil)
+	if out[0].PE == nil || *out[0].PE != 1400 || out[0].PENote == "" {
+		t.Fatalf("near-zero earnings pe %v note %q", out[0].PE, out[0].PENote)
 	}
 }

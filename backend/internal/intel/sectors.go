@@ -15,6 +15,10 @@ const SectorFundamentalsBasis = "Aggregates are market-cap weighted over ordinar
 	"value. Each aggregate uses only lines with the input and shows the share of sector market cap it covers. Medians are the " +
 	"screener's per-issuer sector medians. Returns are the S&P/CSE industry group index."
 
+// PEMeaningfulMax is the aggregate P/E above which combined earnings are
+// treated as too close to zero for the multiple to mean anything.
+const PEMeaningfulMax = 100
+
 // SectorFundamentals is one official industry group.
 type SectorFundamentals struct {
 	Sector           string   `json:"sector"`
@@ -28,6 +32,7 @@ type SectorFundamentals struct {
 	TurnoverSource   string   `json:"turnoverSource"`
 	PE               *float64 `json:"pe"`
 	PECoveragePct    *float64 `json:"peCoveragePct"` // % of sector market cap with TTM EPS
+	PENote           string   `json:"peNote,omitempty"` // why the aggregate P/E should not be read as a multiple
 	PEMedian         *float64 `json:"peMedian"`
 	PB               *float64 `json:"pb"`
 	PBCoveragePct    *float64 `json:"pbCoveragePct"`
@@ -42,6 +47,7 @@ type SectorFundamentals struct {
 	Decliners        int      `json:"decliners"`
 	Return1M         *float64 `json:"return1M"`
 	Return1Y         *float64 `json:"return1Y"`
+	Return1YFrom     string   `json:"return1YFrom,omitempty"` // base date of the 1Y return
 	ReturnAsOf       string   `json:"returnAsOf,omitempty"`
 	MedianReturn1Y   *float64 `json:"medianReturn1Y"` // median stock 1Y return (screener)
 	ValuationPending bool     `json:"valuationPending,omitempty"`
@@ -133,15 +139,21 @@ func AggregateSectors(rows []screener.Row, medians map[string]screener.SectorSta
 			if len(ix.Closes) > 0 {
 				c := Values(ix.Closes)
 				f.Return1M = ReturnPct(c, Sessions1M)
-				f.Return1Y = ReturnPct(c, Sessions1Y)
+				f.Return1Y, f.Return1YFrom = ReturnSincePct(ix.Closes, 1, 0, 0, 7)
 				f.ReturnAsOf = ix.Closes[len(ix.Closes)-1].Date
 			}
 		}
 		if f.TurnoverSource == "" {
 			f.TurnoverSource = "sum of today's turnover of the sector's ordinary lines"
 		}
-		if a.capE > 0 && a.earn > 0 {
+		switch {
+		case a.capE > 0 && a.earn > 0:
 			f.PE = ratio2(a.capE, a.earn)
+			if f.PE != nil && *f.PE > PEMeaningfulMax {
+				f.PENote = "not meaningful: combined earnings are close to zero"
+			}
+		case a.capE > 0:
+			f.PENote = "not meaningful: combined earnings are negative"
 		}
 		f.PECoveragePct = sharePct(a.capE, f.MarketCap)
 		if a.capB > 0 && a.book > 0 {

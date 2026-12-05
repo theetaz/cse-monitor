@@ -239,18 +239,30 @@ func (r *Repo) IndexSnapshotsBetween(ctx context.Context, code string, from, to 
 	return out, rows.Err()
 }
 
-// LatestIndexSnapshotDay returns the most recent Asia/Colombo date that has
-// index snapshots inside the trading session, or "".
-func (r *Repo) LatestIndexSnapshotDay(ctx context.Context, code string) (string, error) {
-	var day *string
-	err := r.pool.QueryRow(ctx, `
-		SELECT MAX((captured_at AT TIME ZONE 'Asia/Colombo')::date)::text FROM index_snapshots
+// RecentIndexSnapshotDays returns up to limit recent Asia/Colombo dates
+// (newest first) that have index snapshots inside session hours. Callers
+// must still check the dates against the trading calendar: the poller also
+// stores snapshots on weekends and holidays.
+func (r *Repo) RecentIndexSnapshotDays(ctx context.Context, code string, limit int) ([]string, error) {
+	rows, err := r.pool.Query(ctx, `
+		SELECT DISTINCT (captured_at AT TIME ZONE 'Asia/Colombo')::date AS d FROM index_snapshots
 		WHERE index_code = $1
-		  AND (captured_at AT TIME ZONE 'Asia/Colombo')::time BETWEEN '09:30' AND '14:35'`, code).Scan(&day)
-	if err != nil || day == nil {
-		return "", err
+		  AND captured_at > now() - interval '60 days'
+		  AND (captured_at AT TIME ZONE 'Asia/Colombo')::time BETWEEN '09:30' AND '14:35'
+		ORDER BY d DESC LIMIT $2`, code, limit)
+	if err != nil {
+		return nil, err
 	}
-	return *day, nil
+	defer rows.Close()
+	var out []string
+	for rows.Next() {
+		var d time.Time
+		if err := rows.Scan(&d); err != nil {
+			return nil, err
+		}
+		out = append(out, d.Format("2006-01-02"))
+	}
+	return out, rows.Err()
 }
 
 // CrossingTotalsSince returns the total crossing value (LKR) per session

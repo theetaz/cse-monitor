@@ -257,3 +257,21 @@ func mustDay(s string) time.Time {
 	}
 	return v
 }
+
+func TestReturnSincePct(t *testing.T) {
+	pts := []SeriesPoint{{"2025-12-05", 100}, {"2026-06-01", 110}, {"2026-12-04", 125}}
+	// One year before 2026-12-04 is 2025-12-04; the series starts a day later,
+	// inside the 7-day grace, so the base is 100: +25%.
+	v, from := ReturnSincePct(pts, 1, 0, 0, 7)
+	if v == nil || *v != 25 || from != "2025-12-05" {
+		t.Fatalf("1Y = %v from %s", v, from)
+	}
+	// Without grace the base is missing.
+	if v, _ := ReturnSincePct(pts, 1, 0, 0, 0); v != nil {
+		t.Fatalf("expected nil without grace, got %v", *v)
+	}
+	// Six months: last close on or before 2026-06-04 is 110: 125/110-1 = 13.64%.
+	if v, from := ReturnSincePct(pts, 0, 6, 0, 0); v == nil || *v != 13.64 || from != "2026-06-01" {
+		t.Fatalf("6M = %v from %s", v, from)
+	}
+}

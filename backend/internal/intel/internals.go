@@ -3,6 +3,7 @@ package intel
 import (
 	"math"
 	"sort"
+	"time"
 )
 
 // SeriesPoint is one dated close of an index or a derived series.
@@ -54,6 +55,36 @@ func ReturnPct(closes []float64, back int) *float64 {
 	return &v
 }
 
+// ReturnSincePct is the percentage change from the close one calendar period
+// (years, months, days) before the last point to the last point. The base is
+// the last close on or before that date; when the series starts up to
+// graceDays after it, the first close is used. It returns the change and the
+// base date, or nil.
+func ReturnSincePct(pts []SeriesPoint, years, months, days, graceDays int) (*float64, string) {
+	if len(pts) < 2 {
+		return nil, ""
+	}
+	last, err := time.Parse("2006-01-02", pts[len(pts)-1].Date)
+	if err != nil {
+		return nil, ""
+	}
+	target := last.AddDate(-years, -months, -days).Format("2006-01-02")
+	grace := last.AddDate(-years, -months, -days+graceDays).Format("2006-01-02")
+	k := sort.Search(len(pts), func(i int) bool { return pts[i].Date > target }) - 1
+	if k < 0 {
+		if pts[0].Date > grace {
+			return nil, ""
+		}
+		k = 0
+	}
+	a, b := pts[k].Value, pts[len(pts)-1].Value
+	if a <= 0 || k == len(pts)-1 {
+		return nil, ""
+	}
+	v := round2((b/a - 1) * 100)
+	return &v, pts[k].Date
+}
+
 // Values returns the values of a series.
 func Values(pts []SeriesPoint) []float64 {
 	out := make([]float64, len(pts))
@@ -92,7 +123,7 @@ const (
 	Sessions1W = 5
 	Sessions1M = 21
 	Sessions3M = 63
-	Sessions1Y = 245
+	Sessions1Y = 240 // CSE trades about 240 sessions a year
 )
 
 // ComputeRotation measures a sector index against ASPI. Both series must be

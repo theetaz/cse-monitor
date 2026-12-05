@@ -137,6 +137,18 @@ func TestBucketIntraday(t *testing.T) {
 	if total != 500 {
 		t.Fatalf("buckets must sum to the session turnover, got %v", total)
 	}
+	if b[0].Carried {
+		t.Fatal("first bucket starts at the open and must not be flagged")
+	}
+
+	// Monitoring started at 11:02: the 11:15 bucket carries the morning.
+	late := BucketIntraday([]db.IndexSnapshotRow{
+		{CapturedAt: at("11:02"), Value: 100, Turnover: f64(300)},
+		{CapturedAt: at("11:20"), Value: 100, Turnover: f64(350)},
+	}, day, 15, loc)
+	if len(late) == 0 || late[0].Time != "11:15" || !late[0].Carried || late[0].Turnover != 300 || late[1].Carried {
+		t.Fatalf("late start %+v", late[:2])
+	}
 }
 
 func TestYieldsViewListsEveryDividendPayer(t *testing.T) {

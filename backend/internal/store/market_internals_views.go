@@ -9,6 +9,7 @@ import (
 	"github.com/theetaz/cse-monitor/backend/internal/cse"
 	"github.com/theetaz/cse-monitor/backend/internal/db"
 	"github.com/theetaz/cse-monitor/backend/internal/intel"
+	"github.com/theetaz/cse-monitor/backend/internal/marketcal"
 	"github.com/theetaz/cse-monitor/backend/internal/screener"
 )
 
@@ -120,6 +121,7 @@ type IntradayBucket struct {
 	Turnover   float64  `json:"turnover"`
 	Cumulative float64  `json:"cumulative"`
 	ASPI       *float64 `json:"aspi"`
+	Carried    bool     `json:"carried,omitempty"` // includes turnover from before the first snapshot
 }
 
 // IntradayTurnover is turnover by time of day for one session.
@@ -129,6 +131,7 @@ type IntradayTurnover struct {
 	Buckets   []IntradayBucket `json:"buckets"`
 	Peak      *IntradayBucket  `json:"peak"`
 	Source    string           `json:"source"`
+	Note      string           `json:"note,omitempty"`
 	Reason    string           `json:"reason,omitempty"`
 }
 
@@ -217,13 +220,26 @@ func (s *MarketStore) intradayTurnover(ctx context.Context, bucketMin int) Intra
 		it.Reason = "Intraday turnover needs the database of stored snapshots."
 		return it
 	}
-	day, err := s.repo.LatestIndexSnapshotDay(ctx, "ASPI")
-	if err != nil || day == "" {
-		it.Reason = "No intraday snapshots stored during a trading session yet."
+	days, err := s.repo.RecentIndexSnapshotDays(ctx, "ASPI", 10)
+	if err != nil {
+		it.Reason = err.Error()
 		return it
 	}
 	loc := colomboLoc()
-	d, _ := time.ParseInLocation("2006-01-02", day, loc)
+	cal := marketcal.Default()
+	var day string
+	var d time.Time
+	for _, cand := range days {
+		t, perr := time.ParseInLocation("2006-01-02", cand, loc)
+		if perr == nil && cal.IsTradingDay(t) {
+			day, d = cand, t
+			break
+		}
+	}
+	if day == "" {
+		it.Reason = "No intraday snapshots stored during a trading session yet."
+		return it
+	}
 	snaps, err := s.repo.IndexSnapshotsBetween(ctx, "ASPI", d.Add(9*time.Hour), d.Add(15*time.Hour))
 	if err != nil {
 		it.Reason = err.Error()
@@ -231,6 +247,9 @@ func (s *MarketStore) intradayTurnover(ctx context.Context, bucketMin int) Intra
 	}
 	it.Date = day
 	it.Buckets = BucketIntraday(snaps, d, bucketMin, loc)
+	if len(it.Buckets) > 0 && it.Buckets[0].Carried {
+		it.Note = "Snapshots for this session start after the open; the first bucket includes all turnover traded before monitoring began."
+	}
 	for i := range it.Buckets {
 		if it.Peak == nil || it.Buckets[i].Turnover > it.Peak.Turnover {
 			b := it.Buckets[i]
@@ -267,6 +286,11 @@ func BucketIntraday(snaps []db.IndexSnapshotRow, day time.Time, bucketMin int, l
 			continue
 		}
 		b := IntradayBucket{Time: end.In(loc).Format("15:04"), Cumulative: *lastCum, Turnover: math.Max(0, *lastCum-prevCum)}
+		// The first bucket with data holds everything traded since the
+		// open; flag it when that is not the session's first bucket.
+		if len(out) == 0 && end.After(open.Add(time.Duration(bucketMin)*time.Minute)) {
+			b.Carried = true
+		}
 		if lastVal != nil {
 			v := *lastVal
 			b.ASPI = &v

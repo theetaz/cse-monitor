@@ -178,3 +178,21 @@ func TestScanSkipsStaleAndDescribes(t *testing.T) {
 		t.Fatal("hits must be labelled as descriptive")
 	}
 }
+
+func TestLatest(t *testing.T) {
+	var bars []ta.Bar
+	for i := 1; i <= 5; i++ {
+		bars = append(bars, ta.Bar{Time: fmt.Sprintf("2026-01-0%d", i), Close: float64(i), High: float64(i), Low: float64(i), Volume: 100})
+	}
+	v := Latest(Operand{Type: OperandIndicator, Field: "sma", Period: 3}, bars, nil)
+	if v == nil || *v != 4 {
+		t.Fatalf("sma3 = %v, want 4", v)
+	}
+	if Latest(Operand{Type: OperandIndicator, Field: "sma", Period: 10}, bars, nil) != nil {
+		t.Fatal("sma10 on 5 bars should be nil")
+	}
+	m := Latest(Operand{Type: OperandMetric, Key: "pe"}, bars, func(string) *float64 { x := 7.5; return &x })
+	if m == nil || *m != 7.5 {
+		t.Fatalf("metric = %v", m)
+	}
+}

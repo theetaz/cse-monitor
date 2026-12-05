@@ -246,3 +246,14 @@ func Scan(r Rule, inputs []Input, asOf string) Result {
 	}
 	return res
 }
+
+// Latest returns an operand's value at the last bar (nil when unknown), for
+// ranking symbols by an indicator or metric.
+func Latest(o Operand, bars []ta.Bar, metric MetricFunc) *float64 {
+	e := &evaluator{bars: bars, metric: metric, cache: map[string][]float64{}}
+	v := e.at(o, len(bars)-1)
+	if math.IsNaN(v) || math.IsInf(v, 0) {
+		return nil
+	}
+	return &v
+}

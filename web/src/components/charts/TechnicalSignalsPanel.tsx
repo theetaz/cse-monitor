@@ -4,6 +4,7 @@ import { Bar, Cell, ComposedChart, Line, ReferenceLine, ResponsiveContainer, Too
 import { chartsApi, type SignalReading } from "@/lib/api/charts";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PALETTE, formatNum, useIsDark } from "./chartUtils";
+import { t } from "@/lib/i18n";
 
 const TONE_STYLE: Record<SignalReading["tone"], string> = {
   positive: "border-emerald-500/40 bg-emerald-500/15 text-emerald-500",
@@ -12,9 +13,9 @@ const TONE_STYLE: Record<SignalReading["tone"], string> = {
   "n/a": "border-border bg-muted/40 text-muted-foreground",
 };
 const TONE_LABEL: Record<SignalReading["tone"], string> = {
-  positive: "LEANS UP",
-  negative: "LEANS DOWN",
-  neutral: "NEUTRAL",
+  get positive() { return t("chart.sig.up"); },
+  get negative() { return t("chart.sig.down"); },
+  get neutral() { return t("chart.sig.neutral"); },
   "n/a": "N/A",
 };
 
@@ -43,7 +44,7 @@ export function TechnicalSignalsPanel({ symbol }: { symbol: string }) {
   if (q.isError || !q.data) {
     return (
       <div className="border border-rose-500/40 bg-rose-500/10 px-3 py-2 font-mono text-xs text-rose-500">
-        Technical readings could not be loaded{q.error ? `: ${(q.error as Error).message}` : "."}
+        {q.error ? t("chart.sig.loadErrorMsg", { message: (q.error as Error).message }) : t("chart.sig.loadError")}
       </div>
     );
   }
@@ -54,20 +55,16 @@ export function TechnicalSignalsPanel({ symbol }: { symbol: string }) {
   return (
     <div className="space-y-2.5">
       <div className="flex flex-wrap items-baseline justify-between gap-2 border border-amber-500/35 bg-amber-500/8 px-3 py-1.5">
-        <span className="font-mono text-[10.5px] font-semibold uppercase tracking-wider text-amber-600 dark:text-amber-400">
-          Technical readings · heuristic
-        </span>
+        <span className="font-mono text-[10.5px] font-semibold uppercase tracking-wider text-amber-600 dark:text-amber-400">{t("chart.sig.title")}</span>
         <span className="font-mono text-[10px] text-muted-foreground">
-          {s.bars} daily bars{s.asOf ? ` · as of ${s.asOf}` : ""}
-          {s.close ? ` · close ${formatNum(s.close)}` : ""}
+          {t("chart.sig.bars", { count: s.bars })}{s.asOf ? ` · ${t("chart.sig.asOf", { date: s.asOf })}` : ""}
+          {s.close ? ` · ${t("chart.sig.close", { value: formatNum(s.close) })}` : ""}
         </span>
         <p className="basis-full text-[11px] text-muted-foreground">{s.heuristic}</p>
       </div>
 
       {s.readings.length === 0 ? (
-        <div className="border border-border px-3 py-3 font-mono text-xs text-muted-foreground">
-          Not enough stored history to compute readings.
-        </div>
+        <div className="border border-border px-3 py-3 font-mono text-xs text-muted-foreground">{t("chart.sig.notEnough")}</div>
       ) : (
         <div className="grid grid-cols-1 gap-2.5 lg:grid-cols-2">
           {s.readings.map((r) => (
@@ -78,15 +75,15 @@ export function TechnicalSignalsPanel({ symbol }: { symbol: string }) {
 
       <div className="border border-border bg-background/50">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-muted/30 px-3 py-1.5">
-          <span className="font-mono text-[10.5px] font-semibold uppercase tracking-wider">Support & resistance (swing points)</span>
+          <span className="font-mono text-[10.5px] font-semibold uppercase tracking-wider">{t("chart.sig.sr")}</span>
           <span className="font-mono text-[10px] text-muted-foreground">heuristic</span>
         </div>
         {s.levels.length === 0 ? (
-          <div className="px-3 py-3 font-mono text-xs text-muted-foreground">No repeated swing levels found in the stored history.</div>
+          <div className="px-3 py-3 font-mono text-xs text-muted-foreground">{t("chart.sig.noLevels")}</div>
         ) : (
           <div className="grid grid-cols-1 divide-y divide-border md:grid-cols-2 md:divide-x md:divide-y-0">
-            <LevelTable title="Resistance (above close)" rows={resistance} tone="text-rose-500" />
-            <LevelTable title="Support (below close)" rows={support} tone="text-emerald-500" />
+            <LevelTable title={t("chart.sig.resistance")} rows={resistance} tone="text-rose-500" />
+            <LevelTable title={t("chart.sig.support")} rows={support} tone="text-emerald-500" />
           </div>
         )}
         <div className="border-t border-border px-3 py-1 text-[10.5px] text-muted-foreground">{s.levelsNote}</div>
@@ -100,16 +97,16 @@ function LevelTable({ title, rows, tone }: { title: string; rows: { price: numbe
     <div>
       <div className="px-3 pt-1.5 font-mono text-[9.5px] uppercase tracking-wider text-muted-foreground">{title}</div>
       {rows.length === 0 ? (
-        <div className="px-3 py-2 font-mono text-[11px] text-muted-foreground">none found</div>
+        <div className="px-3 py-2 font-mono text-[11px] text-muted-foreground">{t("chart.sig.noneFound")}</div>
       ) : (
         <table className="w-full font-mono text-[11px] tabular-nums">
           <thead>
             <tr className="text-[9.5px] uppercase text-muted-foreground">
-              <th className="px-3 py-1 text-left font-normal">Level</th>
-              <th className="px-2 py-1 text-left font-normal">Zone</th>
-              <th className="px-2 py-1 text-right font-normal">Touches</th>
-              <th className="px-2 py-1 text-right font-normal">Last</th>
-              <th className="px-3 py-1 text-right font-normal">Dist</th>
+              <th className="px-3 py-1 text-left font-normal">{t("chart.sig.level")}</th>
+              <th className="px-2 py-1 text-left font-normal">{t("chart.sig.zone")}</th>
+              <th className="px-2 py-1 text-right font-normal">{t("chart.sig.touches")}</th>
+              <th className="px-2 py-1 text-right font-normal">{t("portfolio.col.last")}</th>
+              <th className="px-3 py-1 text-right font-normal">{t("chart.sig.dist")}</th>
             </tr>
           </thead>
           <tbody>

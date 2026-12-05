@@ -6,6 +6,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { FactList, GroundedText } from "@/components/ai/GroundedText";
 import { agentLLMConfig, agentsApi } from "@/lib/api/agents";
 import { cn } from "@/lib/utils";
+import { t } from "@/lib/i18n";
 
 // AI chart read (roadmap C8): sends the computed indicators, heuristic signal readings, support
 // and resistance zones and recent events (numbers, never a chart image) to the model and shows a
@@ -50,7 +51,7 @@ export function AIChartRead({ symbol, indicators = [] }: { symbol: string; indic
       <button
         type="button"
         onClick={toggle}
-        title="AI technical read of this chart's indicators, signals, levels and events (cited; not advice)"
+        title={t("chart.ai.title")}
         className={cn(
           "inline-flex h-6 items-center gap-1 border px-1.5 font-mono text-[10px]",
           open
@@ -58,24 +59,23 @@ export function AIChartRead({ symbol, indicators = [] }: { symbol: string; indic
             : "border-sky-500/40 bg-sky-500/5 text-sky-600 hover:bg-sky-500/15 dark:text-sky-400"
         )}
       >
-        <Bot className="h-3 w-3" /> AI read
-      </button>
+        <Bot className="h-3 w-3" />{" "}{t("chart.ai.button")}</button>
       {open && (
         <div className="absolute right-0 top-full z-40 mt-1 flex max-h-[min(560px,80vh)] w-[min(420px,92vw)] flex-col border border-sky-500/50 bg-card shadow-xl">
           <div className="flex items-center gap-1.5 border-b border-border bg-sky-500/10 px-2 py-1">
-            <span className="font-mono text-[10.5px] font-semibold text-sky-600 dark:text-sky-400">CHART READ · {symbol}</span>
+            <span className="font-mono text-[10.5px] font-semibold text-sky-600 dark:text-sky-400">{t("chart.ai.head", { symbol: symbol })}</span>
             {sum && <Badge variant={sum.usedLlm ? "sky" : "outline"}>{sum.label}</Badge>}
             <div className="ml-auto flex items-center gap-1">
               <button
                 type="button"
-                title="Read again"
+                title={t("chart.ai.again")}
                 disabled={read.isPending}
                 onClick={() => mutate(symbol)}
                 className="p-0.5 text-muted-foreground hover:text-foreground disabled:opacity-50"
               >
                 <RefreshCw className={cn("h-3 w-3", read.isPending && "animate-spin")} />
               </button>
-              <button type="button" title="Close" onClick={() => setOpen(false)} className="p-0.5 text-muted-foreground hover:text-foreground">
+              <button type="button" title={t("common.close")} onClick={() => setOpen(false)} className="p-0.5 text-muted-foreground hover:text-foreground">
                 <X className="h-3.5 w-3.5" />
               </button>
             </div>
@@ -83,7 +83,7 @@ export function AIChartRead({ symbol, indicators = [] }: { symbol: string; indic
           <div className="min-h-0 flex-1 space-y-2 overflow-y-auto p-2.5">
             {read.isPending ? (
               <div className="space-y-1.5">
-                <div className="font-mono text-[10px] text-sky-500">Computing indicators, signals and levels…</div>
+                <div className="font-mono text-[10px] text-sky-500">{t("chart.ai.computing")}</div>
                 <Skeleton className="h-3 w-full" />
                 <Skeleton className="h-3 w-5/6" />
                 <Skeleton className="h-3 w-4/6" />
@@ -93,29 +93,25 @@ export function AIChartRead({ symbol, indicators = [] }: { symbol: string; indic
             ) : sum && a ? (
               <>
                 {a.bars === 0 ? (
-                  <div className="font-mono text-[11px] text-muted-foreground">
-                    No stored daily bars for {symbol}, so there is nothing to read yet.
-                  </div>
+                  <div className="font-mono text-[11px] text-muted-foreground">{t("chart.ai.noBars", { symbol: symbol })}</div>
                 ) : (
                   <GroundedText text={sum.text} facts={sum.facts} activeFact={activeFact} onCite={(id) => { setActiveFact(id); setShowFacts(true); }} />
                 )}
                 {sum.reason && <div className="font-mono text-[10px] text-amber-600 dark:text-amber-400">{sum.reason}</div>}
                 {sum.unknownCitations && sum.unknownCitations.length > 0 && (
-                  <div className="font-mono text-[10px] text-rose-500">
-                    The model cited ids that are not in the data ({sum.unknownCitations.join(", ")}).
-                  </div>
+                  <div className="font-mono text-[10px] text-rose-500">{t("chart.ai.unknownCites", { ids: sum.unknownCitations.join(", ") })}</div>
                 )}
                 <div className="font-mono text-[9.5px] text-muted-foreground">
-                  {a.bars} daily bars to {a.asOf ?? "n/a"}
-                  {a.provisional ? " (last bar is today's live session)" : ""} · {a.indicators.length} indicators ·{" "}
-                  {a.levels.length} levels · {a.events.length} events. {a.heuristic}
+                  {t("chart.ai.meta", { bars: a.bars, asOf: a.asOf ?? "n/a" })}
+                  {a.provisional ? ` ${t("chart.ai.liveBar")}` : ""} ·{" "}
+                  {t("chart.ai.counts", { indicators: a.indicators.length, levels: a.levels.length, events: a.events.length })} {a.heuristic}
                 </div>
                 <button
                   type="button"
                   onClick={() => setShowFacts((v) => !v)}
                   className="font-mono text-[10px] text-sky-600 hover:underline dark:text-sky-400"
                 >
-                  {showFacts ? "Hide" : "Show"} the {sum.facts.length} facts sent ({sum.citations.length} cited)
+                  {showFacts ? t("chart.ai.hideFacts", { n: sum.facts.length, cited: sum.citations.length }) : t("chart.ai.showFacts", { n: sum.facts.length, cited: sum.citations.length })}
                 </button>
                 {showFacts && <FactList facts={sum.facts} cited={cited} activeFact={activeFact} onSelect={setActiveFact} />}
                 <div className="border-t border-border pt-1 font-mono text-[9.5px] text-muted-foreground">{sum.disclaimer}</div>

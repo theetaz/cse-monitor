@@ -6,6 +6,7 @@ import { chartsApi } from "@/lib/api/charts";
 import { quantApi } from "@/lib/api/quant";
 import { Input } from "@/components/ui/input";
 import { COMPARE_COLORS } from "./chartUtils";
+import { t } from "@/lib/i18n";
 
 /** Picks up to `max` stocks or indices to compare with the chart's symbol. */
 export function ComparePicker({
@@ -49,9 +50,7 @@ export function ComparePicker({
 
   return (
     <div className="font-mono text-[11px]">
-      <div className="border-b border-border px-2.5 py-1.5 text-[10px] uppercase tracking-wider text-muted-foreground">
-        Compare ({selected.length}/{max}) · rebased to 100 on a common start date
-      </div>
+      <div className="border-b border-border px-2.5 py-1.5 text-[10px] uppercase tracking-wider text-muted-foreground">{t("chart.cmp.head", { count: selected.length, max: max })}</div>
       <div className="flex flex-wrap gap-1 px-2.5 py-1.5">
         <span className="border px-1.5 py-0.5" style={{ borderColor: COMPARE_COLORS[0], color: COMPARE_COLORS[0] }}>
           {symbol}
@@ -63,7 +62,7 @@ export function ComparePicker({
             style={{ borderColor: COMPARE_COLORS[(i + 1) % COMPARE_COLORS.length], color: COMPARE_COLORS[(i + 1) % COMPARE_COLORS.length] }}
           >
             {basketName(s) ?? s}
-            <button type="button" title="Remove" onClick={() => onChange(selected.filter((x) => x !== s))}>
+            <button type="button" title={t("chart.remove")} onClick={() => onChange(selected.filter((x) => x !== s))}>
               <X className="h-3 w-3" />
             </button>
           </span>
@@ -71,19 +70,19 @@ export function ComparePicker({
       </div>
       <div className="border-y border-border px-2.5 py-1.5">
         <Input
-          placeholder="Search symbol, company or index…"
+          placeholder={t("chart.cmp.searchPh")}
           className="h-6 font-mono text-[11px]"
           value={q}
           onChange={(e) => setQ(e.currentTarget.value)}
         />
       </div>
-      <div className="bg-muted/30 px-2.5 py-1 text-[9.5px] uppercase tracking-wider text-muted-foreground">Indices (stored daily history)</div>
+      <div className="bg-muted/30 px-2.5 py-1 text-[9.5px] uppercase tracking-wider text-muted-foreground">{t("chart.cmp.indices")}</div>
       {indicesQ.isLoading ? (
-        <div className="px-2.5 py-1.5 text-muted-foreground">Loading indices…</div>
+        <div className="px-2.5 py-1.5 text-muted-foreground">{t("chart.cmp.loadingIdx")}</div>
       ) : indicesQ.isError ? (
-        <div className="px-2.5 py-1.5 text-rose-500">Could not load indices.</div>
+        <div className="px-2.5 py-1.5 text-rose-500">{t("chart.cmp.idxError")}</div>
       ) : indices.length === 0 ? (
-        <div className="px-2.5 py-1.5 text-muted-foreground">No stored index history matches.</div>
+        <div className="px-2.5 py-1.5 text-muted-foreground">{t("chart.cmp.noIdx")}</div>
       ) : (
         indices.map((ix) => (
           <button
@@ -101,7 +100,7 @@ export function ComparePicker({
       )}
       {(basketsQ.data?.baskets.length ?? 0) > 0 && (
         <>
-          <div className="bg-muted/30 px-2.5 py-1 text-[9.5px] uppercase tracking-wider text-muted-foreground">My baskets (base 1000)</div>
+          <div className="bg-muted/30 px-2.5 py-1 text-[9.5px] uppercase tracking-wider text-muted-foreground">{t("chart.cmp.baskets")}</div>
           {basketsQ.data!.baskets
             .filter((b) => !f || b.name.toUpperCase().includes(f))
             .map((b) => (
@@ -113,18 +112,16 @@ export function ComparePicker({
                 className="flex w-full items-center gap-2 px-2.5 py-1 text-left hover:bg-muted/50 disabled:opacity-40"
               >
                 <span className="w-24 shrink-0 truncate font-semibold text-foreground">{b.name}</span>
-                <span className="truncate font-sans text-muted-foreground">
-                  {b.symbols.length} stocks · {b.weighting}
-                </span>
+                <span className="truncate font-sans text-muted-foreground">{t("chart.cmp.basketMeta", { count: b.symbols.length, weighting: b.weighting })}</span>
               </button>
             ))}
         </>
       )}
-      <div className="bg-muted/30 px-2.5 py-1 text-[9.5px] uppercase tracking-wider text-muted-foreground">Stocks</div>
+      <div className="bg-muted/30 px-2.5 py-1 text-[9.5px] uppercase tracking-wider text-muted-foreground">{t("quant.opt.stocks")}</div>
       {stocksQ.isLoading ? (
-        <div className="px-2.5 py-1.5 text-muted-foreground">Loading stocks…</div>
+        <div className="px-2.5 py-1.5 text-muted-foreground">{t("chart.cmp.loadingStocks")}</div>
       ) : stocks.length === 0 ? (
-        <div className="px-2.5 py-1.5 text-muted-foreground">No stock matches.</div>
+        <div className="px-2.5 py-1.5 text-muted-foreground">{t("chart.cmp.noStock")}</div>
       ) : (
         stocks.map((s) => (
           <button

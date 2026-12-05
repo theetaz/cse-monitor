@@ -4,6 +4,7 @@ import { ExternalLink, X } from "lucide-react";
 import { api } from "@/lib/api";
 import type { ChartEvent } from "@/lib/api/charts";
 import { EVENT_STYLE } from "./chartUtils";
+import { t } from "@/lib/i18n";
 
 export function EventKindBadge({ kind }: { kind: string }) {
   const st = EVENT_STYLE[kind];
@@ -24,11 +25,11 @@ export function EventCard({ events, pinned, onClose }: { events: ChartEvent[]; p
       <div className="flex items-center justify-between border-b border-border px-2 py-1 text-[10px] uppercase tracking-wider text-muted-foreground">
         <span>{events[0]?.date} · {events.length} event{events.length === 1 ? "" : "s"}</span>
         {pinned ? (
-          <button type="button" onClick={onClose} className="hover:text-foreground" title="Close">
+          <button type="button" onClick={onClose} className="hover:text-foreground" title={t("common.close")}>
             <X className="h-3 w-3" />
           </button>
         ) : (
-          <span className="normal-case tracking-normal">click to pin</span>
+          <span className="normal-case tracking-normal">{t("chart.ev.clickPin")}</span>
         )}
       </div>
       <div className="max-h-[320px] divide-y divide-border/60 overflow-auto">
@@ -68,21 +69,20 @@ function EventDetail({ ev, interactive }: { ev: ChartEvent; interactive: boolean
         <span>source: {ev.source}</span>
         {interactive && ev.announcementId ? (
           <button type="button" className="text-sky-500 hover:underline" onClick={() => setOpen((o) => !o)}>
-            {open ? "Hide announcement" : "View announcement"}
+            {open ? t("chart.ev.hideAnn") : t("chart.ev.viewAnn")}
           </button>
         ) : null}
         {interactive && ev.url ? (
-          <a href={ev.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-0.5 text-sky-500 hover:underline">
-            Open filing <ExternalLink className="h-2.5 w-2.5" />
+          <a href={ev.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-0.5 text-sky-500 hover:underline">{t("portfolio.ev.openFiling")}{" "}<ExternalLink className="h-2.5 w-2.5" />
           </a>
         ) : null}
       </div>
       {open && (
         <div className="border-l-2 border-sky-500/40 pl-2 text-[10.5px]">
           {detail.isLoading ? (
-            <span className="text-muted-foreground">Loading announcement…</span>
+            <span className="text-muted-foreground">{t("chart.ev.loadingAnn")}</span>
           ) : detail.isError ? (
-            <span className="text-rose-500">Announcement could not be loaded.</span>
+            <span className="text-rose-500">{t("chart.ev.annError")}</span>
           ) : detail.data ? (
             <div className="space-y-0.5">
               <div className="text-muted-foreground">
@@ -91,7 +91,7 @@ function EventDetail({ ev, interactive }: { ev: ChartEvent; interactive: boolean
               {detail.data.remarks ? (
                 <p className="whitespace-pre-wrap font-sans text-[11px] text-foreground">{detail.data.remarks}</p>
               ) : (
-                <span className="text-muted-foreground">No remarks published.</span>
+                <span className="text-muted-foreground">{t("chart.ev.noRemarks")}</span>
               )}
             </div>
           ) : null}
@@ -119,15 +119,15 @@ export function ChartEventList({
   return (
     <div className="border border-border bg-background/50">
       <div className="flex items-center justify-between border-b border-border bg-muted/30 px-3 py-1.5 font-mono text-[10.5px] font-semibold uppercase tracking-wider">
-        <span>Corporate actions & filings in range ({events.length})</span>
-        <span className="font-normal normal-case tracking-normal text-muted-foreground">from CSE disclosures</span>
+        <span>{t("chart.ev.inRange", { count: events.length })}</span>
+        <span className="font-normal normal-case tracking-normal text-muted-foreground">{t("chart.ev.fromCse")}</span>
       </div>
       {loading ? (
-        <div className="px-3 py-3 font-mono text-xs text-muted-foreground">Loading events…</div>
+        <div className="px-3 py-3 font-mono text-xs text-muted-foreground">{t("chart.ev.loading")}</div>
       ) : error ? (
-        <div className="px-3 py-3 font-mono text-xs text-rose-500">Events could not be loaded.</div>
+        <div className="px-3 py-3 font-mono text-xs text-rose-500">{t("chart.ev.error")}</div>
       ) : sorted.length === 0 ? (
-        <div className="px-3 py-3 font-mono text-xs text-muted-foreground">No recorded corporate actions or filings in this range.</div>
+        <div className="px-3 py-3 font-mono text-xs text-muted-foreground">{t("chart.ev.none")}</div>
       ) : (
         <div className="max-h-[260px] divide-y divide-border/50 overflow-auto">
           {sorted.map((ev) => (

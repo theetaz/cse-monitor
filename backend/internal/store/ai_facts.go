@@ -462,6 +462,15 @@ func fmtFilingValue(f db.FilingFact) string {
 
 // ---- Summary cache ----
 
+// summaryCacheSubject keys cached summaries by answer language; English keeps the plain subject
+// so summaries cached before languages existed stay valid.
+func summaryCacheSubject(subject, lang string) string {
+	if llm.LanguageInstruction(lang) == "" {
+		return subject
+	}
+	return subject + "@" + lang
+}
+
 var summaryLocks sync.Map // kind|subject -> *sync.Mutex
 
 func lockFor(key string) *sync.Mutex {
@@ -489,6 +498,9 @@ func (s *MarketStore) cachedSummary(ctx context.Context, kind, subject, hash str
 // is set) asks the model; with no model, or without generate, it returns the structured summary.
 func (s *MarketStore) summarise(ctx context.Context, kind, subject string, p *llm.FactPack, cfg llm.Config, generate, refresh bool) *llm.Summary {
 	hash := p.Hash()
+	// Each answer language is cached on its own, so a Sinhala summary never replaces the English
+	// one (or the reverse) for the same facts.
+	subject = summaryCacheSubject(subject, cfg.Lang)
 	if !refresh {
 		if c := s.cachedSummary(ctx, kind, subject, hash); c != nil {
 			// Volatile facts (price, news) are refreshed in the evidence list.

@@ -17,6 +17,7 @@ import (
 	"github.com/theetaz/cse-monitor/backend/internal/jobs"
 	"github.com/theetaz/cse-monitor/backend/internal/llm"
 	"github.com/theetaz/cse-monitor/backend/internal/pdf"
+	"github.com/theetaz/cse-monitor/backend/internal/prefs"
 	"github.com/theetaz/cse-monitor/backend/internal/store"
 )
 
@@ -511,7 +512,7 @@ func (s *Server) handleAIChat(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	cfg := llm.ResolveConfig(body.LLM)
+	cfg := llm.ResolveConfig(body.LLM.WithLang(prefs.RequestLanguage(r)))
 	if err := cfg.Validate(); err != nil {
 		writeError(w, http.StatusBadRequest, err.Error())
 		return

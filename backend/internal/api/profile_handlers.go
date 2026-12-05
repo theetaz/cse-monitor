@@ -10,6 +10,7 @@ import (
 
 	"github.com/theetaz/cse-monitor/backend/internal/db"
 	"github.com/theetaz/cse-monitor/backend/internal/llm"
+	"github.com/theetaz/cse-monitor/backend/internal/prefs"
 )
 
 func (s *Server) handleStockProfile(w http.ResponseWriter, r *http.Request) {
@@ -78,7 +79,7 @@ func (s *Server) handleStockSummary(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithTimeout(r.Context(), 45*time.Second)
 	defer cancel()
 
-	brief, err := s.store.GenerateStockSummary(ctx, sym, body.LLM)
+	brief, err := s.store.GenerateStockSummary(ctx, sym, body.LLM.WithLang(prefs.RequestLanguage(r)))
 	if err != nil {
 		writeError(w, http.StatusBadGateway, err.Error())
 		return

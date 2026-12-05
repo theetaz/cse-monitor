@@ -11,6 +11,7 @@ import (
 
 	"github.com/theetaz/cse-monitor/backend/internal/db"
 	"github.com/theetaz/cse-monitor/backend/internal/llm"
+	"github.com/theetaz/cse-monitor/backend/internal/prefs"
 	"github.com/theetaz/cse-monitor/backend/internal/store"
 )
 
@@ -51,7 +52,7 @@ func decodeAIRequest(w http.ResponseWriter, r *http.Request) (aiRequest, llm.Con
 			return body, llm.Config{}, false
 		}
 	}
-	cfg := llm.ResolveConfig(body.LLM)
+	cfg := llm.ResolveConfig(body.LLM.WithLang(prefs.RequestLanguage(r)))
 	if err := cfg.Validate(); err != nil {
 		writeError(w, http.StatusBadRequest, err.Error())
 		return body, cfg, false
@@ -77,7 +78,7 @@ func writeAIError(w http.ResponseWriter, err error) {
 func (s *Server) handleAISummaryGet(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithTimeout(r.Context(), 20*time.Second)
 	defer cancel()
-	sum, err := s.store.StockAISummary(ctx, s.resolveSymbol(r.PathValue("symbol")), llm.ResolveConfig(llm.Config{}), false, false)
+	sum, err := s.store.StockAISummary(ctx, s.resolveSymbol(r.PathValue("symbol")), llm.ResolveConfig(llm.Config{Lang: prefs.RequestLanguage(r)}), false, false)
 	if err != nil {
 		writeAIError(w, err)
 		return

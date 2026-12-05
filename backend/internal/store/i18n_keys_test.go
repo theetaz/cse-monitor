@@ -20,3 +20,12 @@ func TestCoInvestorLinkCarriesCategoryKey(t *testing.T) {
 		t.Fatalf("unexpected JSON %s", b)
 	}
 }
+
+func TestSummaryCacheSubjectPerLanguage(t *testing.T) {
+	if summaryCacheSubject("JKH.N0000", "en") != "JKH.N0000" || summaryCacheSubject("JKH.N0000", "") != "JKH.N0000" {
+		t.Fatal("English summaries keep the plain cache subject")
+	}
+	if summaryCacheSubject("JKH.N0000", "si") != "JKH.N0000@si" || summaryCacheSubject("JKH.N0000", "ta") != "JKH.N0000@ta" {
+		t.Fatal("si/ta summaries need their own cache subject")
+	}
+}

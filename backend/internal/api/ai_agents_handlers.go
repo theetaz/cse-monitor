@@ -18,6 +18,7 @@ import (
 	"github.com/theetaz/cse-monitor/backend/internal/db"
 	"github.com/theetaz/cse-monitor/backend/internal/llm"
 	"github.com/theetaz/cse-monitor/backend/internal/mcpserver"
+	"github.com/theetaz/cse-monitor/backend/internal/prefs"
 	"github.com/theetaz/cse-monitor/backend/internal/store"
 	"github.com/theetaz/cse-monitor/backend/internal/tools"
 )
@@ -514,7 +515,7 @@ func (s *Server) handleGenerateBrief(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "invalid JSON body")
 		return
 	}
-	cfg := llm.ResolveConfig(body.LLM)
+	cfg := llm.ResolveConfig(body.LLM.WithLang(prefs.RequestLanguage(r)))
 	if err := cfg.Validate(); err != nil {
 		writeError(w, http.StatusBadRequest, err.Error())
 		return
@@ -550,7 +551,7 @@ func (s *Server) handleChartAIRead(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	cfg := llm.ResolveConfig(body.LLM)
+	cfg := llm.ResolveConfig(body.LLM.WithLang(prefs.RequestLanguage(r)))
 	if err := cfg.Validate(); err != nil {
 		writeError(w, http.StatusBadRequest, err.Error())
 		return

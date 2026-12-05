@@ -4,6 +4,7 @@ package prefs
 
 import (
 	"errors"
+	"net/http"
 	"strings"
 )
 
@@ -35,4 +36,20 @@ func NormalizeLanguage(raw string) (string, error) {
 		return s, nil
 	}
 	return "", ErrUnsupportedLanguage
+}
+
+// LanguageHeader carries the interface language on every web API request.
+const LanguageHeader = "X-UI-Language"
+
+// RequestLanguage returns the interface language a request was made in, from the
+// X-UI-Language header, falling back to English for a missing or unsupported value.
+func RequestLanguage(r *http.Request) string {
+	if r == nil {
+		return DefaultLanguage
+	}
+	lang, err := NormalizeLanguage(r.Header.Get(LanguageHeader))
+	if err != nil {
+		return DefaultLanguage
+	}
+	return lang
 }

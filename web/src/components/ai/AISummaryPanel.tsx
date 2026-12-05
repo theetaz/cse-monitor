@@ -6,7 +6,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { aiApi, type AISummary } from "@/lib/api/ai";
 import { hasBYOK, requestLLMConfig } from "@/lib/llmConfig";
 import { FactList, GroundedText } from "@/components/ai/GroundedText";
-import { t } from "@/lib/i18n";
+import { t, useLang } from "@/lib/i18n";
 
 /** Header strip shared by stock, compare and filing summaries. */
 export function SummaryMeta({ s }: { s: AISummary }) {
@@ -67,16 +67,18 @@ export function SummaryBody({ s, compact = false }: { s: AISummary; compact?: bo
 /** Per-stock AI summary (I1): cached AI summary or a labelled structured summary, never blank. */
 export function AISummaryPanel({ symbol }: { symbol: string }) {
   const qc = useQueryClient();
+  // Summaries are cached per answer language on the server, so the language is part of the key.
+  const lang = useLang();
   const query = useQuery({
-    queryKey: ["ai-summary", symbol],
+    queryKey: ["ai-summary", symbol, lang],
     queryFn: () => aiApi.stockSummary(symbol),
     staleTime: 5 * 60_000,
   });
   const gen = useMutation({
-    mutationFn: (refresh: boolean) => aiApi.generateStockSummary(symbol, requestLLMConfig(), refresh),
-    onSuccess: (s) => qc.setQueryData(["ai-summary", symbol], s),
+    mutationFn: (v: { refresh: boolean; lang: string }) => aiApi.generateStockSummary(symbol, requestLLMConfig(), v.refresh),
+    onSuccess: (s, v) => qc.setQueryData(["ai-summary", symbol, v.lang], s),
   });
-  const s = gen.data && gen.data.subject === symbol ? gen.data : query.data;
+  const s = gen.data && gen.data.subject === symbol && gen.variables?.lang === lang ? gen.data : query.data;
   const hasKey = hasBYOK();
 
   return (
@@ -89,7 +91,7 @@ export function AISummaryPanel({ symbol }: { symbol: string }) {
         <div className="flex items-center gap-1.5">
           <button
             type="button"
-            onClick={() => gen.mutate(Boolean(s?.usedLlm))}
+            onClick={() => gen.mutate({ refresh: Boolean(s?.usedLlm), lang })}
             disabled={gen.isPending}
             title={
               hasKey

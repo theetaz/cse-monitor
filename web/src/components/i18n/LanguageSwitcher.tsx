@@ -86,7 +86,7 @@ export function LanguageSwitcher() {
         className="inline-flex h-5 items-center gap-1 rounded-[2px] border border-input bg-background px-1.5 text-[10px] font-semibold text-muted-foreground hover:text-foreground cursor-pointer"
       >
         <Languages className="h-2.5 w-2.5 shrink-0" />
-        <span className={cn(lang === "en" && "font-mono")}>{info.code}</span>
+        <span className={cn("hidden sm:inline", lang === "en" && "font-mono")}>{info.code}</span>
       </button>
       <Popover open={open} onClose={() => setOpen(false)} className="w-64 py-1">
         <div className="px-2 pb-1 pt-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-primary">

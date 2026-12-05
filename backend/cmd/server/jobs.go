@@ -68,5 +68,9 @@ func newScheduler(st *store.MarketStore) *jobs.Scheduler {
 	sched.MustAdd("company-boards", jobs.MustCron("30 8 * * 0"), st.CompanyBoardsJob, jobs.Timeout(2*time.Hour))
 	// Calendar notices: new rights, sub-division, bonus, AGM/EGM, listing and debenture notices.
 	sched.MustAdd("calendar-notices", jobs.MustCron("30 10-18/2 * * 1-5"), st.CalendarNoticesJob, jobs.Timeout(30*time.Minute))
+	// End-of-day scanner rules and workflows scheduled "after close": database
+	// only, after candles (15:25) and technicals (15:40); 0 requests.
+	sched.MustAdd("eod-scans", jobs.MustCron("0 16 * * 1-5"), st.EODScansJob, jobs.TradingDaysOnly(), jobs.Timeout(30*time.Minute),
+		jobs.Description("Run after-close scanner rules and workflows on stored daily bars (0 requests)"))
 	return sched
 }

@@ -15,8 +15,11 @@ import (
 // StatementParserVersion identifies the column-aware statement parser. Documents parsed by an
 // older version are re-parsed by the filings sync job. Version 1 was the legacy regex parser;
 // version 3 skips segment notes, reads Q4 fiscal year ends and ".00" share counts; version 4 reads
-// "Rupees '000s" / "Rupees Thousands" unit notes and no longer reads "Mrs. M" as Rs million.
-const StatementParserVersion = 4
+// "Rupees '000s" / "Rupees Thousands" unit notes and no longer reads "Mrs. M" as Rs million;
+// version 5 reads two-digit-year, ISO and month-first column dates, "2Q"/"6M"/"YTD" and month-range
+// period labels, side-by-side statements, day-month lines above year columns and separate EPS and
+// continuing-operations blocks, and adds the OCR fallback for scanned filings.
+const StatementParserVersion = 5
 
 // Entity values for facts.
 const (

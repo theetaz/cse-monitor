@@ -2,11 +2,14 @@ import { useMemo, useState, type ReactNode } from "react";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Bell, BellOff, CheckCheck, Pause, Play, Trash2 } from "lucide-react";
 import { AlertBuilder } from "@/components/alerts/AlertBuilder";
+import { ChannelPicker, ChannelsPanel } from "@/components/alerts/ChannelsPanel";
+import { MonitorBuilder, MonitorFeed, MonitorList } from "@/components/alerts/MonitorsPanel";
 import { NotificationRow, timeAgo, useMarkRead } from "@/components/alerts/NotificationBell";
 import { PushPanel } from "@/components/alerts/PushPanel";
 import { Button } from "@/components/ui/button";
 import type { StockQuote } from "@/lib/api";
 import { KIND_LABEL, alertKeys, alertsApi, type AlertEventRecord, type AlertRule } from "@/lib/api/alerts";
+import type { ChannelName, KeywordMonitor } from "@/lib/api/channels";
 import { cn } from "@/lib/utils";
 
 function Panel({
@@ -45,7 +48,7 @@ function RuleRow({ rule, onInspect }: { rule: AlertRule; onInspect: (sym: string
   const qc = useQueryClient();
   const invalidate = () => qc.invalidateQueries({ queryKey: alertKeys.rules });
   const update = useMutation({
-    mutationFn: (patch: { active?: boolean; push?: boolean }) => alertsApi.update(rule.id, patch),
+    mutationFn: (patch: { active?: boolean; push?: boolean; channels?: ChannelName[] }) => alertsApi.update(rule.id, patch),
     onSuccess: invalidate,
   });
   const remove = useMutation({ mutationFn: () => alertsApi.remove(rule.id), onSuccess: invalidate });
@@ -79,6 +82,9 @@ function RuleRow({ rule, onInspect }: { rule: AlertRule; onInspect: (sym: string
           {status === "fired" ? "Fired, switched off" : status === "paused" ? "Paused" : "Watching"}
           {rule.fireCount > 0 ? ` · fired ${rule.fireCount}×, last ${timeAgo(rule.lastFiredAt ?? rule.triggeredAt)}` : ""}
           {rule.note ? ` · ${rule.note}` : ""}
+        </div>
+        <div className="pt-1">
+          <ChannelPicker compact value={rule.channels ?? []} onChange={(c) => update.mutate({ channels: c })} disabled={update.isPending} />
         </div>
         {(update.isError || remove.isError) && (
           <div className="text-[10.5px] text-rose-500">{((update.error ?? remove.error) as Error).message}</div>
@@ -244,6 +250,43 @@ interface AlertsDeskProps {
   onInspectStock: (symbol: string) => void;
 }
 
+/** Keyword monitors view: builder with preview, results feed, monitor list and channels. */
+function MonitorsView({ onInspectStock }: { onInspectStock: (symbol: string) => void }) {
+  const [selected, setSelected] = useState<number | null>(null);
+  const [editing, setEditing] = useState<KeywordMonitor | null>(null);
+  return (
+    <div className="grid grid-cols-1 gap-1.5 md:grid-cols-[minmax(0,340px)_minmax(0,1fr)] xl:min-h-0 xl:flex-1 xl:grid-cols-[340px_minmax(0,1fr)_minmax(340px,400px)]">
+      <div className="flex min-h-0 flex-col gap-1.5 xl:overflow-y-auto">
+        <Panel title={editing ? `Edit monitor · ${editing.name}` : "New keyword monitor"} className="shrink-0 xl:flex-1" bodyClassName="p-2.5">
+          <MonitorBuilder editing={editing} onDone={() => setEditing(null)} />
+        </Panel>
+      </div>
+      <Panel
+        title={selected ? "Matches · selected monitor" : "Matches · all monitors"}
+        className="min-h-[320px] max-md:order-first xl:min-h-0"
+        bodyClassName="overflow-y-auto"
+        right={
+          selected ? (
+            <button type="button" onClick={() => setSelected(null)} className="text-[10.5px] text-muted-foreground hover:text-foreground">
+              Show all
+            </button>
+          ) : undefined
+        }
+      >
+        <MonitorFeed monitorId={selected} onInspect={onInspectStock} />
+      </Panel>
+      <div className="flex min-h-0 flex-col gap-1.5 md:col-span-2 xl:col-span-1 xl:overflow-y-auto">
+        <Panel title="My monitors" className="min-h-[200px] xl:flex-1" bodyClassName="overflow-y-auto">
+          <MonitorList selected={selected} onSelect={setSelected} onEdit={setEditing} />
+        </Panel>
+        <Panel title="Delivery channels" className="shrink-0">
+          <ChannelsPanel />
+        </Panel>
+      </div>
+    </div>
+  );
+}
+
 /** Alerts desk: rule builder, active rules, notification history, topics and push devices. */
 export function AlertsDesk({ stocks, selectedSymbol, onInspectStock }: AlertsDeskProps) {
   const catalog = useQuery({ queryKey: alertKeys.catalog, queryFn: alertsApi.catalog, staleTime: 60 * 60_000 });
@@ -258,80 +301,116 @@ export function AlertsDesk({ stocks, selectedSymbol, onInspectStock }: AlertsDes
   const total = rules.data?.alerts.length ?? 0;
   const activeCount = rules.data?.alerts.filter((r) => r.active).length ?? 0;
 
+  const [view, setView] = useState<"rules" | "monitors">("rules");
+
   return (
-    <div className="grid grid-cols-1 gap-1.5 md:grid-cols-[minmax(0,340px)_minmax(0,1fr)] xl:h-full xl:min-h-0 xl:grid-cols-[340px_minmax(0,1fr)_minmax(340px,400px)]">
-      {/* Left: builder + topics */}
-      <div className="flex min-h-0 flex-col gap-1.5 xl:overflow-y-auto">
-        <Panel title="New alert" className="shrink-0" bodyClassName="p-2.5">
-          {catalog.isLoading ? (
-            <p className="text-[11px] text-muted-foreground">Loading alert types…</p>
-          ) : catalog.isError || !catalog.data ? (
-            <p className="text-[11px] text-rose-500">
-              Could not load alert types{catalog.error ? `: ${(catalog.error as Error).message}` : "."}
-            </p>
-          ) : (
-            <AlertBuilder catalog={catalog.data} stocks={stocks} defaultSymbol={selectedSymbol} ruleCount={total} />
-          )}
-        </Panel>
-        <Panel title="Follow topics (all stocks)" className="shrink-0 xl:flex-1">
-          <TopicsList />
-        </Panel>
+    <div className="flex flex-col gap-1.5 xl:h-full xl:min-h-0">
+      <div className="flex shrink-0 items-center gap-0.5 border border-border bg-card px-1.5 py-1" role="tablist" aria-label="Alerts views">
+        {(
+          [
+            ["rules", "Alert rules"],
+            ["monitors", "Keyword monitors"],
+          ] as const
+        ).map(([key, label]) => (
+          <Button
+            key={key}
+            role="tab"
+            aria-selected={view === key}
+            size="xs"
+            variant={view === key ? "secondary" : "ghost"}
+            onClick={() => setView(key)}
+            className="h-6 px-2 font-mono text-[10.5px] uppercase tracking-wider"
+          >
+            {label}
+          </Button>
+        ))}
+        <span className="ml-auto hidden text-[10.5px] text-muted-foreground sm:inline">
+          {view === "rules"
+            ? "Price, technical, valuation and filing rules, delivered in-app, by push and to your channels."
+            : "Words, phrases, tickers and categories watched across news and CSE announcements."}
+        </span>
       </div>
-
-      {/* Middle: rules */}
-      <Panel
-        title={`My alerts · ${activeCount} active / ${total}${catalog.data ? ` (max ${catalog.data.limit})` : ""}`}
-        className="min-h-[200px] max-md:order-first md:min-h-[320px] xl:min-h-0"
-        bodyClassName="overflow-y-auto"
-        right={
-          <div className="flex gap-0.5">
-            {(["all", "active", "off"] as const).map((f) => (
-              <Button
-                key={f}
-                size="xs"
-                variant={filter === f ? "secondary" : "ghost"}
-                onClick={() => setFilter(f)}
-                className="h-5 px-1.5 font-mono text-[10px] uppercase"
-              >
-                {f === "off" ? "Paused / fired" : f}
-              </Button>
-            ))}
+      {view === "monitors" ? (
+        <MonitorsView onInspectStock={onInspectStock} />
+      ) : (
+        <div className="grid grid-cols-1 gap-1.5 md:grid-cols-[minmax(0,340px)_minmax(0,1fr)] xl:min-h-0 xl:flex-1 xl:grid-cols-[340px_minmax(0,1fr)_minmax(340px,400px)]">
+          {/* Left: builder + topics */}
+          <div className="flex min-h-0 flex-col gap-1.5 xl:overflow-y-auto">
+            <Panel title="New alert" className="shrink-0" bodyClassName="p-2.5">
+              {catalog.isLoading ? (
+                <p className="text-[11px] text-muted-foreground">Loading alert types…</p>
+              ) : catalog.isError || !catalog.data ? (
+                <p className="text-[11px] text-rose-500">
+                  Could not load alert types{catalog.error ? `: ${(catalog.error as Error).message}` : "."}
+                </p>
+              ) : (
+                <AlertBuilder catalog={catalog.data} stocks={stocks} defaultSymbol={selectedSymbol} ruleCount={total} />
+              )}
+            </Panel>
+            <Panel title="Delivery channels" className="shrink-0">
+              <ChannelsPanel />
+            </Panel>
+            <Panel title="Follow topics (all stocks)" className="shrink-0 xl:flex-1">
+              <TopicsList />
+            </Panel>
           </div>
-        }
-      >
-        {rules.isLoading ? (
-          <p className="px-2.5 py-3 text-[11px] text-muted-foreground">Loading…</p>
-        ) : rules.isError ? (
-          <p className="px-2.5 py-3 text-[11px] text-rose-500">Could not load alerts: {(rules.error as Error).message}</p>
-        ) : list.length === 0 ? (
-          <div className="space-y-1 px-2.5 py-3 text-[11px] text-muted-foreground">
-            <p>{total === 0 ? "No alerts yet." : "No alerts match this filter."}</p>
-            {total === 0 && (
-              <p>
-                Create one on the left: a price level, a % move, a new 52-week high, an RSI or valuation threshold, or new filings for a stock. Bulk
-                alerts cover every stock in your watchlist or portfolio.
-              </p>
+
+          {/* Middle: rules */}
+          <Panel
+            title={`My alerts · ${activeCount} active / ${total}${catalog.data ? ` (max ${catalog.data.limit})` : ""}`}
+            className="min-h-[200px] max-md:order-first md:min-h-[320px] xl:min-h-0"
+            bodyClassName="overflow-y-auto"
+            right={
+              <div className="flex gap-0.5">
+                {(["all", "active", "off"] as const).map((f) => (
+                  <Button
+                    key={f}
+                    size="xs"
+                    variant={filter === f ? "secondary" : "ghost"}
+                    onClick={() => setFilter(f)}
+                    className="h-5 px-1.5 font-mono text-[10px] uppercase"
+                  >
+                    {f === "off" ? "Paused / fired" : f}
+                  </Button>
+                ))}
+              </div>
+            }
+          >
+            {rules.isLoading ? (
+              <p className="px-2.5 py-3 text-[11px] text-muted-foreground">Loading…</p>
+            ) : rules.isError ? (
+              <p className="px-2.5 py-3 text-[11px] text-rose-500">Could not load alerts: {(rules.error as Error).message}</p>
+            ) : list.length === 0 ? (
+              <div className="space-y-1 px-2.5 py-3 text-[11px] text-muted-foreground">
+                <p>{total === 0 ? "No alerts yet." : "No alerts match this filter."}</p>
+                {total === 0 && (
+                  <p>
+                    Create one on the left: a price level, a % move, a new 52-week high, an RSI or valuation threshold, or new filings for a stock. Bulk
+                    alerts cover every stock in your watchlist or portfolio.
+                  </p>
+                )}
+              </div>
+            ) : (
+              <ul className="divide-y divide-border/50">
+                {list.map((r) => (
+                  <RuleRow key={r.id} rule={r} onInspect={onInspectStock} />
+                ))}
+              </ul>
             )}
-          </div>
-        ) : (
-          <ul className="divide-y divide-border/50">
-            {list.map((r) => (
-              <RuleRow key={r.id} rule={r} onInspect={onInspectStock} />
-            ))}
-          </ul>
-        )}
-        {catalog.data?.evaluation && (
-          <p className="border-t border-border px-2.5 py-1.5 text-[10px] leading-snug text-muted-foreground">{catalog.data.evaluation}</p>
-        )}
-      </Panel>
+            {catalog.data?.evaluation && (
+              <p className="border-t border-border px-2.5 py-1.5 text-[10px] leading-snug text-muted-foreground">{catalog.data.evaluation}</p>
+            )}
+          </Panel>
 
-      {/* Right: history + devices */}
-      <div className="flex min-h-0 flex-col gap-1.5 md:col-span-2 xl:col-span-1 xl:overflow-hidden">
-        <History />
-        <Panel title="Push & devices" className="shrink-0" bodyClassName="p-2.5">
-          <PushPanel />
-        </Panel>
-      </div>
+          {/* Right: history + devices */}
+          <div className="flex min-h-0 flex-col gap-1.5 md:col-span-2 xl:col-span-1 xl:overflow-hidden">
+            <History />
+            <Panel title="Push & devices" className="shrink-0" bodyClassName="p-2.5">
+              <PushPanel />
+            </Panel>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

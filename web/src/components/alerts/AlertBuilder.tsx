@@ -14,8 +14,10 @@ import {
   type AlertScope,
   type NewAlertRule,
 } from "@/lib/api/alerts";
+import type { ChannelName } from "@/lib/api/channels";
 import { fmtNum } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { ChannelPicker } from "./ChannelsPanel";
 
 const GROUPS: { key: AlertKindSpec["group"]; label: string }[] = [
   { key: "price", label: "Price" },
@@ -51,6 +53,7 @@ export function AlertBuilder({ catalog, stocks, defaultSymbol, preset, ruleCount
   const [note, setNote] = useState("");
   const [webhookUrl, setWebhookUrl] = useState("");
   const [push, setPush] = useState(true);
+  const [channels, setChannels] = useState<ChannelName[]>([]);
   const [advanced, setAdvanced] = useState(false);
   const [done, setDone] = useState<string | null>(null);
 
@@ -121,6 +124,7 @@ export function AlertBuilder({ catalog, stocks, defaultSymbol, preset, ruleCount
       note: note.trim() || undefined,
       webhookUrl: webhookUrl.trim() || undefined,
       push,
+      channels,
     };
     create.mutate(rule);
   };
@@ -278,6 +282,10 @@ export function AlertBuilder({ catalog, stocks, defaultSymbol, preset, ruleCount
         <input type="checkbox" checked={push} onChange={(e) => setPush(e.target.checked)} className="accent-primary" />
         Send a push notification to my devices
       </label>
+      <div>
+        <span className={fieldLabel}>Also send to</span>
+        <ChannelPicker value={channels} onChange={setChannels} />
+      </div>
 
       <button
         type="button"

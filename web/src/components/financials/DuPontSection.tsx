@@ -1,20 +1,21 @@
 import { Bar, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { DuPontRow } from "@/lib/api/financials";
 import { EmptyBlock, NA, Panel, fmtValue, tooltipStyle } from "./shared";
+import { t } from "@/lib/i18n";
 
 const COLS: { key: keyof DuPontRow; label: string; unit: string; title: string }[] = [
-  { key: "netMargin", label: "Net margin", unit: "%", title: "profit to owners ÷ revenue" },
-  { key: "assetTurnover", label: "Asset turnover", unit: "x", title: "revenue ÷ average total assets" },
-  { key: "equityMultiplier", label: "Equity multiplier", unit: "x", title: "average total assets ÷ average owners' equity" },
-  { key: "roe", label: "ROE", unit: "%", title: "net margin × asset turnover × equity multiplier" },
-  { key: "taxBurden", label: "Tax & NCI burden", unit: "x", title: "profit to owners ÷ profit before tax" },
-  { key: "interestBurden", label: "Interest burden", unit: "x", title: "profit before tax ÷ operating profit" },
-  { key: "ebitMargin", label: "EBIT margin", unit: "%", title: "operating profit ÷ revenue" },
+  { key: "netMargin", get label() { return t("financials.metric.netMargin"); }, unit: "%", get title() { return t("financials.dp.f.netMargin"); } },
+  { key: "assetTurnover", get label() { return t("financials.dp.assetTurnover"); }, unit: "x", get title() { return t("financials.dp.f.assetTurnover"); } },
+  { key: "equityMultiplier", get label() { return t("financials.dp.equityMult"); }, unit: "x", get title() { return t("financials.dp.f.equityMult"); } },
+  { key: "roe", get label() { return t("screener.col.roe"); }, unit: "%", get title() { return t("financials.dp.f.roe"); } },
+  { key: "taxBurden", get label() { return t("financials.dp.tax"); }, unit: "x", get title() { return t("financials.dp.f.tax"); } },
+  { key: "interestBurden", get label() { return t("financials.dp.interest"); }, unit: "x", get title() { return t("financials.dp.f.interest"); } },
+  { key: "ebitMargin", get label() { return t("financials.dp.ebit"); }, unit: "%", get title() { return t("financials.dp.f.ebit"); } },
 ];
 
 export function DuPontSection({ rows, basis }: { rows: DuPontRow[]; basis: string }) {
   if (rows.length === 0) {
-    return <EmptyBlock>No period with revenue, profit, assets and equity parsed: DuPont is unavailable.</EmptyBlock>;
+    return <EmptyBlock>{t("financials.dp.none")}</EmptyBlock>;
   }
   const chart = [...rows].reverse().map((r) => ({
     label: r.label,
@@ -25,12 +26,12 @@ export function DuPontSection({ rows, basis }: { rows: DuPontRow[]; basis: strin
   }));
   return (
     <div className="grid grid-cols-1 gap-2 @5xl:grid-cols-5">
-      <Panel title="ROE decomposition" className="@5xl:col-span-3">
+      <Panel title={t("financials.dp.title")} className="@5xl:col-span-3">
         <div className="overflow-x-auto">
           <table className="w-full min-w-max text-right font-mono text-[11px] tabular">
             <thead className="border-b border-border text-[9.5px] uppercase text-muted-foreground">
               <tr>
-                <th className="py-1 pr-2 text-left">Period</th>
+                <th className="py-1 pr-2 text-left">{t("common.period")}</th>
                 {COLS.map((c) => (
                   <th key={c.key} className="px-2 py-1" title={c.title}>
                     {c.label}
@@ -41,7 +42,7 @@ export function DuPontSection({ rows, basis }: { rows: DuPontRow[]; basis: strin
             <tbody>
               {rows.map((r) => (
                 <tr key={r.label} className="border-b border-border/30 hover:bg-muted/30">
-                  <td className="py-1 pr-2 text-left font-sans text-foreground" title={`period end ${r.periodEnd}`}>
+                  <td className="py-1 pr-2 text-left font-sans text-foreground" title={t("financials.dp.periodEnd", { date: r.periodEnd })}>
                     {r.label}
                   </td>
                   {COLS.map((c) => {
@@ -59,7 +60,7 @@ export function DuPontSection({ rows, basis }: { rows: DuPontRow[]; basis: strin
         </div>
         <p className="mt-2 font-mono text-[10px] text-muted-foreground">{basis}</p>
       </Panel>
-      <Panel title="ROE drivers over time" className="@5xl:col-span-2">
+      <Panel title={t("financials.dp.drivers")} className="@5xl:col-span-2">
         <div className="h-[220px] w-full">
           <ResponsiveContainer width="100%" height="100%">
             <ComposedChart data={chart} margin={{ top: 8, right: 4, left: 0, bottom: 0 }}>

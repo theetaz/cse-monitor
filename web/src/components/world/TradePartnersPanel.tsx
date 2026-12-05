@@ -8,6 +8,7 @@ import { extrasApi, type TradeEntry, type TradeSide } from "@/lib/api/extras";
 import { deltaTone, fmtNum, fmtSign } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { SourceLine, fmtUSDCompact } from "./worldFormat";
+import { t } from "@/lib/i18n";
 
 type Flow = "exports" | "imports";
 
@@ -50,7 +51,7 @@ function ProductRow({ p, onInspectStock }: { p: TradeEntry; onInspectStock?: (sy
       <td className="py-1.5 pr-2">
         <div className="line-clamp-2 text-[11.5px]" title={p.name}>{p.name}</div>
         {p.exposure && p.exposure.companies.length > 0 && (
-          <div className="mt-0.5 flex flex-wrap items-center gap-1" title={`Editorial link: ${p.exposure.theme}`}>
+          <div className="mt-0.5 flex flex-wrap items-center gap-1" title={t("world.trade.editorial", { theme: p.exposure.theme })}>
             <span className="text-[9.5px] text-muted-foreground">{p.exposure.theme}:</span>
             {p.exposure.companies.map((c) => (
               <button
@@ -87,11 +88,11 @@ export function TradePartnersPanel({ onInspectStock }: { onInspectStock?: (sym: 
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-3 py-2">
         <div className="flex items-center gap-2">
           <ArrowLeftRight className="h-4 w-4 text-emerald-500" />
-          <h3 className="text-[13px] font-semibold">Trade partners and products</h3>
+          <h3 className="text-[13px] font-semibold">{t("world.trade.title")}</h3>
           {d?.year ? <Badge variant="outline">{d.year}{d.prevYear ? ` vs ${d.prevYear}` : ""}</Badge> : null}
           <Badge variant="sky">UN Comtrade</Badge>
         </div>
-        <div className="flex items-center gap-1" role="tablist" aria-label="Trade flow">
+        <div className="flex items-center gap-1" role="tablist" aria-label={t("world.trade.flow")}>
           {(["exports", "imports"] as Flow[]).map((f) => (
             <button
               key={f}
@@ -115,31 +116,26 @@ export function TradePartnersPanel({ onInspectStock }: { onInspectStock?: (sym: 
           <Skeleton className="h-72 w-full" />
         </div>
       ) : q.isError ? (
-        <div className="p-3 text-xs text-rose-500">Trade data unavailable: {(q.error as Error).message}</div>
+        <div className="p-3 text-xs text-rose-500">{t("world.trade.unavailable", { message: (q.error as Error).message })}</div>
       ) : !d || !side || d.reason ? (
-        <div className="p-3 text-xs text-muted-foreground">n/a: {d?.reason ?? "no data"}</div>
+        <div className="p-3 text-xs text-muted-foreground">n/a: {d?.reason ?? t("world.noData")}</div>
       ) : (
         <>
           <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1 px-3 pt-2 text-[11.5px]">
-            <span>
-              Total {flow}: <span className="font-mono font-semibold">{fmtUSDCompact(side.totalUsd)}</span>
+            <span>{t("world.trade.total", { flow: flow === "exports" ? t("world.trade.exports") : t("world.trade.imports") })}{" "}<span className="font-mono font-semibold">{fmtUSDCompact(side.totalUsd)}</span>
             </span>
             {side.yoyPct != null && (
-              <span className={cn("font-mono", deltaTone(side.yoyPct))}>
-                {fmtSign(side.yoyPct, 1)}% vs {d.prevYear}
-              </span>
+              <span className={cn("font-mono", deltaTone(side.yoyPct))}>{t("world.trade.yoy", { fmtSign: fmtSign(side.yoyPct, 1), prevYear: d.prevYear })}</span>
             )}
-            <span className="text-[10.5px] text-muted-foreground">Annual, US dollars, as reported by Sri Lanka</span>
+            <span className="text-[10.5px] text-muted-foreground">{t("world.trade.annual")}</span>
           </div>
           <div className="grid grid-cols-1 items-stretch gap-x-6 gap-y-3 p-3 xl:grid-cols-2">
             <div className="flex flex-col">
-              <h4 className="mb-1.5 font-mono text-[9.5px] font-semibold uppercase tracking-wider text-primary">
-                Top partners ({flow === "exports" ? "destinations" : "origins"})
-              </h4>
+              <h4 className="mb-1.5 font-mono text-[9.5px] font-semibold uppercase tracking-wider text-primary">{t("world.trade.topPartners", { kind: flow === "exports" ? t("world.trade.destinations") : t("world.trade.origins") })}</h4>
               <PartnerList side={side} flow={flow} />
             </div>
             <div className="flex flex-col">
-              <h4 className="mb-1.5 font-mono text-[9.5px] font-semibold uppercase tracking-wider text-primary">Top products (HS chapter)</h4>
+              <h4 className="mb-1.5 font-mono text-[9.5px] font-semibold uppercase tracking-wider text-primary">{t("world.trade.topProducts")}</h4>
               <table className="w-full border-collapse">
                 <tbody>
                   {side.products.slice(0, 12).map((p) => (

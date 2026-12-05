@@ -4,6 +4,7 @@ import { dcfValue, type DCFScenario, type DCFView } from "@/lib/api/financials";
 import { Badge } from "@/components/ui/badge";
 import { fmtCompact, fmtNum } from "@/lib/format";
 import { Panel, SegmentedControl, changeTone, fmtChange } from "./shared";
+import { t } from "@/lib/i18n";
 
 interface ScenarioInput {
   name: DCFScenario["name"];
@@ -50,8 +51,8 @@ export function DCFCalculator({ dcf }: { dcf: DCFView }) {
     () =>
       state.scenarios.map((s) => {
         const discount = rf + erp + num(s.spread);
-        if (base === null || !(base > 0)) return { discount, error: "no positive base cash flow" };
-        if (Number.isNaN(discount)) return { discount, error: "enter a risk-free rate" };
+        if (base === null || !(base > 0)) return { discount, error: t("financials.dcf.noBase") };
+        if (Number.isNaN(discount)) return { discount, error: t("financials.dcf.enterRf") };
         const r = dcfValue(base, num(shares), num(s.growth), num(s.terminal), discount, Math.round(num(s.years)));
         if ("error" in r) return { discount, error: r.error };
         const upside = dcf.price > 0 ? ((r.perShare - dcf.price) / dcf.price) * 100 : null;
@@ -71,7 +72,7 @@ export function DCFCalculator({ dcf }: { dcf: DCFView }) {
 
   return (
     <Panel
-      title="DCF scenario calculator"
+      title={t("financials.dcf.title")}
       right={
         <div className="flex items-center gap-1.5">
           <Badge variant="outline">{dcf.label}</Badge>
@@ -89,15 +90,15 @@ export function DCFCalculator({ dcf }: { dcf: DCFView }) {
         <div className="space-y-2 @4xl:col-span-2">
           <div>
             <div className="mb-1 flex items-center justify-between font-mono text-[9.5px] uppercase text-muted-foreground">
-              <span>Base cash flow (TTM)</span>
+              <span>{t("financials.dcf.baseCf")}</span>
               {/* Banks and insurers are valued on earnings only (the backend chose it despite a parsed FCF). */}
               {dcf.baseKind === "fcf" && hasFCF && hasEarnings && (
                 <SegmentedControl<"fcf" | "earnings">
                   value={baseKind}
                   onChange={setBaseKind}
                   options={[
-                    { id: "fcf", label: "Free cash flow" },
-                    { id: "earnings", label: "Earnings" },
+                    { id: "fcf", label: t("financials.metric.fcf") },
+                    { id: "earnings", label: t("financials.dcf.earnings") },
                   ]}
                 />
               )}
@@ -106,7 +107,7 @@ export function DCFCalculator({ dcf }: { dcf: DCFView }) {
               {base !== null ? `LKR ${fmtCompact(base)}` : "n/a"}
             </div>
             <div className="font-mono text-[10px] text-muted-foreground">
-              {baseKind === "fcf" ? "TTM free cash flow (operating cash flow − capex)" : "TTM profit to owners (earnings-based)"}
+              {baseKind === "fcf" ? t("financials.dcf.fcfBasis") : t("financials.dcf.earnBasis")}
               {dcf.baseBasis && baseKind === dcf.baseKind ? ` · ${dcf.baseBasis}` : ""}
             </div>
             {dcf.fallbackReason && baseKind === "earnings" && (
@@ -116,13 +117,15 @@ export function DCFCalculator({ dcf }: { dcf: DCFView }) {
             )}
           </div>
           <div className="grid grid-cols-3 gap-2">
-            <Field label="Risk-free %" value={state.rf} onChange={(x) => setState((st) => ({ ...st, rf: x }))} title={dcf.riskFree.basis} />
-            <Field label="Equity premium %" value={state.erp} onChange={(x) => setState((st) => ({ ...st, erp: x }))} title={dcf.erpBasis} />
-            <Field label="Shares" value={shares} onChange={setShares} title="ordinary shares in issue" />
+            <Field label={t("financials.dcf.rf")} value={state.rf} onChange={(x) => setState((st) => ({ ...st, rf: x }))} title={dcf.riskFree.basis} />
+            <Field label={t("financials.dcf.erp")} value={state.erp} onChange={(x) => setState((st) => ({ ...st, erp: x }))} title={dcf.erpBasis} />
+            <Field label={t("investors.col.shares")} value={shares} onChange={setShares} title={t("financials.dcf.sharesTitle")} />
           </div>
           <div className="font-mono text-[10px] text-muted-foreground">
-            Risk-free: {dcf.riskFree.label ?? "CBSL"} {dcf.riskFree.asOf ? `as of ${dcf.riskFree.asOf}` : ""}. Equity premium is an
-            assumption, not market data. Default growth: {fmtNum(dcf.growth.pct, 2)}% — {dcf.growth.basis}.
+            {dcf.riskFree.asOf
+              ? t("financials.dcf.rfAsOf", { source: dcf.riskFree.label ?? "CBSL", date: dcf.riskFree.asOf })
+              : t("financials.dcf.rfSource", { source: dcf.riskFree.label ?? "CBSL" })}{" "}
+            {t("financials.dcf.erpNote")} {t("financials.dcf.defaultGrowth", { pct: fmtNum(dcf.growth.pct, 2), basis: dcf.growth.basis })}
           </div>
           <p className="font-mono text-[10px] text-muted-foreground">{dcf.formula}</p>
           {(dcf.reasons ?? []).map((r) => (
@@ -136,7 +139,7 @@ export function DCFCalculator({ dcf }: { dcf: DCFView }) {
           <table className="w-full min-w-[420px] text-right font-mono text-[11px] tabular">
             <thead className="border-b border-border text-[9.5px] uppercase text-muted-foreground">
               <tr>
-                <th className="py-1 pr-2 text-left">Assumption</th>
+                <th className="py-1 pr-2 text-left">{t("financials.dcf.assumption")}</th>
                 {state.scenarios.map((s) => (
                   <th key={s.name} className="px-2 py-1">
                     {s.name}
@@ -145,12 +148,12 @@ export function DCFCalculator({ dcf }: { dcf: DCFView }) {
               </tr>
             </thead>
             <tbody>
-              <InputRow label="Growth % / yr" field="growth" state={state.scenarios} onEdit={edit} />
-              <InputRow label="Years of growth" field="years" state={state.scenarios} onEdit={edit} />
-              <InputRow label="Terminal growth %" field="terminal" state={state.scenarios} onEdit={edit} />
-              <InputRow label="Discount spread (pp)" field="spread" state={state.scenarios} onEdit={edit} />
+              <InputRow label={t("financials.dcf.growth")} field="growth" state={state.scenarios} onEdit={edit} />
+              <InputRow label={t("financials.dcf.years")} field="years" state={state.scenarios} onEdit={edit} />
+              <InputRow label={t("financials.dcf.terminal")} field="terminal" state={state.scenarios} onEdit={edit} />
+              <InputRow label={t("financials.dcf.spread")} field="spread" state={state.scenarios} onEdit={edit} />
               <tr className="border-b border-border/30">
-                <td className="py-1 pr-2 text-left font-sans text-muted-foreground">Discount rate</td>
+                <td className="py-1 pr-2 text-left font-sans text-muted-foreground">{t("financials.dcf.discount")}</td>
                 {results.map((r, i) => (
                   <td key={i} className="px-2 py-1">
                     {Number.isNaN(r.discount) ? "n/a" : `${fmtNum(r.discount, 2)}%`}
@@ -158,7 +161,7 @@ export function DCFCalculator({ dcf }: { dcf: DCFView }) {
                 ))}
               </tr>
               <tr className="border-b border-border/30">
-                <td className="py-1 pr-2 text-left font-sans text-muted-foreground">PV years 1–N (LKR)</td>
+                <td className="py-1 pr-2 text-left font-sans text-muted-foreground">{t("financials.dcf.pvYears")}</td>
                 {results.map((r, i) => (
                   <td key={i} className="px-2 py-1 text-muted-foreground">
                     {"pvExplicit" in r ? fmtCompact(r.pvExplicit) : "—"}
@@ -166,7 +169,7 @@ export function DCFCalculator({ dcf }: { dcf: DCFView }) {
                 ))}
               </tr>
               <tr className="border-b border-border/30">
-                <td className="py-1 pr-2 text-left font-sans text-muted-foreground">PV terminal (LKR)</td>
+                <td className="py-1 pr-2 text-left font-sans text-muted-foreground">{t("financials.dcf.pvTerminal")}</td>
                 {results.map((r, i) => (
                   <td key={i} className="px-2 py-1 text-muted-foreground">
                     {"pvTerminal" in r ? fmtCompact(r.pvTerminal) : "—"}
@@ -174,7 +177,7 @@ export function DCFCalculator({ dcf }: { dcf: DCFView }) {
                 ))}
               </tr>
               <tr className="border-b border-border/30 bg-muted/20">
-                <td className="py-1.5 pr-2 text-left font-sans font-semibold text-foreground">Value per share</td>
+                <td className="py-1.5 pr-2 text-left font-sans font-semibold text-foreground">{t("financials.dcf.perShare")}</td>
                 {results.map((r, i) => (
                   <td key={i} className="px-2 py-1.5 text-sm font-bold text-foreground" title={"error" in r ? r.error : undefined}>
                     {"perShare" in r ? fmtNum(r.perShare, 2) : <span className="text-[10px] font-normal text-rose-500">{r.error}</span>}
@@ -182,9 +185,7 @@ export function DCFCalculator({ dcf }: { dcf: DCFView }) {
                 ))}
               </tr>
               <tr>
-                <td className="py-1 pr-2 text-left font-sans text-muted-foreground">
-                  vs price {dcf.price > 0 ? fmtNum(dcf.price, 2) : "n/a"}
-                </td>
+                <td className="py-1 pr-2 text-left font-sans text-muted-foreground">{t("financials.dcf.vsPrice", { price: dcf.price > 0 ? fmtNum(dcf.price, 2) : "n/a" })}</td>
                 {results.map((r, i) => {
                   const u = "upside" in r ? r.upside : null;
                   return (

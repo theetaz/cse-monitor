@@ -18,12 +18,14 @@ import type { ChannelName } from "@/lib/api/channels";
 import { fmtNum } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { ChannelPicker } from "./ChannelsPanel";
+import { t } from "@/lib/i18n";
+import { alertBasis, alertConditionLabel, alertKindDescription, alertKindLabel, alertRepeatLabel, alertScopeLabel, alertThresholdLabel } from "@/lib/i18n/serverLabels";
 
 const GROUPS: { key: AlertKindSpec["group"]; label: string }[] = [
-  { key: "price", label: "Price" },
-  { key: "technical", label: "Technical" },
-  { key: "valuation", label: "Valuation" },
-  { key: "event", label: "Filings & events" },
+  { key: "price", get label() { return t("common.price"); } },
+  { key: "technical", get label() { return t("help.groups.Technical"); } },
+  { key: "valuation", get label() { return t("help.groups.Valuation"); } },
+  { key: "event", get label() { return t("alerts.ab.group.event"); } },
 ];
 
 const fieldLabel = "mb-0.5 block font-mono text-[9.5px] font-semibold uppercase tracking-wider text-muted-foreground";
@@ -88,7 +90,7 @@ export function AlertBuilder({ catalog, stocks, defaultSymbol, preset, ruleCount
   const create = useMutation({
     mutationFn: (rule: NewAlertRule) => alertsApi.create(rule),
     onSuccess: (rule) => {
-      setDone(rule.summary ?? "Alert created");
+      setDone(rule.summary ?? t("alerts.ab.created"));
       setLabel("");
       setNote("");
       void qc.invalidateQueries({ queryKey: alertKeys.rules });
@@ -140,9 +142,7 @@ export function AlertBuilder({ catalog, stocks, defaultSymbol, preset, ruleCount
       }}
     >
       <div>
-        <label className={fieldLabel} htmlFor="al-kind">
-          Alert type
-        </label>
+        <label className={fieldLabel} htmlFor="al-kind">{t("alerts.ab.type")}</label>
         <select id="al-kind" className={selectCls} value={kind} onChange={(e) => setKind(e.target.value as AlertKind)}>
           {GROUPS.map((g) => (
             <optgroup key={g.key} label={g.label}>
@@ -150,18 +150,18 @@ export function AlertBuilder({ catalog, stocks, defaultSymbol, preset, ruleCount
                 .filter((k) => k.group === g.key)
                 .map((k) => (
                   <option key={k.kind} value={k.kind}>
-                    {k.label}
+                    {alertKindLabel(k)}
                   </option>
                 ))}
             </optgroup>
           ))}
         </select>
-        <p className="mt-1 text-[11px] leading-snug text-muted-foreground">{spec.description}</p>
+        <p className="mt-1 text-[11px] leading-snug text-muted-foreground">{alertKindDescription(spec)}</p>
       </div>
 
       {spec.scopes.length > 1 && (
         <div>
-          <span className={fieldLabel}>Applies to</span>
+          <span className={fieldLabel}>{t("alerts.ab.appliesTo")}</span>
           <div className="flex flex-wrap gap-1">
             {spec.scopes.map((s) => (
               <button
@@ -175,7 +175,7 @@ export function AlertBuilder({ catalog, stocks, defaultSymbol, preset, ruleCount
                     : "border-border text-muted-foreground hover:text-foreground"
                 )}
               >
-                {catalog.scopes.find((o) => o.value === s)?.label ?? s}
+                {(() => { const o = catalog.scopes.find((x) => x.value === s); return o ? alertScopeLabel(o) : s; })()}
               </button>
             ))}
           </div>
@@ -184,9 +184,7 @@ export function AlertBuilder({ catalog, stocks, defaultSymbol, preset, ruleCount
 
       {scope === "symbol" && (
         <div>
-          <label className={fieldLabel} htmlFor="al-symbol">
-            Stock
-          </label>
+          <label className={fieldLabel} htmlFor="al-symbol">{t("workflows.stock")}</label>
           <Input
             id="al-symbol"
             list="al-symbols"
@@ -204,7 +202,7 @@ export function AlertBuilder({ catalog, stocks, defaultSymbol, preset, ruleCount
             ))}
           </datalist>
           <p className="mt-0.5 truncate font-mono text-[10px] text-muted-foreground">
-            {quote ? `${quote.name} · last LKR ${fmtNum(quote.price, 2)}` : symbol ? "Not in today's quote list; the server checks it." : ""}
+            {quote ? t("alerts.ab.quote", { name: quote.name, price: fmtNum(quote.price, 2) }) : symbol ? t("alerts.ab.notQuoted") : ""}
           </p>
         </div>
       )}
@@ -213,12 +211,12 @@ export function AlertBuilder({ catalog, stocks, defaultSymbol, preset, ruleCount
         {spec.conditions && spec.conditions.length > 0 && (
           <div className={cn(!needsThreshold && kind !== "crossing" && "col-span-2")}>
             <label className={fieldLabel} htmlFor="al-cond">
-              {spec.eventDriven && kind === "announcement" ? "Category" : "Condition"}
+              {spec.eventDriven && kind === "announcement" ? t("alerts.ab.category") : t("workflows.condition")}
             </label>
             <select id="al-cond" className={selectCls} value={condition} onChange={(e) => setCondition(e.target.value)}>
               {spec.conditions.map((c) => (
                 <option key={c.value} value={c.value}>
-                  {c.label}
+                  {alertConditionLabel(kind, c)}
                 </option>
               ))}
             </select>
@@ -227,7 +225,7 @@ export function AlertBuilder({ catalog, stocks, defaultSymbol, preset, ruleCount
         {(needsThreshold || kind === "crossing") && (
           <div className={cn(!spec.conditions?.length && "col-span-2")}>
             <label className={fieldLabel} htmlFor="al-threshold">
-              {spec.thresholdLabel ?? (kind === "crossing" ? "Min value (LKR)" : "Threshold")}
+              {(spec.thresholdLabel ? alertThresholdLabel(spec) : undefined) ?? (kind === "crossing" ? t("alerts.ab.minValue") : t("alerts.ab.threshold"))}
               {unit && spec.thresholdLabel ? ` (${unit})` : ""}
             </label>
             <Input
@@ -239,51 +237,42 @@ export function AlertBuilder({ catalog, stocks, defaultSymbol, preset, ruleCount
               max={spec.max || undefined}
               value={threshold}
               onChange={(e) => setThreshold(e.target.value)}
-              placeholder={kind === "crossing" ? (scope === "market" ? String(catalog.minMarketCrossingValue) : "any") : ""}
+              placeholder={kind === "crossing" ? (scope === "market" ? String(catalog.minMarketCrossingValue) : t("alerts.ab.any")) : ""}
               className={cn("h-7 font-mono tabular", !thresholdValid && threshold.trim() !== "" && "border-rose-500")}
             />
           </div>
         )}
       </div>
       {marketCrossingLow && (
-        <p className="text-[10.5px] text-amber-600 dark:text-amber-400">
-          Whole-market crossing alerts need a minimum value of at least LKR {fmtNum(catalog.minMarketCrossingValue, 0)}, otherwise every small crossing would notify you.
-        </p>
+        <p className="text-[10.5px] text-amber-600 dark:text-amber-400">{t("alerts.ab.marketMin", { min: fmtNum(catalog.minMarketCrossingValue, 0) })}</p>
       )}
       {!thresholdValid && needsThreshold && threshold.trim() !== "" && (
         <p className="text-[10.5px] text-rose-500">
-          Enter a value of at least {spec.min}
-          {spec.max ? ` and at most ${spec.max}` : ""}.
+          {spec.max ? t("alerts.ab.rangeMinMax", { min: spec.min, max: spec.max }) : t("alerts.ab.rangeMin", { min: spec.min })}
         </p>
       )}
 
       <div className="grid grid-cols-2 gap-2">
         <div>
-          <label className={fieldLabel} htmlFor="al-repeat">
-            Repeat
-          </label>
+          <label className={fieldLabel} htmlFor="al-repeat">{t("alerts.ab.repeat")}</label>
           <select id="al-repeat" className={selectCls} value={repeat} onChange={(e) => setRepeat(e.target.value as AlertRepeat)}>
             {catalog.repeatModes.map((m) => (
               <option key={m.value} value={m.value}>
-                {m.label}
+                {alertRepeatLabel(m)}
               </option>
             ))}
           </select>
         </div>
         <div>
-          <label className={fieldLabel} htmlFor="al-label">
-            Label (optional)
-          </label>
-          <Input id="al-label" value={label} maxLength={60} onChange={(e) => setLabel(e.target.value)} placeholder="e.g. Buy zone" className="h-7" />
+          <label className={fieldLabel} htmlFor="al-label">{t("alerts.ab.label")}</label>
+          <Input id="al-label" value={label} maxLength={60} onChange={(e) => setLabel(e.target.value)} placeholder={t("alerts.ab.labelPh")} className="h-7" />
         </div>
       </div>
 
       <label className="flex cursor-pointer items-center gap-2 text-[11px] text-foreground">
-        <input type="checkbox" checked={push} onChange={(e) => setPush(e.target.checked)} className="accent-primary" />
-        Send a push notification to my devices
-      </label>
+        <input type="checkbox" checked={push} onChange={(e) => setPush(e.target.checked)} className="accent-primary" />{t("alerts.ab.push")}</label>
       <div>
-        <span className={fieldLabel}>Also send to</span>
+        <span className={fieldLabel}>{t("alerts.mon.alsoSend")}</span>
         <ChannelPicker value={channels} onChange={setChannels} />
       </div>
 
@@ -292,20 +281,15 @@ export function AlertBuilder({ catalog, stocks, defaultSymbol, preset, ruleCount
         onClick={() => setAdvanced((a) => !a)}
         className="inline-flex items-center gap-1 text-[10.5px] text-muted-foreground hover:text-foreground"
       >
-        <ChevronDown className={cn("h-3 w-3 transition-transform", advanced && "rotate-180")} /> Note and webhook
-      </button>
+        <ChevronDown className={cn("h-3 w-3 transition-transform", advanced && "rotate-180")} />{" "}{t("alerts.ab.noteWebhook")}</button>
       {advanced && (
         <div className="space-y-2">
           <div>
-            <label className={fieldLabel} htmlFor="al-note">
-              Note
-            </label>
-            <Input id="al-note" value={note} maxLength={200} onChange={(e) => setNote(e.target.value)} placeholder="Why this alert matters" className="h-7" />
+            <label className={fieldLabel} htmlFor="al-note">{t("portfolio.pp.note")}</label>
+            <Input id="al-note" value={note} maxLength={200} onChange={(e) => setNote(e.target.value)} placeholder={t("alerts.ab.notePh")} className="h-7" />
           </div>
           <div>
-            <label className={fieldLabel} htmlFor="al-webhook">
-              Webhook URL (https)
-            </label>
+            <label className={fieldLabel} htmlFor="al-webhook">{t("alerts.ab.webhook")}</label>
             <Input
               id="al-webhook"
               type="url"
@@ -314,22 +298,22 @@ export function AlertBuilder({ catalog, stocks, defaultSymbol, preset, ruleCount
               placeholder="https://hooks.example.com/…"
               className="h-7 font-mono"
             />
-            <p className="mt-0.5 text-[10px] text-muted-foreground">The server POSTs a JSON payload when the alert fires (private addresses are refused).</p>
+            <p className="mt-0.5 text-[10px] text-muted-foreground">{t("alerts.ab.webhookHint")}</p>
           </div>
         </div>
       )}
 
       <p className="border-l-2 border-border pl-2 text-[10.5px] leading-snug text-muted-foreground">
-        <span className="font-semibold text-foreground/80">Data basis:</span> {spec.basis}
+        <span className="font-semibold text-foreground/80">{t("alerts.ab.basis")}</span> {alertBasis(spec)}
       </p>
 
       {create.isError && <p className="text-[11px] text-rose-500">{(create.error as Error).message}</p>}
-      {done && !create.isPending && <p className="text-[11px] text-emerald-600 dark:text-emerald-400">Created: {done}</p>}
-      {atLimit && <p className="text-[11px] text-amber-600 dark:text-amber-400">You have reached the limit of {catalog.limit} alerts. Delete one first.</p>}
+      {done && !create.isPending && <p className="text-[11px] text-emerald-600 dark:text-emerald-400">{t("alerts.ab.createdMsg", { done: done })}</p>}
+      {atLimit && <p className="text-[11px] text-amber-600 dark:text-amber-400">{t("alerts.ab.limit", { limit: catalog.limit })}</p>}
 
       <Button type="submit" variant="default" size="sm" disabled={!canSubmit} className="w-full">
         <BellPlus className="h-3.5 w-3.5" />
-        {create.isPending ? "Creating…" : "Create alert"}
+        {create.isPending ? t("calendar.creating") : t("alerts.ab.create")}
       </Button>
     </form>
   );

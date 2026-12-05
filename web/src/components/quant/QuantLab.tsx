@@ -7,15 +7,16 @@ import { DcaPanel } from "./DcaPanel";
 import { MonteCarloPanel } from "./MonteCarloPanel";
 import { OptimiserPanel } from "./OptimiserPanel";
 import { StressPanel } from "./StressPanel";
+import { t } from "@/lib/i18n";
 
 type Sub = "montecarlo" | "optimiser" | "stress" | "baskets" | "dca";
 
 const SUBS: { id: Sub; label: string; needsBook: boolean }[] = [
-  { id: "montecarlo", label: "Monte Carlo", needsBook: true },
-  { id: "optimiser", label: "Optimiser", needsBook: false },
-  { id: "stress", label: "Stress tests", needsBook: true },
-  { id: "baskets", label: "Custom baskets", needsBook: false },
-  { id: "dca", label: "DCA & average cost", needsBook: false },
+  { id: "montecarlo", get label() { return t("quant.tab.montecarlo"); }, needsBook: true },
+  { id: "optimiser", get label() { return t("quant.tab.optimiser"); }, needsBook: false },
+  { id: "stress", get label() { return t("quant.tab.stress"); }, needsBook: true },
+  { id: "baskets", get label() { return t("quant.tab.baskets"); }, needsBook: false },
+  { id: "dca", get label() { return t("quant.tab.dca"); }, needsBook: false },
 ];
 
 const KEY = "cse-monitor-quant-tab";
@@ -59,11 +60,11 @@ export function QuantLab({ portfolioId, onInspectStock }: { portfolioId: number;
             </button>
           ))}
         </div>
-        <span className="font-mono text-[10px] text-muted-foreground">Stored daily history · illustrations, not advice</span>
+        <span className="font-mono text-[10px] text-muted-foreground">{t("quant.deskNote")}</span>
       </div>
       {spec.needsBook && portfolioId <= 0 ? (
         <Card>
-          <EmptyState className="m-2.5 min-h-[300px]">Create or select a portfolio with holdings to run {spec.label.toLowerCase()}.</EmptyState>
+          <EmptyState className="m-2.5 min-h-[300px]">{t("quant.needsBook", { label: spec.label.toLowerCase() })}</EmptyState>
         </Card>
       ) : (
         <>

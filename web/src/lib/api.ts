@@ -696,7 +696,7 @@ export const api = {
   contextText: async (format: "md" | "json", symbol?: string): Promise<string> => {
     const params = new URLSearchParams({ format });
     if (symbol) params.set("symbol", symbol);
-    const res = await fetch(`/api/v1/context?${params.toString()}`);
+    const res = await apiFetch(`/api/v1/context?${params.toString()}`);
     if (!res.ok) throw new Error(`Context ${res.status}`);
     if (format === "json") {
       return JSON.stringify(await res.json(), null, 2);
@@ -999,6 +999,8 @@ export interface InvestorWealthPoint {
 export interface CoInvestorLink {
   name: string;
   investorType: string;
+  /** Stable holder category id; investorType is its English label. */
+  category?: string;
   sharedSymbols: string[];
   sharedCount: number;
   totalWealthLkr: number;
@@ -1007,6 +1009,7 @@ export interface CoInvestorLink {
 export interface InvestorSummary {
   name: string;
   investorType: string;
+  category?: string;
   totalWealthLkr: number;
   todayPnlLkr: number;
   todayPnlPct: number;
@@ -1020,6 +1023,7 @@ export interface InvestorSummary {
 export interface InvestorProfilePayload {
   name: string;
   investorType: string;
+  category?: string;
   totalWealthLkr: number;
   todayPnlLkr: number;
   todayPnlPct: number;

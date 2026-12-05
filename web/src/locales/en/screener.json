@@ -244,5 +244,17 @@
     "active": "ACTIVE",
     "dividendYield": "Dividend yield",
     "noResponse": "no response"
+  },
+  "crossedOn": "Crossed on {date}",
+  "latestAsOf": "Latest {date}",
+  "ai": {
+    "shareTitle": "Share this screen",
+    "title": "Screener AI",
+    "chatTitle": "STOCK SCREENER AI CHAT ({count} MATCHED EQUITIES)",
+    "q1": "Top 3 picks by value/momentum",
+    "q2": "Compare sector concentration",
+    "intro": "Ask AI to rank, compare, or screen the {count} currently matched CSE stocks.",
+    "placeholder": "Ask AI about this screened stock list...",
+    "ask": "Ask"
   }
 }

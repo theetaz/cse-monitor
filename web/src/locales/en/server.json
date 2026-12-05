@@ -1,0 +1,560 @@
+{
+  "sector": {
+    "automobiles_and_components": "Automobiles & Components",
+    "banks": "Banks",
+    "capital_goods": "Capital Goods",
+    "commercial_and_professional_services": "Commercial & Professional Services",
+    "consumer_durables_and_apparel": "Consumer Durables & Apparel",
+    "consumer_services": "Consumer Services",
+    "diversified_financials": "Diversified Financials",
+    "energy": "Energy",
+    "food_and_staples_retailing": "Food & Staples Retailing",
+    "food_beverage_and_tobacco": "Food, Beverage & Tobacco",
+    "health_care_equipment_and_services": "Health Care Equipment & Services",
+    "household_and_personal_products": "Household & Personal Products",
+    "insurance": "Insurance",
+    "materials": "Materials",
+    "real_estate": "Real Estate",
+    "retailing": "Retailing",
+    "software_and_services": "Software & Services",
+    "telecommunication_services": "Telecommunication Services",
+    "transportation": "Transportation",
+    "utilities": "Utilities",
+    "unclassified": "Unclassified",
+    "real_estate_management_and_development": "Real Estate Management & Development"
+  },
+  "preset": {
+    "all": {
+      "label": "All stocks",
+      "desc": "Every listed security."
+    },
+    "sl20": {
+      "label": "S&P SL20",
+      "desc": "Current constituents of the S&P Sri Lanka 20 index, as published by CSE: one row per company (the voting line where both share classes are in the index)."
+    },
+    "gainers": {
+      "label": "Top gainers",
+      "desc": "Up today."
+    },
+    "losers": {
+      "label": "Top losers",
+      "desc": "Down today."
+    },
+    "active": {
+      "label": "Most active",
+      "desc": "The {n} most traded securities by turnover in the latest session (today while the market is open, otherwise the last trading day)."
+    },
+    "turnover_surge": {
+      "label": "Turnover surge",
+      "desc": "Turnover today at least 3× the median of the previous 20 stored sessions (and at least LKR 1M)."
+    },
+    "unusual": {
+      "label": "Unusual activity",
+      "desc": "Any activity signal: turnover surge, volume spike, 52-week high or low, SMA-50/200 cross or a close outside the Bollinger bands."
+    },
+    "crossings": {
+      "label": "Crossings",
+      "desc": "Negotiated (crossing) trades reported today."
+    },
+    "sma_cross": {
+      "label": "SMA 50/200 crosses",
+      "desc": "Golden or death cross of the 50- and 200-day averages within the last 20 sessions."
+    },
+    "announcements": {
+      "label": "Recent announcements",
+      "desc": "Companies with a CSE announcement in the last 7 days."
+    },
+    "financials": {
+      "label": "Recent financials",
+      "desc": "Companies that filed financial statements in the last 14 days."
+    },
+    "top_dy": {
+      "label": "Top dividend yield",
+      "desc": "Highest trailing dividend yield."
+    },
+    "best_pe": {
+      "label": "Best P/E (low)",
+      "desc": "Lowest positive trailing P/E."
+    },
+    "best_pb": {
+      "label": "Best P/B (low)",
+      "desc": "Lowest positive price to book."
+    },
+    "cheap_vs_sector": {
+      "label": "Cheap vs sector",
+      "desc": "P/E or P/B at or below 0.8× the official-sector median (relative valuation, not advice)."
+    }
+  },
+  "signal": {
+    "turnover_surge": {
+      "label": "T/O {x}×",
+      "detail": "turnover LKR {turnoverM}M is {x}× the 20-session median"
+    },
+    "volume_spike": {
+      "label": "Vol {z}σ",
+      "detail": "last stored session's volume was {z} standard deviations above the 20-session mean"
+    },
+    "new_52w_high": {
+      "label": "52W high",
+      "detail": "price {price} vs 52-week high {level}"
+    },
+    "new_52w_low": {
+      "label": "52W low",
+      "detail": "price {price} vs 52-week low {level}"
+    },
+    "golden_cross": {
+      "label": "Golden cross",
+      "detail": "SMA-50 crossed above SMA-200 on {date}"
+    },
+    "death_cross": {
+      "label": "Death cross",
+      "detail": "SMA-50 crossed below SMA-200 on {date}"
+    },
+    "bollinger_upper": {
+      "label": "Above upper BB",
+      "detail": "%B {b}"
+    },
+    "bollinger_lower": {
+      "label": "Below lower BB",
+      "detail": "%B {b}"
+    },
+    "rsi_overbought": {
+      "label": "RSI {v}",
+      "detail": "RSI-14 at or above 70"
+    },
+    "rsi_oversold": {
+      "label": "RSI {v}",
+      "detail": "RSI-14 at or below 30"
+    },
+    "crossing": {
+      "label": "Crossing",
+      "detail": "{shares} shares crossed today"
+    }
+  },
+  "signalCat": {
+    "turnover_surge": {
+      "label": "Turnover surge",
+      "rule": "turnover today ≥ 3× the median of the previous 20 sessions and ≥ LKR 1M"
+    },
+    "volume_spike": {
+      "label": "Volume spike",
+      "rule": "last stored session's volume ≥ 3σ above the previous 20 sessions"
+    },
+    "new_52w_high": {
+      "label": "At 52-week high",
+      "rule": "price at or above the stored 52-week high (top 2% of the range)"
+    },
+    "new_52w_low": {
+      "label": "At 52-week low",
+      "rule": "price at or below the stored 52-week low (bottom 2% of the range)"
+    },
+    "golden_cross": {
+      "label": "Golden cross",
+      "rule": "SMA-50 crossed above SMA-200 within the last 20 sessions"
+    },
+    "death_cross": {
+      "label": "Death cross",
+      "rule": "SMA-50 crossed below SMA-200 within the last 20 sessions"
+    },
+    "bollinger_upper": {
+      "label": "Above upper Bollinger",
+      "rule": "close above the upper band (20, 2σ)"
+    },
+    "bollinger_lower": {
+      "label": "Below lower Bollinger",
+      "rule": "close below the lower band (20, 2σ)"
+    },
+    "rsi_overbought": {
+      "label": "RSI ≥ 70",
+      "rule": "RSI-14 at or above 70"
+    },
+    "rsi_oversold": {
+      "label": "RSI ≤ 30",
+      "rule": "RSI-14 at or below 30"
+    },
+    "crossing": {
+      "label": "Crossing today",
+      "rule": "negotiated (crossing) trades reported today"
+    }
+  },
+  "alertKind": {
+    "price": {
+      "label": "Price level",
+      "desc": "Last traded price rises above or falls below a level.",
+      "threshold": "Price",
+      "basis": "Last traded price from the CSE trade summary, checked every poll."
+    },
+    "level": {
+      "label": "Support / resistance break",
+      "desc": "Price breaks above a resistance level or below a support level you set.",
+      "threshold": "Level",
+      "basis": "Last traded price against your level; fires on each new break."
+    },
+    "round_level": {
+      "label": "Round-number level",
+      "desc": "Price crosses a psychological round number (every 10, 50, 100 …).",
+      "threshold": "Step",
+      "basis": "Multiples of the step; the first poll only records the starting band."
+    },
+    "pct_move": {
+      "label": "% move today",
+      "desc": "Day change against the previous close reaches a percentage.",
+      "threshold": "Move",
+      "basis": "CSE trade summary change % vs previous close."
+    },
+    "volume_spike": {
+      "label": "Volume spike",
+      "desc": "Today's turnover reaches a multiple of its 20-session median.",
+      "threshold": "Multiple",
+      "basis": "Today's turnover ÷ median turnover (close × volume) of the previous 20 stored sessions."
+    },
+    "high_52w": {
+      "label": "New 52-week high",
+      "desc": "Price trades above the 52-week high.",
+      "basis": "52-week high from stored daily candles up to the last close."
+    },
+    "low_52w": {
+      "label": "New 52-week low",
+      "desc": "Price trades below the 52-week low.",
+      "basis": "52-week low from stored daily candles up to the last close."
+    },
+    "ma_cross": {
+      "label": "Moving-average cross",
+      "desc": "Golden or death cross, or price crossing its 50- or 200-day average.",
+      "basis": "Averages from stored daily closes (recomputed after each close); price crosses use the live price."
+    },
+    "rsi": {
+      "label": "RSI threshold",
+      "desc": "RSI(14) moves above or below a level (70 overbought, 30 oversold).",
+      "threshold": "RSI",
+      "basis": "Wilder RSI(14) on stored daily closes, updated after each close."
+    },
+    "graham": {
+      "label": "Near Graham value",
+      "desc": "Price falls to within a margin of the Graham value.",
+      "threshold": "Within",
+      "basis": "Graham values from the valuation service (TTM EPS and NAV per share from parsed filings). Heuristic, not advice."
+    },
+    "pe_below": {
+      "label": "P/E below",
+      "desc": "Trailing P/E falls to or below a level (loss-makers never match).",
+      "threshold": "P/E",
+      "basis": "Price ÷ TTM EPS from parsed filings."
+    },
+    "pb_below": {
+      "label": "P/B below",
+      "desc": "Price-to-book falls to or below a level.",
+      "threshold": "P/B",
+      "basis": "Price ÷ NAV per share from parsed filings."
+    },
+    "pe_below_sector": {
+      "label": "P/E below sector median",
+      "desc": "P/E falls below its official CSE sector median (× factor).",
+      "threshold": "× median",
+      "basis": "Sector medians over one line per issuer (at least 5 issuers)."
+    },
+    "pb_below_sector": {
+      "label": "P/B below sector median",
+      "desc": "P/B falls below its official CSE sector median (× factor).",
+      "threshold": "× median",
+      "basis": "Sector medians over one line per issuer (at least 5 issuers)."
+    },
+    "dy_above": {
+      "label": "Dividend yield above",
+      "desc": "Trailing dividend yield rises to or above a level.",
+      "threshold": "Yield",
+      "basis": "Trailing 12-month dividends per share ÷ price."
+    },
+    "announcement": {
+      "label": "Announcement",
+      "desc": "A new CSE announcement, optionally of one category.",
+      "basis": "CSE approved-announcements feed; categories are inferred from the announcement type."
+    },
+    "filing": {
+      "label": "Financial report filed",
+      "desc": "A new quarterly or annual report is published.",
+      "basis": "CSE financial-reports feed."
+    },
+    "crossing": {
+      "label": "Crossing (negotiated trade)",
+      "desc": "A crossing prints today, optionally above an LKR value.",
+      "threshold": "Min value",
+      "basis": "Crossing quantity from the CSE trade summary; value from the per-price breakdown or quantity × last price."
+    }
+  },
+  "alertCond": {
+    "price": {
+      "above": "Rises above",
+      "below": "Falls below"
+    },
+    "rsi": {
+      "above": "Rises above",
+      "below": "Falls below"
+    },
+    "level": {
+      "above": "Breaks resistance (above)",
+      "below": "Breaks support (below)"
+    },
+    "round_level": {
+      "either": "Either direction",
+      "up": "Crossing up",
+      "down": "Crossing down"
+    },
+    "pct_move": {
+      "either": "Up or down",
+      "up": "Up by",
+      "down": "Down by"
+    },
+    "ma_cross": {
+      "golden_cross": "Golden cross (SMA-50 above SMA-200)",
+      "death_cross": "Death cross (SMA-50 below SMA-200)",
+      "price_above_sma50": "Price crosses above SMA-50",
+      "price_below_sma50": "Price crosses below SMA-50",
+      "price_above_sma200": "Price crosses above SMA-200",
+      "price_below_sma200": "Price crosses below SMA-200"
+    },
+    "graham": {
+      "number": "Graham number √(22.5 × EPS × BVPS)",
+      "intrinsic": "Graham intrinsic value (revised formula)"
+    },
+    "filing": {
+      "any": "Any report",
+      "quarterly": "Quarterly / interim",
+      "annual": "Annual report"
+    },
+    "announcement": {
+      "any": "Any announcement",
+      "financials": "Financial statements released",
+      "dividend": "Dividend",
+      "rights": "Rights, scrip, split or capital action",
+      "director_dealing": "Director dealing",
+      "agm": "AGM / EGM / meetings",
+      "listing": "Listing, IPO or new issue",
+      "regulatory": "Regulatory (watch list, suspension, non-compliance)",
+      "other": "Other disclosures"
+    }
+  },
+  "alertCat": {
+    "any": "Any announcement",
+    "financials": "Financial statements released",
+    "dividend": "Dividend",
+    "rights": "Rights, scrip, split or capital action",
+    "director_dealing": "Director dealing",
+    "agm": "AGM / EGM / meetings",
+    "listing": "Listing, IPO or new issue",
+    "regulatory": "Regulatory (watch list, suspension, non-compliance)",
+    "other": "Other disclosures"
+  },
+  "topic": {
+    "dividend": {
+      "label": "Dividends",
+      "desc": "Every dividend declaration on the CSE."
+    },
+    "rights": {
+      "label": "Rights issues & capital actions",
+      "desc": "Rights issues, scrip dividends, splits and other capital actions."
+    },
+    "listing": {
+      "label": "Listings & IPOs",
+      "desc": "New listings, initial public offers, introductions and new issues."
+    },
+    "financials": {
+      "label": "Financial results",
+      "desc": "Quarterly and annual financial statements as they are filed."
+    },
+    "director_dealing": {
+      "label": "Director dealings",
+      "desc": "Share dealings disclosed by directors."
+    },
+    "regulatory": {
+      "label": "Regulatory notices",
+      "desc": "Watch-list transfers, trading suspensions and non-compliance notices."
+    }
+  },
+  "alertRepeat": {
+    "once": "Once, then switch off",
+    "every": "Every time it crosses",
+    "daily": "At most once a trading day"
+  },
+  "alertScope": {
+    "symbol": "One stock",
+    "watchlist": "Every watchlist stock",
+    "portfolio": "Every holding",
+    "market": "Whole market"
+  },
+  "alertEvaluation": "Rules are evaluated on the server once per market poll (every 15 s while the market is open). Technical and valuation inputs come from stored daily candles and parsed filings; they are heuristics, not advice.",
+  "ntf": {
+    "price_above": "{symbol} price above {level}",
+    "price_below": "{symbol} price below {level}",
+    "level_resistance": "{symbol} broke resistance",
+    "level_support": "{symbol} broke support",
+    "level_resistance_label": "{symbol} broke resistance ({label})",
+    "level_support_label": "{symbol} broke support ({label})",
+    "round_above": "{symbol} crossed above LKR {level}",
+    "round_below": "{symbol} crossed below LKR {level}",
+    "pct_move": "{symbol} {pct}% today",
+    "volume_spike": "{symbol} volume spike {x}×",
+    "high_52w": "{symbol} new 52-week high",
+    "low_52w": "{symbol} new 52-week low",
+    "rsi": "{symbol} RSI {v}",
+    "graham_number": "{symbol} near Graham number",
+    "graham_intrinsic": "{symbol} near Graham intrinsic value",
+    "ratio_value": "{symbol} {metric} {v}",
+    "below_sector_median": "{symbol} {metric} below sector median",
+    "dy": "{symbol} yield {v}%",
+    "crossing": "{symbol} crossing",
+    "golden_cross": "{symbol} golden cross",
+    "death_cross": "{symbol} death cross",
+    "ma_above": "{symbol} crossed above {ma}",
+    "ma_below": "{symbol} crossed below {ma}"
+  },
+  "scenario": {
+    "policy-rate-hike": {
+      "title": "CBSL raises the policy rate by 100 bp",
+      "category": "Monetary policy",
+      "summary": "Tighter policy raises deposit and T-bill yields, competing with equities for savings and raising borrowing costs.",
+      "ch0": "Treasury bill and deposit yields rise",
+      "ch1": "Credit growth slows",
+      "ch2": "Equity valuation multiples compress"
+    },
+    "policy-rate-cut": {
+      "title": "CBSL cuts the policy rate by 100 bp",
+      "category": "Monetary policy",
+      "summary": "Easier policy lowers fixed-income yields and funding costs; historically money rotates from deposits into equities.",
+      "ch0": "AWPR and Treasury yields fall",
+      "ch1": "Private credit growth picks up",
+      "ch2": "Equity multiples expand"
+    },
+    "lkr-depreciation": {
+      "title": "Rupee depreciates 10% against the US dollar",
+      "category": "FX and external",
+      "summary": "A weaker rupee lifts the rupee value of export earnings and raises the cost of imported inputs, fuel and foreign debt service.",
+      "ch0": "USD export revenue translates higher",
+      "ch1": "Imported input and fuel costs rise",
+      "ch2": "Foreign-currency debt service rises"
+    },
+    "oil-spike": {
+      "title": "Brent crude rises 30%",
+      "category": "Energy and maritime",
+      "summary": "Higher oil raises the import bill, electricity and freight costs and inflation, with knock-on pressure on the rupee and rates.",
+      "ch0": "Fuel import bill pressures reserves",
+      "ch1": "Power and freight costs lift CPI",
+      "ch2": "Margins of energy-intensive firms squeezed"
+    },
+    "market-drawdown": {
+      "title": "ASPI falls 15%",
+      "category": "Market",
+      "summary": "A broad sell-off; the estimate shows how far each sector and stock has typically moved with the market.",
+      "ch0": "Risk appetite falls",
+      "ch1": "Foreign and margin selling",
+      "ch2": "High-beta stocks fall furthest"
+    },
+    "stagflation": {
+      "title": "Oil +30%, rupee −5%, policy rate +50 bp",
+      "category": "Combined",
+      "summary": "An external price shock that weakens the rupee and forces a policy response.",
+      "ch0": "Imported inflation",
+      "ch1": "Currency pressure",
+      "ch2": "Tighter policy"
+    }
+  },
+  "wb": {
+    "NY_GDP_MKTP_KD_ZG": {
+      "name": "Real GDP Growth",
+      "note": "Measures how fast Sri Lanka's overall economy is expanding. Stronger GDP growth supports corporate revenue across Banks, Retail, and Capital Goods."
+    },
+    "FP_CPI_TOTL_ZG": {
+      "name": "Consumer Inflation (CPI)",
+      "note": "Tracks the annual rise in cost of living. Lower, stable inflation gives CBSL room to keep interest rates supportive for equities."
+    },
+    "FI_RES_TOTL_CD": {
+      "name": "Total Foreign Reserves",
+      "note": "Buffers the Sri Lankan Rupee (LKR) and covers imports/debt service. Rising reserves reduce currency shock risk for import-dependent CSE companies."
+    },
+    "BX_TRF_PWKR_CD_DT": {
+      "name": "Worker Remittances",
+      "note": "Inflows sent home by Sri Lankans abroad — a primary source of USD liquidity supporting domestic consumption and banking deposits."
+    },
+    "NE_EXP_GNFS_ZS": {
+      "name": "Exports of Goods & Services",
+      "note": "Captures export strength (apparel, tea, IT services, tourism, port logistics). Higher export share strengthens USD-earning CSE stocks."
+    },
+    "SL_UEM_TOTL_ZS": {
+      "name": "Unemployment Rate",
+      "note": "Share of the labor force seeking work. Lower unemployment supports household spending and loan repayment quality at banks."
+    }
+  },
+  "risk": {
+    "moderate_watch": "Moderate / Watch",
+    "elevated_risk_off": "Elevated Risk-Off",
+    "constructive_calm": "Constructive / Calm",
+    "insufficient_data": "Insufficient data",
+    "elevated_heuristic": "Elevated (heuristic)",
+    "calm_heuristic": "Calm (heuristic)",
+    "watch_heuristic": "Watch (heuristic)"
+  },
+  "theme": {
+    "imf_sovereign": "IMF & Sovereign",
+    "energy_maritime": "Energy & Maritime",
+    "fx_trade": "FX & Trade",
+    "climate_supply": "Climate & Supply",
+    "tourism_services": "Tourism & Services",
+    "political_policy": "Political & Policy"
+  },
+  "band": {
+    "extreme_fear": "Extreme fear",
+    "fear": "Fear",
+    "neutral": "Neutral",
+    "greed": "Greed",
+    "extreme_greed": "Extreme greed"
+  },
+  "sentiment": {
+    "momentum": {
+      "label": "Price momentum",
+      "value": "ASPI vs its 50-session average (%)"
+    },
+    "volatility": {
+      "label": "Volatility",
+      "value": "ASPI 20-session realised volatility (% a.y.)"
+    },
+    "breadth": {
+      "label": "Breadth",
+      "value": "% of active stocks above their 50-session average"
+    },
+    "advance_decline": {
+      "label": "Advance / decline",
+      "value": "Advancers as % of advancers + decliners, last 10 sessions"
+    },
+    "up_turnover": {
+      "label": "Turnover on up days",
+      "value": "% of 10-session turnover traded on days ASPI rose"
+    },
+    "foreign_flow": {
+      "label": "Foreign flow",
+      "value": "Net foreign buying as % of foreign turnover, last 5 sessions"
+    },
+    "highs_lows": {
+      "label": "52-week highs vs lows",
+      "value": "New highs as % of new highs + new lows, last 5 sessions"
+    }
+  },
+  "riskComp": {
+    "tone": "Tone of policy stories",
+    "negative_share": "Share of negative stories",
+    "intensity": "Coverage intensity vs 30-day baseline",
+    "severe": "Severe-event stories",
+    "breadth": "Themes with negative tone"
+  },
+  "macroItem": {
+    "ccpi": "CCPI YoY",
+    "ccpi_core": "CCPI core YoY",
+    "ncpi": "NCPI YoY",
+    "reserves": "Gross reserves",
+    "brent": "Brent",
+    "net_foreign": "Net foreign",
+    "market_pe": "Market P/E",
+    "tbill_3m": "T-bill 3M",
+    "tbill_6m": "T-bill 6M",
+    "tbill_12m": "T-bill 12M"
+  }
+}

@@ -5,14 +5,15 @@ import { Badge } from "@/components/ui/badge";
 import { extrasApi, type BrokerCall, type BrokerCallInput, type BrokerRating } from "@/lib/api/extras";
 import { deltaTone, fmtNum, fmtSign } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { t } from "@/lib/i18n";
 
 const RATING_LABEL: Record<BrokerRating, string> = {
-  buy: "Buy",
-  accumulate: "Accumulate",
-  hold: "Hold",
-  reduce: "Reduce",
-  sell: "Sell",
-  not_rated: "Not rated",
+  get buy() { return t("common.buy"); },
+  get accumulate() { return t("research.bc.rating.accumulate"); },
+  get hold() { return t("research.bc.rating.hold"); },
+  get reduce() { return t("research.bc.rating.reduce"); },
+  get sell() { return t("common.sell"); },
+  get not_rated() { return t("research.bc.rating.notRated"); },
 };
 
 const RATING_VARIANT: Record<BrokerRating, "positive" | "negative" | "default" | "outline"> = {
@@ -111,13 +112,9 @@ function CallForm({
       }}
       className="grid grid-cols-2 gap-1.5 border border-border bg-muted/20 p-2 sm:grid-cols-4"
     >
-      <label className="col-span-2 flex flex-col gap-0.5 text-[10px] text-muted-foreground">
-        Broker
-        <input className={inputCls} value={f.broker} onChange={set("broker")} maxLength={80} required placeholder="e.g. the research desk you heard from" />
+      <label className="col-span-2 flex flex-col gap-0.5 text-[10px] text-muted-foreground">{t("research.bc.broker")}<input className={inputCls} value={f.broker} onChange={set("broker")} maxLength={80} required placeholder={t("research.bc.brokerPh")} />
       </label>
-      <label className="flex flex-col gap-0.5 text-[10px] text-muted-foreground">
-        Rating
-        <select className={inputCls} value={f.rating} onChange={set("rating")}>
+      <label className="flex flex-col gap-0.5 text-[10px] text-muted-foreground">{t("research.bc.rating.label")}<select className={inputCls} value={f.rating} onChange={set("rating")}>
           {(Object.keys(RATING_LABEL) as BrokerRating[]).map((r) => (
             <option key={r} value={r}>
               {RATING_LABEL[r]}
@@ -125,29 +122,17 @@ function CallForm({
           ))}
         </select>
       </label>
-      <label className="flex flex-col gap-0.5 text-[10px] text-muted-foreground">
-        Call date
-        <input className={inputCls} type="date" value={f.callDate} max={today()} onChange={set("callDate")} required />
+      <label className="flex flex-col gap-0.5 text-[10px] text-muted-foreground">{t("research.bc.callDate")}<input className={inputCls} type="date" value={f.callDate} max={today()} onChange={set("callDate")} required />
       </label>
-      <label className="flex flex-col gap-0.5 text-[10px] text-muted-foreground">
-        Target (LKR)
-        <input className={inputCls} type="number" step="0.01" min="0.01" value={f.targetPrice} onChange={set("targetPrice")} />
+      <label className="flex flex-col gap-0.5 text-[10px] text-muted-foreground">{t("research.bc.targetLkr")}<input className={inputCls} type="number" step="0.01" min="0.01" value={f.targetPrice} onChange={set("targetPrice")} />
       </label>
-      <label className="flex flex-col gap-0.5 text-[10px] text-muted-foreground">
-        Price at call (LKR)
-        <input className={inputCls} type="number" step="0.01" min="0.01" value={f.priceAtCall} onChange={set("priceAtCall")} />
+      <label className="flex flex-col gap-0.5 text-[10px] text-muted-foreground">{t("research.bc.priceAtCallLkr")}<input className={inputCls} type="number" step="0.01" min="0.01" value={f.priceAtCall} onChange={set("priceAtCall")} />
       </label>
-      <label className="flex flex-col gap-0.5 text-[10px] text-muted-foreground">
-        Horizon
-        <input className={inputCls} value={f.horizon} onChange={set("horizon")} maxLength={40} placeholder="12 months" />
+      <label className="flex flex-col gap-0.5 text-[10px] text-muted-foreground">{t("research.bc.horizon")}<input className={inputCls} value={f.horizon} onChange={set("horizon")} maxLength={40} placeholder={t("research.bc.horizonPh")} />
       </label>
-      <label className="flex flex-col gap-0.5 text-[10px] text-muted-foreground">
-        Source link
-        <input className={inputCls} type="url" value={f.sourceUrl} onChange={set("sourceUrl")} maxLength={500} placeholder="https://" />
+      <label className="flex flex-col gap-0.5 text-[10px] text-muted-foreground">{t("research.bc.sourceLink")}<input className={inputCls} type="url" value={f.sourceUrl} onChange={set("sourceUrl")} maxLength={500} placeholder="https://" />
       </label>
-      <label className="col-span-2 flex flex-col gap-0.5 text-[10px] text-muted-foreground sm:col-span-4">
-        Note
-        <textarea
+      <label className="col-span-2 flex flex-col gap-0.5 text-[10px] text-muted-foreground sm:col-span-4">{t("portfolio.pp.note")}<textarea
           className="min-h-[44px] w-full resize-y border border-border bg-background px-1.5 py-1 text-[11px] focus:border-primary focus:outline-none"
           value={f.note}
           onChange={set("note")}
@@ -157,15 +142,13 @@ function CallForm({
       <div className="col-span-2 flex items-center justify-between gap-2 sm:col-span-4">
         <span className="text-[10.5px] text-rose-500">{save.isError ? (save.error as Error).message : ""}</span>
         <div className="flex gap-1.5">
-          <button type="button" onClick={onDone} className="border border-border px-2 py-0.5 font-mono text-[10px] text-muted-foreground hover:text-foreground">
-            Cancel
-          </button>
+          <button type="button" onClick={onDone} className="border border-border px-2 py-0.5 font-mono text-[10px] text-muted-foreground hover:text-foreground">{t("common.cancel")}</button>
           <button
             type="submit"
             disabled={save.isPending}
             className="border border-amber-500/50 bg-amber-500/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-amber-600 disabled:opacity-50 dark:text-amber-400"
           >
-            {save.isPending ? "Saving…" : editId ? "Save changes" : "Add call"}
+            {save.isPending ? t("common.saving") : editId ? t("workflows.saveChanges") : t("research.bc.add")}
           </button>
         </div>
       </div>
@@ -193,7 +176,7 @@ export function BrokerCallsPanel({ symbol, lastPrice }: { symbol: string; lastPr
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-muted/30 px-2.5 py-1.5">
         <div className="flex items-center gap-1.5">
           <Lock className="h-3.5 w-3.5 text-muted-foreground" />
-          <h4 className="text-[12px] font-semibold">My broker calls</h4>
+          <h4 className="text-[12px] font-semibold">{t("research.bc.title")}</h4>
           <Badge variant="outline">private</Badge>
         </div>
         {mode.kind === "none" ? (
@@ -202,10 +185,9 @@ export function BrokerCallsPanel({ symbol, lastPrice }: { symbol: string; lastPr
             onClick={() => setMode({ kind: "add" })}
             className="inline-flex items-center gap-1 border border-amber-500/50 bg-amber-500/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-amber-600 dark:text-amber-400"
           >
-            <Plus className="h-3 w-3" /> Record a call
-          </button>
+            <Plus className="h-3 w-3" />{" "}{t("research.bc.record")}</button>
         ) : (
-          <button type="button" onClick={() => setMode({ kind: "none" })} className="text-muted-foreground hover:text-foreground" aria-label="Close form">
+          <button type="button" onClick={() => setMode({ kind: "none" })} className="text-muted-foreground hover:text-foreground" aria-label={t("research.bc.closeForm")}>
             <X className="h-3.5 w-3.5" />
           </button>
         )}
@@ -216,25 +198,22 @@ export function BrokerCallsPanel({ symbol, lastPrice }: { symbol: string; lastPr
           <CallForm symbol={symbol} initial={fromCall(mode.call)} editId={mode.call.id} onDone={() => setMode({ kind: "none" })} />
         )}
         {q.isLoading ? (
-          <div className="text-[11px] text-muted-foreground">Loading…</div>
+          <div className="text-[11px] text-muted-foreground">{t("alerts.loading")}</div>
         ) : q.isError ? (
-          <div className="text-[11px] text-rose-500">Could not load broker calls: {(q.error as Error).message}</div>
+          <div className="text-[11px] text-rose-500">{t("research.bc.loadFailed", { message: (q.error as Error).message })}</div>
         ) : calls.length === 0 ? (
-          <p className="text-[11px] text-muted-foreground">
-            No calls recorded for {symbol}. Sri Lankan brokers send their research to clients; no public, structured feed of
-            ratings exists, so record the calls you receive here to track them against the price.
-          </p>
+          <p className="text-[11px] text-muted-foreground">{t("research.bc.empty", { symbol: symbol })}</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[560px] border-collapse text-[11px]">
               <thead>
                 <tr className="text-left font-mono text-[9.5px] uppercase text-muted-foreground">
-                  <th className="py-1 font-medium">Date</th>
-                  <th className="py-1 font-medium">Broker</th>
-                  <th className="py-1 font-medium">Rating</th>
-                  <th className="py-1 text-right font-medium">Target</th>
-                  <th className="py-1 text-right font-medium" title="(target − last price) ÷ last price">Upside</th>
-                  <th className="py-1 text-right font-medium" title="(last price − price at call) ÷ price at call">Since call</th>
+                  <th className="py-1 font-medium">{t("calendar.date")}</th>
+                  <th className="py-1 font-medium">{t("research.bc.broker")}</th>
+                  <th className="py-1 font-medium">{t("research.bc.rating.label")}</th>
+                  <th className="py-1 text-right font-medium">{t("research.bc.target")}</th>
+                  <th className="py-1 text-right font-medium" title={t("research.bc.upsideTitle")}>{t("research.bc.upside")}</th>
+                  <th className="py-1 text-right font-medium" title={t("research.bc.sinceTitle")}>{t("research.bc.since")}</th>
                   <th className="py-1" />
                 </tr>
               </thead>
@@ -246,7 +225,7 @@ export function BrokerCallsPanel({ symbol, lastPrice }: { symbol: string; lastPr
                       <div className="flex items-center gap-1">
                         <span className="truncate">{c.broker}</span>
                         {c.sourceUrl && (
-                          <a href={c.sourceUrl} target="_blank" rel="noopener noreferrer nofollow" className="text-muted-foreground hover:text-foreground" aria-label="Open source">
+                          <a href={c.sourceUrl} target="_blank" rel="noopener noreferrer nofollow" className="text-muted-foreground hover:text-foreground" aria-label={t("world.openSource")}>
                             <ExternalLink className="h-2.5 w-2.5" />
                           </a>
                         )}
@@ -257,7 +236,7 @@ export function BrokerCallsPanel({ symbol, lastPrice }: { symbol: string; lastPr
                     </td>
                     <td className="py-1 pr-2">
                       <Badge variant={RATING_VARIANT[c.rating]}>{RATING_LABEL[c.rating]}</Badge>
-                      {c.targetReached && <Badge variant="sky" className="ml-1">target hit</Badge>}
+                      {c.targetReached && <Badge variant="sky" className="ml-1">{t("research.bc.targetHit")}</Badge>}
                     </td>
                     <td className="py-1 pr-2 text-right font-mono tabular">{c.targetPrice != null ? fmtNum(c.targetPrice, 2) : "n/a"}</td>
                     <td className={cn("py-1 pr-2 text-right font-mono tabular", deltaTone(c.upsidePct))}>
@@ -267,7 +246,7 @@ export function BrokerCallsPanel({ symbol, lastPrice }: { symbol: string; lastPr
                       {c.sinceCallPct != null ? `${fmtSign(c.sinceCallPct, 1)}%` : "n/a"}
                     </td>
                     <td className="py-1 text-right whitespace-nowrap">
-                      <button type="button" onClick={() => setMode({ kind: "edit", call: c })} className="p-0.5 text-muted-foreground hover:text-foreground" aria-label="Edit call">
+                      <button type="button" onClick={() => setMode({ kind: "edit", call: c })} className="p-0.5 text-muted-foreground hover:text-foreground" aria-label={t("research.bc.edit")}>
                         <Pencil className="h-3 w-3" />
                       </button>
                       <button
@@ -275,7 +254,7 @@ export function BrokerCallsPanel({ symbol, lastPrice }: { symbol: string; lastPr
                         onClick={() => del.mutate(c.id)}
                         disabled={del.isPending}
                         className="p-0.5 text-muted-foreground hover:text-rose-500"
-                        aria-label="Delete call"
+                        aria-label={t("research.bc.delete")}
                       >
                         <Trash2 className="h-3 w-3" />
                       </button>
@@ -287,7 +266,7 @@ export function BrokerCallsPanel({ symbol, lastPrice }: { symbol: string; lastPr
           </div>
         )}
         <p className="text-[10px] text-muted-foreground">
-          {q.data?.note ?? "Your own private record of brokers' calls. Not shared, not verified and not advice."}
+          {q.data?.note ?? t("research.bc.private")}
         </p>
       </div>
     </section>

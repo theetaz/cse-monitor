@@ -41,6 +41,7 @@ import { cn } from "@/lib/utils";
 import { EmptyState, ErrorLine, selectClass, short } from "@/components/portfolio/common";
 import { Field } from "@/components/quant/shared";
 import { OperandEditor, RULE_TEMPLATES, RuleBuilder, describeOperand } from "./RuleBuilder";
+import { currentLocale, t } from "@/lib/i18n";
 
 type Params = Record<string, unknown>;
 type NodeData = { kind: NodeKind; label: string; params: Params; log?: NodeLog; spec?: NodeSpec; summary: string };
@@ -72,12 +73,12 @@ const DEFAULT_PARAMS: Record<NodeKind, Params> = {
 const NEW_GRAPH: WfGraph = {
   version: 2,
   nodes: [
-    { id: "src", kind: "source.universe", label: "All equities", params: { scope: "all" }, position: { x: 0, y: 60 } },
-    { id: "rule", kind: "filter.rule", label: "RSI rebound", params: { rule: RULE_TEMPLATES[0].rule }, position: { x: 230, y: 60 } },
-    { id: "rank", kind: "transform.rank", label: "Rank by turnover", params: { by: { type: "indicator", field: "turnover" }, dir: "desc" }, position: { x: 460, y: 60 } },
-    { id: "top", kind: "transform.top", label: "Top 10", params: { n: 10 }, position: { x: 690, y: 60 } },
-    { id: "report", kind: "output.report", label: "Report", params: { title: "RSI rebounds" }, position: { x: 920, y: 0 } },
-    { id: "notify", kind: "output.notification", label: "Inbox", params: {}, position: { x: 920, y: 120 } },
+    { id: "src", kind: "source.universe", get label() { return t("workflows.scope.all"); }, params: { scope: "all" }, position: { x: 0, y: 60 } },
+    { id: "rule", kind: "filter.rule", get label() { return t("workflows.def.rsiRebound"); }, params: { rule: RULE_TEMPLATES[0].rule }, position: { x: 230, y: 60 } },
+    { id: "rank", kind: "transform.rank", get label() { return t("workflows.def.rankTurnover"); }, params: { by: { type: "indicator", field: "turnover" }, dir: "desc" }, position: { x: 460, y: 60 } },
+    { id: "top", kind: "transform.top", get label() { return t("workflows.def.top10"); }, params: { n: 10 }, position: { x: 690, y: 60 } },
+    { id: "report", kind: "output.report", get label() { return t("workflows.def.report"); }, params: { get title() { return t("workflows.def.rsiRebounds"); } }, position: { x: 920, y: 0 } },
+    { id: "notify", kind: "output.notification", get label() { return t("workflows.def.inbox"); }, params: {}, position: { x: 920, y: 120 } },
   ],
   edges: [
     { source: "src", target: "rule" },
@@ -88,24 +89,24 @@ const NEW_GRAPH: WfGraph = {
   ],
 };
 
-const when = (iso?: string) => (iso ? new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) : "never");
+const when = (iso?: string) => (iso ? new Date(iso).toLocaleString(currentLocale(), { dateStyle: "medium", timeStyle: "short" }) : t("workflows.never"));
 
 function summarise(kind: NodeKind, p: Params, catalog?: ScannerCatalog): string {
   switch (kind) {
     case "source.universe":
-      return p.scope === "sector" ? `Sector: ${String(p.sector ?? "?")}` : p.scope === "sl20" ? "S&P SL20" : "All equities";
+      return p.scope === "sector" ? t("workflows.sum.sector", { sector: String(p.sector ?? "?") }) : p.scope === "sl20" ? "S&P SL20" : t("workflows.scope.all");
     case "source.watchlist":
     case "source.portfolio":
     case "output.watchlist":
-      return p.id ? `#${String(p.id)}${kind === "output.watchlist" ? ` · ${String(p.mode)}` : ""}` : "not set";
+      return p.id ? `#${String(p.id)}${kind === "output.watchlist" ? ` · ${String(p.mode)}` : ""}` : t("workflows.sum.notSet");
     case "source.screener":
-      return catalog?.presets.find((x) => x.id === p.preset)?.label ?? (p.preset ? String(p.preset) : "not set");
+      return catalog?.presets.find((x) => x.id === p.preset)?.label ?? (p.preset ? String(p.preset) : t("workflows.sum.notSet"));
     case "source.symbols":
       return `${(p.symbols as string[] | undefined)?.length ?? 0} symbols`;
     case "filter.rule": {
-      if (p.scannerId) return `Saved rule #${String(p.scannerId)}`;
+      if (p.scannerId) return t("workflows.sum.savedRule", { scannerId: String(p.scannerId) });
       const r = p.rule as Rule | undefined;
-      return r ? r.conditions.map((c) => `${describeOperand(c.left, catalog)} ${c.op.replace("_", " ")} ${describeOperand(c.right, catalog)}`).join(r.combine === "all" ? " AND " : " OR ") : "no rule";
+      return r ? r.conditions.map((c) => `${describeOperand(c.left, catalog)} ${c.op.replace("_", " ")} ${describeOperand(c.right, catalog)}`).join(r.combine === "all" ? t("workflows.sum.and") : t("workflows.sum.or")) : t("workflows.sum.noRule");
     }
     case "transform.rank":
       return `${describeOperand(p.by as Operand, catalog)} ${p.dir === "asc" ? "↑" : "↓"}`;
@@ -114,11 +115,11 @@ function summarise(kind: NodeKind, p: Params, catalog?: ScannerCatalog): string 
     case "transform.combine":
       return String(p.mode ?? "union");
     case "output.alert":
-      return p.push ? "inbox + push + channels" : "inbox + channels";
+      return p.push ? t("workflows.sum.inboxPushChannels") : t("workflows.sum.inboxChannels");
     case "output.notification":
-      return "inbox only";
+      return t("workflows.sum.inboxOnly");
     case "output.report":
-      return p.title ? String(p.title) : "run report";
+      return p.title ? String(p.title) : t("workflows.sum.runReport");
   }
 }
 
@@ -146,9 +147,7 @@ const WfNodeView = memo(function WfNodeView({ data, selected }: NodeProps<WfFlow
             log.status === "failed" ? "border-rose-500/40 text-rose-500" : log.status === "skipped" ? "text-muted-foreground" : "text-emerald-600 dark:text-emerald-400"
           )}
           title={log.message}
-        >
-          {log.status} · in {log.in} → out {log.out}
-        </div>
+        >{t("workflows.nodeLog", { status: log.status, in: log.in, out: log.out })}</div>
       )}
       {group !== "output" && <Handle type="source" position={Position.Right} style={{ background: color }} />}
     </div>
@@ -201,7 +200,7 @@ export function WorkflowEditor({ catalog, onInspectStock }: { catalog: ScannerCa
   const open = useCallback(
     (w: Workflow | null, g: WfGraph = NEW_GRAPH) => {
       setCurrent(w);
-      setName(w?.name ?? "New workflow");
+      setName(w?.name ?? t("workflows.newWorkflow"));
       setSchedule(w?.schedule ?? "manual");
       const f = toFlow(w?.graph ?? g, catalog, specs);
       setNodes(f.nodes);
@@ -311,15 +310,14 @@ export function WorkflowEditor({ catalog, onInspectStock }: { catalog: ScannerCa
       <div className="grid grid-cols-1 items-stretch gap-2.5 xl:grid-cols-[240px_minmax(0,1fr)_320px]">
         <Card>
           <CardHeader>
-            <CardTitle>Workflows</CardTitle>
+            <CardTitle>{t("workflows.tab.workflows")}</CardTitle>
             <Button size="xs" onClick={() => open(null)}>
-              <Plus className="mr-1 h-3 w-3" /> New
-            </Button>
+              <Plus className="mr-1 h-3 w-3" />{" "}{t("workflows.new")}</Button>
           </CardHeader>
           <div className="flex-1 overflow-y-auto">
             <ErrorLine error={list.error} />
             {list.data && workflows.length === 0 && (
-              <EmptyState className="m-2.5 min-h-[70px]">{list.data.personal ? "No saved workflows yet." : "Workflows are saved per session."}</EmptyState>
+              <EmptyState className="m-2.5 min-h-[70px]">{list.data.personal ? t("workflows.noSaved") : t("workflows.savedPerSession")}</EmptyState>
             )}
             {workflows.map((w) => (
               <button
@@ -330,7 +328,7 @@ export function WorkflowEditor({ catalog, onInspectStock }: { catalog: ScannerCa
               >
                 <div className="truncate font-semibold">{w.name}</div>
                 <div className="text-[10px] text-muted-foreground">
-                  {w.schedule === "after_close" ? "after close" : "manual"} · {w.lastStatus || "not run"} · {when(w.lastRunAt)}
+                  {w.schedule === "after_close" ? t("workflows.afterClose") : t("workflows.manual")} · {w.lastStatus || t("workflows.notRun")} · {when(w.lastRunAt)}
                 </div>
                 {w.invalid && <div className="text-[10px] text-rose-500">{w.invalid}</div>}
               </button>
@@ -343,20 +341,17 @@ export function WorkflowEditor({ catalog, onInspectStock }: { catalog: ScannerCa
             <Input className="h-6 max-w-[16rem] text-xs font-semibold" value={name} maxLength={60} onChange={(e) => (setName(e.target.value), setDirty(true))} />
             <div className="flex flex-wrap items-center gap-1.5">
               <label className="flex items-center gap-1 font-mono text-[10px] text-muted-foreground">
-                <input type="checkbox" checked={schedule === "after_close"} onChange={(e) => (setSchedule(e.target.checked ? "after_close" : "manual"), setDirty(true))} />
-                after close (16:00)
-              </label>
+                <input type="checkbox" checked={schedule === "after_close"} onChange={(e) => (setSchedule(e.target.checked ? "after_close" : "manual"), setDirty(true))} />{t("workflows.afterClose1600")}</label>
               <Button size="xs" onClick={() => save.mutate()} disabled={save.isPending || !name.trim()}>
-                <Save className="mr-1 h-3 w-3" /> {dirty ? "Save*" : "Save"}
+                <Save className="mr-1 h-3 w-3" /> {dirty ? t("workflows.saveDirty") : t("common.save")}
               </Button>
-              <Button size="xs" title="Evaluate everything without changing watchlists or sending notifications" onClick={() => run.mutate(true)} disabled={run.isPending}>
-                <FlaskConical className="mr-1 h-3 w-3" /> Test
-              </Button>
+              <Button size="xs" title={t("workflows.testTitle")} onClick={() => run.mutate(true)} disabled={run.isPending}>
+                <FlaskConical className="mr-1 h-3 w-3" />{" "}{t("workflows.test")}</Button>
               <Button variant="default" size="xs" onClick={() => run.mutate(false)} disabled={run.isPending}>
-                <Play className="mr-1 h-3 w-3" /> {run.isPending ? "Running…" : "Run"}
+                <Play className="mr-1 h-3 w-3" /> {run.isPending ? t("workflows.running") : t("workflows.run")}
               </Button>
               {current && (
-                <Button size="xs" variant="ghost" className="text-rose-500" title="Delete workflow" onClick={() => del.mutate(current.id)} disabled={del.isPending}>
+                <Button size="xs" variant="ghost" className="text-rose-500" title={t("workflows.deleteWorkflow")} onClick={() => del.mutate(current.id)} disabled={del.isPending}>
                   <Trash2 className="h-3 w-3" />
                 </Button>
               )}
@@ -415,7 +410,7 @@ export function WorkflowEditor({ catalog, onInspectStock }: { catalog: ScannerCa
 
         <Card>
           <CardHeader>
-            <CardTitle>{selected ? "Node" : "How it works"}</CardTitle>
+            <CardTitle>{selected ? t("workflows.node") : t("workflows.howItWorks")}</CardTitle>
             {selected && (
               <Button size="xs" variant="ghost" className="text-rose-500" onClick={() => removeNode(selected.id)}>
                 <Trash2 className="h-3 w-3" />
@@ -433,16 +428,10 @@ export function WorkflowEditor({ catalog, onInspectStock }: { catalog: ScannerCa
               />
             ) : (
               <div className="space-y-2 font-mono text-[10.5px] leading-relaxed text-muted-foreground">
+                <p>{t("workflows.help.graph")}</p>
                 <p>
-                  Add nodes from the palette and drag between their handles to connect them. Sources produce stocks; filters keep those matching a
-                  scanner rule on the latest stored daily bars; transforms rank, cut or combine; outputs update a watchlist, raise an alert or a
-                  notification, or record a report.
-                </p>
-                <p>
-                  <span className="text-foreground">Test</span> evaluates the graph without side effects. <span className="text-foreground">Run</span>{" "}
-                  applies the outputs. With "after close" set, it runs once per trading day at 16:00 after the day's candles are stored.
-                </p>
-                <p>Results describe price patterns, not advice.</p>
+                  <span className="text-foreground">{t("workflows.test")}</span>{" "}{t("workflows.help.test")}{" "}<span className="text-foreground">{t("workflows.run")}</span>{" "}{t("workflows.help.run")}</p>
+                <p>{t("workflows.help.notAdvice")}</p>
               </div>
             )}
           </div>
@@ -479,22 +468,22 @@ function NodeForm({
   return (
     <div className="space-y-2">
       <div className="font-mono text-[10px] text-muted-foreground">{node.data.spec?.description}</div>
-      <Field label="Label">
+      <Field label={t("workflows.f.label")}>
         <Input className="h-7 text-xs" value={node.data.label} maxLength={40} onChange={(e) => onChange({ label: e.target.value })} />
       </Field>
       {kind === "source.universe" && (
         <>
-          <Field label="Scope">
+          <Field label={t("workflows.f.scope")}>
             <select className={selectClass} value={String(p.scope ?? "all")} onChange={(e) => set({ scope: e.target.value })}>
-              <option value="all">All equities</option>
+              <option value="all">{t("workflows.scope.all")}</option>
               <option value="sl20">S&amp;P SL20</option>
-              <option value="sector">One sector</option>
+              <option value="sector">{t("workflows.scope.sector")}</option>
             </select>
           </Field>
           {p.scope === "sector" && (
-            <Field label="Sector">
+            <Field label={t("common.sector")}>
               <select className={selectClass} value={String(p.sector ?? "")} onChange={(e) => set({ sector: e.target.value })}>
-                <option value="">Pick a sector</option>
+                <option value="">{t("workflows.f.pickSector")}</option>
                 {(indices.data?.indices ?? [])
                   .filter((i) => i.kind === "sector")
                   .map((i) => (
@@ -508,9 +497,9 @@ function NodeForm({
         </>
       )}
       {needsWatchlists && (
-        <Field label="Watchlist">
+        <Field label={t("common.watchlist")}>
           <select className={selectClass} value={String(p.id ?? 0)} onChange={(e) => set({ id: Number(e.target.value) })}>
-            <option value={0}>{watchlists.isLoading ? "Loading…" : "Pick a watchlist"}</option>
+            <option value={0}>{watchlists.isLoading ? t("common.loading") : t("workflows.f.pickWatchlist")}</option>
             {(watchlists.data?.watchlists ?? []).map((w) => (
               <option key={w.id} value={w.id}>
                 {w.name} ({w.symbols.length})
@@ -520,17 +509,17 @@ function NodeForm({
         </Field>
       )}
       {kind === "output.watchlist" && (
-        <Field label="Mode">
+        <Field label={t("workflows.f.mode")}>
           <select className={selectClass} value={String(p.mode ?? "replace")} onChange={(e) => set({ mode: e.target.value })}>
-            <option value="replace">Replace its symbols</option>
-            <option value="add">Add to its symbols</option>
+            <option value="replace">{t("workflows.f.replace")}</option>
+            <option value="add">{t("workflows.f.addTo")}</option>
           </select>
         </Field>
       )}
       {kind === "source.portfolio" && (
-        <Field label="Portfolio (open positions)">
+        <Field label={t("workflows.f.portfolio")}>
           <select className={selectClass} value={String(p.id ?? 0)} onChange={(e) => set({ id: Number(e.target.value) })}>
-            <option value={0}>{portfolios.isLoading ? "Loading…" : "Pick a portfolio"}</option>
+            <option value={0}>{portfolios.isLoading ? t("common.loading") : t("workflows.f.pickPortfolio")}</option>
             {(portfolios.data?.portfolios ?? []).map((x) => (
               <option key={x.id} value={x.id}>
                 {x.name}
@@ -540,9 +529,9 @@ function NodeForm({
         </Field>
       )}
       {kind === "source.screener" && (
-        <Field label="Screener preset (live quotes)">
+        <Field label={t("workflows.f.preset")}>
           <select className={selectClass} value={String(p.preset ?? "")} onChange={(e) => set({ preset: e.target.value })}>
-            <option value="">Pick a preset</option>
+            <option value="">{t("workflows.f.pickPreset")}</option>
             {presets.map((x) => (
               <option key={x.id} value={x.id} title={x.description}>
                 {x.label}
@@ -552,7 +541,7 @@ function NodeForm({
         </Field>
       )}
       {kind === "source.symbols" && (
-        <Field label="Symbols">
+        <Field label={t("workflows.f.symbols")}>
           <textarea
             className="h-20 w-full resize-none rounded-[2px] border border-input bg-background px-2 py-1 font-mono text-[11px] uppercase outline-none focus:border-primary"
             value={symText}
@@ -572,7 +561,7 @@ function NodeForm({
       )}
       {kind === "filter.rule" && (
         <>
-          <Field label="Rule">
+          <Field label={t("workflows.rule")}>
             <select
               className={selectClass}
               value={String(p.scannerId ?? 0)}
@@ -581,11 +570,9 @@ function NodeForm({
                 onChange({ params: id ? { scannerId: id } : { rule: RULE_TEMPLATES[0].rule } });
               }}
             >
-              <option value={0}>Inline rule (below)</option>
+              <option value={0}>{t("workflows.f.inlineRule")}</option>
               {(rules.data?.rules ?? []).map((r) => (
-                <option key={r.id} value={r.id}>
-                  Saved: {r.name}
-                </option>
+                <option key={r.id} value={r.id}>{t("workflows.f.saved", { name: r.name })}</option>
               ))}
             </select>
           </Field>
@@ -594,38 +581,36 @@ function NodeForm({
       )}
       {kind === "transform.rank" && (
         <>
-          <Field label="Rank by">
+          <Field label={t("workflows.f.rankBy")}>
             <OperandEditor value={(p.by as Operand) ?? { type: "indicator", field: "turnover" }} onChange={(o) => set({ by: o })} catalog={catalog} />
           </Field>
-          <Field label="Order">
+          <Field label={t("workflows.f.order")}>
             <select className={selectClass} value={String(p.dir ?? "desc")} onChange={(e) => set({ dir: e.target.value })}>
-              <option value="desc">Highest first</option>
-              <option value="asc">Lowest first</option>
+              <option value="desc">{t("workflows.f.highest")}</option>
+              <option value="asc">{t("workflows.f.lowest")}</option>
             </select>
           </Field>
         </>
       )}
       {kind === "transform.top" && (
-        <Field label="Keep the first N">
+        <Field label={t("workflows.f.keepN")}>
           <Input type="number" className="h-7 text-xs" min={1} max={200} value={Number(p.n ?? 10)} onChange={(e) => set({ n: Number(e.target.value) })} />
         </Field>
       )}
       {kind === "transform.combine" && (
-        <Field label="Combine inputs">
+        <Field label={t("workflows.f.combine")}>
           <select className={selectClass} value={String(p.mode ?? "union")} onChange={(e) => set({ mode: e.target.value })}>
-            <option value="union">Union (in any input)</option>
-            <option value="intersect">Intersection (in every input)</option>
+            <option value="union">{t("workflows.f.union")}</option>
+            <option value="intersect">{t("workflows.f.intersection")}</option>
           </select>
         </Field>
       )}
       {kind === "output.alert" && (
         <label className="flex items-center gap-2 font-mono text-[10.5px]">
-          <input type="checkbox" checked={Boolean(p.push)} onChange={(e) => set({ push: e.target.checked })} />
-          Web push to my devices (linked channels from Alerts → Channels also receive it)
-        </label>
+          <input type="checkbox" checked={Boolean(p.push)} onChange={(e) => set({ push: e.target.checked })} />{t("workflows.f.webPush")}</label>
       )}
       {kind === "output.report" && (
-        <Field label="Report title">
+        <Field label={t("workflows.f.reportTitle")}>
           <Input className="h-7 text-xs" value={String(p.title ?? "")} maxLength={80} onChange={(e) => set({ title: e.target.value })} />
         </Field>
       )}
@@ -638,21 +623,19 @@ function RunView({ run, onInspectStock }: { run: WorkflowRun | null; onInspectSt
     return (
       <Card>
         <CardHeader>
-          <CardTitle>Last run</CardTitle>
+          <CardTitle>{t("workflows.lastRun")}</CardTitle>
         </CardHeader>
-        <EmptyState className="m-2.5 min-h-[160px] flex-1">Run or test the workflow, or open a run from the history, to see its outputs and log.</EmptyState>
+        <EmptyState className="m-2.5 min-h-[160px] flex-1">{t("workflows.lastRunEmpty")}</EmptyState>
       </Card>
     );
   }
   return (
     <Card>
       <CardHeader>
-        <CardTitle>
-          Run #{run.id} · {run.dryRun ? "test" : run.trigger}
-        </CardTitle>
+        <CardTitle>{t("workflows.runTitle", { id: run.id, trigger: run.dryRun ? t("workflows.testLower") : run.trigger })}</CardTitle>
         <div className="flex items-center gap-2 font-mono text-[10px]">
           <span className={run.status === "ok" ? "text-emerald-600 dark:text-emerald-400" : "text-rose-500"}>{run.status}</span>
-          <span className="text-muted-foreground">scan date {run.asOf ?? "n/a"}</span>
+          <span className="text-muted-foreground">{t("workflows.scanDate", { date: run.asOf ?? "n/a" })}</span>
           <a className="inline-flex items-center gap-1 text-muted-foreground hover:text-foreground" href={quantApi.workflowReportUrl(run.id)} download>
             <Download className="h-3 w-3" /> CSV
           </a>
@@ -661,14 +644,14 @@ function RunView({ run, onInspectStock }: { run: WorkflowRun | null; onInspectSt
       {run.error && <div className="border-b border-border px-2.5 py-1 font-mono text-[10.5px] text-rose-500">{run.error}</div>}
       <div className="grid flex-1 grid-cols-1 gap-0 lg:grid-cols-2">
         <div className="border-border lg:border-r">
-          <div className="px-2.5 py-1 font-mono text-[10px] uppercase text-muted-foreground">Outputs</div>
-          {(run.outputs ?? []).length === 0 && <div className="px-2.5 pb-2 font-mono text-[10.5px] text-muted-foreground">No outputs.</div>}
+          <div className="px-2.5 py-1 font-mono text-[10px] uppercase text-muted-foreground">{t("workflows.outputs")}</div>
+          {(run.outputs ?? []).length === 0 && <div className="px-2.5 pb-2 font-mono text-[10.5px] text-muted-foreground">{t("workflows.noOutputs")}</div>}
           {(run.outputs ?? []).map((o) => (
             <div key={o.nodeId} className="border-t border-border/60 px-2.5 py-1.5 font-mono text-[11px]">
               <div className="flex items-center justify-between gap-2">
                 <span className="font-semibold">{o.title || o.label}</span>
                 <span className={cn("text-[10px]", o.applied ? "text-emerald-600 dark:text-emerald-400" : "text-muted-foreground")}>
-                  {o.applied ? "applied" : run.dryRun ? "dry run" : "not applied"} · {o.items.length}
+                  {o.applied ? t("workflows.applied") : run.dryRun ? t("workflows.dryRun") : t("workflows.notApplied")} · {o.items.length}
                 </span>
               </div>
               {o.message && <div className="text-[10px] text-muted-foreground">{o.message}</div>}
@@ -690,7 +673,7 @@ function RunView({ run, onInspectStock }: { run: WorkflowRun | null; onInspectSt
           ))}
         </div>
         <div>
-          <div className="px-2.5 py-1 font-mono text-[10px] uppercase text-muted-foreground">Log</div>
+          <div className="px-2.5 py-1 font-mono text-[10px] uppercase text-muted-foreground">{t("workflows.log")}</div>
           <table className="w-full font-mono text-[10.5px] tabular">
             <tbody>
               {run.log.map((l) => (
@@ -723,31 +706,31 @@ function RunHistory({ workflow, onOpen }: { workflow: Workflow | null; onOpen: (
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Run history</CardTitle>
+        <CardTitle>{t("workflows.runHistory")}</CardTitle>
       </CardHeader>
       {!workflow ? (
-        <EmptyState className="m-2.5 min-h-[120px] flex-1">Save the workflow to keep a run history.</EmptyState>
+        <EmptyState className="m-2.5 min-h-[120px] flex-1">{t("workflows.saveForHistory")}</EmptyState>
       ) : runs.isLoading ? (
         <Skeleton className="m-2.5 h-20" />
       ) : (runs.data?.runs.length ?? 0) === 0 ? (
-        <EmptyState className="m-2.5 min-h-[120px] flex-1">No runs yet.</EmptyState>
+        <EmptyState className="m-2.5 min-h-[120px] flex-1">{t("workflows.noRuns")}</EmptyState>
       ) : (
         <div className="relative min-h-[180px] flex-1">
           <div className="absolute inset-0 overflow-auto">
           <table className="w-full font-mono text-[11px] tabular">
             <thead className="sticky top-0 bg-card">
               <tr className="border-b border-border text-[10px] uppercase text-muted-foreground">
-                <th className="px-2.5 py-1 text-left font-normal">Started</th>
-                <th className="px-2 py-1 text-left font-normal">Trigger</th>
-                <th className="px-2 py-1 text-left font-normal">Status</th>
-                <th className="px-2.5 py-1 text-left font-normal">Scan date</th>
+                <th className="px-2.5 py-1 text-left font-normal">{t("workflows.started")}</th>
+                <th className="px-2 py-1 text-left font-normal">{t("workflows.trigger")}</th>
+                <th className="px-2 py-1 text-left font-normal">{t("common.status")}</th>
+                <th className="px-2.5 py-1 text-left font-normal">{t("workflows.scanDateCol")}</th>
               </tr>
             </thead>
             <tbody>
               {runs.data!.runs.map((r) => (
                 <tr key={r.id} className="cursor-pointer border-b border-border/50 hover:bg-accent/30" onClick={() => open.mutate(r.id)}>
                   <td className="px-2.5 py-1">{when(r.startedAt)}</td>
-                  <td className="px-2 py-1 text-muted-foreground">{r.dryRun ? "test" : r.trigger}</td>
+                  <td className="px-2 py-1 text-muted-foreground">{r.dryRun ? t("workflows.testLower") : r.trigger}</td>
                   <td className={cn("px-2 py-1", r.status === "ok" ? "text-emerald-600 dark:text-emerald-400" : r.status === "failed" ? "text-rose-500" : "text-muted-foreground")} title={r.error}>
                     {r.status}
                   </td>

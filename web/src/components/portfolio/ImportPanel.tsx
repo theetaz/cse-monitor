@@ -8,6 +8,7 @@ import { IMPORT_FORMATS, portfolioApi, type ImportPreview } from "@/lib/api/port
 import { fmtNum, fmtSign } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { Basis, EmptyState, ErrorLine, fieldLabel, invalidateBooks, selectClass, short } from "./common";
+import { t } from "@/lib/i18n";
 
 const STATUS_STYLE: Record<string, string> = {
   new: "text-emerald-600 dark:text-emerald-400",
@@ -75,12 +76,12 @@ export function ImportPanel({ portfolioId, portfolioName }: { portfolioId: numbe
         <CardHeader>
           <div className="flex items-center gap-2">
             <FileUp className="h-3.5 w-3.5 text-amber-500" />
-            <CardTitle>Import into “{portfolioName}”</CardTitle>
+            <CardTitle>{t("portfolio.im.into", { portfolioName: portfolioName })}</CardTitle>
           </div>
         </CardHeader>
         <div className="space-y-2.5 p-2.5">
           <div>
-            <label className={fieldLabel}>File format</label>
+            <label className={fieldLabel}>{t("portfolio.im.format")}</label>
             <select
               value={format}
               onChange={(e) => {
@@ -105,7 +106,7 @@ export function ImportPanel({ portfolioId, portfolioName }: { portfolioId: numbe
             className="flex cursor-pointer flex-col items-center justify-center gap-1 border border-dashed border-border bg-background px-3 py-5 text-center font-mono text-[11px] text-muted-foreground hover:border-primary"
           >
             <FileUp className="h-5 w-5" />
-            {file ? <span className="text-foreground">{file.name}</span> : <span>Drop a CSV or XLSX export, or click to choose</span>}
+            {file ? <span className="text-foreground">{file.name}</span> : <span>{t("portfolio.im.drop")}</span>}
             <input
               ref={input}
               type="file"
@@ -116,33 +117,25 @@ export function ImportPanel({ portfolioId, portfolioName }: { portfolioId: numbe
           </label>
           <div className="flex flex-wrap gap-1.5 font-mono text-[10.5px]">
             <a href={portfolioApi.templateUrl("trades")} className="inline-flex items-center gap-1 border border-border px-1.5 py-0.5 text-muted-foreground hover:text-foreground">
-              <Download className="h-3 w-3" /> Trades template
-            </a>
+              <Download className="h-3 w-3" />{" "}{t("portfolio.im.tplTrades")}</a>
             <a href={portfolioApi.templateUrl("holdings")} className="inline-flex items-center gap-1 border border-border px-1.5 py-0.5 text-muted-foreground hover:text-foreground">
-              <Download className="h-3 w-3" /> Holdings template
-            </a>
+              <Download className="h-3 w-3" />{" "}{t("portfolio.im.tplHoldings")}</a>
           </div>
           <ul className="space-y-1 font-mono text-[10.5px] leading-relaxed text-muted-foreground">
             <li>
-              <span className="text-foreground">ATrad blotter</span>: Security ID, Side, Filled Qty, Gross Average Price, dates. Status rows of
-              one order merge into its latest fill; re-importing updates it.
-            </li>
+              <span className="text-foreground">ATrad blotter</span>{t("portfolio.im.atradDesc")}</li>
             <li>
-              <span className="text-foreground">CSE trade history</span>: Date, Security, Description (Purchase / Sale), Number of shares,
-              Price. Fees estimated at 1.12%.
-            </li>
+              <span className="text-foreground">CSE trade history</span>{t("portfolio.im.cseDesc")}</li>
             <li>
-              <span className="text-foreground">ATrad portfolio, JBS, holdings template</span>: a holdings snapshot; the preview shows the
-              adjustment trades that make this portfolio match it.
-            </li>
-            <li>Day/month order is read from the file; ambiguous or unreadable dates are reported, never replaced with today.</li>
+              <span className="text-foreground">ATrad portfolio, JBS, holdings template</span>{t("portfolio.im.snapDesc")}</li>
+            <li>{t("portfolio.im.dates")}</li>
           </ul>
         </div>
       </Card>
 
       <Card>
         <CardHeader>
-          <CardTitle>{result ? "Imported" : "Preview"}</CardTitle>
+          <CardTitle>{result ? t("portfolio.im.imported") : t("reports.preview")}</CardTitle>
           {preview && (
             <div className="flex flex-wrap items-center gap-1.5">
               <Badge variant="sky">{preview.formatLabel || preview.format}</Badge>
@@ -157,28 +150,22 @@ export function ImportPanel({ portfolioId, portfolioName }: { portfolioId: numbe
         </CardHeader>
         <div className="flex flex-1 flex-col gap-2 p-2.5">
           {doPreview.isPending ? (
-            <EmptyState className="flex-1">Reading the file…</EmptyState>
+            <EmptyState className="flex-1">{t("portfolio.im.reading")}</EmptyState>
           ) : doPreview.isError ? (
             <EmptyState className="flex-1 text-rose-500">{(doPreview.error as Error).message}</EmptyState>
           ) : result ? (
             <div className="flex flex-1 flex-col items-center justify-center gap-2 border border-border p-4 text-center font-mono text-xs">
               <CheckCircle2 className="h-6 w-6 text-emerald-500" />
               {result.applied?.adjustments !== undefined ? (
-                <span>
-                  {result.applied.adjustments} adjustment trade{result.applied.adjustments === 1 ? "" : "s"} recorded on {result.applied.date}.
-                </span>
+                <span>{t("portfolio.im.adjusted", { count: result.applied.adjustments, date: result.applied.date })}</span>
               ) : (
-                <span>
-                  {result.applied?.inserted ?? 0} new, {result.applied?.updated ?? 0} updated, {result.applied?.duplicates ?? 0} already
-                  imported.
-                </span>
+                <span>{t("portfolio.im.counts", { inserted: result.applied?.inserted ?? 0, updated: result.applied?.updated ?? 0, dupes: result.applied?.duplicates ?? 0 })}</span>
               )}
               <Button variant="outline" size="xs" onClick={reset}>
-                <RotateCcw className="h-3 w-3" /> Import another file
-              </Button>
+                <RotateCcw className="h-3 w-3" />{" "}{t("portfolio.im.another")}</Button>
             </div>
           ) : !preview ? (
-            <EmptyState className="flex-1">Choose a file to see what would change before anything is saved.</EmptyState>
+            <EmptyState className="flex-1">{t("portfolio.im.choose")}</EmptyState>
           ) : (
             <>
               {(preview.warnings.length > 0 || preview.unknownSymbols.length > 0) && (
@@ -187,7 +174,7 @@ export function ImportPanel({ portfolioId, portfolioName }: { portfolioId: numbe
                     <div key={w}>{w}</div>
                   ))}
                   {preview.unknownSymbols.length > 0 && (
-                    <div>Not in today's CSE list (check the symbol): {preview.unknownSymbols.map(short).join(", ")}</div>
+                    <div>{t("portfolio.im.unknown", { short: preview.unknownSymbols.map(short).join(", ") })}</div>
                   )}
                 </div>
               )}
@@ -196,30 +183,30 @@ export function ImportPanel({ portfolioId, portfolioName }: { portfolioId: numbe
                   <table className="w-full border-collapse text-xs">
                     <thead className="sticky top-0 bg-secondary">
                       <tr className="font-mono text-[10px] uppercase text-muted-foreground">
-                        <th className="px-2 py-1 text-left">Line</th>
-                        <th className="px-2 py-1 text-left">Date</th>
-                        <th className="px-2 py-1 text-left">Symbol</th>
-                        <th className="px-2 py-1 text-left">Side</th>
-                        <th className="px-2 py-1 text-right">Shares</th>
-                        <th className="px-2 py-1 text-right">Price</th>
-                        <th className="px-2 py-1 text-right">Fees</th>
-                        <th className="px-2 py-1 text-left">Result</th>
+                        <th className="px-2 py-1 text-left">{t("portfolio.im.line")}</th>
+                        <th className="px-2 py-1 text-left">{t("calendar.date")}</th>
+                        <th className="px-2 py-1 text-left">{t("common.symbol")}</th>
+                        <th className="px-2 py-1 text-left">{t("backtest.col.side")}</th>
+                        <th className="px-2 py-1 text-right">{t("investors.col.shares")}</th>
+                        <th className="px-2 py-1 text-right">{t("common.price")}</th>
+                        <th className="px-2 py-1 text-right">{t("backtest.col.fees")}</th>
+                        <th className="px-2 py-1 text-left">{t("portfolio.im.result")}</th>
                       </tr>
                     </thead>
                     <tbody>
-                      {preview.trades.map((t) => (
-                        <tr key={`${t.line}-${t.ref}`} className="border-t border-border/50">
-                          <td className="px-2 py-0.5 font-mono text-muted-foreground">{t.line}</td>
-                          <td className="px-2 py-0.5 font-mono">{t.date}</td>
-                          <td className="px-2 py-0.5 font-mono font-semibold">{short(t.symbol)}</td>
-                          <td className="px-2 py-0.5">{t.side}</td>
-                          <td className="px-2 py-0.5 text-right tabular">{fmtNum(t.shares, 0)}</td>
-                          <td className="px-2 py-0.5 text-right tabular">{fmtNum(t.price)}</td>
-                          <td className="px-2 py-0.5 text-right tabular" title={t.feesEstimated ? "estimated at 1.12%" : undefined}>
-                            {fmtNum(t.fees)}
-                            {t.feesEstimated ? "*" : ""}
+                      {preview.trades.map((tr) => (
+                        <tr key={`${tr.line}-${tr.ref}`} className="border-t border-border/50">
+                          <td className="px-2 py-0.5 font-mono text-muted-foreground">{tr.line}</td>
+                          <td className="px-2 py-0.5 font-mono">{tr.date}</td>
+                          <td className="px-2 py-0.5 font-mono font-semibold">{short(tr.symbol)}</td>
+                          <td className="px-2 py-0.5">{tr.side}</td>
+                          <td className="px-2 py-0.5 text-right tabular">{fmtNum(tr.shares, 0)}</td>
+                          <td className="px-2 py-0.5 text-right tabular">{fmtNum(tr.price)}</td>
+                          <td className="px-2 py-0.5 text-right tabular" title={tr.feesEstimated ? t("portfolio.im.estFees") : undefined}>
+                            {fmtNum(tr.fees)}
+                            {tr.feesEstimated ? "*" : ""}
                           </td>
-                          <td className={cn("px-2 py-0.5 font-mono text-[10.5px]", STATUS_STYLE[t.status])}>{t.status}</td>
+                          <td className={cn("px-2 py-0.5 font-mono text-[10.5px]", STATUS_STYLE[tr.status])}>{tr.status}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -228,12 +215,12 @@ export function ImportPanel({ portfolioId, portfolioName }: { portfolioId: numbe
                   <table className="w-full border-collapse text-xs">
                     <thead className="sticky top-0 bg-secondary">
                       <tr className="font-mono text-[10px] uppercase text-muted-foreground">
-                        <th className="px-2 py-1 text-left">Symbol</th>
-                        <th className="px-2 py-1 text-right">Now</th>
-                        <th className="px-2 py-1 text-right">File</th>
-                        <th className="px-2 py-1 text-right">Change</th>
-                        <th className="px-2 py-1 text-right">Adjust at</th>
-                        <th className="px-2 py-1 text-left">Action</th>
+                        <th className="px-2 py-1 text-left">{t("common.symbol")}</th>
+                        <th className="px-2 py-1 text-right">{t("portfolio.im.now")}</th>
+                        <th className="px-2 py-1 text-right">{t("portfolio.im.file")}</th>
+                        <th className="px-2 py-1 text-right">{t("common.change")}</th>
+                        <th className="px-2 py-1 text-right">{t("portfolio.im.adjustAt")}</th>
+                        <th className="px-2 py-1 text-left">{t("portfolio.im.action")}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -256,7 +243,7 @@ export function ImportPanel({ portfolioId, portfolioName }: { portfolioId: numbe
               </div>
               {preview.skipped.length > 0 && (
                 <details className="font-mono text-[10.5px] text-muted-foreground">
-                  <summary className="cursor-pointer">{preview.skipped.length} row(s) skipped</summary>
+                  <summary className="cursor-pointer">{t("portfolio.im.skipped", { count: preview.skipped.length })}</summary>
                   <ul className="mt-1 max-h-32 overflow-auto">
                     {preview.skipped.map((s, i) => (
                       <li key={i}>
@@ -269,7 +256,7 @@ export function ImportPanel({ portfolioId, portfolioName }: { portfolioId: numbe
               <div className="flex flex-wrap items-end justify-between gap-2">
                 {preview.kind === "holdings" ? (
                   <div>
-                    <label className={fieldLabel}>Date the adjustments</label>
+                    <label className={fieldLabel}>{t("portfolio.im.dateAdj")}</label>
                     <input
                       type="date"
                       value={syncDate}
@@ -279,14 +266,12 @@ export function ImportPanel({ portfolioId, portfolioName }: { portfolioId: numbe
                     />
                   </div>
                 ) : (
-                  <span className="font-mono text-[10.5px] text-muted-foreground">* fees estimated at 1.12% where the file has none</span>
+                  <span className="font-mono text-[10.5px] text-muted-foreground">{t("portfolio.im.feesNote")}</span>
                 )}
                 <div className="flex gap-1.5">
-                  <Button variant="outline" onClick={reset}>
-                    Cancel
-                  </Button>
+                  <Button variant="outline" onClick={reset}>{t("common.cancel")}</Button>
                   <Button variant="default" disabled={changes === 0 || doApply.isPending} onClick={() => doApply.mutate()}>
-                    {changes === 0 ? "Nothing to change" : `Apply ${changes} change${changes === 1 ? "" : "s"}`}
+                    {changes === 0 ? t("portfolio.im.nothing") : t("portfolio.im.apply", { count: changes })}
                   </Button>
                 </div>
               </div>
@@ -294,10 +279,7 @@ export function ImportPanel({ portfolioId, portfolioName }: { portfolioId: numbe
             </>
           )}
         </div>
-        <Basis>
-          Nothing is saved until you apply. Re-importing the same file never duplicates trades: each row keeps its broker reference (ATrad
-          execution or order id, or a fingerprint of the row).
-        </Basis>
+        <Basis>{t("portfolio.im.savedNote")}</Basis>
       </Card>
     </div>
   );

@@ -11,14 +11,14 @@ import { cn } from "@/lib/utils";
 import { t } from "@/lib/i18n";
 
 function when(iso?: string): string {
-  if (!iso) return "never";
-  const t = Date.parse(iso);
-  if (!Number.isFinite(t)) return "n/a";
-  const m = Math.round((Date.now() - t) / 60_000);
-  if (m < 1) return "just now";
-  if (m < 60) return `${m}m ago`;
-  if (m < 48 * 60) return `${Math.round(m / 60)}h ago`;
-  return `${Math.round(m / 1440)}d ago`;
+  if (!iso) return t("workflows.never");
+  const ms = Date.parse(iso);
+  if (!Number.isFinite(ms)) return "n/a";
+  const m = Math.round((Date.now() - ms) / 60_000);
+  if (m < 1) return t("common.justNow");
+  if (m < 60) return t("alerts.nb.mAgo", { m });
+  if (m < 48 * 60) return t("alerts.nb.hAgo", { h: Math.round(m / 60) });
+  return t("news.feeds.dAgo", { d: Math.round(m / 1440) });
 }
 
 function FeedRow({ f, busy, onPause, onRefresh, onDelete }: {
@@ -28,7 +28,7 @@ function FeedRow({ f, busy, onPause, onRefresh, onDelete }: {
   onRefresh: () => void;
   onDelete: () => void;
 }) {
-  const state = f.paused ? "PAUSED" : f.lastError ? "ERROR" : f.lastOkAt ? "OK" : "PENDING";
+  const state = f.paused ? t("news.feeds.st.paused") : f.lastError ? t("news.feeds.st.error") : f.lastOkAt ? t("news.feeds.st.ok") : t("news.feeds.st.pending");
   return (
     <li className="px-3 py-1.5">
       <div className="flex items-center justify-between gap-2">
@@ -36,7 +36,7 @@ function FeedRow({ f, busy, onPause, onRefresh, onDelete }: {
           {f.title || f.url}
         </span>
         <span className="flex shrink-0 items-center gap-0.5">
-          <Button size="xs" variant="ghost" disabled={busy} onClick={onPause} title={f.paused ? "Resume fetching" : "Pause fetching"}>
+          <Button size="xs" variant="ghost" disabled={busy} onClick={onPause} title={f.paused ? t("news.feeds.resume") : t("news.feeds.pause")}>
             {f.paused ? <Play className="h-3 w-3" /> : <Pause className="h-3 w-3" />}
           </Button>
           <Button size="xs" variant="ghost" disabled={busy || f.paused} onClick={onRefresh} title={t("news.feeds.fetch")}>
@@ -58,10 +58,10 @@ function FeedRow({ f, busy, onPause, onRefresh, onDelete }: {
         >
           {state}
         </span>
-        <span>{f.format || "feed"}</span>
-        <span>{f.itemCount} items</span>
-        <span title={f.lastFetchAt}>fetched {when(f.lastFetchAt)}</span>
-        {f.failures > 0 && <span>{f.failures} failures</span>}
+        <span>{f.format || t("news.feeds.feed")}</span>
+        <span>{t("news.feeds.items", { count: f.itemCount })}</span>
+        <span title={f.lastFetchAt}>{t("news.feeds.fetched", { when: when(f.lastFetchAt) })}</span>
+        {f.failures > 0 && <span>{t("alerts.dev.failures", { count: f.failures })}</span>}
       </div>
       {f.lastError && <div className="truncate font-mono text-[9.5px] text-rose-600 dark:text-rose-400" title={f.lastError}>{f.lastError}</div>}
     </li>
@@ -153,7 +153,7 @@ export function MyFeedsPanel({ onOpenProfile }: { onOpenProfile?: (symbol: strin
               aria-label={t("news.feeds.urlLabel")}
             />
             <Button type="submit" size="sm" disabled={!trimmed || validate.isPending}>
-              {validate.isPending ? "Checking…" : "Check"}
+              {validate.isPending ? t("alerts.mon.checking") : t("news.feeds.check")}
             </Button>
           </form>
           {error && <div className="px-3 pt-1 font-mono text-[10px] text-rose-600 dark:text-rose-400">{error}</div>}
@@ -162,7 +162,7 @@ export function MyFeedsPanel({ onOpenProfile }: { onOpenProfile?: (symbol: strin
               <div className="flex items-center justify-between gap-2">
                 <span className="min-w-0 truncate text-[11.5px] font-medium">{preview.title}</span>
                 <Button size="xs" variant="default" disabled={add.isPending} onClick={() => add.mutate(preview.url)}>
-                  <Plus className="h-3 w-3" /> {add.isPending ? "Adding…" : "Add"}
+                  <Plus className="h-3 w-3" /> {add.isPending ? t("screener.ws.adding") : t("common.add")}
                 </Button>
               </div>
               <div className="font-mono text-[9.5px] text-muted-foreground">
@@ -183,7 +183,7 @@ export function MyFeedsPanel({ onOpenProfile }: { onOpenProfile?: (symbol: strin
           {feedsQ.isLoading ? (
             <div className="px-3 py-3 font-mono text-[11px] text-muted-foreground">{t("news.feeds.loading")}</div>
           ) : feedsQ.isError ? (
-            <div className="px-3 py-3 font-mono text-[11px] text-amber-600 dark:text-amber-400">Feeds unavailable: {(feedsQ.error as Error).message}</div>
+            <div className="px-3 py-3 font-mono text-[11px] text-amber-600 dark:text-amber-400">{t("news.feeds.unavailable", { message: (feedsQ.error as Error).message })}</div>
           ) : feeds.length === 0 ? (
             <div className="px-3 py-3 text-[11px] text-muted-foreground">{t("news.feeds.empty")}</div>
           ) : (
@@ -196,7 +196,7 @@ export function MyFeedsPanel({ onOpenProfile }: { onOpenProfile?: (symbol: strin
                   onPause={() => act.mutate({ kind: "pause", f })}
                   onRefresh={() => act.mutate({ kind: "refresh", f })}
                   onDelete={() => {
-                    if (window.confirm(`Remove "${f.title || f.url}" and its stored items?`)) act.mutate({ kind: "delete", f });
+                    if (window.confirm(t("news.feeds.confirmRemove", { name: f.title || f.url }))) act.mutate({ kind: "delete", f });
                   }}
                 />
               ))}
@@ -210,7 +210,7 @@ export function MyFeedsPanel({ onOpenProfile }: { onOpenProfile?: (symbol: strin
                   stories={myQ.data?.stories}
                   loading={myQ.isLoading}
                   error={myQ.isError ? (myQ.error as Error).message : undefined}
-                  emptyText="Your feeds have no items in the last 7 days."
+                  emptyText={t("news.feeds.emptyWeek")}
                   onOpenProfile={onOpenProfile}
                   symbol={symbol}
                   onSymbolChange={setSymbol}

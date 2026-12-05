@@ -7,70 +7,74 @@ import { DuPontSection } from "./DuPontSection";
 import { RatiosSection } from "./RatiosSection";
 import { presentSections, SeriesTable, type MetricSection, type SeriesMode } from "./SeriesTable";
 import { EmptyBlock, ErrorBlock, LoadingBlock, Notes, SegmentedControl, type MetricDef } from "./shared";
-import { t, useLang } from "@/lib/i18n";
+import { t, useLang, currentLocale } from "@/lib/i18n";
 
 type SubTab = "quarterly" | "annual" | "cashflow" | "ratios" | "dupont" | "dividends";
 
-const MONTHS = ["", "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+/** Short month name (1–12) in the interface language. */
+function monthName(m: number): string {
+  if (!(m >= 1 && m <= 12)) return "";
+  return new Date(Date.UTC(2000, m - 1, 1)).toLocaleDateString(currentLocale(), { month: "short", timeZone: "UTC" });
+}
 
 function incomeMetrics(v: FinancialsView): MetricDef[] {
   const s = v.statements;
-  const out: MetricDef[] = [{ key: "revenue", label: s.revenueLabel || "Revenue", unit: "lkr", strong: true }];
+  const out: MetricDef[] = [{ key: "revenue", label: s.revenueLabel || t("profile.col.revenue"), unit: "lkr", strong: true }];
   if (s.layout === "bank") {
     out.push(
-      { key: "interestIncome", label: "Interest income", unit: "lkr" },
-      { key: "interestExpense", label: "Interest expense", unit: "lkr" },
-      { key: "netInterestIncome", label: "Net interest income", unit: "lkr", strong: true },
-      { key: "totalOperatingIncome", label: "Total operating income", unit: "lkr" },
-      { key: "operatingExpenses", label: "Operating expenses", unit: "lkr" },
+      { key: "interestIncome", label: t("financials.metric.interestIncome"), unit: "lkr" },
+      { key: "interestExpense", label: t("financials.metric.interestExpense"), unit: "lkr" },
+      { key: "netInterestIncome", label: t("financials.metric.netInterestIncome"), unit: "lkr", strong: true },
+      { key: "totalOperatingIncome", label: t("financials.metric.totalOperatingIncome"), unit: "lkr" },
+      { key: "operatingExpenses", label: t("financials.metric.operatingExpenses"), unit: "lkr" },
     );
   }
   if (s.layout === "insurance") {
-    if (s.revenueField !== "gross_written_premium") out.push({ key: "gwp", label: "Gross written premium", unit: "lkr" });
-    out.push({ key: "netEarnedPremium", label: "Net earned premium", unit: "lkr" });
+    if (s.revenueField !== "gross_written_premium") out.push({ key: "gwp", label: t("financials.metric.gwp"), unit: "lkr" });
+    out.push({ key: "netEarnedPremium", label: t("financials.metric.netEarnedPremium"), unit: "lkr" });
   }
   out.push(
-    { key: "grossProfit", label: "Gross profit", unit: "lkr" },
-    { key: "operatingProfit", label: "Operating profit", unit: "lkr" },
-    { key: "financeCost", label: "Finance cost", unit: "lkr" },
-    { key: "pbt", label: "Profit before tax", unit: "lkr" },
-    { key: "pat", label: "Profit for the period", unit: "lkr" },
-    { key: "patOwners", label: "Profit to owners", unit: "lkr", strong: true },
+    { key: "grossProfit", label: t("financials.metric.grossProfit"), unit: "lkr" },
+    { key: "operatingProfit", label: t("financials.metric.operatingProfit"), unit: "lkr" },
+    { key: "financeCost", label: t("financials.metric.financeCost"), unit: "lkr" },
+    { key: "pbt", label: t("financials.metric.pbt"), unit: "lkr" },
+    { key: "pat", label: t("financials.metric.pat"), unit: "lkr" },
+    { key: "patOwners", label: t("financials.metric.patOwners"), unit: "lkr", strong: true },
   );
   return out;
 }
 
 const PER_SHARE: MetricDef[] = [
-  { key: "eps", label: "EPS (basic)", unit: "ps", strong: true },
-  { key: "navps", label: "NAV per share", unit: "ps" },
+  { key: "eps", get label() { return t("financials.metric.eps"); }, unit: "ps", strong: true },
+  { key: "navps", get label() { return t("financials.metric.navps"); }, unit: "ps" },
 ];
 
 const RETURNS: MetricDef[] = [
-  { key: "grossMargin", label: "Gross margin", unit: "pct" },
-  { key: "operatingMargin", label: "Operating margin", unit: "pct" },
-  { key: "netMargin", label: "Net margin", unit: "pct" },
+  { key: "grossMargin", get label() { return t("financials.metric.grossMargin"); }, unit: "pct" },
+  { key: "operatingMargin", get label() { return t("financials.metric.operatingMargin"); }, unit: "pct" },
+  { key: "netMargin", get label() { return t("financials.metric.netMargin"); }, unit: "pct" },
   { key: "roe", label: "ROE (TTM)", unit: "pct", strong: true },
   { key: "roa", label: "ROA (TTM)", unit: "pct" },
 ];
 
 const CASH_FLOW: MetricDef[] = [
-  { key: "cfo", label: "Operating cash flow", unit: "lkr", strong: true },
-  { key: "cfi", label: "Investing cash flow", unit: "lkr" },
-  { key: "cff", label: "Financing cash flow", unit: "lkr" },
-  { key: "capex", label: "Capex (PPE + intangibles)", unit: "lkr" },
-  { key: "fcf", label: "Free cash flow", unit: "lkr", strong: true },
+  { key: "cfo", get label() { return t("financials.metric.cfo"); }, unit: "lkr", strong: true },
+  { key: "cfi", get label() { return t("financials.metric.cfi"); }, unit: "lkr" },
+  { key: "cff", get label() { return t("financials.metric.cff"); }, unit: "lkr" },
+  { key: "capex", get label() { return t("financials.metric.capex"); }, unit: "lkr" },
+  { key: "fcf", get label() { return t("financials.metric.fcf"); }, unit: "lkr", strong: true },
 ];
 
 const BALANCE: MetricDef[] = [
-  { key: "totalAssets", label: "Total assets", unit: "lkr" },
-  { key: "equity", label: "Owners' equity", unit: "lkr", strong: true },
-  { key: "totalLiabilities", label: "Total liabilities", unit: "lkr" },
-  { key: "currentAssets", label: "Current assets", unit: "lkr" },
-  { key: "currentLiabilities", label: "Current liabilities", unit: "lkr" },
-  { key: "inventories", label: "Inventories", unit: "lkr" },
-  { key: "cash", label: "Cash & equivalents", unit: "lkr" },
-  { key: "loans", label: "Loans to customers", unit: "lkr" },
-  { key: "deposits", label: "Customer deposits", unit: "lkr" },
+  { key: "totalAssets", get label() { return t("financials.metric.totalAssets"); }, unit: "lkr" },
+  { key: "equity", get label() { return t("financials.metric.equity"); }, unit: "lkr", strong: true },
+  { key: "totalLiabilities", get label() { return t("financials.metric.totalLiabilities"); }, unit: "lkr" },
+  { key: "currentAssets", get label() { return t("financials.metric.currentAssets"); }, unit: "lkr" },
+  { key: "currentLiabilities", get label() { return t("financials.metric.currentLiabilities"); }, unit: "lkr" },
+  { key: "inventories", get label() { return t("financials.metric.inventories"); }, unit: "lkr" },
+  { key: "cash", get label() { return t("financials.metric.cash"); }, unit: "lkr" },
+  { key: "loans", get label() { return t("financials.metric.loans"); }, unit: "lkr" },
+  { key: "deposits", get label() { return t("financials.metric.deposits"); }, unit: "lkr" },
 ];
 
 export function FinancialsPanel({ symbol }: { symbol: string }) {
@@ -100,7 +104,7 @@ export function FinancialsPanel({ symbol }: { symbol: string }) {
   }, [v, lang]);
 
   if (q.isLoading) return <LoadingBlock />;
-  if (q.isError) return <ErrorBlock error={q.error} what="financial statements" />;
+  if (q.isError) return <ErrorBlock error={q.error} what={t("financials.fp.statements")} />;
   if (!v) return null;
 
   const s = v.statements;
@@ -116,7 +120,7 @@ export function FinancialsPanel({ symbol }: { symbol: string }) {
           <Badge variant="outline">{t("financials.layout", { layout: s.layout || "corporate" })}</Badge>
           <span>
             {t("financials.coverage", {
-              fye: MONTHS[s.fyeMonth] || "n/a",
+              fye: monthName(s.fyeMonth) || "n/a",
               quarters: cov.quarters,
               first: cov.firstPeriod ?? "n/a",
               last: cov.lastPeriod ?? "n/a",
@@ -151,18 +155,15 @@ export function FinancialsPanel({ symbol }: { symbol: string }) {
           {sub === "quarterly" && (
             <div className="space-y-1.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="font-mono text-[10px] text-muted-foreground">
-                  Discrete quarters (italic = derived from cumulative figures, * = input flagged for review). The
-                  leading column is the trailing twelve months at the latest quarter.
-                </span>
+                <span className="font-mono text-[10px] text-muted-foreground">{t("financials.fp.discreteHint")}</span>
                 <SegmentedControl<SeriesMode>
                   value={qMode}
                   onChange={setQMode}
                   options={[
                     { id: "value", label: "3M" },
-                    { id: "ttm", label: "TTM", title: t("financials.mode.ttmTitle") },
-                    { id: "yoy", label: "YoY %" },
-                    { id: "qoq", label: "QoQ %" },
+                    { id: "ttm", label: t("financials.fp.ttm"), title: t("financials.mode.ttmTitle") },
+                    { id: "yoy", label: t("financials.fp.yoy") },
+                    { id: "qoq", label: t("investors.sort.qoqPct") },
                   ]}
                 />
               </div>
@@ -182,16 +183,13 @@ export function FinancialsPanel({ symbol }: { symbol: string }) {
           {sub === "annual" && (
             <div className="space-y-1.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="font-mono text-[10px] text-muted-foreground">
-                  Fiscal years covered: {cov.years.length > 0 ? cov.years.join(", ") : "none"} — from Q4 / year-end
-                  filings or four aligned quarters; history grows as older filings are parsed.
-                </span>
+                <span className="font-mono text-[10px] text-muted-foreground">{t("financials.fp.fyCovered", { years: cov.years.length > 0 ? cov.years.join(", ") : t("common.none") })}</span>
                 <SegmentedControl<SeriesMode>
                   value={aMode}
                   onChange={setAMode}
                   options={[
                     { id: "value", label: t("financials.mode.values") },
-                    { id: "yoy", label: "YoY %" },
+                    { id: "yoy", label: t("financials.fp.yoy") },
                   ]}
                 />
               </div>
@@ -216,7 +214,7 @@ export function FinancialsPanel({ symbol }: { symbol: string }) {
 
       {s.sources && s.sources.length > 0 && (
         <details className="font-mono text-[10px] text-muted-foreground">
-          <summary className="cursor-pointer">Source filings ({s.sources.length})</summary>
+          <summary className="cursor-pointer">{t("financials.fp.sources", { count: s.sources.length })}</summary>
           <ul className="mt-1 space-y-0.5">
             {s.sources.map((u) => (
               <li key={u}>
@@ -247,10 +245,7 @@ function CashFlowView({
   return (
     <div className="space-y-1.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="font-mono text-[10px] text-muted-foreground">
-          From the statement of cash flows. Free cash flow = operating cash flow − purchases of property, plant &amp;
-          equipment and intangibles. Quarters are differences of year-to-date figures.
-        </span>
+        <span className="font-mono text-[10px] text-muted-foreground">{t("financials.fp.cfHint")}</span>
         <SegmentedControl<"annual" | "quarterly">
           value={mode}
           onChange={setMode}

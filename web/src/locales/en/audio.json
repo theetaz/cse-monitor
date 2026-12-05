@@ -1,0 +1,26 @@
+{
+  "speech": {
+    "intro": "Colombo market brief.",
+    "aspi": "The All Share Price Index is at {value}, {move}.",
+    "sl20": "The S and P Sri Lanka 20 is at {value}, {move}.",
+    "up": "up {pct} percent",
+    "down": "down {pct} percent",
+    "unchanged": "unchanged",
+    "breadth": "{up} shares advanced and {down} declined.",
+    "headline": "From {source}. {title}.{summary}"
+  },
+  "briefLabel": "Market brief ({status})",
+  "failed": "speech failed: {error}",
+  "noSpeech": "This browser has no built-in speech synthesis",
+  "na": "audio n/a",
+  "listen": "Listen to the news",
+  "prev": "Previous item",
+  "next": "Next item",
+  "pause": "Pause",
+  "play": "Play the news aloud",
+  "noHeadlines": "No headlines to read",
+  "playTitle": "Read the brief and headlines aloud (browser speech)",
+  "rate": "Speaking rate",
+  "noVoice": "This browser has no {language} voice, so the brief is read in English. Headlines are always read as published.",
+  "englishVoice": "EN voice"
+}

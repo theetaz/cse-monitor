@@ -15,6 +15,7 @@ import { deltaTone, fmtCompact, fmtSign } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { lkrSymbol } from "@/lib/format";
 import { useT } from "@/lib/i18n";
+import { sectorLabel } from "@/lib/i18n/serverLabels";
 
 export type ScreenerPreset =
   | "all"
@@ -138,7 +139,7 @@ export function FilterSidebar({
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="truncate text-[11px] font-medium text-foreground" title={sec.indexName}>
-                    {sec.name}
+                    {sectorLabel(sec.name)}
                   </span>
                   <span className={cn("tabular text-[10.5px] font-semibold shrink-0", deltaTone(sec.pct))}>
                     {fmtSign(sec.pct)}%

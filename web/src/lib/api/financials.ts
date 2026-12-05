@@ -1,4 +1,5 @@
 import { fetchJSON } from "@/lib/api";
+import { t } from "@/lib/i18n";
 
 // Financials and valuation views (backend: internal/store/financials.go). Every value may be null
 // when its inputs were not parsed; the accompanying reason says why.
@@ -272,13 +273,13 @@ export function dcfValue(
   discountPct: number,
   years: number,
 ): { perShare: number; pvExplicit: number; pvTerminal: number } | { error: string } {
-  if (!(shares > 0)) return { error: "issued shares unknown" };
-  if (!(years >= 1 && years <= 30)) return { error: "years must be 1–30" };
+  if (!(shares > 0)) return { error: t("financials.dcf.errShares") };
+  if (!(years >= 1 && years <= 30)) return { error: t("financials.dcf.errYears") };
   const r = discountPct / 100;
   const g = growthPct / 100;
   const gt = terminalPct / 100;
-  if (r <= gt) return { error: "discount rate must exceed terminal growth" };
-  if (r <= -1 || g <= -1) return { error: "rates out of range" };
+  if (r <= gt) return { error: t("financials.dcf.errRate") };
+  if (r <= -1 || g <= -1) return { error: t("financials.dcf.errRange") };
   let cf = base;
   let pvExplicit = 0;
   for (let t = 1; t <= years; t++) {

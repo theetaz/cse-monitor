@@ -8,8 +8,7 @@ import { researchApi } from "@/lib/api/research";
 import { fmtNum } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { fieldLabel, selectClass, short } from "@/components/portfolio/common";
-
-export const NOT_ADVICE = "Illustration from stored history only. Not a forecast and not investment advice.";
+import { t } from "@/lib/i18n";
 
 /** Small segmented control in the terminal style. */
 export function Segmented<T extends string | number>({
@@ -83,7 +82,7 @@ export function NumberInput({
 }
 
 /** Bulleted list of assumptions / notes under a result. */
-export function Assumptions({ items, title = "Assumptions", className }: { items?: string[]; title?: string; className?: string }) {
+export function Assumptions({ items, title = t("backtest.assumptions"), className }: { items?: string[]; title?: string; className?: string }) {
   if (!items || items.length === 0) return null;
   return (
     <div className={cn("border-t border-border px-2.5 py-1.5 font-mono text-[10px] leading-relaxed text-muted-foreground", className)}>
@@ -139,16 +138,16 @@ export function UniversePicker({
   const indices = useQuery({ queryKey: ["chart-indices"], queryFn: chartsApi.indices, staleTime: 10 * 60_000, enabled: value.scope === "sector" });
   const sectors = (indices.data?.indices ?? []).filter((i) => i.kind === "sector");
   const labels: Record<ScanUniverse["scope"], string> = {
-    all: "All equities",
+    all: t("quant.universe.all"),
     sl20: "S&P SL20",
-    sector: "Sector",
-    watchlist: "Watchlist",
-    portfolio: "Portfolio",
-    symbols: "Symbols",
+    sector: t("common.sector"),
+    watchlist: t("common.watchlist"),
+    portfolio: t("common.portfolio"),
+    symbols: t("workflows.f.symbols"),
   };
   return (
     <div className="grid grid-cols-[minmax(0,9rem)_minmax(0,1fr)] gap-2">
-      <Field label="Universe">
+      <Field label={t("quant.universe.label")}>
         <select className={selectClass} value={value.scope} onChange={(e) => onChange({ scope: e.target.value as ScanUniverse["scope"] })}>
           {scopes.map((s) => (
             <option key={s} value={s}>
@@ -158,7 +157,7 @@ export function UniversePicker({
         </select>
       </Field>
       {value.scope === "symbols" && (
-        <Field label="Symbols (comma or space separated)">
+        <Field label={t("quant.universe.symbolsList")}>
           <Input
             className="h-7 text-xs uppercase"
             list="pf-stocks"
@@ -177,9 +176,9 @@ export function UniversePicker({
         </Field>
       )}
       {value.scope === "watchlist" && (
-        <Field label="Watchlist">
+        <Field label={t("common.watchlist")}>
           <select className={selectClass} value={value.id ?? ""} onChange={(e) => onChange({ scope: "watchlist", id: Number(e.target.value) || undefined })}>
-            <option value="">{watchlists.isLoading ? "Loading…" : "Pick a watchlist"}</option>
+            <option value="">{watchlists.isLoading ? t("common.loading") : t("workflows.f.pickWatchlist")}</option>
             {(watchlists.data?.watchlists ?? []).map((w) => (
               <option key={w.id} value={w.id}>
                 {w.name}
@@ -189,9 +188,9 @@ export function UniversePicker({
         </Field>
       )}
       {value.scope === "portfolio" && (
-        <Field label="Portfolio">
+        <Field label={t("common.portfolio")}>
           <select className={selectClass} value={value.id ?? ""} onChange={(e) => onChange({ scope: "portfolio", id: Number(e.target.value) || undefined })}>
-            <option value="">{portfolios.isLoading ? "Loading…" : "Pick a portfolio"}</option>
+            <option value="">{portfolios.isLoading ? t("common.loading") : t("workflows.f.pickPortfolio")}</option>
             {(portfolios.data?.portfolios ?? []).map((p) => (
               <option key={p.id} value={p.id}>
                 {p.name}
@@ -201,9 +200,9 @@ export function UniversePicker({
         </Field>
       )}
       {value.scope === "sector" && (
-        <Field label="Sector">
+        <Field label={t("common.sector")}>
           <select className={selectClass} value={value.sector ?? ""} onChange={(e) => onChange({ scope: "sector", sector: e.target.value })}>
-            <option value="">{indices.isLoading ? "Loading…" : sectors.length ? "Pick a sector" : "No sector indices stored"}</option>
+            <option value="">{indices.isLoading ? t("common.loading") : sectors.length ? t("workflows.f.pickSector") : t("quant.universe.noSectors")}</option>
             {sectors.map((s) => (
               <option key={s.code} value={s.name}>
                 {s.name}
@@ -214,7 +213,7 @@ export function UniversePicker({
       )}
       {(value.scope === "all" || value.scope === "sl20") && (
         <div className="self-end pb-1 font-mono text-[10px] text-muted-foreground">
-          {value.scope === "all" ? "Every listed equity with stored candles." : "Current S&P SL20 constituents (from live quotes)."}
+          {value.scope === "all" ? t("quant.universe.allNote") : t("quant.universe.sl20Note")}
         </div>
       )}
     </div>

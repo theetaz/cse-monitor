@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Braces, CircleHelp, Database, ExternalLink, LogIn, LogOut, Moon, Radio, Search, Sun } from "lucide-react";
+import { Braces, CircleHelp, Database, ExternalLink, LayoutTemplate, LogIn, LogOut, Moon, MoreVertical, Radio, Search, Sun } from "lucide-react";
 import { NotificationBell } from "@/components/alerts/NotificationBell";
 import { LayoutMenu } from "@/components/workspace/LayoutMenu";
 import { openHelp } from "@/lib/help";
@@ -8,7 +8,9 @@ import { Button } from "@/components/ui/button";
 import { deltaTone, fmtCompact, fmtDate, fmtNum, fmtSign, lkrSymbol } from "@/lib/format";
 import { useT } from "@/lib/i18n";
 import { richT } from "@/lib/i18n/rich";
-import { LanguageSwitcher } from "@/components/i18n/LanguageSwitcher";
+import { LanguageSettings, LanguageSwitcher } from "@/components/i18n/LanguageSwitcher";
+import { Popover } from "@/components/watchlist/Popover";
+import { useWorkspace } from "@/hooks/useWorkspace";
 import { api, type HealthInfo, type MarketOverview } from "@/lib/api";
 import { ensureSession } from "@/lib/session";
 import type { Theme } from "@/hooks/useTheme";
@@ -118,7 +120,7 @@ export function TopBar({
                 overview?.isOpen ? "bg-emerald-500" : "bg-primary"
               )}
             />
-            {overview?.isOpen ? t("shell.live") : t("shell.closed")}
+            <span className="max-sm:sr-only">{overview?.isOpen ? t("shell.live") : t("shell.closed")}</span>
           </span>
         </div>
 
@@ -190,14 +192,18 @@ export function TopBar({
               <span className="hidden xl:inline">{t("shell.popOut")}</span>
             </Button>
           )}
-          <LayoutMenu />
-          <LanguageSwitcher />
+          {/* On phones the layout, language, help, theme and account controls move into the
+              overflow menu so the bar fits 360px in every language. */}
+          <LayoutMenu triggerClassName="max-sm:hidden" />
+          <div className="max-sm:hidden">
+            <LanguageSwitcher />
+          </div>
           <NotificationBell onOpenAlerts={() => onSelectDesk("alerts")} />
           <Button
             variant="outline"
             size="xs"
             onClick={() => openHelp()}
-            className="h-5 w-6 p-0 rounded-[2px]"
+            className="h-5 w-6 p-0 rounded-[2px] max-sm:hidden"
             aria-label={t("shell.help")}
             title={t("shell.helpTitle")}
             data-tour="help"
@@ -208,7 +214,7 @@ export function TopBar({
             variant="outline"
             size="xs"
             onClick={onToggleTheme}
-            className="h-5 w-6 p-0 rounded-[2px]"
+            className="h-5 w-6 p-0 rounded-[2px] max-sm:hidden"
             aria-label={t("shell.toggleTheme")}
             title={t("shell.switchTheme", { theme: theme === "dark" ? t("shell.themeDaylight") : t("shell.themeObsidian") })}
           >
@@ -216,7 +222,7 @@ export function TopBar({
           </Button>
 
           {/* Optional Google OAuth Account Control (fixed min-w prevents CLS) */}
-          <div className="relative min-w-[72px] text-right">
+          <div className="relative min-w-[72px] text-right max-sm:hidden">
             {authQuery.data?.authenticated && authQuery.data.user ? (
               <div className="inline-flex h-5 items-center gap-1 rounded-[2px] border border-border bg-secondary px-1.5 font-mono text-[10px]">
                 {authQuery.data.user.avatarUrl && (
@@ -270,6 +276,12 @@ export function TopBar({
               </div>
             )}
           </div>
+          <OverflowMenu
+            theme={theme}
+            onToggleTheme={onToggleTheme}
+            auth={authQuery.data}
+            onSignOut={() => logoutMut.mutate()}
+          />
         </div>
       </div>
 
@@ -371,5 +383,105 @@ export function TopBar({
         </div>
       </div>
     </header>
+  );
+}
+
+/** Phone-only menu for the controls that do not fit in the top bar below 640px. */
+function OverflowMenu({
+  theme,
+  onToggleTheme,
+  auth,
+  onSignOut,
+}: {
+  theme: Theme;
+  onToggleTheme: () => void;
+  auth?: Awaited<ReturnType<typeof api.authMe>>;
+  onSignOut: () => void;
+}) {
+  const t = useT();
+  const ws = useWorkspace();
+  const [open, setOpen] = useState(false);
+  const close = () => setOpen(false);
+  const item =
+    "flex w-full items-center gap-2 px-2.5 py-2 text-left text-[12px] text-foreground hover:bg-accent cursor-pointer";
+  return (
+    <div className="relative sm:hidden">
+      <Button
+        variant="outline"
+        size="xs"
+        onClick={() => setOpen((v) => !v)}
+        className="h-5 w-6 p-0 rounded-[2px]"
+        aria-label={t("shell.more")}
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        title={t("shell.more")}
+        data-tour="more"
+      >
+        <MoreVertical className="h-3 w-3" />
+      </Button>
+      <Popover open={open} onClose={close} className="w-[min(18rem,calc(100vw-1rem))] max-h-[80vh] overflow-y-auto py-1">
+        <div className="px-2.5 pb-1 pt-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-primary">
+          {t("shell.language.title")}
+        </div>
+        <LanguageSettings />
+        <div className="my-1 border-t border-border" />
+        <button
+          type="button"
+          className={item}
+          onClick={() => {
+            close();
+            ws.setUi({ layoutMenuOpen: true });
+          }}
+        >
+          <LayoutTemplate className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+          {t("shell.lay.layouts")}
+        </button>
+        <button
+          type="button"
+          className={item}
+          onClick={() => {
+            close();
+            openHelp();
+          }}
+        >
+          <CircleHelp className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+          {t("shell.help")}
+        </button>
+        <button type="button" className={item} onClick={onToggleTheme}>
+          {theme === "dark" ? (
+            <Sun className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+          ) : (
+            <Moon className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+          )}
+          {t("shell.switchTheme", { theme: theme === "dark" ? t("shell.themeDaylight") : t("shell.themeObsidian") })}
+        </button>
+        <div className="my-1 border-t border-border" />
+        {auth?.authenticated && auth.user ? (
+          <button
+            type="button"
+            className={item}
+            onClick={() => {
+              close();
+              onSignOut();
+            }}
+          >
+            <LogOut className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+            <span className="truncate">
+              {t("shell.signOut")} · {auth.user.name.split(" ")[0]}
+            </span>
+          </button>
+        ) : auth?.googleEnabled ? (
+          <a href="/api/v1/auth/google/login" className={item}>
+            <LogIn className="h-3.5 w-3.5 shrink-0 text-amber-500" />
+            {t("shell.signIn")}
+          </a>
+        ) : (
+          <div className="flex items-center gap-2 px-2.5 py-2 text-[12px] text-muted-foreground">
+            <LogIn className="h-3.5 w-3.5 shrink-0" />
+            <span className="font-semibold text-foreground">{t("shell.guest")}</span>
+          </div>
+        )}
+      </Popover>
+    </div>
   );
 }

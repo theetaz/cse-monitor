@@ -20,6 +20,11 @@ type Config struct {
 	APIKey  string `json:"apiKey"`
 	Model   string `json:"model"`
 
+	// Lang is the interface language ("en", "si" or "ta") the answer should be written in. It is
+	// set by the server from the request (X-UI-Language) or the stored preference, never by the
+	// browser's stored LLM settings. See LanguageInstruction.
+	Lang string `json:"-"`
+
 	// userBaseURL is set by ResolveConfig when BaseURL came from the request
 	// rather than from server configuration.
 	userBaseURL bool
@@ -71,6 +76,7 @@ func ResolveConfig(override Config) Config {
 	if cfg.Model == "" {
 		cfg.Model = "gpt-4o-mini"
 	}
+	cfg.Lang = strings.ToLower(strings.TrimSpace(override.Lang))
 	return cfg
 }
 
@@ -122,7 +128,7 @@ func Complete(ctx context.Context, cfg Config, messages []Message) (string, erro
 	endpoint := strings.TrimRight(cfg.BaseURL, "/") + "/chat/completions"
 	payload := map[string]any{
 		"model":       cfg.Model,
-		"messages":    messages,
+		"messages":    withLanguage(messages, cfg.Lang),
 		"temperature": 0.25,
 	}
 	body, err := json.Marshal(payload)

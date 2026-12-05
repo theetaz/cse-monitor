@@ -14,5 +14,19 @@
   "none": "none",
   "title": "Reports",
   "footer": "PDFs are built on the server from stored data; each section names its source and as-of date.",
-  "download": "Download PDF"
+  "download": "Download PDF",
+  "ts": {
+    "use": "Use {symbol}",
+    "err": "Could not build the tear-sheet: {msg}",
+    "valuation": "Valuation: {reasons}",
+    "asOf": " (as of {asOf})"
+  },
+  "wrap": {
+    "err": "Could not build the market wrap: {msg}",
+    "week": "{v}% week",
+    "ytd": "· {v}% YTD",
+    "weekOf": "Week of {date} · {count, plural, one {# session} other {# sessions}}",
+    "inProgress": "(in progress)",
+    "breadth": "Breadth: {up} up, {down} down of {traded} traded. Net foreign flow: {flow}."
+  }
 }

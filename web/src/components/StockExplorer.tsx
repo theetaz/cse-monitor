@@ -44,7 +44,7 @@ import {
   rangePct,
 } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { t } from "@/lib/i18n";
+import { t, tDynamic } from "@/lib/i18n";
 
 const PERIODS = ["1D", "1W", "1M", "3M", "1Y"] as const;
 type ExplorerTab = "events" | "reports" | "filings" | "news" | "profile";
@@ -105,10 +105,10 @@ export function StockExplorer({
     try {
       const text = await file.text();
       const res = await api.importCandlesCsv(symbol, text);
-      setCsvStatus(`Imported ${res.imported} bars into TimescaleDB`);
+      setCsvStatus(t("markets.explorer.imported", { n: res.imported }));
       void queryClient.invalidateQueries({ queryKey: ["health"] });
     } catch (err) {
-      setCsvStatus(`Import failed: ${(err as Error).message}`);
+      setCsvStatus(t("markets.explorer.importFailed", { message: (err as Error).message }));
     } finally {
       e.target.value = "";
     }
@@ -200,15 +200,11 @@ export function StockExplorer({
               <span className="font-mono text-lg font-bold">ASPI</span>
               <Badge>{t("markets.explorer.benchmark")}</Badge>
             </div>
-            <p className="text-xs text-muted-foreground">
-              All Share Price Index — Intraday Session Curve
-            </p>
+            <p className="text-xs text-muted-foreground">{t("markets.explorer.aspiCurve")}</p>
           </div>
           <div className="text-right">
             <div className="tabular text-2xl font-bold">{fmtNum(aspi?.value)}</div>
-            <div className={cn("tabular text-xs font-semibold", deltaTone(aspi?.change))}>
-              {fmtSign(aspi?.change)} ({fmtSign(aspi?.pct)}%) today
-            </div>
+            <div className={cn("tabular text-xs font-semibold", deltaTone(aspi?.change))}>{t("markets.explorer.today", { chg: fmtSign(aspi?.change), pct: fmtSign(aspi?.pct) })}</div>
           </div>
         </div>
 
@@ -297,9 +293,7 @@ export function StockExplorer({
               type="button"
               onClick={() => onModeChange("STOCK")}
               className="rounded-[2px] px-2 py-0.5 font-mono text-[10.5px] bg-secondary text-foreground cursor-pointer"
-            >
-              EQUITY
-            </button>
+            >{t("backtest.equity")}</button>
           </div>
         </div>
       </CardHeader>
@@ -321,9 +315,7 @@ export function StockExplorer({
           </div>
         </div>
       ) : explorerQuery.isError && !data ? (
-        <div className="p-6 text-center text-xs text-rose-500">
-          Failed to load explorer data for {symbol}. Make sure the Go backend is running on port 8090.
-        </div>
+        <div className="p-6 text-center text-xs text-rose-500">{t("markets.explorer.loadErr", { symbol: symbol })}</div>
       ) : (
         <div
           className={cn(
@@ -345,7 +337,7 @@ export function StockExplorer({
                 {detail?.isin && <Badge variant="outline" className="font-mono">ISIN {detail.isin}</Badge>}
                 {tech && (
                   <Badge variant={tech.macdBias === "Bullish" ? "positive" : "negative"}>
-                    {tech.macdBias} Momentum
+                    {t("markets.explorer.momentum", { bias: tDynamic(`markets.explorer.bias.${tech.macdBias.toLowerCase()}`, tech.macdBias) })}
                   </Badge>
                 )}
                 {compactPane && onOpenFullProfile && (
@@ -353,9 +345,7 @@ export function StockExplorer({
                     type="button"
                     onClick={onOpenFullProfile}
                     className="inline-flex items-center gap-1 border border-amber-500/50 bg-amber-500/12 px-2 py-0.5 font-mono text-[10px] font-semibold text-amber-600 transition-colors hover:bg-amber-500/20 dark:text-amber-400 cursor-pointer"
-                  >
-                    FULL PROFILE →
-                  </button>
+                  >{t("markets.explorer.fullProfile")}</button>
                 )}
               </div>
               <p className="mt-0.5 text-xs text-muted-foreground truncate">
@@ -367,9 +357,7 @@ export function StockExplorer({
                 <span className="mr-1 text-xs font-medium text-muted-foreground">LKR</span>
                 {fmtNum(price)}
               </div>
-              <div className={cn("mt-1 tabular text-xs font-semibold", deltaTone(change))}>
-                {fmtSign(change)} ({fmtSign(pct)}%) vs prev {fmtNum(prevClose)}
-              </div>
+              <div className={cn("mt-1 tabular text-xs font-semibold", deltaTone(change))}>{t("markets.explorer.vsPrev", { chg: fmtSign(change), pct: fmtSign(pct), prev: fmtNum(prevClose) })}</div>
             </div>
           </div>
 
@@ -398,14 +386,11 @@ export function StockExplorer({
 
             <div className="flex items-center gap-3 font-mono text-[10px] text-muted-foreground">
               <span className="inline-flex items-center gap-1">
-                <span className="h-2 w-2 rounded-full bg-emerald-500" /> Rally
-              </span>
+                <span className="h-2 w-2 rounded-full bg-emerald-500" />{" "}{t("markets.explorer.rally")}</span>
               <span className="inline-flex items-center gap-1">
-                <span className="h-2 w-2 rounded-full bg-rose-500" /> Pullback
-              </span>
+                <span className="h-2 w-2 rounded-full bg-rose-500" />{" "}{t("markets.explorer.pullback")}</span>
               <span className="inline-flex items-center gap-1">
-                <span className="h-2 w-2 rounded-full bg-amber-500" /> Dividend/Filing
-              </span>
+                <span className="h-2 w-2 rounded-full bg-amber-500" />{" "}{t("markets.explorer.divFiling")}</span>
               <input
                 ref={fileInputRef}
                 type="file"
@@ -416,7 +401,7 @@ export function StockExplorer({
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                title="Upload 5Y/All-Time OHLCV CSV (date,open,high,low,close,volume) into TimescaleDB"
+                title={t("markets.explorer.uploadTitle")}
                 className="inline-flex items-center gap-1 rounded-[2px] border border-border bg-secondary px-1.5 py-0.5 text-[10px] text-foreground hover:border-primary/50 cursor-pointer"
               >
                 <Upload className="h-2.5 w-2.5" /> 5Y CSV
@@ -467,8 +452,8 @@ export function StockExplorer({
                   }}
                   formatter={(value, name) => {
                     const num = Number(value);
-                    if (name === "Volume") return [fmtCompact(num), "Volume"];
-                    return [`LKR ${fmtNum(num)}`, "Price"];
+                    if (name === "Volume") return [fmtCompact(num), t("chart.volume")];
+                    return [t("markets.wl.lkr", { num: fmtNum(num) }), t("common.price")];
                   }}
                 />
                 {period === "1D" && prevClose > 0 && (
@@ -554,12 +539,8 @@ export function StockExplorer({
             ) : (
               <div className="flex h-full min-h-[38px] items-center justify-between gap-2 font-mono text-[10.5px] text-muted-foreground">
                 <span className="flex items-center gap-1.5">
-                  <Sparkles className="h-3 w-3 text-cyan-500 shrink-0" />
-                  Intraday {symbol} tick session — switch to 1M, 3M, or 1Y to overlay CSE disclosures &amp; news catalysts.
-                </span>
-                <span className="hidden sm:inline tabular shrink-0">
-                  Day: {fmtNum(detail?.low)}–{fmtNum(detail?.high)}
-                </span>
+                  <Sparkles className="h-3 w-3 text-cyan-500 shrink-0" />{t("markets.explorer.intradayHint", { symbol: symbol })}</span>
+                <span className="hidden sm:inline tabular shrink-0">{t("markets.explorer.dayRange", { low: fmtNum(detail?.low), high: fmtNum(detail?.high) })}</span>
               </div>
             )}
           </div>
@@ -568,11 +549,9 @@ export function StockExplorer({
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 border-t border-border bg-secondary/40">
             <div className="border-r border-b lg:border-b-0 border-border p-2.5">
               <div className="font-mono text-[10px] uppercase text-muted-foreground">{t("markets.explorer.marketCap")}</div>
-              <div className="mt-0.5 tabular text-xs font-semibold">
-                LKR {fmtCompact(detail?.marketCap)}
-              </div>
+              <div className="mt-0.5 tabular text-xs font-semibold">{t("markets.wl.lkr", { price: fmtCompact(detail?.marketCap) })}</div>
               <div className="font-mono text-[10px] text-muted-foreground">
-                {detail?.marketCapPct ? `${fmtNum(detail.marketCapPct)}% of CSE` : "—"}
+                {detail?.marketCapPct ? t("markets.explorer.ofCse", { pct: fmtNum(detail.marketCapPct) }) : "—"}
               </div>
             </div>
 
@@ -593,7 +572,7 @@ export function StockExplorer({
 
             <div
               className="border-r border-b lg:border-b-0 border-border p-2.5"
-              title="RSI-14 measures buying/selling momentum from 0 to 100. Above 70 = overheated; below 30 = oversold."
+              title={t("markets.explorer.rsiTitle")}
             >
               <div className="flex items-center gap-1 font-mono text-[10px] uppercase text-muted-foreground">
                 RSI-14 <Info className="h-2.5 w-2.5 opacity-60" />
@@ -602,13 +581,13 @@ export function StockExplorer({
                 {tech && !techNA("rsi14") ? fmtNum(tech.rsi14, 1) : "n/a"}
               </div>
               <div className="font-mono text-[10px] text-muted-foreground">
-                {tech?.rsiLabel || "Momentum"}
+                {tech?.rsiLabel || t("chart.group.momentum")}
               </div>
             </div>
 
             <div
               className="border-r border-b lg:border-b-0 border-border p-2.5"
-              title="50-day Simple Moving Average shows the medium-term price trend."
+              title={t("markets.explorer.smaTitle")}
             >
               <div className="flex items-center gap-1 font-mono text-[10px] uppercase text-muted-foreground">
                 SMA-50 <Info className="h-2.5 w-2.5 opacity-60" />
@@ -617,13 +596,13 @@ export function StockExplorer({
                 {tech?.sma50 && !techNA("sma50") ? fmtNum(tech.sma50) : "n/a"}
               </div>
               <div className={cn("font-mono text-[10px]", deltaTone(tech?.sma50DiffPct))}>
-                {tech && !techNA("sma50DiffPct") ? `${fmtSign(tech.sma50DiffPct, 1)}% vs avg` : "under 50 bars"}
+                {tech && !techNA("sma50DiffPct") ? t("markets.explorer.vsAvg", { v: fmtSign(tech.sma50DiffPct, 1) }) : t("markets.explorer.under50")}
               </div>
             </div>
 
             <div
               className="border-r border-border p-2.5"
-              title="1-Year and 1-Month cumulative price change."
+              title={t("markets.explorer.retTitle")}
             >
               <div className="font-mono text-[10px] uppercase text-muted-foreground">{t("markets.explorer.ret")}</div>
               <div className="mt-0.5 flex items-center gap-1.5 tabular text-xs font-semibold">
@@ -635,17 +614,14 @@ export function StockExplorer({
                   {tech && !techNA("return1Y") ? `${fmtSign(tech.return1Y, 1)}%` : "n/a"}
                 </span>
               </div>
-              <div className="font-mono text-[10px] text-muted-foreground">
-                ATR {tech && !techNA("atr14Pct") ? `${fmtNum(tech.atr14Pct, 1)}%` : "n/a"} swing
-              </div>
+              <div className="font-mono text-[10px] text-muted-foreground">{t("markets.explorer.atr", { v: tech && !techNA("atr14Pct") ? `${fmtNum(tech.atr14Pct, 1)}%` : "n/a" })}</div>
             </div>
 
             <div
               className="p-2.5"
-              title="Beta measures how strongly this stock moves compared to the overall CSE market (1.0 = moves with market)."
+              title={t("markets.explorer.betaTitle")}
             >
-              <div className="flex items-center gap-1 font-mono text-[10px] uppercase text-muted-foreground">
-                Beta <Info className="h-2.5 w-2.5 opacity-60" />
+              <div className="flex items-center gap-1 font-mono text-[10px] uppercase text-muted-foreground">{t("common.beta")}{" "}<Info className="h-2.5 w-2.5 opacity-60" />
               </div>
               <div className="mt-0.5 tabular text-xs font-semibold">
                 {detail?.betaAspi ? `${fmtNum(detail.betaAspi)} / ${fmtNum(detail.betaSl20)}` : "—"}
@@ -713,9 +689,7 @@ export function StockExplorer({
                               <Sparkles className="h-3.5 w-3.5 text-amber-500" />
                             )}
                             <span className="font-mono text-[11px] font-semibold">{ev.dateIso}</span>
-                            <span className="tabular text-[11px] text-muted-foreground">
-                              LKR {fmtNum(ev.price)}
-                            </span>
+                            <span className="tabular text-[11px] text-muted-foreground">{t("markets.wl.lkr", { price: fmtNum(ev.price) })}</span>
                           </div>
                           {ev.movePct !== 0 && (
                             <span
@@ -741,11 +715,9 @@ export function StockExplorer({
                   {pdfAnalysis && (
                     <div className="rounded-md border border-sky-500/30 bg-sky-500/8 p-2.5 text-xs">
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="font-mono text-[10.5px] font-semibold uppercase text-sky-600 dark:text-sky-400">
-                          Extracted · {pdfAnalysis.record.periodLabel}
-                        </span>
+                        <span className="font-mono text-[10.5px] font-semibold uppercase text-sky-600 dark:text-sky-400">{t("markets.explorer.extracted", { period: pdfAnalysis.record.periodLabel })}</span>
                         <Badge variant={pdfAnalysis.usedLlm ? "sky" : "amber"}>
-                          {pdfAnalysis.usedLlm ? "LLM Teardown" : "Poppler Extraction"}
+                          {pdfAnalysis.usedLlm ? t("markets.explorer.llm") : t("markets.explorer.poppler")}
                         </Badge>
                       </div>
                       <div className="mt-1.5 flex flex-wrap gap-3 font-mono text-[11px]">
@@ -753,21 +725,18 @@ export function StockExplorer({
                           EPS:{" "}
                           <strong>
                             {pdfAnalysis.record.epsTtm !== undefined
-                              ? `LKR ${fmtNum(pdfAnalysis.record.epsTtm)}`
+                              ? t("markets.wl.lkr", { price: fmtNum(pdfAnalysis.record.epsTtm) })
                               : "—"}
                           </strong>
                         </span>
-                        <span>
-                          NAV / Share:{" "}
-                          <strong>
+                        <span>{t("markets.explorer.navShare")}<strong>
                             {pdfAnalysis.record.navPerShare !== undefined
-                              ? `LKR ${fmtNum(pdfAnalysis.record.navPerShare)}`
+                              ? t("markets.wl.lkr", { price: fmtNum(pdfAnalysis.record.navPerShare) })
                               : "—"}
                           </strong>
                         </span>
                         {pdfAnalysis.record.epsTtm && pdfAnalysis.record.epsTtm > 0 && price > 0 ? (
-                          <span>
-                            Implied P/E: <strong>{fmtNum(price / pdfAnalysis.record.epsTtm, 1)}x</strong>
+                          <span>{t("markets.explorer.impliedPe")}{" "}<strong>{fmtNum(price / pdfAnalysis.record.epsTtm, 1)}x</strong>
                           </span>
                         ) : null}
                       </div>
@@ -781,9 +750,7 @@ export function StockExplorer({
                     fundamentalsQuery.data.fundamentals.length > 0 &&
                     !pdfAnalysis && (
                       <div className="rounded-md border border-border bg-secondary/40 p-2 text-[11px]">
-                        <span className="font-mono text-[10px] uppercase text-emerald-500">
-                          Saved in PostgreSQL:
-                        </span>{" "}
+                        <span className="font-mono text-[10px] uppercase text-emerald-500">{t("markets.explorer.saved")}</span>{" "}
                         {fundamentalsQuery.data.fundamentals[0].periodLabel}
                         {fundamentalsQuery.data.fundamentals[0].epsTtm !== undefined &&
                           ` · EPS LKR ${fmtNum(fundamentalsQuery.data.fundamentals[0].epsTtm)}`}
@@ -793,7 +760,7 @@ export function StockExplorer({
                     )}
 
                   {(data?.financials || []).length === 0 ? (
-                    <p className="text-xs text-muted-foreground">No quarterly or annual PDF filings returned.</p>
+                    <p className="text-xs text-muted-foreground">{t("markets.explorer.noPdfs")}</p>
                   ) : (
                     data!.financials.map((f) => (
                       <div
@@ -804,9 +771,7 @@ export function StockExplorer({
                           <FileText className="h-3.5 w-3.5 text-amber-500 shrink-0" />
                           <div className="min-w-0">
                             <div className="truncate text-xs font-medium">{f.title}</div>
-                            <div className="font-mono text-[10px] text-muted-foreground">
-                              {f.type.toUpperCase()} · Uploaded {f.uploadedDate}
-                            </div>
+                            <div className="font-mono text-[10px] text-muted-foreground">{t("markets.explorer.uploaded", { type: f.type.toUpperCase(), date: f.uploadedDate })}</div>
                           </div>
                         </div>
                         <div className="flex items-center gap-1.5 shrink-0">
@@ -817,13 +782,13 @@ export function StockExplorer({
                             className="inline-flex items-center gap-1 rounded border border-sky-500/30 bg-sky-500/12 px-2 py-0.5 font-mono text-[10.5px] font-medium text-sky-700 dark:text-sky-300 hover:bg-sky-500/20 disabled:opacity-50 cursor-pointer"
                           >
                             <Sparkles className="h-3 w-3" />
-                            {analyzePdfMut.isPending ? "Reading..." : "Analyze"}
+                            {analyzePdfMut.isPending ? t("markets.explorer.reading") : t("markets.explorer.analyze")}
                           </button>
                           <a
                             href={f.pdfUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            title="Open official CSE PDF"
+                            title={t("profile.docs.openPdf")}
                             className="rounded p-1 text-muted-foreground hover:bg-accent hover:text-foreground"
                           >
                             <ExternalLink className="h-3.5 w-3.5" />
@@ -861,8 +826,8 @@ export function StockExplorer({
                         {isExp && (
                           <div className="mt-1.5 border-t border-border pt-1.5 text-[11.5px] text-muted-foreground">
                             {anncDetailQuery.isLoading
-                              ? "Loading full CSE disclosure..."
-                              : anncDetailQuery.data?.remarks || "Official filing recorded on CSE."}
+                              ? t("markets.explorer.loadingDisc")
+                              : anncDetailQuery.data?.remarks || t("markets.explorer.officialRec")}
                           </div>
                         )}
                       </div>
@@ -874,7 +839,7 @@ export function StockExplorer({
               {tab === "news" && (
                 <div className="space-y-1.5">
                   {(data?.news || []).length === 0 ? (
-                    <p className="text-xs text-muted-foreground">No matched recent press articles found.</p>
+                    <p className="text-xs text-muted-foreground">{t("markets.explorer.noPress")}</p>
                   ) : (
                     data!.news.map((n, idx) => (
                       <a
@@ -900,8 +865,7 @@ export function StockExplorer({
                   {detail?.businessSummary && (
                     <div>
                       <div className="mb-1 flex items-center gap-1.5 font-mono text-[10.5px] uppercase text-muted-foreground">
-                        <Building2 className="h-3 w-3" /> Business Summary
-                      </div>
+                        <Building2 className="h-3 w-3" />{" "}{t("markets.explorer.business")}</div>
                       <p className="leading-relaxed text-muted-foreground">
                         {detail.businessSummary}
                       </p>
@@ -909,9 +873,7 @@ export function StockExplorer({
                   )}
                   {detail?.directors && detail.directors.length > 0 && (
                     <div>
-                      <div className="mb-1 font-mono text-[10.5px] uppercase text-muted-foreground">
-                        Board of Directors ({detail.directors.length})
-                      </div>
+                      <div className="mb-1 font-mono text-[10.5px] uppercase text-muted-foreground">{t("profile.sp.board", { count: detail.directors.length })}</div>
                       <div className="flex flex-wrap gap-1.5">
                         {detail.directors.map((d, i) => (
                           <Badge key={i} variant="outline">

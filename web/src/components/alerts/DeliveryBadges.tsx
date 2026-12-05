@@ -1,6 +1,7 @@
 import { CHANNEL_LABEL, highlightParts, type DeliveryRecord, type MatchSpan } from "@/lib/api/channels";
 import type { AlertEventRecord } from "@/lib/api/alerts";
 import { cn } from "@/lib/utils";
+import { t, currentLocale } from "@/lib/i18n";
 
 const STATUS_CLS: Record<DeliveryRecord["status"], string> = {
   delivered: "border-emerald-500/35 text-emerald-700 dark:text-emerald-400",
@@ -11,19 +12,19 @@ const STATUS_CLS: Record<DeliveryRecord["status"], string> = {
 };
 
 const STATUS_WORD: Record<DeliveryRecord["status"], string> = {
-  delivered: "sent",
-  pending: "retrying",
-  sending: "sending",
-  failed: "failed",
-  skipped: "skipped",
+  get delivered() { return t("alerts.db.st.delivered"); },
+  get pending() { return t("alerts.db.st.pending"); },
+  get sending() { return t("alerts.db.st.sending"); },
+  get failed() { return t("alerts.db.st.failed"); },
+  get skipped() { return t("alerts.db.st.skipped"); },
 };
 
 function describe(d: DeliveryRecord): string {
-  const parts = [`${CHANNEL_LABEL[d.channel] ?? d.channel}: ${d.status}`];
-  if (d.attempts) parts.push(`${d.attempts} attempt${d.attempts === 1 ? "" : "s"}`);
+  const parts = [`${CHANNEL_LABEL[d.channel] ?? d.channel}: ${STATUS_WORD[d.status] ?? d.status}`];
+  if (d.attempts) parts.push(t("alerts.db.attempts", { count: d.attempts }));
   if (d.detail) parts.push(d.detail);
-  if (d.lastError) parts.push(`error: ${d.lastError}`);
-  if (d.nextAttemptAt && d.status === "pending") parts.push(`next try ${new Date(d.nextAttemptAt).toLocaleTimeString("en-GB")}`);
+  if (d.lastError) parts.push(t("alerts.db.error", { lastError: d.lastError }));
+  if (d.nextAttemptAt && d.status === "pending") parts.push(t("alerts.db.nextTry", { time: new Date(d.nextAttemptAt).toLocaleTimeString(currentLocale()) }));
   return parts.join(" · ");
 }
 
@@ -51,7 +52,7 @@ export function Highlighted({ text, spans, field = "title" }: { text: string; sp
     <>
       {highlightParts(text, spans, field).map((p, i) =>
         p.hit ? (
-          <mark key={i} title={`Matched: ${p.hit}`} className="rounded-[2px] bg-primary/25 px-[1px] text-foreground">
+          <mark key={i} title={t("alerts.db.matched", { hit: p.hit })} className="rounded-[2px] bg-primary/25 px-[1px] text-foreground">
             {p.text}
           </mark>
         ) : (

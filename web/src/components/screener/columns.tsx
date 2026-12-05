@@ -5,6 +5,7 @@ import { deltaTone, fmtCompact, fmtNum, fmtSign } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { currentLang, t, tDynamic } from "@/lib/i18n";
 import { RangeBar, SignalChips, Sparkline, VerdictChip } from "./cells";
+import { sectorLabel } from "@/lib/i18n/serverLabels";
 
 export type ColumnGroup = "market" | "technical" | "fundamental" | "dividend" | "liquidity" | "events";
 
@@ -73,7 +74,7 @@ export const COLUMNS: ScreenerColumn[] = [
     cell: (r) =>
       r.officialSector ? (
         <span className="block max-w-[130px] truncate font-sans text-[10px]" title={r.sectorLabel ?? r.sector}>
-          {r.sector}
+          {sectorLabel(r.sector)}
         </span>
       ) : (
         <span
@@ -236,7 +237,7 @@ export const COLUMNS: ScreenerColumn[] = [
     cell: (r) =>
       r.crossState ? (
         <span
-          title={r.crossDate ? `Crossed on ${r.crossDate}` : undefined}
+          title={r.crossDate ? t("screener.crossedOn", { date: r.crossDate }) : undefined}
           className={cn(
             "font-sans text-[10px]",
             r.crossState === "golden_cross" && "font-semibold text-emerald-600 dark:text-emerald-400",
@@ -391,7 +392,7 @@ export const COLUMNS: ScreenerColumn[] = [
     title: "Dividends per share declared over the last twelve months (LKR)",
     group: "dividend",
     sortKey: "dpsTtm",
-    cell: (r) => <span title={r.dividendYieldAsOf ? `Latest ${r.dividendYieldAsOf}` : undefined}>{num(r.dpsTtm)}</span>,
+    cell: (r) => <span title={r.dividendYieldAsOf ? t("screener.latestAsOf", { date: r.dividendYieldAsOf }) : undefined}>{num(r.dpsTtm)}</span>,
     csv: (r) => round(r.dpsTtm),
   },
   {

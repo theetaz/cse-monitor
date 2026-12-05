@@ -16,12 +16,12 @@ interface InvestorLeaderboardProps {
 const PAGE = 50;
 
 const SORTS: { id: LeaderboardSort; label: string; title: string }[] = [
-  { id: "value", label: "Est. value", title: "Estimated value of top-20 stakes at the latest price" },
-  { id: "companies", label: "Companies", title: "Number of companies whose current top-20 table lists the holder" },
-  { id: "qoq", label: "QoQ added", title: "Largest increase in shares since the previous tables, valued at today's price" },
-  { id: "qoqDown", label: "QoQ reduced", title: "Largest decrease in shares since the previous tables, valued at today's price" },
-  { id: "qoqPct", label: "QoQ %", title: "Change in shares as a share of the previous position value" },
-  { id: "today", label: "Today P&L", title: "Session price change on the disclosed stakes" },
+  { id: "value", get label() { return t("investors.sort.value"); }, get title() { return t("ownership.lb.d.value"); } },
+  { id: "companies", get label() { return t("investors.col.companies"); }, get title() { return t("ownership.lb.d.companies"); } },
+  { id: "qoq", get label() { return t("investors.sort.qoq"); }, get title() { return t("ownership.lb.d.qoq"); } },
+  { id: "qoqDown", get label() { return t("investors.sort.qoqDown"); }, get title() { return t("ownership.lb.d.qoqDown"); } },
+  { id: "qoqPct", get label() { return t("investors.sort.qoqPct"); }, get title() { return t("ownership.lb.d.qoqPct"); } },
+  { id: "today", get label() { return t("investors.sort.today"); }, get title() { return t("ownership.lb.d.today"); } },
 ];
 
 export function InvestorLeaderboard({ onSelectInvestor, onSelectStock }: InvestorLeaderboardProps) {
@@ -34,8 +34,8 @@ export function InvestorLeaderboard({ onSelectInvestor, onSelectStock }: Investo
   const [limit, setLimit] = useState(PAGE);
 
   useEffect(() => {
-    const t = setTimeout(() => setQ(text), 250);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => setQ(text), 250);
+    return () => clearTimeout(timer);
   }, [text]);
   useEffect(() => setLimit(PAGE), [sort, cats, foreign, minCompanies, q]);
 
@@ -54,7 +54,7 @@ export function InvestorLeaderboard({ onSelectInvestor, onSelectStock }: Investo
       <div className="flex items-start gap-2 border border-amber-500/40 bg-amber-500/5 px-2.5 py-1.5 font-mono text-[10px] text-amber-700 dark:text-amber-300">
         <Info className="mt-0.5 h-3 w-3 shrink-0" />
         <span>
-          Values are top-20 based estimates, not holdings: {data?.valueBasis ?? "shares printed in each company's current top-20 table times the latest price."}{" "}
+          {t("ownership.lb.estimates", { basis: data?.valueBasis ?? t("ownership.lb.defaultBasis") })}{" "}
           {data ? t("investors.lb.indexed", { count: data.companiesIndexed }) : ""}
         </span>
       </div>
@@ -117,11 +117,9 @@ export function InvestorLeaderboard({ onSelectInvestor, onSelectStock }: Investo
           </button>
         ))}
         {cats.length > 0 && (
-          <button type="button" onClick={() => setCats([])} className="cursor-pointer text-muted-foreground underline">
-            all types
-          </button>
+          <button type="button" onClick={() => setCats([])} className="cursor-pointer text-muted-foreground underline">{t("ownership.lb.allTypes")}</button>
         )}
-        <span className="ml-auto text-muted-foreground">{data ? `${data.total.toLocaleString()} holders` : ""}</span>
+        <span className="ml-auto text-muted-foreground">{data ? t("ownership.lb.holders", { total: data.total.toLocaleString() }) : ""}</span>
       </div>
 
       <div className="min-h-0 flex-1 overflow-auto border border-border bg-card">
@@ -132,7 +130,7 @@ export function InvestorLeaderboard({ onSelectInvestor, onSelectStock }: Investo
             ))}
           </div>
         ) : query.isError && !data ? (
-          <div className="p-3 font-mono text-[11px] text-rose-500">Could not load the leaderboard: {(query.error as Error).message}</div>
+          <div className="p-3 font-mono text-[11px] text-rose-500">{t("ownership.lb.loadError", { message: (query.error as Error).message })}</div>
         ) : !data || data.investors.length === 0 ? (
           <div className="p-3 font-mono text-[11px] text-muted-foreground">{t("investors.lb.noMatch")}</div>
         ) : (
@@ -142,18 +140,17 @@ export function InvestorLeaderboard({ onSelectInvestor, onSelectStock }: Investo
                 <th className="px-2 py-1.5 text-left">#</th>
                 <th className="px-2 py-1.5 text-left">{t("investors.lb.holder")}</th>
                 <th className="px-2 py-1.5 text-left">{t("investors.lb.type")}</th>
-                <th className="px-2 py-1.5 text-right" title="Estimated value of top-20 stakes">
-                  Est. value {sort === "value" && <ArrowDown className="inline h-2.5 w-2.5" />}
+                <th className="px-2 py-1.5 text-right" title={t("ownership.lb.valueTitle")}>{t("investors.sort.value")}{" "}{sort === "value" && <ArrowDown className="inline h-2.5 w-2.5" />}
                 </th>
                 <th className="px-2 py-1.5 text-right">{t("investors.lb.cos")}</th>
                 <th className="px-2 py-1.5 text-right" title={data.qoqBasis}>
                   {t("investors.lb.qoqChange")}
                 </th>
-                <th className="px-2 py-1.5 text-right">QoQ %</th>
-                <th className="px-2 py-1.5 text-left" title="Companies where the holder increased / decreased its continuing position">
+                <th className="px-2 py-1.5 text-right">{t("investors.sort.qoqPct")}</th>
+                <th className="px-2 py-1.5 text-left" title={t("ownership.lb.incDecTitle")}>
                   ↑ · ↓
                 </th>
-                <th className="px-2 py-1.5 text-right" title="New top-20 lines (often renamed or re-registered accounts) and dropped lines, valued at today's price">
+                <th className="px-2 py-1.5 text-right" title={t("ownership.lb.newDroppedTitle")}>
                   {t("investors.lb.newDropped")}
                 </th>
                 <th className="px-2 py-1.5 text-right">{t("investors.lb.today")}</th>
@@ -185,7 +182,7 @@ export function InvestorLeaderboard({ onSelectInvestor, onSelectStock }: Investo
                   <td className={cn("px-2 py-1 text-right", (inv.qoqChangePct ?? 0) > 0 ? "text-emerald-500" : (inv.qoqChangePct ?? 0) < 0 ? "text-rose-500" : "text-muted-foreground")}>
                     {inv.qoqChangePct === null ? "n/a" : formatPct(inv.qoqChangePct)}
                   </td>
-                  <td className="px-2 py-1 text-muted-foreground" title={`${inv.qoqCompared} companies list the holder in both of their last two tables`}>
+                  <td className="px-2 py-1 text-muted-foreground" title={t("ownership.lb.bothTables", { count: inv.qoqCompared })}>
                     {inv.qoqCompared === 0 ? (
                       "n/a"
                     ) : (
@@ -224,7 +221,7 @@ export function InvestorLeaderboard({ onSelectInvestor, onSelectStock }: Investo
           {query.isFetching ? t("investors.lb.loading") : t("investors.lb.more", { count: Math.min(PAGE, data.total - data.investors.length), rest: data.total - data.investors.length })}
         </button>
       )}
-      {data && <p className="font-mono text-[9.5px] text-muted-foreground">QoQ: {data.qoqBasis}</p>}
+      {data && <p className="font-mono text-[9.5px] text-muted-foreground">{t("ownership.lb.qoqBasis", { basis: data.qoqBasis })}</p>}
     </div>
   );
 }

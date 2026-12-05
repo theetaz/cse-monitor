@@ -9,6 +9,9 @@ type Signal struct {
 	Label  string `json:"label"`
 	Detail string `json:"detail"`
 	Tone   string `json:"tone"` // up | down | neutral
+	// Params are the values in Label and Detail, so a client can rebuild both in
+	// another language from Code. Label and Detail stay English.
+	Params map[string]string `json:"params,omitempty"`
 }
 
 // Signal thresholds.
@@ -48,47 +51,58 @@ var SignalCatalog = []struct {
 // ComputeSignals derives the row's activity signals.
 func ComputeSignals(r *Row) []Signal {
 	var out []Signal
-	add := func(code, label, detail, tone string) {
-		out = append(out, Signal{Code: code, Label: label, Detail: detail, Tone: tone})
+	add := func(code, label, detail, tone string, params ...string) {
+		sg := Signal{Code: code, Label: label, Detail: detail, Tone: tone}
+		if len(params) > 1 {
+			sg.Params = map[string]string{}
+			for i := 0; i+1 < len(params); i += 2 {
+				sg.Params[params[i]] = params[i+1]
+			}
+		}
+		out = append(out, sg)
 	}
 	if r.TurnoverSurge != nil && *r.TurnoverSurge >= SurgeMultiple && r.Turnover >= SurgeMinTurnover {
 		add("turnover_surge", fmt.Sprintf("T/O %.1f×", *r.TurnoverSurge),
-			fmt.Sprintf("turnover LKR %.1fM is %.1f× the 20-session median", r.Turnover/1e6, *r.TurnoverSurge), "neutral")
+			fmt.Sprintf("turnover LKR %.1fM is %.1f× the 20-session median", r.Turnover/1e6, *r.TurnoverSurge), "neutral",
+			"x", fmt.Sprintf("%.1f", *r.TurnoverSurge), "turnoverM", fmt.Sprintf("%.1f", r.Turnover/1e6))
 	}
 	if r.VolumeZ != nil && *r.VolumeZ >= VolumeSpikeZ {
 		add("volume_spike", fmt.Sprintf("Vol %.1fσ", *r.VolumeZ),
-			fmt.Sprintf("last stored session's volume was %.1f standard deviations above the 20-session mean", *r.VolumeZ), "neutral")
+			fmt.Sprintf("last stored session's volume was %.1f standard deviations above the 20-session mean", *r.VolumeZ), "neutral",
+			"z", fmt.Sprintf("%.1f", *r.VolumeZ))
 	}
 	if r.High52W != nil && r.Low52W != nil && r.Price > 0 && *r.High52W > *r.Low52W {
 		p := (r.Price - *r.Low52W) / (*r.High52W - *r.Low52W) * 100
 		if p >= NearHighPosition {
-			add("new_52w_high", "52W high", fmt.Sprintf("price %.2f vs 52-week high %.2f", r.Price, *r.High52W), "up")
+			add("new_52w_high", "52W high", fmt.Sprintf("price %.2f vs 52-week high %.2f", r.Price, *r.High52W), "up",
+				"price", fmt.Sprintf("%.2f", r.Price), "level", fmt.Sprintf("%.2f", *r.High52W))
 		} else if p <= NearLowPosition {
-			add("new_52w_low", "52W low", fmt.Sprintf("price %.2f vs 52-week low %.2f", r.Price, *r.Low52W), "down")
+			add("new_52w_low", "52W low", fmt.Sprintf("price %.2f vs 52-week low %.2f", r.Price, *r.Low52W), "down",
+				"price", fmt.Sprintf("%.2f", r.Price), "level", fmt.Sprintf("%.2f", *r.Low52W))
 		}
 	}
 	switch r.CrossState {
 	case "golden_cross":
-		add("golden_cross", "Golden cross", "SMA-50 crossed above SMA-200 on "+r.CrossDate, "up")
+		add("golden_cross", "Golden cross", "SMA-50 crossed above SMA-200 on "+r.CrossDate, "up", "date", r.CrossDate)
 	case "death_cross":
-		add("death_cross", "Death cross", "SMA-50 crossed below SMA-200 on "+r.CrossDate, "down")
+		add("death_cross", "Death cross", "SMA-50 crossed below SMA-200 on "+r.CrossDate, "down", "date", r.CrossDate)
 	}
 	if r.BollingerPctB != nil {
 		if *r.BollingerPctB > 100 {
-			add("bollinger_upper", "Above upper BB", fmt.Sprintf("%%B %.0f", *r.BollingerPctB), "up")
+			add("bollinger_upper", "Above upper BB", fmt.Sprintf("%%B %.0f", *r.BollingerPctB), "up", "b", fmt.Sprintf("%.0f", *r.BollingerPctB))
 		} else if *r.BollingerPctB < 0 {
-			add("bollinger_lower", "Below lower BB", fmt.Sprintf("%%B %.0f", *r.BollingerPctB), "down")
+			add("bollinger_lower", "Below lower BB", fmt.Sprintf("%%B %.0f", *r.BollingerPctB), "down", "b", fmt.Sprintf("%.0f", *r.BollingerPctB))
 		}
 	}
 	if r.RSI14 != nil {
 		if *r.RSI14 >= RSIOverbought {
-			add("rsi_overbought", fmt.Sprintf("RSI %.0f", *r.RSI14), "RSI-14 at or above 70", "down")
+			add("rsi_overbought", fmt.Sprintf("RSI %.0f", *r.RSI14), "RSI-14 at or above 70", "down", "v", fmt.Sprintf("%.0f", *r.RSI14))
 		} else if *r.RSI14 <= RSIOversold {
-			add("rsi_oversold", fmt.Sprintf("RSI %.0f", *r.RSI14), "RSI-14 at or below 30", "up")
+			add("rsi_oversold", fmt.Sprintf("RSI %.0f", *r.RSI14), "RSI-14 at or below 30", "up", "v", fmt.Sprintf("%.0f", *r.RSI14))
 		}
 	}
 	if r.CrossingVolume > 0 {
-		add("crossing", "Crossing", fmt.Sprintf("%d shares crossed today", r.CrossingVolume), "neutral")
+		add("crossing", "Crossing", fmt.Sprintf("%d shares crossed today", r.CrossingVolume), "neutral", "shares", fmt.Sprintf("%d", r.CrossingVolume))
 	}
 	return out
 }

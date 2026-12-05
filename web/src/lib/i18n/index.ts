@@ -186,6 +186,19 @@ export function currentLocale(): string {
   return state.locale;
 }
 
+/** Short month name for month 1–12 in the interface language ("" when out of range). */
+export function monthShort(m: number): string {
+  if (!(m >= 1 && m <= 12)) return "";
+  return new Date(Date.UTC(2000, m - 1, 1)).toLocaleDateString(state.locale, { month: "short", timeZone: "UTC" });
+}
+
+/** Short weekday name for ISO weekday 1 (Monday) to 7 in the interface language. */
+export function weekdayShort(d: number): string {
+  if (!(d >= 1 && d <= 7)) return "";
+  // 3 January 2000 was a Monday.
+  return new Date(Date.UTC(2000, 0, 2 + d)).toLocaleDateString(state.locale, { weekday: "short", timeZone: "UTC" });
+}
+
 export function glossaryOverlay(): GlossaryOverlay {
   return state.catalogue.glossary;
 }
@@ -206,6 +219,11 @@ function lookup(messages: unknown, key: string): string | undefined {
 export function t(key: TKey, vars?: MessageVars): string {
   const msg = lookup(state.catalogue.messages, key) ?? lookup(en, key) ?? key;
   return formatMessage(msg, vars, state.locale);
+}
+
+/** The English message for a key, whatever the UI language (e.g. speech read by an English voice). */
+export function tEnglish(key: TKey, vars?: MessageVars): string {
+  return formatMessage(lookup(en, key) ?? key, vars, "en-LK");
 }
 
 /** Like t() but for keys built at runtime; returns `fallback` when unknown. */

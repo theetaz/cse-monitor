@@ -297,3 +297,24 @@ func TestDescribe(t *testing.T) {
 		}
 	}
 }
+
+func TestTitleKeysForTranslation(t *testing.T) {
+	s := Snapshot{Symbol: "JKH.N0000", Price: 215.5, PrevClose: 200, PctChange: 7.75}
+	res := Check(Rule{Kind: KindLevel, Condition: "below", Threshold: 216, Params: Params{Label: "March low"}}, s)
+	if res.TitleKey != "level_support_label" || res.TitleArgs["symbol"] != "JKH.N0000" || res.TitleArgs["label"] != "March low" || res.TitleArgs["level"] != "216.00" {
+		t.Fatalf("level key: %q %v", res.TitleKey, res.TitleArgs)
+	}
+	if res := Check(Rule{Kind: KindPctMove, Condition: "up", Threshold: 5}, s); res.TitleKey != "pct_move" || res.TitleArgs["pct"] != "+7.75" {
+		t.Fatalf("pct key: %q %v", res.TitleKey, res.TitleArgs)
+	}
+	d := Decide(Rule{Kind: KindPrice, Condition: "above", Threshold: 215, Repeat: RepeatOnce}, Check(Rule{Kind: KindPrice, Condition: "above", Threshold: 215}, s), State{}, "2026-12-04", "")
+	if d.TitleKey != "price_above" || d.TitleArgs["level"] != "215.00" || d.Title != "JKH.N0000 price above 215.00" {
+		t.Fatalf("decision carries the key and keeps the English title: %+v", d)
+	}
+
+	r := Rule{ID: 1, Kind: KindRoundLevel, Condition: "either", Threshold: 10, Repeat: RepeatEvery}
+	d = Decide(r, Check(r, Snapshot{Symbol: "R", Price: 203}), State{Known: true, Level: fp(19)}, "2026-12-04", "")
+	if !d.Fire || d.TitleKey != "round_above" || d.TitleArgs["level"] != "200" {
+		t.Fatalf("round level key: %+v", d)
+	}
+}

@@ -52,6 +52,10 @@ type Result struct {
 	Value   float64
 	Title   string
 	Message string
+	// TitleKey and TitleArgs identify the title for clients that show it in another
+	// language: a stable key under alerts.ntf.* and its arguments. Title stays English.
+	TitleKey  string
+	TitleArgs map[string]string
 	// Unavailable explains why the rule could not be checked (missing data).
 	Unavailable string
 	Symbol      string
@@ -83,6 +87,7 @@ func check(r Rule, s Snapshot) Result {
 			hit = s.Price <= r.Threshold
 		}
 		title := fmt.Sprintf("%s price %s %s", sym, r.Condition, f2(r.Threshold))
+		key, args := "price_"+r.Condition, map[string]string{"symbol": sym, "level": f2(r.Threshold)}
 		cond := "≥"
 		if r.Condition == "below" {
 			cond = "≤"
@@ -97,9 +102,17 @@ func check(r Rule, s Snapshot) Result {
 				what += " (" + r.Params.Label + ")"
 			}
 			title = fmt.Sprintf("%s broke %s", sym, what)
+			key = "level_resistance"
+			if r.Condition == "below" {
+				key = "level_support"
+			}
+			if r.Params.Label != "" {
+				key += "_label"
+				args["label"] = r.Params.Label
+			}
 			msg = fmt.Sprintf("%s at %s broke %s at LKR %s", sym, px, what, f2(r.Threshold))
 		}
-		return Result{Hit: hit, Value: s.Price, Title: title, Message: msg}
+		return Result{Hit: hit, Value: s.Price, Title: title, Message: msg, TitleKey: key, TitleArgs: args}
 
 	case KindRoundLevel:
 		if r.Threshold <= 0 {
@@ -123,6 +136,7 @@ func check(r Rule, s Snapshot) Result {
 			hit = math.Abs(p) >= r.Threshold
 		}
 		return Result{Hit: hit, Value: p, Title: fmt.Sprintf("%s %+.2f%% today", sym, p),
+			TitleKey: "pct_move", TitleArgs: map[string]string{"symbol": sym, "pct": fmt.Sprintf("%+.2f", p)},
 			Message: fmt.Sprintf("%s at %s, %+.2f%% vs previous close LKR %s", sym, px, p, f2(s.PrevClose))}
 
 	case KindVolumeSpike:
@@ -131,7 +145,8 @@ func check(r Rule, s Snapshot) Result {
 		}
 		v := *s.TurnoverSurge
 		return Result{Hit: s.Turnover > 0 && v >= r.Threshold, Value: v,
-			Title:   fmt.Sprintf("%s volume spike %.1f×", sym, v),
+			Title:    fmt.Sprintf("%s volume spike %.1f×", sym, v),
+			TitleKey: "volume_spike", TitleArgs: map[string]string{"symbol": sym, "x": fmt.Sprintf("%.1f", v)},
 			Message: fmt.Sprintf("%s turnover LKR %s is %.1f× its 20-session median (price %s)", sym, fmtBig(s.Turnover), v, px)}
 
 	case KindHigh52W:
@@ -139,6 +154,7 @@ func check(r Rule, s Snapshot) Result {
 			return Result{Unavailable: "no 52-week range"}
 		}
 		return Result{Hit: s.Price > *s.High52W, Value: s.Price, Title: sym + " new 52-week high",
+			TitleKey: "high_52w", TitleArgs: map[string]string{"symbol": sym},
 			Message: fmt.Sprintf("%s at %s, above the 52-week high of LKR %s", sym, px, f2(*s.High52W))}
 
 	case KindLow52W:
@@ -146,6 +162,7 @@ func check(r Rule, s Snapshot) Result {
 			return Result{Unavailable: "no 52-week range"}
 		}
 		return Result{Hit: s.Price < *s.Low52W, Value: s.Price, Title: sym + " new 52-week low",
+			TitleKey: "low_52w", TitleArgs: map[string]string{"symbol": sym},
 			Message: fmt.Sprintf("%s at %s, below the 52-week low of LKR %s", sym, px, f2(*s.Low52W))}
 
 	case KindMACross:
@@ -168,12 +185,13 @@ func check(r Rule, s Snapshot) Result {
 			label = " (oversold zone)"
 		}
 		return Result{Hit: hit, Value: v, Title: fmt.Sprintf("%s RSI %.1f", sym, v),
+			TitleKey: "rsi", TitleArgs: map[string]string{"symbol": sym, "v": fmt.Sprintf("%.1f", v)},
 			Message: fmt.Sprintf("%s RSI(14) %.1f%s, price %s", sym, v, label, px)}
 
 	case KindGraham:
-		val, model := s.GrahamNumber, "Graham number"
+		val, model, gkey := s.GrahamNumber, "Graham number", "graham_number"
 		if r.Condition == "intrinsic" {
-			val, model = s.GrahamIntrinsic, "Graham intrinsic value"
+			val, model, gkey = s.GrahamIntrinsic, "Graham intrinsic value", "graham_intrinsic"
 		}
 		if val == nil || *val <= 0 {
 			return Result{Unavailable: "no " + model}
@@ -181,7 +199,8 @@ func check(r Rule, s Snapshot) Result {
 		g := *val
 		gap := (s.Price/g - 1) * 100
 		return Result{Hit: s.Price <= g*(1+r.Threshold/100), Value: gap,
-			Title:   fmt.Sprintf("%s near %s", sym, model),
+			Title:    fmt.Sprintf("%s near %s", sym, model),
+			TitleKey: gkey, TitleArgs: map[string]string{"symbol": sym},
 			Message: fmt.Sprintf("%s at %s vs %s LKR %s (%+.1f%%). Heuristic, not advice.", sym, px, model, f2(g), gap)}
 
 	case KindPEBelow, KindPBBelow:
@@ -193,6 +212,7 @@ func check(r Rule, s Snapshot) Result {
 			return Result{Unavailable: "no " + m}
 		}
 		return Result{Hit: *v <= r.Threshold, Value: *v, Title: fmt.Sprintf("%s %s %.2f", sym, m, *v),
+			TitleKey: "ratio_value", TitleArgs: map[string]string{"symbol": sym, "metric": m, "v": fmt.Sprintf("%.2f", *v)},
 			Message: fmt.Sprintf("%s %s %.2f (threshold %s), price %s", sym, m, *v, fmtNum(r.Threshold), px)}
 
 	case KindPESector, KindPBSector:
@@ -208,7 +228,8 @@ func check(r Rule, s Snapshot) Result {
 		}
 		limit := *med * r.Threshold
 		return Result{Hit: *v < limit, Value: *v,
-			Title:   fmt.Sprintf("%s %s below sector median", sym, m),
+			Title:    fmt.Sprintf("%s %s below sector median", sym, m),
+			TitleKey: "below_sector_median", TitleArgs: map[string]string{"symbol": sym, "metric": m},
 			Message: fmt.Sprintf("%s %s %.2f vs %s sector median %.2f, price %s", sym, m, *v, s.Sector, *med, px)}
 
 	case KindDYAbove:
@@ -216,11 +237,13 @@ func check(r Rule, s Snapshot) Result {
 			return Result{Unavailable: "no dividend yield"}
 		}
 		return Result{Hit: *s.DY >= r.Threshold, Value: *s.DY, Title: fmt.Sprintf("%s yield %.2f%%", sym, *s.DY),
+			TitleKey: "dy", TitleArgs: map[string]string{"symbol": sym, "v": fmt.Sprintf("%.2f", *s.DY)},
 			Message: fmt.Sprintf("%s trailing dividend yield %.2f%% (threshold %s%%), price %s", sym, *s.DY, fmtNum(r.Threshold), px)}
 
 	case KindCrossing:
 		hit := s.CrossingVolume > 0 && s.CrossingValue >= r.Threshold
 		return Result{Hit: hit, Value: s.CrossingValue, Title: sym + " crossing",
+			TitleKey: "crossing", TitleArgs: map[string]string{"symbol": sym},
 			Message: fmt.Sprintf("%s crossing today: %d shares, about LKR %s", sym, s.CrossingVolume, fmtBig(s.CrossingValue))}
 	}
 	return Result{Unavailable: "not a market-condition rule"}
@@ -239,6 +262,7 @@ func checkMA(r Rule, s Snapshot, px string) Result {
 			name = "Death cross"
 		}
 		return Result{Hit: hit, EventKey: s.CrossDate, Value: s.Price, Title: fmt.Sprintf("%s %s", sym, strings.ToLower(name)),
+			TitleKey: r.Condition, TitleArgs: map[string]string{"symbol": sym},
 			Message: fmt.Sprintf("%s: %s on %s (SMA-50 crossed SMA-200), price %s", sym, name, s.CrossDate, px)}
 	}
 	var avg *float64
@@ -259,6 +283,7 @@ func checkMA(r Rule, s Snapshot, px string) Result {
 		dir = "below"
 	}
 	return Result{Hit: hit, Value: s.Price, Title: fmt.Sprintf("%s crossed %s %s", sym, dir, name),
+		TitleKey: "ma_" + dir, TitleArgs: map[string]string{"symbol": sym, "ma": name},
 		Message: fmt.Sprintf("%s at %s crossed %s its %s (LKR %s)", sym, px, dir, name, f2(*avg))}
 }
 
@@ -280,13 +305,16 @@ type Decision struct {
 	Changed bool // State must be written back
 	Title   string
 	Message string
+	// TitleKey and TitleArgs carry the title's translation key; see Result.
+	TitleKey  string
+	TitleArgs map[string]string
 }
 
 // Decide turns a check result into a notification decision according to the
 // rule's repeat mode. tradeDate is the session date of the data (not the wall
 // clock), so a stale weekend snapshot cannot fire a "daily" rule again.
 func Decide(r Rule, res Result, prev State, tradeDate, createdDate string) Decision {
-	d := Decision{State: prev, Title: res.Title, Message: res.Message}
+	d := Decision{State: prev, Title: res.Title, Message: res.Message, TitleKey: res.TitleKey, TitleArgs: res.TitleArgs}
 	if res.Unavailable != "" {
 		return d
 	}
@@ -318,6 +346,7 @@ func Decide(r Rule, res Result, prev State, tradeDate, createdDate string) Decis
 			dir = "below"
 		}
 		d.Title = fmt.Sprintf("%s crossed %s LKR %s", res.Symbol, dir, fmtNum(boundary))
+		d.TitleKey, d.TitleArgs = "round_"+dir, map[string]string{"symbol": res.Symbol, "level": fmtNum(boundary)}
 		d.Message = fmt.Sprintf("%s at LKR %s crossed %s the round level LKR %s", res.Symbol, f2(res.Value), dir, fmtNum(boundary))
 		d.Fire, d.Key = true, repeatKey(r.Repeat, tradeDate, "", prev.Seq)
 		if r.Repeat == RepeatEvery {

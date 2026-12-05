@@ -100,7 +100,7 @@ export function SentimentTrendChart({ chartHeight = 210, tableRows = 10 }: { cha
         <div className="h-[230px] animate-pulse bg-muted/20" />
       ) : q.isError ? (
         <div className="px-3 py-6 font-mono text-[11px] text-amber-600 dark:text-amber-400">
-          Trend unavailable: {(q.error as Error).message}
+          {t("news.trend.unavailable", { message: (q.error as Error).message })}
         </div>
       ) : !data || top.length === 0 ? (
         <div className="px-3 py-6 text-center text-xs text-muted-foreground">
@@ -114,7 +114,7 @@ export function SentimentTrendChart({ chartHeight = 210, tableRows = 10 }: { cha
                 key={s.group}
                 type="button"
                 onClick={() => toggle(s.group)}
-                title={`${s.group}: ${s.stories} stories, mean ${s.mean.toFixed(2)}`}
+                title={t("news.trend.groupTitle", { group: s.group, stories: s.stories, mean: s.mean.toFixed(2) })}
                 className={cn(
                   "inline-flex items-center gap-1 border border-border px-1 font-mono text-[9.5px]",
                   hidden.has(s.group) ? "opacity-40" : "text-foreground"
@@ -145,8 +145,8 @@ export function SentimentTrendChart({ chartHeight = 210, tableRows = 10 }: { cha
                   formatter={(val, name, item) => {
                     const p = item?.payload as Record<string, number> | undefined;
                     const n = p?.[`${String(name)}__n`] ?? 0;
-                    const thin = p?.[`${String(name)}__thin`] ? " thin" : "";
-                    return [`${Number(val).toFixed(2)} (${n} stor${n === 1 ? "y" : "ies"}${thin})`, String(name)];
+                    const thin = p?.[`${String(name)}__thin`] ? ` ${t("news.trend.thin")}` : "";
+                    return [`${Number(val).toFixed(2)} (${t("news.trend.storiesN", { count: n })}${thin})`, String(name)];
                   }}
                 />
                 {top
@@ -168,7 +168,7 @@ export function SentimentTrendChart({ chartHeight = 210, tableRows = 10 }: { cha
             </ResponsiveContainer>
           </div>
           <div className="grid grid-cols-[minmax(0,1fr)_56px_56px] gap-x-2 border-t border-border px-3 py-1.5 font-mono text-[10px]">
-            <span className="text-muted-foreground">{by === "sector" ? "Sector" : "Topic"}</span>
+            <span className="text-muted-foreground">{by === "sector" ? t("common.sector") : t("news.trend.topic")}</span>
             <span className="text-right text-muted-foreground">{t("news.trend.stories")}</span>
             <span className="text-right text-muted-foreground">{t("news.trend.mean")}</span>
             {data.series.slice(0, tableRows).map((s) => (
@@ -183,8 +183,7 @@ export function SentimentTrendChart({ chartHeight = 210, tableRows = 10 }: { cha
             ))}
           </div>
           <p className="px-3 pb-2 text-[10px] leading-snug text-muted-foreground">
-            Mean lexicon sentiment per story (−1 to +1), each outlet counted once. Points from fewer than 2 stories are
-            thin. Heuristic, not a forecast.
+            {t("news.trend.foot")}
           </p>
         </>
       )}

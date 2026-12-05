@@ -7,20 +7,22 @@ import { macroApi, type SectorFundamentals } from "@/lib/api/macro";
 import { shortDate } from "@/lib/coverage";
 import { cn } from "@/lib/utils";
 import { Basis, PanelState, isNum, lkr, num, signed, toneOf } from "./shared";
+import { t } from "@/lib/i18n";
+import { sectorLabel } from "@/lib/i18n/serverLabels";
 
 type SortKey = "sector" | "marketCap" | "turnover" | "pe" | "pb" | "dy" | "roe" | "profitablePct" | "return1M" | "return1Y";
 
 const COLS: { key: SortKey; label: string; title?: string }[] = [
-  { key: "sector", label: "Industry group" },
-  { key: "marketCap", label: "Mkt cap" },
-  { key: "turnover", label: "Turnover" },
-  { key: "pe", label: "P/E", title: "Aggregate (market cap ÷ TTM earnings) and screener median" },
-  { key: "pb", label: "P/B", title: "Aggregate (market cap ÷ book value) and screener median" },
-  { key: "dy", label: "DY %", title: "Aggregate (trailing dividends ÷ market cap) and screener median" },
-  { key: "roe", label: "ROE %", title: "Aggregate (TTM earnings ÷ book value) and screener median" },
-  { key: "profitablePct", label: "Profitable", title: "Issuers with positive TTM EPS among issuers with EPS" },
-  { key: "return1M", label: "1M", title: "S&P/CSE industry group index" },
-  { key: "return1Y", label: "1Y", title: "S&P/CSE industry group index" },
+  { key: "sector", get label() { return t("markets.int.industryGroup"); } },
+  { key: "marketCap", get label() { return t("screener.col.marketCap"); } },
+  { key: "turnover", get label() { return t("common.turnover"); } },
+  { key: "pe", label: "P/E", get title() { return t("markets.int.sf.pe"); } },
+  { key: "pb", label: "P/B", get title() { return t("markets.int.sf.pb"); } },
+  { key: "dy", label: "DY %", get title() { return t("markets.int.sf.dy"); } },
+  { key: "roe", label: "ROE %", get title() { return t("markets.int.sf.roe"); } },
+  { key: "profitablePct", get label() { return t("markets.int.sf.profitable"); }, get title() { return t("markets.int.sf.profitableTitle"); } },
+  { key: "return1M", label: "1M", get title() { return t("markets.int.sf.groupIdx"); } },
+  { key: "return1Y", label: "1Y", get title() { return t("markets.int.sf.groupIdx"); } },
 ];
 
 function sortVal(r: SectorFundamentals, k: SortKey): number | string | null {
@@ -45,7 +47,7 @@ function AggCell({
 }) {
   const low = isNum(cov) && cov < 60;
   return (
-    <td className="px-2 py-1 text-right" title={note ? `Aggregate ${num(agg, dec)}: ${note}` : isNum(cov) ? `Covers ${cov}% of sector market cap` : undefined}>
+    <td className="px-2 py-1 text-right" title={note ? t("markets.int.sf.aggNote", { value: num(agg, dec), note: note }) : isNum(cov) ? t("markets.int.sf.covers", { cov: cov }) : undefined}>
       <div className={cn("font-semibold", (low || note) && "text-muted-foreground")}>
         {note ? "n.m." : num(agg, dec)}
         {low && !note && <span className="ml-0.5 text-[8.5px] text-amber-500">*</span>}
@@ -80,15 +82,15 @@ export function SectorFundamentalsTable({ className, onSelectSector }: { classNa
       <CardHeader>
         <div className="flex items-center gap-2">
           <Badge variant="amber">MA10</Badge>
-          <CardTitle>Sector Fundamentals</CardTitle>
+          <CardTitle>{t("markets.insights.tab.sectors")}</CardTitle>
         </div>
         <span className="font-mono text-[10px] text-muted-foreground">
-          {rows.length} official industry groups · {lkr(v?.total.marketCap)} cap
-          {v && v.unclassifiedLines > 0 ? ` · ${v.unclassifiedLines} lines unclassified` : ""}
-          {asOf ? ` · index returns to ${shortDate(asOf)}` : ""}
+          {t("markets.int.sf.head", { count: rows.length, cap: lkr(v?.total.marketCap) })}
+          {v && v.unclassifiedLines > 0 ? ` · ${t("markets.int.sf.unclassified", { n: v.unclassifiedLines })}` : ""}
+          {asOf ? ` · ${t("markets.int.sf.returnsTo", { date: shortDate(asOf) })}` : ""}
         </span>
       </CardHeader>
-      <PanelState loading={q.isLoading} error={q.error} empty={rows.length === 0} emptyText="No live quotes with an official CSE sector yet." rows={10}>
+      <PanelState loading={q.isLoading} error={q.error} empty={rows.length === 0} emptyText={t("markets.int.sf.noQuotes")} rows={10}>
         <div className="min-h-0 flex-1 overflow-auto">
           <table className="w-full text-left font-mono text-[10.5px] tabular">
             <thead className="sticky top-0 z-10 border-b border-border bg-card text-[9px] uppercase text-muted-foreground">
@@ -106,7 +108,7 @@ export function SectorFundamentalsTable({ className, onSelectSector }: { classNa
                     </span>
                   </th>
                 ))}
-                <th className="px-2 py-1.5 text-right">Adv / Dec</th>
+                <th className="px-2 py-1.5 text-right">{t("markets.int.advDec")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border/40">
@@ -119,11 +121,9 @@ export function SectorFundamentalsTable({ className, onSelectSector }: { classNa
                   <td className="max-w-[210px] px-2 py-1">
                     <div className="truncate font-semibold text-foreground" title={r.sector}>
                       {r.indexCode && <span className="mr-1 text-muted-foreground">{r.indexCode}</span>}
-                      {r.sector}
+                      {sectorLabel(r.sector)}
                     </div>
-                    <div className="text-[9.5px] text-muted-foreground">
-                      {r.issuers} issuers · {r.lines} lines
-                    </div>
+                    <div className="text-[9.5px] text-muted-foreground">{t("markets.int.sf.issuers", { issuers: r.issuers, lines: r.lines })}</div>
                   </td>
                   <td className="px-2 py-1 text-right">
                     <div className="font-semibold">{lkr(r.marketCap, false)}</div>
@@ -139,7 +139,7 @@ export function SectorFundamentalsTable({ className, onSelectSector }: { classNa
                   <AggCell agg={r.roe} median={r.roeMedian} dec={1} />
                   <td className="px-2 py-1 text-right">{num(r.profitablePct, 0, "%")}</td>
                   <td className={cn("px-2 py-1 text-right", toneOf(r.return1M))}>{signed(r.return1M, 1, "%")}</td>
-                  <td className={cn("px-2 py-1 text-right", toneOf(r.return1Y))} title={r.return1YFrom ? `From ${shortDate(r.return1YFrom)}` : undefined}>
+                  <td className={cn("px-2 py-1 text-right", toneOf(r.return1Y))} title={r.return1YFrom ? t("markets.int.sf.from", { date: shortDate(r.return1YFrom) }) : undefined}>
                     <div>{signed(r.return1Y, 1, "%")}</div>
                     <div className="text-[9.5px] text-muted-foreground">med {signed(r.medianReturn1Y, 1, "%")}</div>
                   </td>
@@ -157,7 +157,7 @@ export function SectorFundamentalsTable({ className, onSelectSector }: { classNa
       <Basis
         lines={[
           v?.basis,
-          "* covers under 60% of the sector's market cap. n.m. = not meaningful (combined earnings negative or close to zero; hover for the value).",
+          t("markets.int.sf.foot"),
         ]}
       />
     </Card>

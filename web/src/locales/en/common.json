@@ -91,5 +91,7 @@
   "week": "Week",
   "month": "Month",
   "quarter": "Quarter",
-  "year": "Year"
+  "year": "Year",
+  "sending": "Sending…",
+  "chart": "Chart"
 }

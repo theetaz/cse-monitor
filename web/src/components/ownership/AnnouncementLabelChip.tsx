@@ -1,4 +1,5 @@
 import type { AnnouncementLabel, Sentiment } from "@/lib/ownership";
+import { t } from "@/lib/i18n";
 
 const SENTIMENT_CLASS: Record<Sentiment, string> = {
   positive: "border-emerald-500/35 bg-emerald-500/12 text-emerald-600 dark:text-emerald-400",
@@ -31,10 +32,10 @@ export function AnnouncementLabelChip({
   className?: string;
 }) {
   const sentiment = sentimentOf(label);
-  const text = label?.event || fallback || "Other";
+  const text = label?.event || fallback || t("ownership.chip.other");
   const title = label
-    ? `${label.event} · read as ${label.sentiment} (heuristic)\nRule: ${label.rule}`
-    : "No label";
+    ? t("ownership.chip.title", { event: label.event, sentiment: label.sentiment, rule: label.rule })
+    : t("ownership.chip.noLabel");
   return (
     <span
       title={title}

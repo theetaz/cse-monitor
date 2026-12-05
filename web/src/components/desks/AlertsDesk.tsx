@@ -12,6 +12,7 @@ import { KIND_LABEL, alertKeys, alertsApi, type AlertEventRecord, type AlertRule
 import type { ChannelName, KeywordMonitor } from "@/lib/api/channels";
 import { cn } from "@/lib/utils";
 import { t } from "@/lib/i18n";
+import { alertEvaluationNote, alertTopicDescription, alertTopicLabel } from "@/lib/i18n/serverLabels";
 
 function Panel({
   title,
@@ -38,12 +39,12 @@ function Panel({
 }
 
 const SCOPE_LABEL: Record<string, string> = {
-  symbol: "Stock",
-  watchlist: "Watchlist",
-  portfolio: "Portfolio",
-  market: "Market",
+  get symbol() { return t("workflows.stock"); },
+  get watchlist() { return t("common.watchlist"); },
+  get portfolio() { return t("common.portfolio"); },
+  get market() { return t("help.groups.Market"); },
 };
-const REPEAT_LABEL: Record<string, string> = { once: "Once", every: "Every cross", daily: "Daily" };
+const REPEAT_LABEL: Record<string, string> = { get once() { return t("alerts.desk.repeat.once"); }, get every() { return t("alerts.desk.repeat.every"); }, get daily() { return t("alerts.desk.repeat.daily"); } };
 
 function RuleRow({ rule, onInspect }: { rule: AlertRule; onInspect: (sym: string) => void }) {
   const qc = useQueryClient();
@@ -72,16 +73,16 @@ function RuleRow({ rule, onInspect }: { rule: AlertRule; onInspect: (sym: string
               {rule.symbol}
             </button>
           )}
-          <span>· {rule.kind === "announcement" || rule.kind === "filing" ? "Each new item" : REPEAT_LABEL[rule.repeat] ?? rule.repeat}</span>
-          {rule.webhookUrl && <span title={rule.webhookStatus || "Webhook"}>· webhook</span>}
+          <span>· {rule.kind === "announcement" || rule.kind === "filing" ? t("alerts.desk.eachItem") : REPEAT_LABEL[rule.repeat] ?? rule.repeat}</span>
+          {rule.webhookUrl && <span title={rule.webhookStatus || "Webhook"}>{t("alerts.desk.webhook")}</span>}
         </div>
         <div className="text-[11.5px] text-foreground">
           {rule.params?.label ? <span className="font-semibold">{rule.params.label}: </span> : null}
           {rule.summary ?? rule.triggerMsg ?? `${rule.kind} ${rule.symbol}`}
         </div>
         <div className="font-mono text-[10px] text-muted-foreground">
-          {status === "fired" ? "Fired, switched off" : status === "paused" ? "Paused" : "Watching"}
-          {rule.fireCount > 0 ? ` · fired ${rule.fireCount}×, last ${timeAgo(rule.lastFiredAt ?? rule.triggeredAt)}` : ""}
+          {status === "fired" ? t("alerts.desk.st.fired") : status === "paused" ? t("alerts.desk.st.paused") : t("alerts.desk.st.watching")}
+          {rule.fireCount > 0 ? t("alerts.desk.fired", { count: rule.fireCount, ago: timeAgo(rule.lastFiredAt ?? rule.triggeredAt) }) : ""}
           {rule.note ? ` · ${rule.note}` : ""}
         </div>
         <div className="pt-1">
@@ -94,7 +95,7 @@ function RuleRow({ rule, onInspect }: { rule: AlertRule; onInspect: (sym: string
       <div className="flex shrink-0 items-center gap-0.5">
         <button
           type="button"
-          title={rule.push ? "Push on: click to turn off" : "Push off: click to turn on"}
+          title={rule.push ? t("alerts.mon.pushOn") : t("alerts.mon.pushOff")}
           onClick={() => update.mutate({ push: !rule.push })}
           disabled={update.isPending}
           className={cn("rounded-[2px] p-1 hover:bg-accent", rule.push ? "text-primary" : "text-muted-foreground")}
@@ -103,7 +104,7 @@ function RuleRow({ rule, onInspect }: { rule: AlertRule; onInspect: (sym: string
         </button>
         <button
           type="button"
-          title={rule.active ? "Pause" : "Resume (re-arms the rule)"}
+          title={rule.active ? t("audio.pause") : t("alerts.desk.resumeRearm")}
           onClick={() => update.mutate({ active: !rule.active })}
           disabled={update.isPending}
           className="rounded-[2px] p-1 text-muted-foreground hover:bg-accent hover:text-foreground"
@@ -133,24 +134,24 @@ function TopicsList() {
   });
   if (topics.isLoading) return <p className="px-2.5 py-2 text-[11px] text-muted-foreground">{t("alerts.loading")}</p>;
   if (topics.isError)
-    return <p className="px-2.5 py-2 text-[11px] text-rose-500">Could not load topics: {(topics.error as Error).message}</p>;
+    return <p className="px-2.5 py-2 text-[11px] text-rose-500">{t("alerts.desk.topicsError", { message: (topics.error as Error).message })}</p>;
   const list = topics.data?.topics ?? [];
   if (list.length === 0) return <p className="px-2.5 py-2 text-[11px] text-muted-foreground">{t("alerts.noTopics")}</p>;
   return (
     <ul className="divide-y divide-border/50">
-      {list.map((t) => (
-        <li key={t.key} className="flex items-start gap-2 px-2.5 py-1.5">
+      {list.map((tp) => (
+        <li key={tp.key} className="flex items-start gap-2 px-2.5 py-1.5">
           <input
-            id={`topic-${t.key}`}
+            id={`topic-${tp.key}`}
             type="checkbox"
-            checked={Boolean(t.subscribed)}
+            checked={Boolean(tp.subscribed)}
             disabled={set.isPending}
-            onChange={(e) => set.mutate({ key: t.key, on: e.target.checked })}
+            onChange={(e) => set.mutate({ key: tp.key, on: e.target.checked })}
             className="mt-0.5 accent-primary"
           />
-          <label htmlFor={`topic-${t.key}`} className="min-w-0 flex-1 cursor-pointer">
-            <div className="text-[11.5px] text-foreground">{t.label}</div>
-            <div className="text-[10.5px] text-muted-foreground">{t.description}</div>
+          <label htmlFor={`topic-${tp.key}`} className="min-w-0 flex-1 cursor-pointer">
+            <div className="text-[11.5px] text-foreground">{alertTopicLabel(tp)}</div>
+            <div className="text-[10.5px] text-muted-foreground">{alertTopicDescription(tp)}</div>
           </label>
         </li>
       ))}
@@ -213,10 +214,10 @@ function History() {
       {q.isLoading ? (
         <p className="px-2.5 py-3 text-[11px] text-muted-foreground">{t("alerts.loading")}</p>
       ) : q.isError ? (
-        <p className="px-2.5 py-3 text-[11px] text-rose-500">Could not load history: {(q.error as Error).message}</p>
+        <p className="px-2.5 py-3 text-[11px] text-rose-500">{t("alerts.desk.historyError", { message: (q.error as Error).message })}</p>
       ) : events.length === 0 ? (
         <p className="px-2.5 py-3 text-[11px] text-muted-foreground">
-          {unreadOnly ? "Nothing unread." : "No notifications yet. Fired alerts, followed topics and test sends are kept here for 180 days."}
+          {unreadOnly ? t("alerts.desk.nothingUnread") : t("alerts.desk.noHistory")}
         </p>
       ) : (
         <>
@@ -398,7 +399,7 @@ export function AlertsDesk({ stocks, selectedSymbol, onInspectStock }: AlertsDes
               </ul>
             )}
             {catalog.data?.evaluation && (
-              <p className="border-t border-border px-2.5 py-1.5 text-[10px] leading-snug text-muted-foreground">{catalog.data.evaluation}</p>
+              <p className="border-t border-border px-2.5 py-1.5 text-[10px] leading-snug text-muted-foreground">{alertEvaluationNote(catalog.data.evaluation)}</p>
             )}
           </Panel>
 

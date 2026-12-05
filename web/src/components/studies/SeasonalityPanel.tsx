@@ -6,8 +6,10 @@ import { Basis, PanelState, isNum, num, signed, toneOf } from "@/components/inte
 import { studiesApi, type BucketStat, type MonthCell } from "@/lib/api/studies";
 import { NA, shortDate } from "@/lib/coverage";
 import { cn } from "@/lib/utils";
+import { t, monthShort, weekdayShort } from "@/lib/i18n";
 
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const MONTH_NUMS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+
 
 /** Diverging cell colour: green up, red down, intensity up to ±10%. */
 function cellStyle(v: number | null | undefined): React.CSSProperties | undefined {
@@ -31,13 +33,13 @@ function Heatmap({ months }: { months: MonthCell[] }) {
       <table className="w-full table-fixed font-mono text-[10px] tabular">
         <thead className="text-[9px] uppercase text-muted-foreground">
           <tr>
-            <th className="w-12 px-1 py-1 text-left">Year</th>
-            {MONTHS.map((m) => (
+            <th className="w-12 px-1 py-1 text-left">{t("common.year")}</th>
+            {MONTH_NUMS.map((m) => (
               <th key={m} className="px-0.5 py-1 text-center">
-                {m}
+                {monthShort(m)}
               </th>
             ))}
-            <th className="w-14 px-1 py-1 text-right">Year</th>
+            <th className="w-14 px-1 py-1 text-right">{t("common.year")}</th>
           </tr>
         </thead>
         <tbody>
@@ -53,21 +55,21 @@ function Heatmap({ months }: { months: MonthCell[] }) {
             return (
               <tr key={year}>
                 <td className="px-1 py-0.5 font-semibold">{year}</td>
-                {MONTHS.map((_, i) => {
+                {MONTH_NUMS.map((_, i) => {
                   const c = row.get(i + 1);
                   return (
                     <td key={i} className="p-0.5">
                       <div
                         className={cn("grid h-6 place-items-center border border-border/40 text-[9.5px]", !c && "bg-muted/20", c?.partial && "italic text-muted-foreground")}
                         style={cellStyle(c?.return)}
-                        title={c ? (c.partial ? "Partial month: the stored history starts inside it" : `${MONTHS[i]} ${year}: ${signed(c.return, 2, "%")} (${shortDate(c.from)} to ${shortDate(c.to)})`) : "No data"}
+                        title={c ? (c.partial ? t("research.sea.partial") : t("research.sea.cellTitle", { month: monthShort(i + 1), year, ret: signed(c.return, 2, "%"), from: shortDate(c.from), to: shortDate(c.to) })) : t("world.noData")}
                       >
                         {c ? (isNum(c.return) ? signed(c.return, 1) : "·") : ""}
                       </div>
                     </td>
                   );
                 })}
-                <td className={cn("px-1 py-0.5 text-right font-semibold", toneOf(comp - 1))} title={`${full} full months compounded`}>
+                <td className={cn("px-1 py-0.5 text-right font-semibold", toneOf(comp - 1))} title={t("research.sea.fullMonths", { count: full })}>
                   {full > 0 ? signed((comp - 1) * 100, 1, "%") : NA}
                 </td>
               </tr>
@@ -79,24 +81,22 @@ function Heatmap({ months }: { months: MonthCell[] }) {
   );
 }
 
-function Buckets({ title, rows, min, unit }: { title: string; rows: BucketStat[]; min: number; unit: string }) {
+function Buckets({ title, rows, min, unit, kind }: { title: string; rows: BucketStat[]; min: number; unit: string; kind: "month" | "weekday" }) {
   const maxAbs = Math.max(0.5, ...rows.map((r) => (isNum(r.mean) ? Math.abs(r.mean) : 0)));
   const shown = rows.filter((r) => !r.hidden).length;
   return (
     <div className="min-w-0">
       <div className="mb-1 flex items-center justify-between font-mono text-[9.5px] uppercase tracking-wider text-muted-foreground">
         <span>{title}</span>
-        <span>
-          {shown}/{rows.length} shown · need {min} {unit}
-        </span>
+        <span>{t("research.sea.shown", { shown: shown, total: rows.length, min: min, unit: unit })}</span>
       </div>
       <table className="w-full font-mono text-[10px] tabular">
         <thead className="text-[8.5px] uppercase text-muted-foreground">
           <tr>
             <th className="px-1 py-0.5 text-left" />
-            <th className="px-1 py-0.5 text-left">Mean</th>
-            <th className="px-1 py-0.5 text-right">Median</th>
-            <th className="px-1 py-0.5 text-right">% up</th>
+            <th className="px-1 py-0.5 text-left">{t("news.trend.mean")}</th>
+            <th className="px-1 py-0.5 text-right">{t("financials.val.median")}</th>
+            <th className="px-1 py-0.5 text-right">{t("research.sea.pctUp")}</th>
             <th className="px-1 py-0.5 text-right">t</th>
             <th className="px-1 py-0.5 text-right">n</th>
           </tr>
@@ -104,10 +104,10 @@ function Buckets({ title, rows, min, unit }: { title: string; rows: BucketStat[]
         <tbody className="divide-y divide-border/30">
           {rows.map((r) => (
             <tr key={r.key} className={cn(r.hidden && "text-muted-foreground")}>
-              <td className="w-10 px-1 py-0.5 font-semibold">{r.label}</td>
+              <td className="w-10 px-1 py-0.5 font-semibold">{(kind === "month" ? monthShort(r.key) : weekdayShort(r.key)) || r.label}</td>
               <td className="px-1 py-0.5">
                 {r.hidden || !isNum(r.mean) ? (
-                  <span className="text-[9.5px]" title={`Hidden: ${r.n} observation${r.n === 1 ? "" : "s"}, ${min} needed`}>
+                  <span className="text-[9.5px]" title={t("research.sea.hidden", { count: r.n, min })}>
                     {NA}
                   </span>
                 ) : (
@@ -156,7 +156,7 @@ export function SeasonalityPanel({ target, className, toolbar }: { target: strin
       <CardHeader>
         <div className="flex min-w-0 items-center gap-2">
           <Badge variant="amber">C9</Badge>
-          <CardTitle>Seasonality</CardTitle>
+          <CardTitle>{t("research.view.seasonality")}</CardTitle>
           {v && (
             <span className="truncate font-mono text-[10px] text-muted-foreground" title={v.name}>
               {v.code} · {v.name || v.kind}
@@ -166,25 +166,23 @@ export function SeasonalityPanel({ target, className, toolbar }: { target: strin
         <div className="flex items-center gap-2">
           {toolbar}
           {s && (
-            <span className="font-mono text-[10px] text-muted-foreground">
-              {num(s.years, 1)}y · {s.sessions} sessions · {s.fullMonths} full months
-            </span>
+            <span className="font-mono text-[10px] text-muted-foreground">{t("research.sea.meta", { years: num(s.years, 1), sessions: s.sessions, months: s.fullMonths })}</span>
           )}
         </div>
       </CardHeader>
-      <PanelState loading={q.isLoading} error={q.error} empty={!!s && s.months.length === 0} emptyText="No stored daily closes for this series yet." rows={6}>
+      <PanelState loading={q.isLoading} error={q.error} empty={!!s && s.months.length === 0} emptyText={t("research.sea.noCloses")} rows={6}>
         {s && (
           <>
             <div className={cn("p-2", q.isFetching && "opacity-60")}>
               <Heatmap months={s.months} />
             </div>
             <div className="grid grid-cols-1 gap-3 border-t border-border p-2 @3xl:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
-              <Buckets title="Month of year" rows={s.monthOfYear} min={s.minMonthObs} unit="years" />
-              <Buckets title="Weekday (daily)" rows={s.weekday} min={s.minWeekdayObs} unit="sessions" />
+              <Buckets title={t("research.sea.monthTitle")} rows={s.monthOfYear} min={s.minMonthObs} unit={t("research.sea.years")} kind="month" />
+              <Buckets title={t("research.sea.weekdayTitle")} rows={s.weekday} min={s.minWeekdayObs} unit={t("research.sea.sessions")} kind="weekday" />
             </div>
           </>
         )}
-        <Basis lines={[v?.sampleNote, v?.basis, "t = mean ÷ standard error; |t| ≥ 2 is shown in bold. Monthly returns are close-to-close from the last close of the previous month."]} />
+        <Basis lines={[v?.sampleNote, v?.basis, t("research.sea.foot")]} />
       </PanelState>
     </Card>
   );

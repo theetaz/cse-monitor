@@ -2,6 +2,7 @@ import { apiFetch, apiErrorMessage } from "@/lib/session";
 import { fetchJSON } from "@/lib/api";
 import { hasBYOK, requestLLMConfig, type LLMConfig } from "@/lib/llmConfig";
 import type { AIFact, AISummary, ChatMessage, ChatThread } from "@/lib/api/ai";
+import { t } from "@/lib/i18n";
 
 // AI agents (roadmap 3.1, 3.2, 3.5 and C8; backend internal/api/ai_agents_handlers.go):
 // the tool-calling chat streamed over Server-Sent Events, personal API tokens for MCP clients,
@@ -160,7 +161,7 @@ const json = (body: unknown, method = "POST"): RequestInit => ({
 /** Parses a text/event-stream body and calls onEvent for every event until the stream ends. */
 async function readSSE(res: Response, onEvent: (name: string, data: string) => void, signal?: AbortSignal) {
   const reader = res.body?.getReader();
-  if (!reader) throw new Error("streaming is not supported by this browser");
+  if (!reader) throw new Error(t("ai.reply.noStreaming"));
   const decoder = new TextDecoder();
   let buf = "";
   const flush = (block: string) => {
@@ -240,7 +241,7 @@ async function streamChat(
           onEvent({ type: "done", turn });
           break;
         case "error":
-          failure = String(v.error ?? "AI request failed");
+          failure = String(v.error ?? t("ai.reply.failedShort"));
           onEvent({ type: "error", error: failure });
           break;
       }
@@ -248,7 +249,7 @@ async function streamChat(
     signal
   );
   if (failure) throw new Error(failure);
-  if (!turn) throw new Error("The answer stream ended early; reload the conversation to see if it was saved.");
+  if (!turn) throw new Error(t("ai.reply.endedEarly"));
   return turn;
 }
 

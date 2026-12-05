@@ -4,17 +4,18 @@ import { Button } from "@/components/ui/button";
 import { useWorkspace } from "@/hooks/useWorkspace";
 import { prettyCombo } from "@/lib/workspace/shortcuts";
 import { cn } from "@/lib/utils";
+import { t } from "@/lib/i18n";
 
 const MODULE_NAMES: Record<string, string> = {
-  chart: "Chart",
-  tape: "Equities tape",
-  heatmap: "Sector heatmap",
-  geomap: "Sri Lanka map",
-  profile: "Stock profile",
-  investors: "Investor profile",
-  pulse: "Market pulse",
-  wire: "News wire",
-  insights: "Market insights",
+  get chart() { return t("common.chart"); },
+  get tape() { return t("shell.lay.mod.tape"); },
+  get heatmap() { return t("dashboard.widget.heatmap"); },
+  get geomap() { return t("shell.lay.mod.map"); },
+  get profile() { return t("shell.lay.mod.profile"); },
+  get investors() { return t("shell.lay.mod.investor"); },
+  get pulse() { return t("markets.pulse.title"); },
+  get wire() { return t("dashboard.widget.news"); },
+  get insights() { return t("markets.views.insights"); },
 };
 
 function uniqueName(base: string, taken: string[]): string {
@@ -27,7 +28,7 @@ function uniqueName(base: string, taken: string[]): string {
 }
 
 /** Top-bar layout switcher: saved layouts, role templates and pop-outs. */
-export function LayoutMenu() {
+export function LayoutMenu({ triggerClassName }: { triggerClassName?: string } = {}) {
   const ws = useWorkspace();
   const open = ws.ui.layoutMenuOpen;
   const setOpen = (v: boolean) => ws.setUi({ layoutMenuOpen: v, saveAsOpen: v ? ws.ui.saveAsOpen : false });
@@ -78,7 +79,7 @@ export function LayoutMenu() {
   };
 
   const names = ws.layouts.map((l) => l.name);
-  const activeName = ws.active?.name ?? (ws.personal ? "Unsaved" : "This browser");
+  const activeName = ws.active?.name ?? (ws.personal ? t("shell.lay.unsaved") : t("dashboard.thisBrowser"));
   const statusDot =
     ws.saveStatus === "error" ? "bg-rose-500" : ws.saveStatus === "pending" || ws.saveStatus === "saving" ? "bg-amber-500" : "bg-emerald-500";
 
@@ -90,8 +91,8 @@ export function LayoutMenu() {
         onClick={() => setOpen(!open)}
         aria-expanded={open}
         aria-haspopup="dialog"
-        title={`Layouts (${prettyCombo(ws.bindings["layout.menu"] ?? "")})`}
-        className="h-5 max-w-[180px] gap-1 rounded-[2px] font-mono text-[10px] uppercase"
+        title={t("shell.lay.title", { combo: prettyCombo(ws.bindings["layout.menu"] ?? "") })}
+        className={cn("h-5 max-w-[180px] gap-1 rounded-[2px] font-mono text-[10px] uppercase", triggerClassName)}
       >
         <LayoutTemplate className="h-2.5 w-2.5 shrink-0" />
         <span className="hidden truncate md:inline">{activeName}</span>
@@ -100,31 +101,29 @@ export function LayoutMenu() {
       {open && (
         <div
           role="dialog"
-          aria-label="Workspace layouts"
+          aria-label={t("shell.lay.aria")}
           className="terminal-modal fixed inset-x-2 top-9 z-[70] max-h-[min(80vh,640px)] overflow-y-auto border border-border bg-popover text-[11.5px] shadow-xl sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-1 sm:w-[380px]"
         >
           <div className="flex items-center justify-between border-b border-border px-2.5 py-1.5">
-            <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Layouts</span>
+            <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">{t("shell.lay.layouts")}</span>
             <span className="font-mono text-[10px] text-muted-foreground">
               {ws.personal
                 ? ws.saveStatus === "saving" || ws.saveStatus === "pending"
-                  ? "saving…"
+                  ? t("common.saving")
                   : ws.saveStatus === "error"
-                    ? "not saved"
-                    : "saved to your account"
-                : "kept in this browser"}
+                    ? t("shell.lay.notSaved")
+                    : t("shell.lay.savedAccount")
+                : t("shell.lay.keptBrowser")}
             </span>
           </div>
 
           {!ws.personal && (
-            <p className="border-b border-border px-2.5 py-2 text-muted-foreground">
-              Named layouts need a server session. The current layout is kept in this browser; role templates still apply.
-            </p>
+            <p className="border-b border-border px-2.5 py-2 text-muted-foreground">{t("shell.lay.needSession")}</p>
           )}
 
           {ws.personal && (
-            <ul className="divide-y divide-border/50" aria-label="Saved layouts">
-              {ws.layouts.length === 0 && <li className="px-2.5 py-2 text-muted-foreground">No saved layouts yet.</li>}
+            <ul className="divide-y divide-border/50" aria-label={t("shell.lay.saved")}>
+              {ws.layouts.length === 0 && <li className="px-2.5 py-2 text-muted-foreground">{t("shell.lay.noSaved")}</li>}
               {ws.layouts.map((l, i) => {
                 const isActive = l.id === ws.activeId;
                 return (
@@ -145,13 +144,13 @@ export function LayoutMenu() {
                           value={editName}
                           maxLength={40}
                           onChange={(e) => setEditName(e.target.value)}
-                          aria-label="Layout name"
+                          aria-label={t("shell.lay.name")}
                           className="h-6 flex-1 border border-input bg-background px-1.5 text-[11.5px] outline-none focus:border-primary"
                         />
-                        <button type="submit" disabled={busy} className="p-1 text-emerald-600 hover:text-emerald-500" aria-label="Save name">
+                        <button type="submit" disabled={busy} className="p-1 text-emerald-600 hover:text-emerald-500" aria-label={t("shell.lay.saveName")}>
                           <Check className="h-3.5 w-3.5" />
                         </button>
-                        <button type="button" onClick={() => setEditing(null)} className="p-1 text-muted-foreground hover:text-foreground" aria-label="Cancel rename">
+                        <button type="button" onClick={() => setEditing(null)} className="p-1 text-muted-foreground hover:text-foreground" aria-label={t("shell.lay.cancelRename")}>
                           <X className="h-3.5 w-3.5" />
                         </button>
                       </form>
@@ -184,19 +183,15 @@ export function LayoutMenu() {
                                 setConfirmDelete(null);
                               })}
                               className="border border-rose-500/50 px-1.5 text-[10.5px] text-rose-600 hover:bg-rose-500/10"
-                            >
-                              Delete
-                            </button>
-                            <button type="button" onClick={() => setConfirmDelete(null)} className="px-1 text-[10.5px] text-muted-foreground">
-                              Keep
-                            </button>
+                            >{t("alerts.delete")}</button>
+                            <button type="button" onClick={() => setConfirmDelete(null)} className="px-1 text-[10.5px] text-muted-foreground">{t("portfolio.keep")}</button>
                           </span>
                         ) : (
                           <span className="flex shrink-0 items-center">
-                            <button type="button" disabled={i === 0} onClick={() => void ws.move(l.id, -1)} className="p-1 text-muted-foreground enabled:hover:text-foreground disabled:opacity-30" aria-label={`Move ${l.name} up`}>
+                            <button type="button" disabled={i === 0} onClick={() => void ws.move(l.id, -1)} className="p-1 text-muted-foreground enabled:hover:text-foreground disabled:opacity-30" aria-label={t("shell.lay.up", { name: l.name })}>
                               <ArrowUp className="h-3 w-3" />
                             </button>
-                            <button type="button" disabled={i === ws.layouts.length - 1} onClick={() => void ws.move(l.id, 1)} className="p-1 text-muted-foreground enabled:hover:text-foreground disabled:opacity-30" aria-label={`Move ${l.name} down`}>
+                            <button type="button" disabled={i === ws.layouts.length - 1} onClick={() => void ws.move(l.id, 1)} className="p-1 text-muted-foreground enabled:hover:text-foreground disabled:opacity-30" aria-label={t("shell.lay.down", { name: l.name })}>
                               <ArrowDown className="h-3 w-3" />
                             </button>
                             <button
@@ -206,11 +201,11 @@ export function LayoutMenu() {
                                 setEditName(l.name);
                               }}
                               className="p-1 text-muted-foreground hover:text-foreground"
-                              aria-label={`Rename ${l.name}`}
+                              aria-label={t("shell.lay.rename", { name: l.name })}
                             >
                               <Pencil className="h-3 w-3" />
                             </button>
-                            <button type="button" onClick={() => setConfirmDelete(l.id)} className="p-1 text-muted-foreground hover:text-rose-500" aria-label={`Delete ${l.name}`}>
+                            <button type="button" onClick={() => setConfirmDelete(l.id)} className="p-1 text-muted-foreground hover:text-rose-500" aria-label={t("shell.lay.delete", { name: l.name })}>
                               <Trash2 className="h-3 w-3" />
                             </button>
                           </span>
@@ -233,7 +228,7 @@ export function LayoutMenu() {
                 void run(async () => {
                   await ws.saveAs(n);
                   setNewName("");
-                }, `Saved as “${n}”`);
+                }, t("shell.lay.savedAs", { name: n }));
               }}
             >
               <input
@@ -241,25 +236,24 @@ export function LayoutMenu() {
                 value={newName}
                 maxLength={40}
                 onChange={(e) => setNewName(e.target.value)}
-                placeholder="Save current workspace as…"
-                aria-label="New layout name"
+                placeholder={t("shell.lay.saveAsPh")}
+                aria-label={t("shell.lay.newName")}
                 className="h-6 flex-1 border border-input bg-background px-1.5 text-[11.5px] outline-none focus:border-primary"
               />
               <Button type="submit" size="xs" disabled={busy || !newName.trim()} className="h-6 rounded-[2px] text-[10.5px]">
-                <Plus className="h-3 w-3" /> Save
-              </Button>
+                <Plus className="h-3 w-3" />{" "}{t("common.save")}</Button>
             </form>
           )}
 
           <div className="border-t border-border px-2.5 py-2">
-            <div className="mb-1 font-mono text-[10px] uppercase tracking-wider text-muted-foreground">Role templates</div>
-            {ws.templates.length === 0 && <p className="text-muted-foreground">Templates are loading or unavailable.</p>}
+            <div className="mb-1 font-mono text-[10px] uppercase tracking-wider text-muted-foreground">{t("shell.lay.templates")}</div>
+            {ws.templates.length === 0 && <p className="text-muted-foreground">{t("shell.lay.templatesNA")}</p>}
             <ul className="space-y-1">
-              {ws.templates.map((t) => (
-                <li key={t.role} className="flex items-start justify-between gap-2">
+              {ws.templates.map((tx) => (
+                <li key={tx.role} className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <div className="font-semibold text-foreground">{t.name}</div>
-                    <div className="text-[10.5px] text-muted-foreground">{t.description}</div>
+                    <div className="font-semibold text-foreground">{tx.name}</div>
+                    <div className="text-[10.5px] text-muted-foreground">{tx.description}</div>
                   </div>
                   <Button
                     variant="outline"
@@ -267,13 +261,13 @@ export function LayoutMenu() {
                     disabled={busy}
                     onClick={() =>
                       void run(async () => {
-                        await ws.createFromTemplate(t.role, uniqueName(t.name, names));
+                        await ws.createFromTemplate(tx.role, uniqueName(tx.name, names));
                         setOpen(false);
                       })
                     }
                     className="h-6 shrink-0 rounded-[2px] text-[10.5px]"
                   >
-                    {ws.personal ? "Create" : "Apply"}
+                    {ws.personal ? t("workflows.create") : t("common.apply")}
                   </Button>
                 </li>
               ))}
@@ -282,24 +276,23 @@ export function LayoutMenu() {
 
           {ws.state.popouts.length > 0 && (
             <div className="border-t border-border px-2.5 py-2">
-              <div className="mb-1 font-mono text-[10px] uppercase tracking-wider text-muted-foreground">Pop-out windows in this layout</div>
+              <div className="mb-1 font-mono text-[10px] uppercase tracking-wider text-muted-foreground">{t("shell.lay.popouts")}</div>
               <ul className="space-y-1">
                 {ws.state.popouts.map((p, i) => (
                   <li key={`${p.module}-${i}`} className="flex items-center justify-between gap-2">
                     <span className="truncate">
                       {MODULE_NAMES[p.module] ?? p.module}
                       {p.symbol && <span className="ml-1 font-mono text-muted-foreground">{p.symbol}</span>}
-                      <span className="ml-1 font-mono text-[9.5px] text-muted-foreground">{p.group === "OFF" ? "free" : `group ${p.group}`}</span>
+                      <span className="ml-1 font-mono text-[9.5px] text-muted-foreground">{p.group === "OFF" ? t("shell.lay.free") : t("shell.popout.group", { group: p.group })}</span>
                     </span>
                     <span className="flex shrink-0 items-center gap-1">
                       <button type="button" onClick={() => ws.reopenPopout(p)} className="inline-flex items-center gap-1 border border-border px-1.5 py-0.5 text-[10.5px] hover:border-primary/60">
-                        <ExternalLink className="h-3 w-3" /> Open
-                      </button>
+                        <ExternalLink className="h-3 w-3" />{" "}{t("common.open")}</button>
                       <button
                         type="button"
                         onClick={() => ws.update((s) => ({ ...s, popouts: s.popouts.filter((_, j) => j !== i) }))}
                         className="p-1 text-muted-foreground hover:text-rose-500"
-                        aria-label="Forget this pop-out"
+                        aria-label={t("shell.lay.forgetPopout")}
                       >
                         <X className="h-3 w-3" />
                       </button>
@@ -307,7 +300,7 @@ export function LayoutMenu() {
                   </li>
                 ))}
               </ul>
-              <p className="mt-1 text-[10px] text-muted-foreground">Browsers open one window per click, so each pop-out has its own button.</p>
+              <p className="mt-1 text-[10px] text-muted-foreground">{t("shell.lay.popoutHint")}</p>
             </div>
           )}
 

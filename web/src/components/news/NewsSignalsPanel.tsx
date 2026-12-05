@@ -33,14 +33,14 @@ export function NewsSignalsPanel({ onOpenProfile }: { onOpenProfile?: (symbol: s
         <div className="h-24 animate-pulse bg-muted/20" />
       ) : q.isError || !d ? (
         <div className="px-3 py-4 font-mono text-[11px] text-amber-600 dark:text-amber-400">
-          Signals unavailable{q.error ? `: ${(q.error as Error).message}` : ""}
+          {q.error ? t("news.sig.unavailableMsg", { message: (q.error as Error).message }) : t("news.sig.unavailable")}
         </div>
       ) : (
         <div className="divide-y divide-border/60">
           <section className="px-3 py-2">
             <div className="mb-1 font-mono text-[9.5px] uppercase text-muted-foreground">{t("news.signals.spikes")}</div>
             {d.spikes.length === 0 ? (
-              <div className="text-[11px] text-muted-foreground">{d.note || "No ticker or topic is running far above its usual story rate."}</div>
+              <div className="text-[11px] text-muted-foreground">{d.note || t("news.sig.none")}</div>
             ) : (
               <ul className="space-y-1.5">
                 {d.spikes.map((s) => (
@@ -48,7 +48,7 @@ export function NewsSignalsPanel({ onOpenProfile }: { onOpenProfile?: (symbol: s
                     <div className="flex items-center justify-between gap-2 font-mono text-[10px]">
                       <span className="flex items-center gap-1">
                         <span className="border border-amber-500/50 bg-amber-500/10 px-1 text-[9px] text-amber-600 dark:text-amber-400">
-                          {s.kind === "ticker" ? "TICKER" : "TOPIC"}
+                          {s.kind === "ticker" ? t("news.sig.ticker") : t("news.sig.topic")}
                         </span>
                         {s.kind === "ticker" ? (
                           <TickerLink symbol={s.key} onNavigate={onOpenProfile} className="text-amber-600 dark:text-amber-400">
@@ -58,7 +58,7 @@ export function NewsSignalsPanel({ onOpenProfile }: { onOpenProfile?: (symbol: s
                           <span className="text-foreground">{s.key}</span>
                         )}
                       </span>
-                      <span className="text-muted-foreground" title={`z ${s.z.toFixed(1)} against a Poisson baseline`}>
+                      <span className="text-muted-foreground" title={t("news.sig.z", { z: s.z.toFixed(1) })}>
                         {s.recent} vs {s.baselinePerDay.toFixed(1)}/day · ×{s.ratio.toFixed(1)}
                       </span>
                     </div>
@@ -78,13 +78,13 @@ export function NewsSignalsPanel({ onOpenProfile }: { onOpenProfile?: (symbol: s
               <div className="text-[11px] text-muted-foreground">{t("news.signals.noTri")}</div>
             ) : (
               <ul className="space-y-1.5">
-                {d.triangulated.slice(0, 8).map((t) => (
-                  <li key={t.key} className="text-[11px]">
-                    <a href={t.link} target="_blank" rel="noopener noreferrer" className="font-medium hover:text-amber-600 dark:hover:text-amber-400">
-                      {t.title}
+                {d.triangulated.slice(0, 8).map((tr) => (
+                  <li key={tr.key} className="text-[11px]">
+                    <a href={tr.link} target="_blank" rel="noopener noreferrer" className="font-medium hover:text-amber-600 dark:hover:text-amber-400">
+                      {tr.title}
                     </a>
                     <div className="font-mono text-[9.5px] text-muted-foreground">
-                      {t.independent} outlets: {t.publishers.join(", ")} · spread {t.spreadMinutes < 120 ? `${t.spreadMinutes}m` : `${Math.round(t.spreadMinutes / 60)}h`}
+                      {t("news.sig.outlets", { count: tr.independent, publishers: tr.publishers.join(", "), spread: tr.spreadMinutes < 120 ? `${tr.spreadMinutes}m` : `${Math.round(tr.spreadMinutes / 60)}h` })}
                     </div>
                   </li>
                 ))}

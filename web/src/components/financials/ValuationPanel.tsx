@@ -27,8 +27,8 @@ export function ValuationPanel({ symbol }: { symbol: string }) {
         <div>
           <div>{v.disclaimer}</div>
           <div className="text-[10px] opacity-80">
-            Risk-free: {rf.pct !== null ? `${fmtNum(rf.pct, 2)}% ${rf.label ?? ""}` : "n/a"}
-            {rf.asOf ? ` · as of ${rf.asOf}` : ""} {rf.basis ? `· ${rf.basis}` : ""}
+            {t("financials.val.riskFree", { value: rf.pct !== null ? `${fmtNum(rf.pct, 2)}% ${rf.label ?? ""}` : "n/a" })}
+            {rf.asOf ? ` · ${t("chart.sig.asOf", { date: rf.asOf })}` : ""} {rf.basis ? `· ${rf.basis}` : ""}
           </div>
         </div>
       </div>
@@ -60,9 +60,7 @@ function SnapshotPanel({ snap }: { snap: ValuationSnapshot | null }) {
     <Panel
       title={t("financials.val.title")}
       right={
-        <span className="font-mono text-[10px] text-muted-foreground">
-          {snap.sector} · {snap.members} ordinary lines
-        </span>
+        <span className="font-mono text-[10px] text-muted-foreground">{t("financials.val.lines", { sector: snap.sector, members: snap.members })}</span>
       }
     >
       <table className="w-full text-right font-mono text-[11px] tabular">
@@ -86,7 +84,7 @@ function SnapshotPanel({ snap }: { snap: ValuationSnapshot | null }) {
               <td className="px-2 py-1.5 font-semibold text-foreground">
                 {m.value === null ? <NA reason={m.reason} /> : fmtValue(m.value, m.unit)}
               </td>
-              <td className="px-2 py-1.5" title={`${m.peers} peers with a value`}>
+              <td className="px-2 py-1.5" title={t("financials.val.peersWith", { peers: m.peers })}>
                 {m.median === null ? <NA reason={m.reason} /> : fmtValue(m.median, m.unit)}
               </td>
               <td className={`px-2 py-1.5 ${changeTone(m.vsMedianPct)}`}>
@@ -96,7 +94,7 @@ function SnapshotPanel({ snap }: { snap: ValuationSnapshot | null }) {
                 {m.percentile === null ? (
                   <span className="text-muted-foreground/60">—</span>
                 ) : (
-                  <div className="flex items-center gap-1.5" title={`${fmtNum(m.percentile, 0)}% of ${m.peers} peers are lower`}>
+                  <div className="flex items-center gap-1.5" title={t("financials.val.pctLower", { pct: fmtNum(m.percentile, 0), peers: m.peers })}>
                     <div className="relative h-1.5 flex-1 bg-muted">
                       <div className="absolute inset-y-0 left-1/2 w-px bg-muted-foreground/50" />
                       <div

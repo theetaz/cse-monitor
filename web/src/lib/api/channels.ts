@@ -1,5 +1,6 @@
 import { fetchJSON } from "@/lib/api";
 import { apiFetch } from "@/lib/session";
+import { t } from "@/lib/i18n";
 
 // External alert channels and keyword monitors (backend:
 // internal/api/channels_handlers.go, internal/notify, internal/keywords).
@@ -11,7 +12,7 @@ export const CHANNELS: ChannelName[] = ["telegram", "email", "whatsapp", "webhoo
 
 export const CHANNEL_LABEL: Record<ChannelName, string> = {
   telegram: "Telegram",
-  email: "E-mail",
+  get email() { return t("alerts.ch.email"); },
   whatsapp: "WhatsApp",
   webhook: "Webhook",
 };

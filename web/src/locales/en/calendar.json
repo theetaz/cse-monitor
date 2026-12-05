@@ -57,5 +57,8 @@
   "back": "Back to list",
   "noUpcoming": "No upcoming events in this view.",
   "sources": "Sources",
-  "asOf": "As of {time} UTC"
+  "asOf": "As of {time} UTC",
+  "nextDays": "Next {d}d",
+  "needSession": "Your portfolio and watchlist need a session: ",
+  "unavailable": "Calendar unavailable: "
 }

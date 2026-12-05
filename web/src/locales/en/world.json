@@ -1,0 +1,65 @@
+{
+  "arrivals": {
+    "title": "Tourist arrivals",
+    "series": "Arrivals",
+    "note": "Months appear as CBSL states them in the weekly highlights; a month never stated there stays missing rather than estimated."
+  },
+  "vsPriorMonth": "vs prior month",
+  "vsYearAgo": "vs a year ago",
+  "janTo": "Jan–{fmtMonth}",
+  "ytd": "Year to date",
+  "noData": "no data",
+  "food": {
+    "title": "CCPI food inflation",
+    "food": "Food, {fmtMonth}",
+    "nonFood": "Non-food, {fmtMonth}",
+    "oneMonth": "One month stored so far; the chart fills in as weekly reports arrive.",
+    "unavailable": "Food prices and tourism unavailable: {message}",
+    "notMachine": "Food and tourism data not available in machine-readable form"
+  },
+  "retail": {
+    "title": "Retail food prices, {market}",
+    "itemTitle": "{commodity} ({category}), as of {asOf}"
+  },
+  "stale": "stale · {asOf}",
+  "item": "Item",
+  "mom": "MoM",
+  "yoy": "YoY",
+  "crops": {
+    "title": "World prices of Sri Lanka&apos;s food and crop trade",
+    "notSynced": "n/a: not synced yet (world-commodities job).",
+    "tea": "Tea is the Colombo auction average; change is against the previous month."
+  },
+  "itemSource": "{label}: {asOfBasis}. Source: {source}",
+  "trade": {
+    "editorial": "Editorial link: {theme}",
+    "title": "Trade partners and products",
+    "flow": "Trade flow",
+    "unavailable": "Trade data unavailable: {message}",
+    "total": "Total {flow}:",
+    "yoy": "{fmtSign}% vs {prevYear}",
+    "annual": "Annual, US dollars, as reported by Sri Lanka",
+    "topPartners": "Top partners ({kind})",
+    "destinations": "destinations",
+    "origins": "origins",
+    "topProducts": "Top products (HS chapter)",
+    "exports": "exports",
+    "imports": "imports"
+  },
+  "asOfBasis": "As of {asOf} ({asOfBasis})",
+  "changeAgainst": "Change against {prevAsOf}",
+  "tt": "TT buying {buy} · selling {sell}",
+  "notShown": "Not shown: no lawful machine-readable source",
+  "board": {
+    "title": "World markets and rupee FX",
+    "eod": "End-of-day reference values, not live quotes.",
+    "unavailable": "World board unavailable: {message}",
+    "empty": "No world market series stored yet. The world-fx and world-commodities jobs fill them (or run"
+  },
+  "unit": {
+    "lkrPerKg": "LKR/kg",
+    "lkrEach": "LKR each"
+  },
+  "openSource": "Open source",
+  "asOfSuffix": "· as of {asOf}"
+}

@@ -1,6 +1,7 @@
 package screener
 
 import (
+	"encoding/json"
 	"math"
 	"strings"
 	"testing"
@@ -256,5 +257,25 @@ func TestCanonicalSector(t *testing.T) {
 		if g, ok := CanonicalSector(in); ok {
 			t.Fatalf("%q must not map to one group, got %q", in, g)
 		}
+	}
+}
+
+func TestSignalParamsForTranslation(t *testing.T) {
+	r := Row{Price: 120, Turnover: 5e6, TurnoverSurge: f(4.2), High52W: f(118), Low52W: f(80),
+		CrossState: "golden_cross", CrossDate: "2026-11-30", RSI14: f(72), CrossingVolume: 10}
+	got := map[string]map[string]string{}
+	for _, s := range ComputeSignals(&r) {
+		got[s.Code] = s.Params
+	}
+	if got["turnover_surge"]["x"] != "4.2" || got["turnover_surge"]["turnoverM"] != "5.0" {
+		t.Fatalf("surge params %v", got["turnover_surge"])
+	}
+	if got["new_52w_high"]["level"] != "118.00" || got["golden_cross"]["date"] != "2026-11-30" ||
+		got["rsi_overbought"]["v"] != "72" || got["crossing"]["shares"] != "10" {
+		t.Fatalf("params %v", got)
+	}
+	b, _ := json.Marshal(Signal{Code: "x", Label: "X"})
+	if strings.Contains(string(b), "params") {
+		t.Fatalf("params must be omitted when empty: %s", b)
 	}
 }

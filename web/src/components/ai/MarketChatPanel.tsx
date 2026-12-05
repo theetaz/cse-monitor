@@ -10,24 +10,26 @@ import { AgentAnswer, LiveTurnView, TurnNote, useAgentAsk } from "@/components/a
 import { PersonaSelect, personaSuggestions, usePersona } from "@/components/ai/PersonaPicker";
 import { loadPersona, savePersona } from "@/lib/api/personas";
 import { cn } from "@/lib/utils";
+import { t } from "@/lib/i18n";
 
 // Market-wide research chat (roadmap 3.2): grounded in the market fact pack (indices, breadth,
 // movers, foreign flow, macro and today's events) and able to call every read-only tool,
 // including the user's own portfolios and watchlists.
 
-const SUGGESTIONS = [
-  "How did the market do in the last session?",
-  "Which sectors led and lagged, and on what turnover?",
-  "How are my holdings doing today?",
-  "What events are coming up for my watchlist?",
-  "Screen for banks with a P/E below 6",
-  "Is foreign money flowing in or out?",
+/** Starter questions, in the UI language. */
+const suggestions = () => [
+  t("ai.suggest.lastSession"),
+  t("ai.suggest.sectors"),
+  t("ai.suggest.holdings"),
+  t("ai.suggest.events"),
+  t("ai.suggest.banksPe"),
+  t("ai.suggest.foreign"),
 ];
 
 function modelLabel(): { text: string; byok: boolean } {
   const cfg = loadLLMConfig();
   const byok = hasBYOK(cfg);
-  return byok ? { text: `BYOK · ${cfg.model}`, byok } : { text: "Server model or fact lookup", byok };
+  return byok ? { text: `BYOK · ${cfg.model}`, byok } : { text: t("ai.serverOrLookup"), byok };
 }
 
 interface MarketChatPanelProps {
@@ -103,11 +105,11 @@ export function MarketChatPanel({ className, persona: personaProp, onPersonaChan
       <div className="flex items-center justify-between gap-2 border-b border-border bg-sky-500/10 px-3 py-1.5">
         <div className="flex min-w-0 items-center gap-2 font-mono text-[11px] font-semibold text-sky-600 dark:text-sky-400">
           <Globe2 className="h-3.5 w-3.5 shrink-0" />
-          <span className="truncate">MARKET CHAT · {thread?.title ?? "Colombo Stock Exchange"}</span>
+          <span className="truncate">{t("ai.marketTitle", { thread: thread?.title ?? t("ai.cse") })}</span>
         </div>
         <div className="flex items-center gap-1.5">
           <PersonaSelect value={persona} onChange={setPersona} disabled={ask.pending} />
-          <Badge variant={model.byok ? "positive" : "outline"} title="Set a key under Personas → Configure BYOK LLM">
+          <Badge variant={model.byok ? "positive" : "outline"} title={t("ai.setKey")}>
             {model.text}
           </Badge>
           <button
@@ -116,15 +118,14 @@ export function MarketChatPanel({ className, persona: personaProp, onPersonaChan
             disabled={create.isPending}
             className="inline-flex items-center gap-1 border border-border bg-card px-1.5 py-0.5 font-mono text-[9.5px] text-muted-foreground hover:text-foreground"
           >
-            <MessageSquarePlus className="h-3 w-3" /> New
-          </button>
+            <MessageSquarePlus className="h-3 w-3" />{" "}{t("workflows.new")}</button>
           {activeId !== null && (
             <>
               <a
                 href={aiApi.exportURL(activeId)}
                 download
                 className="inline-flex items-center gap-1 border border-border bg-card px-1.5 py-0.5 font-mono text-[9.5px] text-muted-foreground hover:text-foreground"
-                title="Download this conversation as Markdown with its cited sources"
+                title={t("ai.download")}
               >
                 <Download className="h-3 w-3" /> .md
               </a>
@@ -132,7 +133,7 @@ export function MarketChatPanel({ className, persona: personaProp, onPersonaChan
                 type="button"
                 onClick={() => remove.mutate(activeId)}
                 className="p-0.5 text-muted-foreground hover:text-rose-500"
-                title="Delete this conversation"
+                title={t("ai.deleteChat")}
               >
                 <Trash2 className="h-3 w-3" />
               </button>
@@ -151,22 +152,20 @@ export function MarketChatPanel({ className, persona: personaProp, onPersonaChan
           ) : threadsQ.isError ? (
             <div className="p-2 font-mono text-[10px] text-rose-500">{(threadsQ.error as Error).message}</div>
           ) : threads.length === 0 ? (
-            <div className="p-2 font-mono text-[10px] text-muted-foreground">No market chats yet. Questions you ask are saved here.</div>
+            <div className="p-2 font-mono text-[10px] text-muted-foreground">{t("ai.noMarketChats")}</div>
           ) : (
-            threads.map((t) => (
+            threads.map((tx) => (
               <button
-                key={t.id}
+                key={tx.id}
                 type="button"
-                onClick={() => setThreadId(t.id)}
+                onClick={() => setThreadId(tx.id)}
                 className={cn(
                   "block w-full border-b border-border/50 px-2 py-1.5 text-left hover:bg-muted/40",
-                  t.id === activeId ? "bg-sky-500/10" : ""
+                  tx.id === activeId ? "bg-sky-500/10" : ""
                 )}
               >
-                <div className="truncate text-[11px] font-medium text-foreground">{t.title}</div>
-                <div className="font-mono text-[9px] text-muted-foreground">
-                  {t.messageCount} msgs · {t.updatedAt.slice(0, 10)}
-                </div>
+                <div className="truncate text-[11px] font-medium text-foreground">{tx.title}</div>
+                <div className="font-mono text-[9px] text-muted-foreground">{t("ai.msgs", { count: tx.messageCount, updated: tx.updatedAt.slice(0, 10) })}</div>
               </button>
             ))
           )}
@@ -178,22 +177,13 @@ export function MarketChatPanel({ className, persona: personaProp, onPersonaChan
               <Skeleton className="h-16 w-2/3" />
             ) : messages.length === 0 && !ask.pending ? (
               <div className="space-y-2 font-mono text-[11px] text-muted-foreground">
-                <p>
-                  Ask about the whole market. Answers start from the latest session (indices, breadth, movers, foreign flow,
-                  macro and today&apos;s events) and, with an AI model, call read-only tools for stocks, screens, financials,
-                  ownership, news, chart technicals and your own portfolios and watchlists. Every number is cited:{" "}
-                  <span className="text-sky-600 dark:text-sky-400">F#</span> for preloaded facts,{" "}
-                  <span className="text-sky-600 dark:text-sky-400">T#</span> for tool results.
-                </p>
-                <p>Without a model the answer is a labelled lookup of the stored facts. AI answers are not financial advice.</p>
+                <p>{t("ai.marketIntro")}<span className="text-sky-600 dark:text-sky-400">F#</span>{" "}{t("ai.preloaded")}<span className="text-sky-600 dark:text-sky-400">T#</span>{" "}{t("ai.toolResults")}</p>
+                <p>{t("ai.noModel")}</p>
                 {personaInfo && (
-                  <p className="text-sky-600 dark:text-sky-400">
-                    {personaInfo.name}: {personaInfo.description} Starts with {personaInfo.tools.slice(0, 3).join(", ")}; answers
-                    under {personaInfo.template.join(" / ")}.
-                  </p>
+                  <p className="text-sky-600 dark:text-sky-400">{t("ai.personaLine", { name: personaInfo.name, description: personaInfo.description, tools: personaInfo.tools.slice(0, 3).join(", "), template: personaInfo.template.join(" / ") })}</p>
                 )}
                 <div className="flex flex-wrap gap-1">
-                  {personaSuggestions(personaInfo, SUGGESTIONS).map((q) => (
+                  {personaSuggestions(personaInfo, suggestions()).map((q) => (
                     <button
                       key={q}
                       type="button"
@@ -235,7 +225,7 @@ export function MarketChatPanel({ className, persona: personaProp, onPersonaChan
               value={input}
               onChange={(e) => setInput(e.target.value)}
               maxLength={2000}
-              placeholder="Ask about the market, sectors, macro, or your portfolio…"
+              placeholder={t("ai.askMarket")}
               className="flex-1 border border-border bg-card px-2 py-1 font-mono text-xs text-foreground outline-none focus:border-sky-500"
             />
             {ask.pending ? (
@@ -244,16 +234,14 @@ export function MarketChatPanel({ className, persona: personaProp, onPersonaChan
                 onClick={ask.cancel}
                 className="inline-flex items-center gap-1 border border-border bg-card px-3 py-1 font-mono text-xs text-muted-foreground hover:text-foreground"
               >
-                <Square className="h-3 w-3" /> Stop
-              </button>
+                <Square className="h-3 w-3" />{" "}{t("ai.stop")}</button>
             ) : (
               <button
                 type="submit"
                 disabled={!input.trim()}
                 className="inline-flex items-center gap-1 bg-sky-500 px-3 py-1 font-mono text-xs font-semibold text-white hover:bg-sky-600 disabled:opacity-50"
               >
-                <Send className="h-3 w-3" /> Send
-              </button>
+                <Send className="h-3 w-3" />{" "}{t("ai.send")}</button>
             )}
           </form>
         </div>

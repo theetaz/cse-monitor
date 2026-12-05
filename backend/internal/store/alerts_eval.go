@@ -462,6 +462,10 @@ func (s *MarketStore) evaluateRules(ctx context.Context, rules []db.AlertRule, s
 			if snap.Name != "" {
 				data["name"] = snap.Name
 			}
+			if d.TitleKey != "" {
+				// Lets clients show the title in the reader's language; Title stays English.
+				data["titleKey"], data["titleArgs"] = d.TitleKey, d.TitleArgs
+			}
 			evs = append(evs, ruleEvent(row, snap.Symbol, d.Key, d.Title, d.Message, alertF64(res.Value), data))
 		}
 	}

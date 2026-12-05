@@ -7,6 +7,7 @@ import { fmtCompact, fmtNum, fmtSign } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { SignalChips, VerdictChip, verdictNote } from "./cells";
 import { currentLang, useT } from "@/lib/i18n";
+import { sectorLabel } from "@/lib/i18n/serverLabels";
 
 interface PeersPanelProps {
   symbol: string;
@@ -81,7 +82,7 @@ export function PeersPanel({ symbol, onSelectSymbol, chart }: PeersPanelProps) {
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-baseline gap-2 font-mono text-[10.5px]">
-        <span className="font-semibold text-foreground">{d.sector}</span>
+        <span className="font-semibold text-foreground">{sectorLabel(d.sector)}</span>
         <span className="border border-emerald-500/40 px-1 text-[9px] uppercase text-emerald-600 dark:text-emerald-400">
           {t("screener.peers.official")}
         </span>

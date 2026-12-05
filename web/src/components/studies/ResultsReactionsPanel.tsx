@@ -6,11 +6,12 @@ import { Basis, PanelState, Stat, signed, toneOf } from "@/components/internals/
 import { studiesApi, type ReactionWindow, type ResultReaction } from "@/lib/api/studies";
 import { shortDate } from "@/lib/coverage";
 import { cn } from "@/lib/utils";
+import { t, tDynamic } from "@/lib/i18n";
 
 const WINDOWS: { id: ReactionWindow; label: string; title: string }[] = [
-  { id: "car01", label: "0/+1", title: "Cumulative abnormal return vs ASPI, day 0 to +1" },
-  { id: "car05", label: "+5", title: "Cumulative abnormal return vs ASPI, day 0 to +5" },
-  { id: "car020", label: "+20", title: "Cumulative abnormal return vs ASPI, day 0 to +20" },
+  { id: "car01", label: "0/+1", get title() { return t("research.fr.car1Title"); } },
+  { id: "car05", label: "+5", get title() { return t("research.fr.car5Title"); } },
+  { id: "car020", label: "+20", get title() { return t("research.fr.car20Title"); } },
 ];
 
 const PERIODS = [30, 90, 180, 365];
@@ -58,33 +59,33 @@ export function ResultsReactionsPanel({ onInspectStock, className }: { onInspect
       <CardHeader>
         <div className="flex items-center gap-2">
           <Badge variant="amber">F8</Badge>
-          <CardTitle>Biggest Reactions to Results</CardTitle>
-          {v && <span className="font-mono text-[10px] text-muted-foreground">{v.total} filings since {shortDate(v.from)}</span>}
+          <CardTitle>{t("research.rr.title")}</CardTitle>
+          {v && <span className="font-mono text-[10px] text-muted-foreground">{t("research.rr.since", { total: v.total, date: shortDate(v.from) })}</span>}
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <Toggle label="Period" value={days} onChange={setDays} options={PERIODS.map((d) => ({ id: d, label: d === 365 ? "1Y" : `${d}D` }))} />
+          <Toggle label={t("common.period")} value={days} onChange={setDays} options={PERIODS.map((d) => ({ id: d, label: d === 365 ? "1Y" : `${d}D` }))} />
           <Toggle label="CAR" value={window} onChange={setWindow} options={WINDOWS} />
           <Toggle
-            label="Liquidity"
+            label={t("screener.group.liquidity")}
             value={liquid ? "liquid" : "all"}
             onChange={(x) => setLiquid(x === "liquid")}
             options={[
-              { id: "all", label: "All" },
-              { id: "liquid", label: "≥4 traded", title: "Only events where the stock traded on at least 4 of the 6 sessions from day 0 to +5" },
+              { id: "all", label: t("alerts.all") },
+              { id: "liquid", label: t("research.rr.traded4"), title: t("research.rr.traded4Title") },
             ]}
           />
         </div>
       </CardHeader>
-      <PanelState loading={q.isLoading} error={q.error} empty={!!v && v.rows.length === 0} emptyText="No parsed quarterly filing with a measurable reaction in this period." rows={8}>
+      <PanelState loading={q.isLoading} error={q.error} empty={!!v && v.rows.length === 0} emptyText={t("research.rr.empty")} rows={8}>
         {v && (
           <div className={cn("grid grid-cols-1 gap-1.5 border-b border-border p-2 @2xl:grid-cols-3", q.isFetching && "opacity-60")}>
             {v.summary.map((g) => (
               <Stat
                 key={g.group}
-                label={`${g.label} (${g.n})`}
+                label={`${tDynamic(`research.rr.group.${g.group}`, g.label)} (${g.n})`}
                 value={<span className={toneOf(g.avgCar)}>{signed(g.avgCar, 2, "%")}</span>}
-                sub={`median ${signed(g.medianCar, 2, "%")} · avg CAR ${WINDOWS.find((w) => w.id === v.window)?.label}`}
-                title="Average and median abnormal return over the selected window for filings in each group"
+                sub={t("research.rr.groupMeta", { median: signed(g.medianCar, 2, "%"), label: WINDOWS.find((w) => w.id === v.window)?.label })}
+                title={t("research.rr.groupTitle")}
               />
             ))}
           </div>
@@ -93,16 +94,16 @@ export function ResultsReactionsPanel({ onInspectStock, className }: { onInspect
           <table className="w-full text-left font-mono text-[10.5px] tabular">
             <thead className="sticky top-0 z-10 border-b border-border bg-card text-[9px] uppercase text-muted-foreground">
               <tr>
-                <th className="px-2 py-1.5">Stock</th>
-                <th className="px-2 py-1.5">Filing</th>
-                <th className="px-2 py-1.5 text-right" title="Quarterly EPS against the same quarter a year earlier">EPS YoY</th>
-                <th className="px-2 py-1.5 text-right" title="Abnormal return, days −5 to −1">Pre</th>
+                <th className="px-2 py-1.5">{t("shell.sc.group.stock")}</th>
+                <th className="px-2 py-1.5">{t("alerts.mon.src.filing")}</th>
+                <th className="px-2 py-1.5 text-right" title={t("research.rr.epsTitle")}>{t("screener.col.epsYoyPct")}</th>
+                <th className="px-2 py-1.5 text-right" title={t("research.fr.preTitle")}>{t("research.fr.pre")}</th>
                 {WINDOWS.map((w) => (
                   <th key={w.id} className={cn("px-2 py-1.5 text-right", w.id === window && "text-primary")} title={w.title}>
                     CAR {w.label}
                   </th>
                 ))}
-                <th className="px-2 py-1.5 text-right" title="Sessions with a trade from day 0 to +5">Traded</th>
+                <th className="px-2 py-1.5 text-right" title={t("research.rr.tradedTitle")}>{t("research.rr.traded")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border/40">
@@ -143,7 +144,7 @@ export function ResultsReactionsPanel({ onInspectStock, className }: { onInspect
         <Basis
           lines={[
             v?.basis,
-            "Ranked by the size of the selected abnormal return. Thinly traded stocks can show large moves on a single trade; use the liquidity filter to hide them.",
+            t("research.rr.foot"),
           ]}
         />
       </PanelState>

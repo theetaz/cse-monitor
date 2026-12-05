@@ -4,6 +4,7 @@ import { formatCompact, formatLKR } from "@/lib/format";
 import { InvestorLink } from "@/components/InvestorLink";
 import { TickerLink } from "@/components/TickerLink";
 import { Skeleton } from "@/components/ui/skeleton";
+import { t } from "@/lib/i18n";
 
 /** Market-wide fuzzy shareholder search over every stored top-20 table. */
 export function HolderSearchResults({
@@ -30,25 +31,19 @@ export function HolderSearchResults({
   return (
     <div className="border border-sky-500/40 bg-sky-500/5 p-2.5">
       <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
-        <span className="font-mono text-[10.5px] font-semibold text-sky-600 dark:text-sky-400">
-          Holders matching &ldquo;{query}&rdquo; across {q.data?.companiesIndexed ?? "…"} companies ({q.data?.count ?? 0})
-        </span>
+        <span className="font-mono text-[10.5px] font-semibold text-sky-600 dark:text-sky-400">{t("ownership.hs.head", { query: query, companies: q.data?.companiesIndexed ?? "…", count: q.data?.count ?? 0 })}</span>
         {onClear && (
-          <button type="button" onClick={onClear} className="cursor-pointer font-mono text-[10px] text-muted-foreground hover:text-foreground">
-            Clear ×
-          </button>
+          <button type="button" onClick={onClear} className="cursor-pointer font-mono text-[10px] text-muted-foreground hover:text-foreground">{t("ownership.hs.clear")}</button>
         )}
       </div>
       {query.trim().length < 2 ? (
-        <div className="font-mono text-[11px] text-muted-foreground">Type at least two letters.</div>
+        <div className="font-mono text-[11px] text-muted-foreground">{t("ownership.hs.twoLetters")}</div>
       ) : q.isError ? (
-        <div className="font-mono text-[11px] text-rose-500">Search failed: {(q.error as Error).message}</div>
+        <div className="font-mono text-[11px] text-rose-500">{t("ownership.hs.failed", { message: (q.error as Error).message })}</div>
       ) : q.isLoading ? (
         <Skeleton className="h-16 w-full" />
       ) : results.length === 0 ? (
-        <div className="font-mono text-[11px] text-muted-foreground">
-          No holder in any stored top-20 table is close to this name. Try a shorter part of it.
-        </div>
+        <div className="font-mono text-[11px] text-muted-foreground">{t("ownership.hs.none")}</div>
       ) : (
         <div className="grid grid-cols-1 gap-1.5 lg:grid-cols-2">
           {results.map((r) => (
@@ -63,12 +58,12 @@ export function HolderSearchResults({
                     {r.name}
                   </InvestorLink>
                   <div className="mt-0.5 flex flex-wrap items-center gap-1.5 font-mono text-[9.5px] text-muted-foreground">
-                    <span className="inline-flex items-center gap-1" title={`Rule: ${r.rule}`}>
+                    <span className="inline-flex items-center gap-1" title={t("ownership.hs.rule", { rule: r.rule })}>
                       <span className="h-2 w-2" style={{ backgroundColor: CATEGORY_COLOR[r.category] }} />
                       {r.categoryLabel}
                     </span>
                     <span>· {r.companyCount} co.</span>
-                    {r.score < 1 && <span title="Fuzzy name match score">· match {(r.score * 100).toFixed(0)}%</span>}
+                    {r.score < 1 && <span title={t("ownership.hs.scoreTitle")}>{t("ownership.hs.match", { score: (r.score * 100).toFixed(0) })}</span>}
                     {(r.spellings?.length ?? 0) > 1 && (
                       <span title={r.spellings!.join("\n")}>· {r.spellings!.length} spellings</span>
                     )}
@@ -84,7 +79,7 @@ export function HolderSearchResults({
                     key={h.symbol}
                     symbol={h.symbol}
                     onNavigate={onSelectSymbol}
-                    title={`${h.company ?? h.symbol} · #${h.rank} · ${formatCompact(h.shares)} shares · as at ${h.asOf}`}
+                    title={t("ownership.hs.holding", { company: h.company ?? h.symbol, rank: h.rank, shares: formatCompact(h.shares), asOf: h.asOf })}
                     className="border border-border px-1 py-[1px] font-mono text-[9.5px] text-foreground hover:border-amber-500/50 hover:no-underline"
                   >
                     {h.symbol.split(".")[0]} <span className="text-sky-500">{h.pct.toFixed(2)}%</span>

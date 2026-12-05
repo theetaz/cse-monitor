@@ -5,6 +5,7 @@ import { researchApi } from "@/lib/api/research";
 import { cn } from "@/lib/utils";
 import { WatchlistPicker } from "@/components/watchlist/WatchlistPicker";
 import { Popover } from "@/components/watchlist/Popover";
+import { t, currentLocale } from "@/lib/i18n";
 
 const MAX_CHARS = 20_000;
 
@@ -35,24 +36,24 @@ export function StockNotesEditor({ symbol, rows = 10 }: { symbol: string; rows?:
 
   useEffect(() => {
     if (!dirty) return;
-    const t = window.setTimeout(() => save.mutate(text), 1200);
-    return () => window.clearTimeout(t);
+    const tx = window.setTimeout(() => save.mutate(text), 1200);
+    return () => window.clearTimeout(tx);
   }, [text, dirty]);
 
   const personal = q.data?.personal !== false;
   const status = q.isLoading
-    ? "Loading…"
+    ? t("alerts.loading")
     : q.isError
-      ? "Could not load the note"
+      ? t("research.notes.loadErr")
       : save.isError
-        ? `Not saved: ${(save.error as Error).message}`
+        ? t("research.notes.notSaved", { message: (save.error as Error).message })
         : save.isPending
-          ? "Saving…"
+          ? t("common.saving")
           : dirty
-            ? "Unsaved changes"
+            ? t("research.notes.unsaved")
             : q.data?.updatedAt
-              ? `Saved ${new Date(q.data.updatedAt).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })}`
-              : "Private to you";
+              ? t("research.notes.saved", { when: new Date(q.data.updatedAt).toLocaleString(currentLocale(), { dateStyle: "medium", timeStyle: "short" }) })
+              : t("research.notes.private");
 
   return (
     <div className="flex flex-col gap-1">
@@ -65,7 +66,7 @@ export function StockNotesEditor({ symbol, rows = 10 }: { symbol: string; rows?:
         }}
         onBlur={() => dirty && save.mutate(text)}
         rows={rows}
-        placeholder={personal ? "Thesis, levels to watch, questions for the AGM…" : "Notes need a session; reload to start one."}
+        placeholder={personal ? t("research.notes.placeholder") : t("research.notes.needSession")}
         className="w-full resize-y border border-input bg-background p-2 font-mono text-[11.5px] leading-relaxed outline-none focus:border-primary"
       />
       <div className="flex items-center justify-between font-mono text-[10px] text-muted-foreground">
@@ -90,7 +91,7 @@ export function StockResearchActions({ symbol }: { symbol: string }) {
         <button
           type="button"
           onClick={() => setOpen((o) => !o)}
-          title={has ? "Edit your note on this stock" : "Add a private note"}
+          title={has ? t("research.notes.edit") : t("research.notes.add")}
           className={cn(
             "inline-flex items-center gap-1 border px-1.5 py-1 font-mono text-[10px] transition-colors cursor-pointer",
             has
@@ -99,12 +100,10 @@ export function StockResearchActions({ symbol }: { symbol: string }) {
           )}
         >
           <NotebookPen className="h-3.5 w-3.5" />
-          <span>Note</span>
+          <span>{t("portfolio.pp.note")}</span>
         </button>
         <Popover open={open} onClose={() => setOpen(false)} className="w-[min(360px,90vw)]">
-          <div className="border-b border-border bg-secondary/70 px-2.5 py-1.5 font-mono text-[10px] font-bold uppercase tracking-wider text-primary">
-            Private note · {symbol.replace(/\.N0000$/, "")}
-          </div>
+          <div className="border-b border-border bg-secondary/70 px-2.5 py-1.5 font-mono text-[10px] font-bold uppercase tracking-wider text-primary">{t("research.notes.title", { symbol: symbol.replace(/\.N0000$/, "") })}</div>
           <div className="p-2">
             <StockNotesEditor symbol={symbol} />
           </div>

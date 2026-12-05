@@ -18,6 +18,7 @@ import { StatementPanel } from "@/components/portfolio/StatementPanel";
 import { QuantLab } from "@/components/quant/QuantLab";
 import { bookKey } from "@/components/portfolio/common";
 import { cn } from "@/lib/utils";
+import { t } from "@/lib/i18n";
 
 interface PortfolioDeskProps {
   stocks: StockQuote[];
@@ -29,14 +30,14 @@ interface PortfolioDeskProps {
 type Tab = "overview" | "ledger" | "analytics" | "quant" | "statement" | "import" | "paper" | "ai";
 
 const TABS: { id: Tab; label: string }[] = [
-  { id: "overview", label: "Overview" },
-  { id: "ledger", label: "Ledger & corporate actions" },
-  { id: "analytics", label: "Analytics & risk" },
-  { id: "quant", label: "Quant lab" },
-  { id: "statement", label: "Activity statement" },
-  { id: "import", label: "Import" },
-  { id: "paper", label: "Paper trading" },
-  { id: "ai", label: "Portfolio AI" },
+  { id: "overview", get label() { return t("screener.view.overview"); } },
+  { id: "ledger", get label() { return t("portfolio.tab.ledger"); } },
+  { id: "analytics", get label() { return t("portfolio.tab.analytics"); } },
+  { id: "quant", get label() { return t("portfolio.tab.quant"); } },
+  { id: "statement", get label() { return t("portfolio.tab.statement"); } },
+  { id: "import", get label() { return t("portfolio.tab.import"); } },
+  { id: "paper", get label() { return t("portfolio.tab.paper"); } },
+  { id: "ai", get label() { return t("portfolio.tab.ai"); } },
 ];
 
 const ACTIVE_KEY = "cse-monitor-active-portfolio";
@@ -95,9 +96,7 @@ export function PortfolioDesk({ stocks, onInspectStock, onOpenAlerts }: Portfoli
           </button>
         ))}
       </div>
-      <span className="font-mono text-[10px] text-muted-foreground">
-        Named portfolios · corporate actions · April–March statement
-      </span>
+      <span className="font-mono text-[10px] text-muted-foreground">{t("portfolio.deskNote")}</span>
     </div>
   );
 
@@ -119,9 +118,7 @@ export function PortfolioDesk({ stocks, onInspectStock, onOpenAlerts }: Portfoli
         <Card className="p-3 font-mono text-xs text-rose-500">{(listQuery.error as Error).message}</Card>
       )}
       {needsBook && listQuery.data && !listQuery.data.personal && (
-        <Card className="p-4 font-mono text-xs text-muted-foreground">
-          Portfolios are saved per session. Reload the page to start a guest session, or sign in to keep them across devices.
-        </Card>
+        <Card className="p-4 font-mono text-xs text-muted-foreground">{t("portfolio.guestNote")}</Card>
       )}
       {needsBook && listQuery.data && active && (
         <PortfolioSwitcher data={listQuery.data} activeId={activeId} onSelect={setChosen} />
@@ -149,10 +146,7 @@ export function PortfolioDesk({ stocks, onInspectStock, onOpenAlerts }: Portfoli
             <>
               <PortfolioKpis s={s} />
               {s.appliedNow > 0 && (
-                <div className="border border-sky-500/40 bg-sky-500/10 px-2.5 py-1 font-mono text-[10.5px] text-sky-700 dark:text-sky-400">
-                  {s.appliedNow} corporate action{s.appliedNow > 1 ? "s were" : " was"} applied from CSE announcements. Review or reverse them
-                  in the Ledger tab.
-                </div>
+                <div className="border border-sky-500/40 bg-sky-500/10 px-2.5 py-1 font-mono text-[10.5px] text-sky-700 dark:text-sky-400">{t("portfolio.applied", { count: s.appliedNow })}</div>
               )}
               <div className="grid grid-cols-1 items-stretch gap-2.5 xl:grid-cols-[minmax(0,1fr)_360px]">
                 <div className="flex min-w-0 flex-col gap-2.5">

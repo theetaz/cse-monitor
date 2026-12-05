@@ -5,6 +5,7 @@ import { TickerLink } from "@/components/TickerLink";
 import type { NewsItem } from "@/lib/api";
 import { newsApi, type NewsTag, type TaggedNewsItem } from "@/lib/api/news";
 import { cn } from "@/lib/utils";
+import { t, tDynamic } from "@/lib/i18n";
 
 export function TagChips({
   tags,
@@ -18,26 +19,26 @@ export function TagChips({
   if (tags.length === 0) return null;
   return (
     <span className="inline-flex flex-wrap gap-1">
-      {tags.map((t) => (
+      {tags.map((tx) => (
         <span
-          key={t.companyCode}
-          title={`${t.company}: matched "${t.match}" (${t.kind}) in the ${t.in}`}
+          key={tx.companyCode}
+          title={t("news.tag.matched", { company: tx.company, match: tx.match, kind: tx.kind, where: tDynamic(`news.tag.in.${tx.in}`, tx.in) })}
           className={cn(
             "inline-flex items-center border font-mono text-[9.5px]",
-            t.in === "headline" ? "border-amber-500/45 bg-amber-500/10" : "border-border bg-muted/40"
+            tx.in === "headline" ? "border-amber-500/45 bg-amber-500/10" : "border-border bg-muted/40"
           )}
         >
-          <TickerLink symbol={t.symbol} onNavigate={onOpenProfile} className="px-1 text-amber-600 dark:text-amber-400">
-            {t.symbol.split(".")[0]}
+          <TickerLink symbol={tx.symbol} onNavigate={onOpenProfile} className="px-1 text-amber-600 dark:text-amber-400">
+            {tx.symbol.split(".")[0]}
           </TickerLink>
           {onFilter && (
             <button
               type="button"
               onClick={(e) => {
                 e.preventDefault();
-                onFilter(t.symbol);
+                onFilter(tx.symbol);
               }}
-              title={`Only stories naming ${t.company}`}
+              title={t("news.tag.only", { company: tx.company })}
               className="border-l border-border px-0.5 text-muted-foreground hover:text-foreground"
             >
               ⌕
@@ -63,7 +64,7 @@ function NewsRow({
     <div className="px-3 py-2 hover:bg-accent/50">
       <div className="flex items-center justify-between gap-2 font-mono text-[10px]">
         <span className="truncate text-sky-600 dark:text-sky-400">
-          {n.source} · {n.category || "Market"}
+          {n.source} · {n.category || t("help.groups.Market")}
         </span>
         <span className="shrink-0 text-muted-foreground">{n.dateIso || n.date}</span>
       </div>
@@ -114,13 +115,13 @@ export function TaggedNewsList({
     return (
       <>
         <div className="px-3 py-1 font-mono text-[10px] text-amber-600 dark:text-amber-400">
-          Ticker tags unavailable ({(q.error as Error).message}); showing the untagged wire.
+          {t("news.tag.unavailable", { message: (q.error as Error).message })}
         </div>
         {fallback.map((n, i) => (
           <NewsRow key={i} n={n} onOpenProfile={onOpenProfile} />
         ))}
         {fallback.length === 0 && (
-          <div className="px-3 py-6 text-center text-xs text-muted-foreground">No news items available. {emptyNote}</div>
+          <div className="px-3 py-6 text-center text-xs text-muted-foreground">{t("news.tag.noItems", { note: emptyNote })}</div>
         )}
       </>
     );
@@ -129,7 +130,7 @@ export function TaggedNewsList({
   return (
     <>
       <div className="flex flex-wrap items-center gap-1 px-3 py-1.5" title={q.data?.method}>
-        <span className="font-mono text-[9.5px] uppercase text-muted-foreground">Tickers</span>
+        <span className="font-mono text-[9.5px] uppercase text-muted-foreground">{t("alerts.mon.tickers")}</span>
         {symbol && (
           <button
             type="button"
@@ -140,29 +141,29 @@ export function TaggedNewsList({
           </button>
         )}
         {tickers
-          .filter((t) => t.symbol !== symbol)
+          .filter((tx) => tx.symbol !== symbol)
           .slice(0, 14)
-          .map((t) => (
+          .map((tx) => (
             <button
-              key={t.symbol}
+              key={tx.symbol}
               type="button"
-              onClick={() => setSymbol(t.symbol)}
-              title={`${t.company}: ${t.count} stor${t.count === 1 ? "y" : "ies"}`}
+              onClick={() => setSymbol(tx.symbol)}
+              title={t("news.tag.count", { company: tx.company, count: tx.count })}
               className="border border-border bg-card px-1 font-mono text-[9.5px] text-muted-foreground hover:text-foreground"
             >
-              {t.symbol.split(".")[0]}
-              <span className="ml-0.5 opacity-60">{t.count}</span>
+              {tx.symbol.split(".")[0]}
+              <span className="ml-0.5 opacity-60">{tx.count}</span>
             </button>
           ))}
         {tickers.length === 0 && !q.isLoading && (
-          <span className="font-mono text-[9.5px] text-muted-foreground">no listed companies named in recent stories</span>
+          <span className="font-mono text-[9.5px] text-muted-foreground">{t("news.tag.noneNamed")}</span>
         )}
       </div>
       {q.isLoading && !q.data ? (
-        <div className="px-3 py-4 font-mono text-[11px] text-muted-foreground">Tagging headlines…</div>
+        <div className="px-3 py-4 font-mono text-[11px] text-muted-foreground">{t("news.tag.tagging")}</div>
       ) : items.length === 0 ? (
         <div className="px-3 py-6 text-center text-xs text-muted-foreground">
-          {symbol ? `No stories name ${symbol} in the stored wire.` : `No news items available. ${emptyNote}`}
+          {symbol ? t("news.tag.noneFor", { symbol }) : t("news.tag.noItems", { note: emptyNote })}
         </div>
       ) : (
         items.map((n, i) => <NewsRow key={`${n.link}-${i}`} n={n} onOpenProfile={onOpenProfile} onFilter={setSymbol} />)

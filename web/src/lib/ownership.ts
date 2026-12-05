@@ -6,6 +6,7 @@ import {
   type InvestorProfilePayload,
   type InvestorHolding,
 } from "@/lib/api";
+import { t } from "@/lib/i18n";
 
 export type HolderCategory =
   | "institution"
@@ -309,13 +310,18 @@ export const CATEGORY_ORDER: HolderCategory[] = [
 ];
 
 export const CATEGORY_LABEL: Record<HolderCategory, string> = {
-  institution: "Institution",
-  individual: "Individual",
-  government: "Government",
-  fund: "Fund",
-  foreign: "Foreign",
-  nominee_margin: "Nominee / margin",
+  get institution() { return t("ownership.hcat.institution"); },
+  get individual() { return t("ownership.hcat.individual"); },
+  get government() { return t("ownership.hcat.government"); },
+  get fund() { return t("ownership.hcat.fund"); },
+  get foreign() { return t("ownership.hcat.foreign"); },
+  get nominee_margin() { return t("ownership.hcat.nominee_margin"); },
 };
+
+/** Holder category label in the interface language; falls back to the server's English label. */
+export function holderCategoryLabel(category: string | undefined, fallback: string): string {
+  return (category && CATEGORY_LABEL[category as HolderCategory]) || fallback;
+}
 
 export const CATEGORY_COLOR: Record<HolderCategory, string> = {
   institution: "#f59e0b",

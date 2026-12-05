@@ -12,8 +12,13 @@ import {
   type ShortcutGroup,
 } from "@/lib/workspace/shortcuts";
 import { cn } from "@/lib/utils";
+import { t } from "@/lib/i18n";
 
 const GROUPS: ShortcutGroup[] = ["Navigation", "Stock", "Panes and layouts", "Actions"];
+
+function groupLabel(g: ShortcutGroup): string {
+  return t(({ Navigation: "shell.sc.group.nav", Stock: "shell.sc.group.stock", "Panes and layouts": "shell.sc.group.panes", Actions: "shell.sc.group.actions" } as const)[g]);
+}
 
 function Kbd({ combo, muted }: { combo: string; muted?: boolean }) {
   return (
@@ -34,7 +39,7 @@ export function ShortcutTable({ bindings }: { bindings: Record<string, string> }
     <div className="space-y-3">
       {GROUPS.map((g) => (
         <section key={g}>
-          <h3 className="mb-1 font-mono text-[10px] uppercase tracking-wider text-muted-foreground">{g}</h3>
+          <h3 className="mb-1 font-mono text-[10px] uppercase tracking-wider text-muted-foreground">{groupLabel(g)}</h3>
           <table className="w-full text-[11.5px]">
             <tbody className="divide-y divide-border/60">
               {SHORTCUT_ACTIONS.filter((a) => a.group === g).map((a) => (
@@ -50,7 +55,7 @@ export function ShortcutTable({ bindings }: { bindings: Record<string, string> }
         </section>
       ))}
       <section>
-        <h3 className="mb-1 font-mono text-[10px] uppercase tracking-wider text-muted-foreground">Built in</h3>
+        <h3 className="mb-1 font-mono text-[10px] uppercase tracking-wider text-muted-foreground">{t("shell.sc.builtIn")}</h3>
         <table className="w-full text-[11.5px]">
           <tbody className="divide-y divide-border/60">
             {FIXED_SHORTCUTS.map((f) => (
@@ -111,13 +116,13 @@ export function ShortcutsOverlay() {
         if (!combo) return;
         const why = comboProblem(combo);
         if (why) {
-          setProblem({ id: capturing, text: `${prettyCombo(combo)} is ${why}.` });
+          setProblem({ id: capturing, text: t("shell.sc.problem", { combo: prettyCombo(combo), why: why }) });
           return;
         }
         const other = owner.get(combo);
         if (other && other !== capturing) {
           const label = SHORTCUT_ACTIONS.find((a) => a.id === other)?.label ?? other;
-          setProblem({ id: capturing, text: `${prettyCombo(combo)} is already used for “${label}”. Unbind that first.` });
+          setProblem({ id: capturing, text: t("shell.sc.used", { combo: prettyCombo(combo), label: label }) });
           return;
         }
         setDraft((d) => ({ ...d, [capturing]: combo }));
@@ -143,7 +148,7 @@ export function ShortcutsOverlay() {
     setStatus(null);
     try {
       await ws.saveOverrides(diffFromDefaults(draft));
-      setStatus(ws.personal ? "Saved to your account." : "Saved in this browser.");
+      setStatus(ws.personal ? t("shell.lay.savedAccount") : t("shell.sc.savedBrowser"));
     } catch (e) {
       setStatus(e instanceof Error ? e.message.replace(/^API \d+: /, "") : String(e));
     } finally {
@@ -158,25 +163,21 @@ export function ShortcutsOverlay() {
         tabIndex={-1}
         role="dialog"
         aria-modal="true"
-        aria-label="Keyboard shortcuts"
+        aria-label={t("shell.sc.title")}
         className="terminal-modal flex max-h-[85vh] w-full max-w-3xl flex-col border border-border bg-popover shadow-2xl outline-none"
       >
         <div className="flex items-center justify-between border-b border-border px-3 py-2">
           <span className="inline-flex items-center gap-2 font-mono text-[11px] font-bold uppercase tracking-wider">
-            <Keyboard className="h-3.5 w-3.5 text-primary" /> Keyboard shortcuts
-          </span>
-          <button type="button" onClick={close} className="p-1 text-muted-foreground hover:text-foreground" aria-label="Close">
+            <Keyboard className="h-3.5 w-3.5 text-primary" />{" "}{t("shell.sc.title")}</span>
+          <button type="button" onClick={close} className="p-1 text-muted-foreground hover:text-foreground" aria-label={t("common.close")}>
             <X className="h-4 w-4" />
           </button>
         </div>
-        <p className="border-b border-border px-3 py-1.5 text-[11px] text-muted-foreground">
-          Plain keys work when you are not typing in a field. Click a key to change it, then press the new combination; Esc cancels.
-          Browser keys (new tab, reload, find, zoom, copy and paste) cannot be bound.
-        </p>
+        <p className="border-b border-border px-3 py-1.5 text-[11px] text-muted-foreground">{t("shell.sc.hint")}</p>
         <div className="min-h-0 flex-1 gap-x-6 overflow-y-auto px-3 py-2 md:columns-2">
           {GROUPS.map((g) => (
             <section key={g} className="mb-3 break-inside-avoid">
-              <h3 className="mb-1 font-mono text-[10px] uppercase tracking-wider text-muted-foreground">{g}</h3>
+              <h3 className="mb-1 font-mono text-[10px] uppercase tracking-wider text-muted-foreground">{groupLabel(g)}</h3>
               <ul className="divide-y divide-border/60">
                 {SHORTCUT_ACTIONS.filter((a) => a.group === g).map((a) => {
                   const combo = draft[a.id] ?? "";
@@ -190,11 +191,11 @@ export function ShortcutsOverlay() {
                             setCapturing(isCap ? null : a.id);
                             setProblem(null);
                           }}
-                          aria-label={`Change shortcut for ${a.label}, now ${prettyCombo(combo)}`}
+                          aria-label={t("shell.sc.change", { label: a.label, combo: prettyCombo(combo) })}
                           className={cn("shrink-0 outline-none focus-visible:ring-1 focus-visible:ring-primary", isCap && "animate-pulse")}
                         >
                           {isCap ? (
-                            <kbd className="inline-block min-w-[2.25rem] border border-primary bg-primary/10 px-1.5 py-0.5 font-mono text-[10.5px] text-primary">press…</kbd>
+                            <kbd className="inline-block min-w-[2.25rem] border border-primary bg-primary/10 px-1.5 py-0.5 font-mono text-[10.5px] text-primary">{t("shell.sc.press")}</kbd>
                           ) : (
                             <Kbd combo={combo} muted={!combo} />
                           )}
@@ -204,17 +205,15 @@ export function ShortcutsOverlay() {
                           <button
                             type="button"
                             onClick={() => setDraft((d) => ({ ...d, [a.id]: a.defaultCombo }))}
-                            title={`Reset to ${prettyCombo(a.defaultCombo)}`}
+                            title={t("shell.sc.resetTo", { combo: prettyCombo(a.defaultCombo) })}
                             className="p-0.5 text-muted-foreground hover:text-foreground"
-                            aria-label={`Reset ${a.label} to the default`}
+                            aria-label={t("shell.sc.resetLabel", { label: a.label })}
                           >
                             <RotateCcw className="h-3 w-3" />
                           </button>
                         )}
                         {combo && isCap && (
-                          <button type="button" onClick={() => { setDraft((d) => ({ ...d, [a.id]: "" })); setCapturing(null); }} className="text-[10.5px] text-muted-foreground hover:text-rose-500">
-                            Unbind
-                          </button>
+                          <button type="button" onClick={() => { setDraft((d) => ({ ...d, [a.id]: "" })); setCapturing(null); }} className="text-[10.5px] text-muted-foreground hover:text-rose-500">{t("shell.sc.unbind")}</button>
                         )}
                       </div>
                       {problem?.id === a.id && <p className="mt-0.5 text-[10.5px] text-rose-500">{problem.text}</p>}
@@ -225,7 +224,7 @@ export function ShortcutsOverlay() {
             </section>
           ))}
           <section className="mb-3 break-inside-avoid">
-            <h3 className="mb-1 font-mono text-[10px] uppercase tracking-wider text-muted-foreground">Built in</h3>
+            <h3 className="mb-1 font-mono text-[10px] uppercase tracking-wider text-muted-foreground">{t("shell.sc.builtIn")}</h3>
             <ul className="divide-y divide-border/60">
               {FIXED_SHORTCUTS.map((f) => (
                 <li key={f.combo} className="flex items-center gap-2 py-1">
@@ -238,7 +237,7 @@ export function ShortcutsOverlay() {
         </div>
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border px-3 py-2">
           <span role="status" className="text-[11px] text-muted-foreground">
-            {status ?? (ws.personal ? "Shortcuts are saved to your account." : "Shortcuts are saved in this browser.")}
+            {status ?? (ws.personal ? t("shell.sc.savedToAccount") : t("shell.sc.savedToBrowser"))}
           </span>
           <span className="flex items-center gap-1.5">
             <Button
@@ -246,11 +245,9 @@ export function ShortcutsOverlay() {
               size="xs"
               onClick={() => setDraft(Object.fromEntries(SHORTCUT_ACTIONS.map((a) => [a.id, a.defaultCombo])))}
               className="h-6 rounded-[2px] text-[11px]"
-            >
-              Reset all
-            </Button>
+            >{t("shell.sc.resetAll")}</Button>
             <Button size="xs" disabled={!changed || saving} onClick={() => void save()} className="h-6 rounded-[2px] text-[11px]">
-              {saving ? "Saving…" : "Save shortcuts"}
+              {saving ? t("common.saving") : t("shell.sc.save")}
             </Button>
           </span>
         </div>

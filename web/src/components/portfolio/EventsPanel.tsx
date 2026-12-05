@@ -7,6 +7,7 @@ import { portfolioApi } from "@/lib/api/portfolio";
 import { fmtNum } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { Basis, EmptyState, bookKey, lkr, short } from "./common";
+import { t } from "@/lib/i18n";
 
 /** Upcoming dividends with estimated income, and recent updates for holdings. */
 export function EventsPanel({
@@ -30,19 +31,19 @@ export function EventsPanel({
       <CardHeader>
         <div className="flex items-center gap-2">
           <CalendarClock className="h-3.5 w-3.5 text-amber-500" />
-          <CardTitle>Upcoming for your holdings</CardTitle>
+          <CardTitle>{t("portfolio.ev.upcoming")}</CardTitle>
         </div>
-        <span className="font-mono text-[10px] text-muted-foreground">est. net income {lkr(d.estimatedNetIncome)}</span>
+        <span className="font-mono text-[10px] text-muted-foreground">{t("portfolio.ev.estNet", { lkr: lkr(d.estimatedNetIncome) })}</span>
       </CardHeader>
       <div className="flex-1 overflow-y-auto">
         {d.heldSymbols === 0 ? (
           <div className="p-2.5">
-            <EmptyState>No open positions, so nothing to track yet.</EmptyState>
+            <EmptyState>{t("portfolio.ev.noOpen")}</EmptyState>
           </div>
         ) : (
           <>
             {d.upcomingDividends.length === 0 ? (
-              <div className="px-2.5 py-2 font-mono text-[11px] text-muted-foreground">No declared dividends ahead for your holdings.</div>
+              <div className="px-2.5 py-2 font-mono text-[11px] text-muted-foreground">{t("portfolio.ev.noDiv")}</div>
             ) : (
               <div className="divide-y divide-border/50">
                 {d.upcomingDividends.map((u, i) => (
@@ -55,32 +56,25 @@ export function EventsPanel({
                   >
                     <span className="flex items-center gap-1.5">
                       <span className="font-mono font-semibold text-amber-600 dark:text-amber-400">{short(u.symbol)}</span>
-                      <Badge variant={u.status === "receivable" ? "positive" : "sky"}>{u.status === "receivable" ? "due" : u.kind}</Badge>
+                      <Badge variant={u.status === "receivable" ? "positive" : "sky"}>{u.status === "receivable" ? t("portfolio.ev.due") : u.kind}</Badge>
                       {u.period && <span className="truncate text-[10.5px] text-muted-foreground">{u.period}</span>}
                     </span>
                     <span className="text-right tabular font-semibold">
                       {u.estimatedNet !== null
                         ? lkr(u.estimatedNet)
                         : u.estimatedScripShares !== undefined
-                          ? `~${fmtNum(u.estimatedScripShares, 0)} sh`
+                          ? t("portfolio.ev.scripSh", { estimatedScripShares: fmtNum(u.estimatedScripShares, 0) })
                           : "n/a"}
                     </span>
-                    <span className="font-mono text-[10.5px] text-muted-foreground">
-                      XD {u.xdDate || "n/a"} · pay {u.paymentDate || "n/a"}
-                      {u.dps ? ` · LKR ${fmtNum(u.dps, 2)}/sh` : ""}
-                    </span>
-                    <span className="text-right font-mono text-[10.5px] text-muted-foreground">
-                      {fmtNum(u.shares, 0)} sh · WHT {fmtNum(u.whtPct, 0)}%
-                    </span>
+                    <span className="font-mono text-[10.5px] text-muted-foreground">{t("portfolio.ev.xdPay", { xd: u.xdDate || "n/a", pay: u.paymentDate || "n/a", dps: u.dps ? t("portfolio.ev.dps", { dps: fmtNum(u.dps, 2) }) : "" })}</span>
+                    <span className="text-right font-mono text-[10.5px] text-muted-foreground">{t("portfolio.ev.sharesWht", { shares: fmtNum(u.shares, 0), whtPct: fmtNum(u.whtPct, 0) })}</span>
                   </button>
                 ))}
               </div>
             )}
             {d.calendar.length > 0 && (
               <>
-                <div className="bg-muted/40 px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-                  Corporate calendar
-                </div>
+                <div className="bg-muted/40 px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-muted-foreground">{t("portfolio.ev.calendar")}</div>
                 <div className="divide-y divide-border/50">
                   {d.calendar.map((c) => (
                     <div key={`${c.id}-${c.dateIso}`} className="flex items-center justify-between gap-2 px-2.5 py-1 text-xs">
@@ -95,10 +89,9 @@ export function EventsPanel({
               </>
             )}
             <div className="flex items-center gap-1.5 bg-muted/40 px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-              <Megaphone className="h-3 w-3" /> Recent updates ({d.updates.length})
-            </div>
+              <Megaphone className="h-3 w-3" />{" "}{t("portfolio.ev.recent", { updatesCount: d.updates.length })}</div>
             {updates.length === 0 ? (
-              <div className="px-2.5 py-2 font-mono text-[11px] text-muted-foreground">No announcements or filings for your holdings in the recent feed.</div>
+              <div className="px-2.5 py-2 font-mono text-[11px] text-muted-foreground">{t("portfolio.ev.noRecent")}</div>
             ) : (
               <div className="divide-y divide-border/50">
                 {updates.map((u, i) => (
@@ -112,7 +105,7 @@ export function EventsPanel({
                     <div className="flex items-start justify-between gap-2">
                       <span className="line-clamp-2 text-muted-foreground">{u.title}</span>
                       {u.url && (
-                        <a href={u.url} target="_blank" rel="noreferrer" className="shrink-0 text-muted-foreground hover:text-foreground" aria-label="Open filing">
+                        <a href={u.url} target="_blank" rel="noreferrer" className="shrink-0 text-muted-foreground hover:text-foreground" aria-label={t("portfolio.ev.openFiling")}>
                           <ExternalLink className="h-3 w-3" />
                         </a>
                       )}
@@ -124,9 +117,7 @@ export function EventsPanel({
           </>
         )}
       </div>
-      <Basis>
-        Estimates use the shares you hold today; entitlement is fixed by the shares held before each XD date. {d.basis}
-      </Basis>
+      <Basis>{t("portfolio.ev.basis", { basis: d.basis })}</Basis>
     </Card>
   );
 }

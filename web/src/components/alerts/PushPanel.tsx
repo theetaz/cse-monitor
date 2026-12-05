@@ -6,12 +6,13 @@ import { alertKeys, alertsApi, type PushTestResponse } from "@/lib/api/alerts";
 import { currentPushSubscription, disablePush, enablePush, notificationPermission, pushSupported } from "@/lib/push";
 import { useInstallPrompt } from "@/lib/pwa";
 import { timeAgo } from "./NotificationBell";
+import { t } from "@/lib/i18n";
 
 function deviceName(ua?: string): string {
-  if (!ua) return "Unknown browser";
+  if (!ua) return t("alerts.dev.unknownBrowser");
   const os = /iPhone|iPad/.test(ua) ? "iOS" : /Android/.test(ua) ? "Android" : /Mac OS X/.test(ua) ? "macOS" : /Windows/.test(ua) ? "Windows" : /Linux/.test(ua) ? "Linux" : "";
-  const br = /Edg\//.test(ua) ? "Edge" : /Firefox\//.test(ua) ? "Firefox" : /Chrome\//.test(ua) ? "Chrome" : /Safari\//.test(ua) ? "Safari" : "Browser";
-  return os ? `${br} on ${os}` : br;
+  const br = /Edg\//.test(ua) ? "Edge" : /Firefox\//.test(ua) ? "Firefox" : /Chrome\//.test(ua) ? "Chrome" : /Safari\//.test(ua) ? "Safari" : t("alerts.dev.browser");
+  return os ? t("alerts.dev.deviceOn", { browser: br, os }) : br;
 }
 
 /** Web Push on this device, the user's registered devices, test send and app install. */
@@ -40,7 +41,7 @@ export function PushPanel() {
 
   const enable = useMutation({
     mutationFn: async () => {
-      if (!config.data?.publicKey) throw new Error("Push is not configured on the server.");
+      if (!config.data?.publicKey) throw new Error(t("alerts.dev.notConfigured"));
       const sub = await enablePush(config.data.publicKey);
       return sub.endpoint;
     },
@@ -75,65 +76,66 @@ export function PushPanel() {
     <div className="space-y-2.5 text-[11px]">
       <div className="space-y-1.5">
         <div className="flex items-center justify-between gap-2">
-          <span className="font-semibold text-foreground">This device</span>
+          <span className="font-semibold text-foreground">{t("alerts.dev.thisDevice")}</span>
           <span className="font-mono text-[10px] text-muted-foreground">
-            {!supported ? "push unsupported" : subscribedHere ? "subscribed" : permission === "denied" ? "blocked" : "not subscribed"}
+            {!supported ? t("alerts.dev.st.unsupported") : subscribedHere ? t("alerts.dev.st.subscribed") : permission === "denied" ? t("alerts.dev.st.blocked") : t("alerts.dev.st.notSubscribed")}
           </span>
         </div>
         {config.isLoading ? (
-          <p className="text-muted-foreground">Checking push configuration…</p>
+          <p className="text-muted-foreground">{t("alerts.dev.checking")}</p>
         ) : config.isError ? (
-          <p className="text-rose-500">Could not read push configuration: {(config.error as Error).message}</p>
+          <p className="text-rose-500">{t("alerts.dev.configError", { message: (config.error as Error).message })}</p>
         ) : !enabledOnServer ? (
           <p className="text-muted-foreground">
-            Push is switched off on this server{config.data?.reason ? `: ${config.data.reason}` : "."} In-app notifications and webhooks still work.
+            {config.data?.reason ? t("alerts.dev.offReason", { reason: config.data.reason }) : t("alerts.dev.off")}
           </p>
         ) : !supported ? (
           <p className="text-muted-foreground">
-            This browser cannot receive web push.
-            {install.ios && !install.installed ? " On iPhone and iPad, add the app to the Home Screen first (Share → Add to Home Screen), then enable push from the installed app." : ""}
+            {t("alerts.dev.noWebPush")}
+            {install.ios && !install.installed ? ` ${t("alerts.dev.iosFirst")}` : ""}
           </p>
         ) : (
           <div className="flex flex-wrap gap-1.5">
             {subscribedHere ? (
               <Button size="xs" variant="outline" onClick={() => disable.mutate()} disabled={disable.isPending}>
-                <BellOff className="h-3 w-3" /> Turn off on this device
-              </Button>
+                <BellOff className="h-3 w-3" />{" "}{t("alerts.dev.turnOff")}</Button>
             ) : (
               <Button size="xs" variant="default" onClick={() => enable.mutate()} disabled={enable.isPending || permission === "denied"}>
-                <BellRing className="h-3 w-3" /> {enable.isPending ? "Enabling…" : "Enable push on this device"}
+                <BellRing className="h-3 w-3" /> {enable.isPending ? t("alerts.dev.enabling") : t("alerts.dev.enable")}
               </Button>
             )}
             <Button size="xs" variant="outline" onClick={() => test.mutate(undefined)} disabled={test.isPending}>
-              <Send className="h-3 w-3" /> {test.isPending ? "Sending…" : "Send test"}
+              <Send className="h-3 w-3" /> {test.isPending ? t("common.sending") : t("alerts.dev.sendTest")}
             </Button>
           </div>
         )}
         {permission === "denied" && enabledOnServer && (
-          <p className="text-amber-600 dark:text-amber-400">Notifications are blocked for this site. Allow them in the browser's site settings, then reload.</p>
+          <p className="text-amber-600 dark:text-amber-400">{t("alerts.dev.blockedHint")}</p>
         )}
         {enable.isError && <p className="text-rose-500">{(enable.error as Error).message}</p>}
         {test.isError && <p className="text-rose-500">{(test.error as Error).message}</p>}
         {testResult && (
           <p className="text-muted-foreground">
-            Test recorded in your notifications.
+            {t("alerts.dev.testRecorded")}{" "}
             {testResult.pushEnabled
               ? testResult.devices?.length
-                ? ` Push: ${testResult.devices.filter((d) => d.ok).length}/${testResult.devices.length} devices accepted it${testResult.devices.some((d) => d.removed) ? "; expired devices were removed" : ""}.`
-                : " No push devices are registered yet."
-              : ` Push is off${testResult.reason ? ` (${testResult.reason})` : ""}.`}
+                ? `${t("alerts.dev.testAccepted", { ok: testResult.devices.filter((d) => d.ok).length, total: testResult.devices.length })}${testResult.devices.some((d) => d.removed) ? ` ${t("alerts.dev.expiredRemoved")}` : ""}`
+                : t("alerts.dev.noDevices")
+              : testResult.reason
+                ? t("alerts.dev.pushOffReason", { reason: testResult.reason })
+                : t("alerts.dev.pushOff")}
           </p>
         )}
       </div>
 
       <div>
-        <div className="mb-1 font-semibold text-foreground">Registered devices</div>
+        <div className="mb-1 font-semibold text-foreground">{t("alerts.dev.registered")}</div>
         {devices.isLoading ? (
-          <p className="text-muted-foreground">Loading…</p>
+          <p className="text-muted-foreground">{t("alerts.loading")}</p>
         ) : devices.isError ? (
           <p className="text-rose-500">{(devices.error as Error).message}</p>
         ) : list.length === 0 ? (
-          <p className="text-muted-foreground">None. Each browser or installed app you enable appears here (up to 10).</p>
+          <p className="text-muted-foreground">{t("alerts.dev.none")}</p>
         ) : (
           <ul className="divide-y divide-border/50 border border-border">
             {list.map((d) => (
@@ -142,14 +144,14 @@ export function PushPanel() {
                 <div className="min-w-0 flex-1">
                   <div className="truncate">{deviceName(d.userAgent)}</div>
                   <div className="truncate font-mono text-[9.5px] text-muted-foreground">
-                    {d.endpointHost} · added {timeAgo(d.createdAt)}
-                    {d.lastSuccessAt ? ` · last delivered ${timeAgo(d.lastSuccessAt)}` : ""}
-                    {d.failures > 0 ? ` · ${d.failures} failures` : ""}
+                    {d.endpointHost} · {t("alerts.dev.added", { ago: timeAgo(d.createdAt) })}
+                    {d.lastSuccessAt ? ` · ${t("alerts.dev.lastDelivered", { ago: timeAgo(d.lastSuccessAt) })}` : ""}
+                    {d.failures > 0 ? ` · ${t("alerts.dev.failures", { count: d.failures })}` : ""}
                   </div>
                 </div>
                 <button
                   type="button"
-                  title="Send a test to this device"
+                  title={t("alerts.dev.testDevice")}
                   onClick={() => test.mutate(d.id)}
                   disabled={!enabledOnServer || test.isPending}
                   className="text-muted-foreground enabled:hover:text-foreground disabled:opacity-30"
@@ -158,7 +160,7 @@ export function PushPanel() {
                 </button>
                 <button
                   type="button"
-                  title="Remove device"
+                  title={t("alerts.dev.remove")}
                   onClick={() => remove.mutate(d.id)}
                   className="text-muted-foreground hover:text-rose-500"
                 >
@@ -171,17 +173,16 @@ export function PushPanel() {
       </div>
 
       <div className="border-t border-border pt-2">
-        <div className="mb-1 font-semibold text-foreground">Install the app</div>
+        <div className="mb-1 font-semibold text-foreground">{t("alerts.dev.installTitle")}</div>
         {install.installed ? (
-          <p className="text-muted-foreground">Running as an installed app.</p>
+          <p className="text-muted-foreground">{t("alerts.dev.installed")}</p>
         ) : install.available ? (
           <Button size="xs" variant="outline" onClick={() => void install.install()}>
-            <Download className="h-3 w-3" /> Install CSE Terminal
-          </Button>
+            <Download className="h-3 w-3" />{" "}{t("help.app.install")}</Button>
         ) : install.ios ? (
-          <p className="text-muted-foreground">In Safari, tap Share, then “Add to Home Screen”. The installed app opens full screen and can receive push notifications (iOS 16.4 or later).</p>
+          <p className="text-muted-foreground">{t("alerts.dev.iosInstall")}</p>
         ) : (
-          <p className="text-muted-foreground">Use your browser's “Install app” or “Add to Home screen” menu item. The app shell opens offline; market data needs a connection.</p>
+          <p className="text-muted-foreground">{t("alerts.dev.otherInstall")}</p>
         )}
       </div>
     </div>

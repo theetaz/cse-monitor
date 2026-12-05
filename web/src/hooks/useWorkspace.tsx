@@ -23,6 +23,7 @@ import {
   type RoleId,
   type WorkspaceState,
 } from "@/lib/workspace/state";
+import { t } from "@/lib/i18n";
 
 type SaveStatus = "idle" | "pending" | "saving" | "saved" | "error";
 
@@ -154,13 +155,13 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     }
     // No server layouts yet: save the current (possibly migrated) one.
     workspaceApi
-      .create({ name: "My workspace", role: "custom", state, activate: true })
+      .create({ name: t("shell.ws.defaultName"), role: "custom", state, activate: true })
       .then((l) => {
         clearLegacyMultiview();
         setWorkspace((d) => ({ ...d, layouts: [l], activeId: l.id }));
         apply(l.state, l.id);
       })
-      .catch((e) => setError(`Could not save your layout: ${errText(e)}`))
+      .catch((e) => setError(t("shell.ws.saveErr", { err: errText(e) })))
       .finally(() => setReady(true));
   }, [sessionTried, wsQuery.isLoading, wsQuery.data, apply, setWorkspace, state]);
 
@@ -174,7 +175,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     }
     if (body === lastSaved.current) return;
     setSaveStatus("pending");
-    const t = window.setTimeout(() => {
+    const timer = window.setTimeout(() => {
       setSaveStatus("saving");
       workspaceApi
         .update(activeId, { state })
@@ -185,10 +186,10 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
         })
         .catch((e) => {
           setSaveStatus("error");
-          setError(`Layout not saved: ${errText(e)}`);
+          setError(t("shell.ws.notSaved", { err: errText(e) }));
         });
     }, 1200);
-    return () => window.clearTimeout(t);
+    return () => window.clearTimeout(timer);
   }, [state, ready, personal, activeId, setWorkspace]);
 
   const update = useCallback<WorkspaceContextValue["update"]>((patch) => {
@@ -217,7 +218,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     async (name: string, role: RoleId = "custom") => {
       setError(null);
       if (!personal) {
-        throw new Error("Named layouts need a session; the server has no database configured.");
+        throw new Error(t("shell.ws.needSession"));
       }
       const l = await workspaceApi.create({ name, role, state, activate: true });
       setWorkspace((d) => ({ ...d, layouts: [...d.layouts, l], activeId: l.id }));

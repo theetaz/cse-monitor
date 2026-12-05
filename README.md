@@ -12,6 +12,7 @@ It has a **Go** backend that polls CSE and other public sources, parses company 
 
 - [Features by desk](#features-by-desk)
 - [Across the app](#across-the-app)
+- [Languages: English, Sinhala and Tamil](#languages-english-sinhala-and-tamil)
 - [Architecture](#architecture)
 - [Getting started](#getting-started)
 - [Loading data: backfill commands](#loading-data-backfill-commands)
@@ -132,6 +133,26 @@ A rule-based end-of-day scanner and a visual workflow editor (`@xyflow/react`) w
 - **PWA:** installable, with web push. On a phone the desks stack into a scrolling page.
 - **Ticker tape** and a macro ticker strip (FX, inflation, rates, reserves, T-bills, Brent, net foreign flow).
 - **Accounts:** an anonymous guest session (an `HttpOnly` cookie backed by a hashed session row) with no sign-up; optional Google sign-in moves guest data to the account. All user data is per user, write routes need a session, and routes are rate limited per IP.
+
+---
+
+## Languages: English, Sinhala and Tamil
+
+The whole web terminal is available in English, Sinhala (සිංහල) and Tamil (தமிழ்). Pick a language from the top-bar switcher (on a phone, the ⋮ menu), from Help → App, or with the `ENG` / `SIN` / `TAM` commands. The choice is saved in the browser and, with a session, on the server (`user_preferences.language`), so it follows you across devices.
+
+- **Sinhala and Tamil are beta.** The translations were written with machine assistance and checked against the CBSL glossaries, but have not yet been reviewed by a native-speaking financial translator. Corrections are welcome.
+- Tickers, company names, numbers (Western digits) and abbreviations such as P/E, EPS, NAV and RSI stay in Latin script.
+- Labels the server sends (sectors, screener presets and signals, alert kinds and notification titles, scenarios, macro and World Bank series, heuristic bands) are translated on the client by stable keys and fall back to English. API errors, delivery messages and news content stay in English.
+- AI answers (summaries, chat, agents, briefs) follow the interface language when the model supports it.
+- All fonts (Inter, JetBrains Mono, Noto Sans Sinhala, Noto Sans Tamil) are self-hosted under the SIL Open Font License; nothing is loaded from Google Fonts.
+
+How it works, how to add a string, the translator's glossary and what is still in English: [docs/I18N.md](docs/I18N.md). Check the catalogues with:
+
+```bash
+cd web && pnpm check:i18n   # key parity, arguments, plurals, glossary coverage
+```
+
+`pnpm typecheck` runs the same check after `tsc`.
 
 ---
 
@@ -577,7 +598,7 @@ Database-backed tests run when `CSE_TEST_DATABASE_URL` points at a throwaway Pos
 
 ## Known gaps
 
-The feature status against Pal and FinceptTerminal, row by row, is in [docs/FEATURE_GAP_ANALYSIS.md](docs/FEATURE_GAP_ANALYSIS.md) (section 8). In short: price history goes back about one year (CSE's chart window) unless older bars are imported from CSV; per-stock foreign holding is a top-20 lower bound; there is no order-book depth or broker-ratings feed; the ratio library is narrower than Pal's; there is no in-app PDF viewer or phone-specific layout; and the Sinhala and Tamil UI is still in progress.
+The feature status against Pal and FinceptTerminal, row by row, is in [docs/FEATURE_GAP_ANALYSIS.md](docs/FEATURE_GAP_ANALYSIS.md) (section 8). In short: price history goes back about one year (CSE's chart window) unless older bars are imported from CSV; per-stock foreign holding is a top-20 lower bound; there is no order-book depth or broker-ratings feed; the ratio library is narrower than Pal's; there is no in-app PDF viewer or phone-specific layout; and the Sinhala and Tamil translations are machine-assisted and awaiting native review, with server error and delivery text still in English.
 
 ---
 

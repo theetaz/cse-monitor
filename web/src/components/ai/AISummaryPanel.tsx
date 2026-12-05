@@ -6,6 +6,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { aiApi, type AISummary } from "@/lib/api/ai";
 import { hasBYOK, requestLLMConfig } from "@/lib/llmConfig";
 import { FactList, GroundedText } from "@/components/ai/GroundedText";
+import { t, useLang } from "@/lib/i18n";
 
 /** Header strip shared by stock, compare and filing summaries. */
 export function SummaryMeta({ s }: { s: AISummary }) {
@@ -13,14 +14,10 @@ export function SummaryMeta({ s }: { s: AISummary }) {
     <div className="flex flex-wrap items-center gap-1.5 font-mono text-[9.5px] text-muted-foreground">
       <Badge variant={s.usedLlm ? "sky" : "outline"}>{s.label}</Badge>
       {s.usedLlm && s.model && <span>model {s.model}</span>}
-      {s.cached && <span>· cached, data unchanged since {s.generatedAt.slice(0, 16).replace("T", " ")} UTC</span>}
-      <span>
-        · {s.citations.length} of {s.facts.length} facts cited
-      </span>
+      {s.cached && <span>{t("ai.cached", { replace: s.generatedAt.slice(0, 16).replace("T", " ") })}</span>}
+      <span>{t("ai.cited", { citationsCount: s.citations.length, factsCount: s.facts.length })}</span>
       {(s.unknownCitations?.length ?? 0) > 0 && (
-        <span className="text-rose-500" title="The model cited fact ids that do not exist; treat those sentences as unsupported.">
-          · {s.unknownCitations!.length} invalid citation{s.unknownCitations!.length > 1 ? "s" : ""}
-        </span>
+        <span className="text-rose-500" title={t("ai.invalidTitle")}>{t("ai.invalid", { count: s.unknownCitations!.length })}</span>
       )}
     </div>
   );
@@ -51,9 +48,7 @@ export function SummaryBody({ s, compact = false }: { s: AISummary; compact?: bo
           onClick={() => setShowFacts((v) => !v)}
           className="inline-flex items-center gap-1 font-mono text-[10px] text-sky-600 hover:underline dark:text-sky-400"
         >
-          <ListChecks className="h-3 w-3" />
-          {showFacts ? "Hide" : "Show"} evidence ({s.facts.length} facts)
-        </button>
+          <ListChecks className="h-3 w-3" />{t("ai.evidence", { action: showFacts ? t("common.hide") : t("common.show"), count: s.facts.length })}</button>
         <span className="font-mono text-[9px] text-muted-foreground">{s.disclaimer}</span>
       </div>
       {showFacts && (
@@ -72,16 +67,18 @@ export function SummaryBody({ s, compact = false }: { s: AISummary; compact?: bo
 /** Per-stock AI summary (I1): cached AI summary or a labelled structured summary, never blank. */
 export function AISummaryPanel({ symbol }: { symbol: string }) {
   const qc = useQueryClient();
+  // Summaries are cached per answer language on the server, so the language is part of the key.
+  const lang = useLang();
   const query = useQuery({
-    queryKey: ["ai-summary", symbol],
+    queryKey: ["ai-summary", symbol, lang],
     queryFn: () => aiApi.stockSummary(symbol),
     staleTime: 5 * 60_000,
   });
   const gen = useMutation({
-    mutationFn: (refresh: boolean) => aiApi.generateStockSummary(symbol, requestLLMConfig(), refresh),
-    onSuccess: (s) => qc.setQueryData(["ai-summary", symbol], s),
+    mutationFn: (v: { refresh: boolean; lang: string }) => aiApi.generateStockSummary(symbol, requestLLMConfig(), v.refresh),
+    onSuccess: (s, v) => qc.setQueryData(["ai-summary", symbol, v.lang], s),
   });
-  const s = gen.data && gen.data.subject === symbol ? gen.data : query.data;
+  const s = gen.data && gen.data.subject === symbol && gen.variables?.lang === lang ? gen.data : query.data;
   const hasKey = hasBYOK();
 
   return (
@@ -89,24 +86,22 @@ export function AISummaryPanel({ symbol }: { symbol: string }) {
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-muted/30 px-3 py-1.5">
         <div className="flex items-center gap-1.5">
           <Sparkles className="h-3.5 w-3.5 text-amber-500" />
-          <span className="font-mono text-[10.5px] font-semibold uppercase tracking-wider text-foreground">
-            Grounded research brief
-          </span>
+          <span className="font-mono text-[10.5px] font-semibold uppercase tracking-wider text-foreground">{t("ai.grounded")}</span>
         </div>
         <div className="flex items-center gap-1.5">
           <button
             type="button"
-            onClick={() => gen.mutate(Boolean(s?.usedLlm))}
+            onClick={() => gen.mutate({ refresh: Boolean(s?.usedLlm), lang })}
             disabled={gen.isPending}
             title={
               hasKey
-                ? "Ask the configured model to write the brief from the cited facts"
-                : "No model of your own in BYOK settings: the server model is used if one is configured, otherwise the structured summary is returned"
+                ? t("ai.genTitle")
+                : t("ai.genNoByok")
             }
             className="inline-flex items-center gap-1.5 border border-amber-500/50 bg-amber-500/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-amber-600 hover:bg-amber-500/20 disabled:opacity-50 dark:text-amber-400"
           >
             <RefreshCw className={`h-3 w-3 ${gen.isPending ? "animate-spin" : ""}`} />
-            {gen.isPending ? "Writing..." : s?.usedLlm ? "Regenerate" : "Generate AI summary"}
+            {gen.isPending ? t("ai.writing") : s?.usedLlm ? t("ai.regenerate") : t("ai.generate")}
           </button>
         </div>
       </div>
@@ -119,14 +114,12 @@ export function AISummaryPanel({ symbol }: { symbol: string }) {
             <Skeleton className="h-3 w-2/3" />
           </div>
         ) : query.isError && !s ? (
-          <div className="font-mono text-[11px] text-rose-500">
-            Summary unavailable: {(query.error as Error).message}
-          </div>
+          <div className="font-mono text-[11px] text-rose-500">{t("ai.unavailable", { message: (query.error as Error).message })}</div>
         ) : s ? (
           <>
             <SummaryMeta s={s} />
             {gen.isError && (
-              <div className="font-mono text-[10.5px] text-rose-500">Generate failed: {(gen.error as Error).message}</div>
+              <div className="font-mono text-[10.5px] text-rose-500">{t("ai.genFailed", { message: (gen.error as Error).message })}</div>
             )}
             <SummaryBody s={s} />
           </>

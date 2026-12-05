@@ -62,6 +62,7 @@ import { FilingSummaryButton } from "@/components/ai/FilingSummaryButton";
 import { StockNewsPanel } from "@/components/news/StockNewsPanel";
 import { StockStudiesTab } from "@/components/studies/StockStudiesTab";
 import { t } from "@/lib/i18n";
+import { sectorLabel } from "@/lib/i18n/serverLabels";
 
 interface StockProfileDeskProps {
   symbol: string;
@@ -227,7 +228,7 @@ export function StockProfileDesk({
                   <RefreshCw
                     className={`h-2.5 w-2.5 ${parseFilingsMut.isPending ? "animate-spin" : ""}`}
                   />
-                  {parseFilingsMut.isPending ? "Parsing" : "Parse PDFs"}
+                  {parseFilingsMut.isPending ? t("profile.sp.parsing") : t("profile.sp.parsePdfs")}
                 </button>
                 <button
                   type="button"
@@ -255,7 +256,7 @@ export function StockProfileDesk({
                         : "text-muted-foreground hover:text-foreground"
                     }`}
                   >
-                    <span>{dt}</span>
+                    <span>{t(`profile.sp.doc.${dt}`)}</span>
                     <span className="text-[9px] opacity-70">{count}</span>
                   </button>
                 );
@@ -273,7 +274,7 @@ export function StockProfileDesk({
                 ))
               ) : filteredDocs.length === 0 ? (
                 <div className="border border-dashed border-border p-3 text-center font-mono text-[11px] text-muted-foreground">
-                  No {docTab} PDFs listed for {symbol}.
+                  {t("profile.sp.noDocs", { kind: t(`profile.sp.doc.${docTab}`), symbol })}
                 </div>
               ) : (
                 filteredDocs.map((doc) => (
@@ -342,9 +343,7 @@ export function StockProfileDesk({
                     ) : (
                       <div className="mt-1.5 flex items-center justify-between border-t border-border/50 pt-1 font-mono text-[9.5px] text-muted-foreground">
                         <span>{t("profile.docs.officialPdf")}</span>
-                        <span className="text-amber-600/80 dark:text-amber-400/80">
-                          Click Parse PDFs ↑
-                        </span>
+                        <span className="text-amber-600/80 dark:text-amber-400/80">{t("profile.sp.clickParse")}</span>
                       </div>
                     )}
                   </div>
@@ -386,7 +385,7 @@ export function StockProfileDesk({
                       <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
                     </div>
                     <div className="max-w-[200px] truncate text-[10.5px] text-muted-foreground">
-                      {quote?.name || "Loading company…"}
+                      {quote?.name || t("profile.sp.loading")}
                     </div>
                   </div>
                 </button>
@@ -454,7 +453,7 @@ export function StockProfileDesk({
               <button
                 type="button"
                 onClick={() => onToggleStar(symbol)}
-                title={starred ? "Remove from Watchlist" : "Add to Watchlist"}
+                title={starred ? t("screener.table.removeWatch") : t("screener.table.addWatch")}
                 className={`border p-1.5 transition-colors ${
                   starred
                     ? "border-amber-500/50 bg-amber-500/15 text-amber-500"
@@ -465,13 +464,13 @@ export function StockProfileDesk({
               </button>
               <StockResearchActions symbol={symbol} />
               <ShareMenu
-                title={`Share ${symbol}`}
+                title={t("profile.sp.share", { symbol: symbol })}
                 label=""
                 resolve={async () => ({
                   url: (await publicPagesAvailable()) ? stockPublicLink(symbol) : stockAppLink(symbol),
                   text: quote
-                    ? `${quote.name} (${symbol}) LKR ${quote.price.toFixed(2)} (${quote.pct >= 0 ? "+" : ""}${quote.pct.toFixed(2)}%) on the CSE`
-                    : `${symbol} on the Colombo Stock Exchange`,
+                    ? t("profile.sp.shareText", { name: quote.name, symbol: symbol, price: quote.price.toFixed(2), sign: quote.pct >= 0 ? "+" : "", pct: quote.pct.toFixed(2) })
+                    : t("profile.sp.shareTextNoQuote", { symbol: symbol }),
                 })}
               />
 
@@ -495,7 +494,7 @@ export function StockProfileDesk({
                 <div className="hidden flex-col gap-0.5 xl:flex">
                   {quote?.sector && (
                     <span className="inline-flex w-fit border border-border bg-background px-1.5 py-0.5 font-mono text-[9.5px] uppercase text-muted-foreground">
-                      {quote.sector}
+                      {sectorLabel(quote.sector)}
                     </span>
                   )}
                   <span
@@ -506,9 +505,7 @@ export function StockProfileDesk({
                           ? "border-rose-500/40 bg-rose-500/10 text-rose-500"
                           : "border-amber-500/40 bg-amber-500/10 text-amber-500"
                     }`}
-                  >
-                    HEURISTIC SCORE {profile.smartScore}/100
-                  </span>
+                  >{t("profile.sp.heuristicScore", { score: profile.smartScore })}</span>
                 </div>
               )}
             </div>
@@ -730,13 +727,12 @@ export function StockProfileDesk({
                           type="button"
                           onClick={() => setTab("financials")}
                           className="inline-flex items-center gap-0.5 font-mono text-[10px] text-amber-600 hover:underline dark:text-amber-400"
-                        >
-                          Full Table <ArrowUpRight className="h-3 w-3" />
+                        >{t("profile.sp.fullTable")}{" "}<ArrowUpRight className="h-3 w-3" />
                         </button>
                       </div>
                       {profile.financials.filter(isUsableFiling).length === 0 ? (
                         <div className="flex items-center justify-between p-3 font-mono text-xs text-muted-foreground">
-                          <span>No parsed quarters for {symbol}; financials unavailable.</span>
+                          <span>{t("profile.sp.noParsed", { symbol: symbol })}</span>
                           <button
                             type="button"
                             onClick={() => parseFilingsMut.mutate(4)}
@@ -800,9 +796,7 @@ export function StockProfileDesk({
                     {/* Board of Directors */}
                     {profile.company?.directors && profile.company.directors.length > 0 && (
                       <div className="border border-border bg-background/50 p-3">
-                        <div className="mb-2 font-mono text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-                          Board of Directors ({profile.company.directors.length})
-                        </div>
+                        <div className="mb-2 font-mono text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">{t("profile.sp.board", { count: profile.company.directors.length })}</div>
                         <div className="flex flex-wrap gap-1.5">
                           {profile.company.directors.map((d, i) => (
                             <span
@@ -831,9 +825,9 @@ export function StockProfileDesk({
                   <div className="flex flex-col gap-1">
                     <div className="flex justify-end">
                       <ShareMenu
-                        title={`Share ${symbol} chart`}
-                        label="Share chart"
-                        resolve={() => ({ url: stockAppLink(symbol, "charts"), text: `${symbol} chart on CSE Monitor` })}
+                        title={t("profile.sp.shareChart", { symbol: symbol })}
+                        label={t("profile.sp.shareChartLabel")}
+                        resolve={() => ({ url: stockAppLink(symbol, "charts"), text: t("profile.sp.chartOn", { symbol: symbol }) })}
                       />
                     </div>
                     <ChartWorkspace symbol={symbol} height={400} />
@@ -918,8 +912,8 @@ export function StockProfileDesk({
                           className={`h-3 w-3 ${parseFilingsMut.isPending ? "animate-spin" : ""}`}
                         />
                         {parseFilingsMut.isPending
-                          ? "Extracting PDFs..."
-                          : "Extract Up To 6 Filings"}
+                          ? t("profile.sp.extracting")
+                          : t("profile.sp.extract6")}
                       </button>
                     </div>
 
@@ -969,9 +963,7 @@ export function StockProfileDesk({
                                   >
                                     {f.title}
                                   </a>
-                                  <div className="text-[9.5px] text-muted-foreground">
-                                    {filingPeriodLabel(f)} · filed {f.uploadedDate}
-                                  </div>
+                                  <div className="text-[9.5px] text-muted-foreground">{t("profile.sp.filed", { period: filingPeriodLabel(f), date: f.uploadedDate })}</div>
                                 </td>
                                 <td className="px-2.5 py-2">
                                   <FilingStatusBadge
@@ -1039,20 +1031,16 @@ export function StockProfileDesk({
                   <div className="space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
-                        <h3 className="flex items-center gap-1.5 text-sm font-bold text-foreground">
-                          Top 20 Major Shareholders ({profile.shareholders.length})
-                          {profile.shareholders[0]?.status === "needs_review" && (
+                        <h3 className="flex items-center gap-1.5 text-sm font-bold text-foreground">{t("profile.sp.top20", { count: profile.shareholders.length })}{profile.shareholders[0]?.status === "needs_review" && (
                             <FilingStatusBadge
                               status="needs_review"
-                              reason="Table incomplete or inconsistent in the filing; check the source PDF"
+                              reason={t("profile.sp.tableIncomplete")}
                             />
                           )}
                         </h3>
                         <p className="font-mono text-[10px] text-muted-foreground">
                           {profile.shareholdersAsOf ? (
-                            <>
-                              As at {profile.shareholdersAsOf}
-                              {profile.shareholders[0]?.sourcePdfUrl && (
+                            <>{t("profile.sp.asAt", { date: profile.shareholdersAsOf })}{profile.shareholders[0]?.sourcePdfUrl && (
                                 <>
                                   {" · "}
                                   <a
@@ -1321,11 +1309,11 @@ export function StockProfileDesk({
                           <div className="mt-2 border-t border-border/60 pt-1.5 text-[11px] leading-relaxed text-muted-foreground">
                             {det ? (
                               <>
-                                <p className="text-foreground/90">{det.remarks || "No remarks provided."}</p>
+                                <p className="text-foreground/90">{det.remarks || t("profile.sp.noRemarks")}</p>
                                 {(det.xdDate || det.paymentDate || det.agmDate) && (
                                   <div className="mt-1 flex flex-wrap gap-2 font-mono text-[9.5px] text-amber-500">
                                     {det.xdDate && <span>XD: {det.xdDate}</span>}
-                                    {det.paymentDate && <span>Pay: {det.paymentDate}</span>}
+                                    {det.paymentDate && <span>{t("profile.sp.pay", { date: det.paymentDate })}</span>}
                                     {det.agmDate && <span>AGM: {det.agmDate}</span>}
                                   </div>
                                 )}

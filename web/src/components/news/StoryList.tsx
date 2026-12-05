@@ -18,25 +18,25 @@ export function SentimentChip({ s, compact = false }: { s: StorySentiment; compa
   const score = ai ? ai.score : s.score;
   const hits = (s.hits ?? []).map((h) => `${h.term} ${h.weight > 0 ? "+" : ""}${h.weight.toFixed(1)}`).join(", ");
   const title = ai
-    ? `AI label (${ai.model}): ${ai.label} ${ai.score.toFixed(2)}. ${ai.rationale}\nHeuristic lexicon: ${s.label} ${s.score.toFixed(2)}`
-    : `Heuristic lexicon score ${s.score.toFixed(2)} (${s.method})${hits ? `\nTerms: ${hits}` : ""}`;
+    ? `${t("news.sl.aiLabel", { model: ai.model, label: ai.label, score: ai.score.toFixed(2), rationale: ai.rationale })}\n${t("news.sl.lexicon", { label: s.label, score: s.score.toFixed(2) })}`
+    : `${t("news.sl.lexiconScore", { score: s.score.toFixed(2), method: s.method })}${hits ? `\n${t("news.sl.terms", { hits })}` : ""}`;
   return (
     <span
       title={title}
       className={cn("inline-flex items-center gap-1 border px-1 font-mono text-[9.5px] uppercase", SENT_CLS[label] ?? SENT_CLS.neutral)}
     >
-      {label === "positive" ? "POS" : label === "negative" ? "NEG" : "NEU"}
+      {label === "positive" ? t("news.sl.pos") : label === "negative" ? t("news.sl.neg") : t("news.sl.neu")}
       {!compact && <span className="opacity-80">{score > 0 ? "+" : ""}{score.toFixed(2)}</span>}
-      <span className="opacity-60">{ai ? "AI" : "heur"}</span>
+      <span className="opacity-60">{ai ? "AI" : t("news.sl.heur")}</span>
     </span>
   );
 }
 
 function flagLabel(f: string): { text: string; title: string } {
-  if (f === "triangulated") return { text: "TRI", title: "Triangulated: reported by 3+ independent outlets within 72 hours" };
+  if (f === "triangulated") return { text: "TRI", title: t("news.sl.triTitle") };
   if (f.startsWith("spike:")) {
     const key = f.slice(6);
-    return { text: `SPIKE ${key.split(".")[0]}`, title: `Velocity spike: ${key} has far more stories in 24h than its baseline` };
+    return { text: `SPIKE ${key.split(".")[0]}`, title: t("news.sl.spikeTitle", { key }) };
   }
   return { text: f, title: f };
 }
@@ -82,7 +82,7 @@ function StoryRow({
         </span>
         <span className="flex shrink-0 items-center gap-1.5 text-muted-foreground">
           <SentimentChip s={st.sentiment} compact={dense} />
-          <span title={`first seen ${st.firstSeen}, last ${st.lastSeen}`}>{ago(st.lastSeen)}</span>
+          <span title={t("news.sl.seen", { first: st.firstSeen, last: st.lastSeen })}>{ago(st.lastSeen)}</span>
         </span>
       </div>
       <a
@@ -96,16 +96,16 @@ function StoryRow({
       </a>
       {(st.tickers.length > 0 || extra > 0) && (
         <div className="mt-1 flex flex-wrap items-center gap-1">
-          {st.tickers.map((t) => (
-            <span key={t.symbol} className="inline-flex items-center border border-amber-500/45 bg-amber-500/10 font-mono text-[9.5px]">
-              <TickerLink symbol={t.symbol} onNavigate={onOpenProfile} className="px-1 text-amber-600 dark:text-amber-400">
-                {t.symbol.split(".")[0]}
+          {st.tickers.map((tg) => (
+            <span key={tg.symbol} className="inline-flex items-center border border-amber-500/45 bg-amber-500/10 font-mono text-[9.5px]">
+              <TickerLink symbol={tg.symbol} onNavigate={onOpenProfile} className="px-1 text-amber-600 dark:text-amber-400">
+                {tg.symbol.split(".")[0]}
               </TickerLink>
               {onFilterSymbol && (
                 <button
                   type="button"
-                  onClick={() => onFilterSymbol(t.symbol)}
-                  title={`Only stories naming ${t.company}`}
+                  onClick={() => onFilterSymbol(tg.symbol)}
+                  title={t("news.tag.only", { company: tg.company })}
                   className="border-l border-border px-0.5 text-muted-foreground hover:text-foreground"
                 >
                   ⌕
@@ -121,7 +121,7 @@ function StoryRow({
               title={t("news.story.others")}
             >
               {open ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}
-              {st.items} reports · {st.independent} outlet{st.independent === 1 ? "" : "s"}
+              {t("news.sl.reports", { items: st.items, count: st.independent })}
             </button>
           )}
         </div>
@@ -178,7 +178,7 @@ export function StoryList({
       {loading && !stories ? (
         <div className="px-3 py-4 font-mono text-[11px] text-muted-foreground">{t("news.story.clustering")}</div>
       ) : error && !stories ? (
-        <div className="px-3 py-4 font-mono text-[11px] text-amber-600 dark:text-amber-400">Stories unavailable: {error}</div>
+        <div className="px-3 py-4 font-mono text-[11px] text-amber-600 dark:text-amber-400">{t("news.sl.unavailable", { error })}</div>
       ) : !stories || stories.length === 0 ? (
         <div className="px-3 py-6 text-center text-xs text-muted-foreground">{emptyText}</div>
       ) : (

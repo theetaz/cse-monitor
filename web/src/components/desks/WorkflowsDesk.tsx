@@ -7,6 +7,7 @@ import { quantApi } from "@/lib/api/quant";
 import { cn } from "@/lib/utils";
 import { ScannerTab } from "@/components/automation/ScannerTab";
 import { WorkflowEditor } from "@/components/automation/WorkflowEditor";
+import { t } from "@/lib/i18n";
 
 interface WorkflowsDeskProps {
   stocks: StockQuote[];
@@ -54,8 +55,8 @@ export function WorkflowsDesk({ stocks, onInspectStock }: WorkflowsDeskProps) {
         <div className="flex flex-wrap items-center gap-1 font-mono text-[10.5px]">
           {(
             [
-              { id: "scanner", label: "End-of-day scanner" },
-              { id: "workflows", label: "Workflows" },
+              { id: "scanner", label: t("workflows.tab.scanner") },
+              { id: "workflows", label: t("workflows.tab.workflows") },
             ] as const
           ).map((t) => (
             <button
@@ -73,7 +74,7 @@ export function WorkflowsDesk({ stocks, onInspectStock }: WorkflowsDeskProps) {
             </button>
           ))}
         </div>
-        <span className="font-mono text-[10px] text-muted-foreground">Stored daily bars · runs server-side · patterns, not advice</span>
+        <span className="font-mono text-[10px] text-muted-foreground">{t("workflows.deskNote")}</span>
       </div>
       {catalog.isLoading && <Skeleton className="h-[560px] w-full" />}
       {catalog.isError && <Card className="p-3 font-mono text-xs text-rose-500">{(catalog.error as Error).message}</Card>}

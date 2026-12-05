@@ -14,11 +14,13 @@ import {
 } from "@/lib/api/agents";
 import { usePersona } from "@/components/ai/PersonaPicker";
 import { cn } from "@/lib/utils";
+import { t } from "@/lib/i18n";
 
 // Shared pieces of the tool-calling chat (roadmap 3.2): the streaming ask hook, the tool-call
 // trace and the labelled answer bubble. Used by the stock chat and the market-wide chat.
 
-export const AI_DISCLAIMER = "AI-generated from cited data. Not financial advice.";
+/** The label under every AI answer, in the UI language. */
+export const aiDisclaimer = () => t("ai.aiDisclaimer");
 
 function argsText(args: unknown): string {
   if (!args || typeof args !== "object") return "";
@@ -51,10 +53,8 @@ export function ToolTrace({
       >
         {open ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}
         <Wrench className="h-3 w-3" />
-        <span>
-          {calls.length} tool call{calls.length === 1 ? "" : "s"}
-          {failed > 0 && <span className="text-rose-500"> · {failed} failed</span>}
-          {running && running.size > 0 && <span className="text-sky-500"> · running…</span>}
+        <span>{t("ai.toolCalls", { count: calls.length })}{failed > 0 && <span className="text-rose-500"> · {failed} failed</span>}
+          {running && running.size > 0 && <span className="text-sky-500">{" "}{t("ai.runningSuffix")}</span>}
         </span>
       </button>
       {open && (
@@ -75,7 +75,7 @@ export function ToolTrace({
                   <span className="text-foreground">{c.name}</span>{" "}
                   <span className="break-all text-muted-foreground">{argsText(c.args)}</span>
                   {c.error && <span className="block text-rose-500">{c.error}</span>}
-                  {c.truncated && <span className="block text-amber-600 dark:text-amber-400">result truncated for the model</span>}
+                  {c.truncated && <span className="block text-amber-600 dark:text-amber-400">{t("ai.truncated")}</span>}
                 </span>
                 <span className="whitespace-nowrap text-muted-foreground">
                   {isRunning ? "" : `${c.durationMs} ms · ${(c.chars / 1000).toFixed(1)}k`}
@@ -90,8 +90,8 @@ export function ToolTrace({
 }
 
 function answerLabel(m: AgentChatMessage): string {
-  if (!m.usedLlm) return "Fact lookup (no AI)";
-  return m.toolCalls && m.toolCalls.length > 0 ? "AI answer (with tools)" : "AI answer";
+  if (!m.usedLlm) return t("ai.label.facts");
+  return m.toolCalls && m.toolCalls.length > 0 ? t("ai.label.tools") : t("ai.label.ai");
 }
 
 /** A stored assistant answer: label, model, cited facts and tool results, and the tool trace. */
@@ -115,7 +115,7 @@ export function AgentAnswer({ m }: { m: AgentChatMessage }) {
       </div>
       <GroundedText text={m.content} facts={facts} />
       {m.toolCalls && m.toolCalls.length > 0 && <ToolTrace calls={m.toolCalls} />}
-      {m.usedLlm && <div className="font-mono text-[9px] text-muted-foreground">{AI_DISCLAIMER}</div>}
+      {m.usedLlm && <div className="font-mono text-[9px] text-muted-foreground">{aiDisclaimer()}</div>}
     </div>
   );
 }
@@ -146,12 +146,12 @@ export function LiveTurnView({ live }: { live: LiveTurn }) {
         <div className="flex items-center gap-1.5">
           <Loader2 className="h-3 w-3 animate-spin" />
           {live.usesModel === false
-            ? "No AI model configured: looking up the stored facts…"
+            ? t("ai.live.lookup")
             : live.draft
-              ? `Writing the answer${live.model ? ` (${live.model})` : ""}…`
+              ? t("ai.live.writing", { live: live.model ? ` (${live.model})` : "" })
               : live.calls.length === 0
-                ? `Thinking${live.model ? ` (${live.model})` : ""}…`
-                : `Step ${live.step}: calling tools…`}
+                ? t("ai.live.thinking", { live: live.model ? ` (${live.model})` : "" })
+                : t("ai.live.step", { step: live.step })}
         </div>
         {live.calls.length > 0 && <ToolTrace calls={live.calls} running={live.running} defaultOpen={!live.draft} />}
         {live.notice && <div className="text-amber-600 dark:text-amber-400">{live.notice}</div>}
@@ -159,15 +159,13 @@ export function LiveTurnView({ live }: { live: LiveTurn }) {
       {live.draft && (
         <div className="max-w-[94%] space-y-1 border border-border bg-card px-2.5 py-1.5">
           <div className="flex flex-wrap items-center gap-1.5 font-mono text-[9px] text-muted-foreground">
-            <Badge variant="sky">{live.calls.length > 0 ? "AI answer (with tools)" : "AI answer"}</Badge>
+            <Badge variant="sky">{live.calls.length > 0 ? t("ai.label.tools") : t("ai.label.ai")}</Badge>
             {persona && <Badge variant="outline">{persona.name}</Badge>}
             {live.model && <span>{live.model}</span>}
-            <span className="text-sky-600 dark:text-sky-400">· writing…</span>
+            <span className="text-sky-600 dark:text-sky-400">{t("ai.writingSuffix")}</span>
           </div>
           <div className="whitespace-pre-line text-foreground">{live.draft}</div>
-          <div className="font-mono text-[9px] text-muted-foreground">
-            {AI_DISCLAIMER} Cited sources are linked when the answer is saved.
-          </div>
+          <div className="font-mono text-[9px] text-muted-foreground">{t("ai.disclaimerSaved", { disclaimer: aiDisclaimer() })}</div>
         </div>
       )}
     </>
@@ -260,11 +258,11 @@ export function TurnNote({ turn }: { turn: AgentTurn | null }) {
   if (!turn) return null;
   const notes: string[] = [];
   if (turn.reason) notes.push(turn.reason);
-  if (turn.stoppedBy === "step_limit") notes.push(`Tool step limit reached after ${turn.steps - 1} steps; answered from the data gathered.`);
+  if (turn.stoppedBy === "step_limit") notes.push(t("ai.stepLimit", { turn: turn.steps - 1 }));
   if (turn.stoppedBy === "token_budget")
-    notes.push(`Token budget of ${turn.tokenBudget.toLocaleString()} reached; answered from the data gathered.`);
+    notes.push(t("ai.tokenLimit", { tokenBudget: turn.tokenBudget.toLocaleString() }));
   if (turn.unknownCitations && turn.unknownCitations.length > 0)
-    notes.push(`The model cited ids that do not exist (${turn.unknownCitations.join(", ")}); they are struck through.`);
+    notes.push(t("ai.badCites", { unknownCitations: turn.unknownCitations.join(", ") }));
   if (notes.length === 0) return null;
   return (
     <div className="space-y-0.5 font-mono text-[10px] text-amber-600 dark:text-amber-400">

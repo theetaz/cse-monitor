@@ -2,6 +2,7 @@
 // statement and holdings events (backend: internal/api/portfolio_books_handlers.go).
 import { fetchJSON } from "@/lib/api";
 import { apiErrorMessage, apiFetch } from "@/lib/session";
+import { t, tDynamic } from "@/lib/i18n";
 
 export interface Portfolio {
   id: number;
@@ -341,13 +342,13 @@ export interface ImportPreview {
 }
 
 export const IMPORT_FORMATS: { id: string; label: string }[] = [
-  { id: "auto", label: "Detect automatically" },
-  { id: "atrad_blotter", label: "ATrad order blotter (daily fills)" },
-  { id: "atrad_portfolio", label: "ATrad portfolio export (holdings sync)" },
-  { id: "cse_trades", label: "CSE trade history" },
-  { id: "jbs", label: "JBS CSV" },
-  { id: "template_trades", label: "Trades template" },
-  { id: "template_holdings", label: "Holdings template (sync)" },
+  { id: "auto", get label() { return t("portfolio.fmt.auto"); } },
+  { id: "atrad_blotter", get label() { return t("portfolio.fmt.atrad_blotter"); } },
+  { id: "atrad_portfolio", get label() { return t("portfolio.fmt.atrad_portfolio"); } },
+  { id: "cse_trades", get label() { return t("portfolio.fmt.cse_trades"); } },
+  { id: "jbs", get label() { return t("portfolio.fmt.jbs"); } },
+  { id: "template_trades", get label() { return t("portfolio.fmt.template_trades"); } },
+  { id: "template_holdings", get label() { return t("portfolio.fmt.template_holdings"); } },
 ];
 
 const json = (method: string, body: unknown): RequestInit => ({
@@ -438,3 +439,11 @@ export const ACTION_LABELS: Record<string, string> = {
   bonus: "Bonus issue",
   rights: "Rights",
 };
+
+/** Ledger entry type in the UI language (English label as the fallback). */
+export function actionLabel(type: string): string {
+  const en = ACTION_LABELS[type] ?? type;
+  if (type === "BUY") return t("common.buy");
+  if (type === "SELL") return t("common.sell");
+  return tDynamic(`portfolio.act.${type}`, en);
+}

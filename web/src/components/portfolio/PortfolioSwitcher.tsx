@@ -4,6 +4,7 @@ import { Check, Pencil, Percent, Plus, Star, Trash2, X } from "lucide-react";
 import { portfolioApi, type PortfolioListResponse } from "@/lib/api/portfolio";
 import { cn } from "@/lib/utils";
 import { invalidateBooks, lkr } from "./common";
+import { t } from "@/lib/i18n";
 
 type Mode = "idle" | "new" | "rename" | "delete" | "wht";
 
@@ -58,7 +59,7 @@ export function PortfolioSwitcher({
   return (
     <div className="flex flex-col gap-1 border border-border bg-card px-2 py-1.5 font-mono text-[10.5px]">
       <div className="flex flex-wrap items-center gap-1">
-        <span className="mr-1 uppercase tracking-wider text-muted-foreground">Portfolios</span>
+        <span className="mr-1 uppercase tracking-wider text-muted-foreground">{t("portfolio.portfolios")}</span>
         {data.portfolios.map((p) => (
           <button
             key={p.id}
@@ -80,17 +81,14 @@ export function PortfolioSwitcher({
         {mode === "idle" ? (
           <span className="ml-auto inline-flex flex-wrap items-center gap-1">
             <button type="button" className={btn} onClick={() => { setText(""); setMode("new"); }}>
-              <Plus className="h-3 w-3" /> New
-            </button>
+              <Plus className="h-3 w-3" />{" "}{t("workflows.new")}</button>
             {active && (
               <>
                 <button type="button" className={btn} onClick={() => { setText(active.name); setMode("rename"); }}>
-                  <Pencil className="h-3 w-3" /> Rename
-                </button>
+                  <Pencil className="h-3 w-3" />{" "}{t("portfolio.rename")}</button>
                 {!active.isDefault && (
                   <button type="button" className={btn} onClick={() => update.mutate({ makeDefault: true })}>
-                    <Star className="h-3 w-3" /> Make default
-                  </button>
+                    <Star className="h-3 w-3" />{" "}{t("portfolio.makeDefault")}</button>
                 )}
                 <button
                   type="button"
@@ -98,9 +96,8 @@ export function PortfolioSwitcher({
                   title={data.whtSource}
                   onClick={() => { setText(active.whtPct === null ? "" : String(active.whtPct)); setMode("wht"); }}
                 >
-                  <Percent className="h-3 w-3" /> WHT {active.effectiveWhtPct}%{active.whtPct === null ? " (default)" : ""}
-                </button>
-                <button type="button" className={cn(btn, "hover:text-rose-500")} onClick={() => setMode("delete")} aria-label="Delete portfolio">
+                  <Percent className="h-3 w-3" />{" "}{t("portfolio.whtBtn", { pct: active.effectiveWhtPct, def: active.whtPct === null ? t("portfolio.whtDefault") : "" })}</button>
+                <button type="button" className={cn(btn, "hover:text-rose-500")} onClick={() => setMode("delete")} aria-label={t("portfolio.deletePortfolio")}>
                   <Trash2 className="h-3 w-3" />
                 </button>
               </>
@@ -108,11 +105,9 @@ export function PortfolioSwitcher({
           </span>
         ) : mode === "delete" ? (
           <span className="ml-auto inline-flex flex-wrap items-center gap-1">
-            <span className="text-rose-500">Delete “{active?.name}” with all its trades and corporate actions?</span>
-            <button type="button" onClick={() => remove.mutate()} className="border border-rose-500/50 px-1.5 py-0.5 text-rose-500 hover:bg-rose-500/10 cursor-pointer">
-              Delete
-            </button>
-            <button type="button" className={btn} onClick={() => setMode("idle")}>Keep</button>
+            <span className="text-rose-500">{t("portfolio.deleteConfirm", { name: active?.name })}</span>
+            <button type="button" onClick={() => remove.mutate()} className="border border-rose-500/50 px-1.5 py-0.5 text-rose-500 hover:bg-rose-500/10 cursor-pointer">{t("alerts.delete")}</button>
+            <button type="button" className={btn} onClick={() => setMode("idle")}>{t("portfolio.keep")}</button>
           </span>
         ) : (
           <form onSubmit={submit} className="ml-auto flex flex-wrap items-center gap-1">
@@ -122,23 +117,20 @@ export function PortfolioSwitcher({
               onChange={(e) => setText(e.target.value)}
               maxLength={mode === "wht" ? 6 : 60}
               inputMode={mode === "wht" ? "decimal" : undefined}
-              placeholder={mode === "new" ? "Portfolio name" : mode === "wht" ? `blank = ${data.defaultWhtPct}%` : "New name"}
+              placeholder={mode === "new" ? t("portfolio.namePh") : mode === "wht" ? t("portfolio.whtPh", { defaultWhtPct: data.defaultWhtPct }) : t("portfolio.newName")}
               className="h-6 w-40 border border-input bg-background px-1.5 text-[11px] outline-none focus:border-primary"
             />
-            <button type="submit" aria-label="Save" className="border border-border p-1 hover:text-foreground cursor-pointer">
+            <button type="submit" aria-label={t("common.save")} className="border border-border p-1 hover:text-foreground cursor-pointer">
               <Check className="h-3 w-3" />
             </button>
-            <button type="button" aria-label="Cancel" onClick={() => setMode("idle")} className="border border-border p-1 hover:text-foreground cursor-pointer">
+            <button type="button" aria-label={t("common.cancel")} onClick={() => setMode("idle")} className="border border-border p-1 hover:text-foreground cursor-pointer">
               <X className="h-3 w-3" />
             </button>
           </form>
         )}
       </div>
       {mode === "wht" && (
-        <p className="text-muted-foreground">
-          Dividend withholding tax deducted from cash dividends in this portfolio. Default {data.defaultWhtPct}%: {data.whtSource}.
-          Set 0 for exempt holders; a single dividend can be overridden in the ledger.
-        </p>
+        <p className="text-muted-foreground">{t("portfolio.whtNote", { defaultWhtPct: data.defaultWhtPct, whtSource: data.whtSource })}</p>
       )}
       {err && <p className="text-rose-500">{(err as Error).message}</p>}
     </div>

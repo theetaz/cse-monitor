@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 import { PanelState } from "@/components/internals/shared";
 import { macroChange, macroValue } from "./macroFormat";
 import { t } from "@/lib/i18n";
+import { macroItemLabel } from "@/lib/i18n/serverLabels";
 
 /** Table of every macro ticker series with its source and as-of date. */
 export function MacroSnapshotPanel() {
@@ -39,7 +40,7 @@ export function MacroSnapshotPanel() {
             <tbody className="divide-y divide-border/40">
               {items.map((it) => (
                 <tr key={it.id} className="hover:bg-muted/30">
-                  <td className="px-2.5 py-1 font-semibold text-foreground">{it.label}</td>
+                  <td className="px-2.5 py-1 font-semibold text-foreground">{macroItemLabel(it)}</td>
                   <td className={cn("px-2 py-1 text-right font-semibold", it.value === null && "text-muted-foreground")}>
                     {macroValue(it)}
                   </td>

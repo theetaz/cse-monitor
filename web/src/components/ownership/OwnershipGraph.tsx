@@ -7,6 +7,7 @@ import { CATEGORY_COLOR, CATEGORY_LABEL, CATEGORY_ORDER, type HolderCategory } f
 import { formatLKR } from "@/lib/format";
 import { layoutGraph, type Point } from "@/lib/graphLayout";
 import { cn } from "@/lib/utils";
+import { t } from "@/lib/i18n";
 
 interface OwnershipGraphProps {
   onSelectStock: (symbol: string) => void;
@@ -68,8 +69,8 @@ export function OwnershipGraph({ onSelectStock, onSelectInvestor, initialFocus }
   const svgRef = useRef<SVGSVGElement>(null);
 
   useEffect(() => {
-    const t = setTimeout(() => setDebounced(term.trim()), 250);
-    return () => clearTimeout(t);
+    const tx = setTimeout(() => setDebounced(term.trim()), 250);
+    return () => clearTimeout(tx);
   }, [term]);
 
   const graphQuery = useQuery({
@@ -169,7 +170,7 @@ export function OwnershipGraph({ onSelectStock, onSelectInvestor, initialFocus }
               <input
                 value={term}
                 onChange={(e) => setTerm(e.target.value)}
-                placeholder="Company, holder or director…"
+                placeholder={t("ownership.gr.searchPh")}
                 className="w-52 bg-transparent text-[11px] text-foreground outline-none"
               />
               {term && (
@@ -180,8 +181,8 @@ export function OwnershipGraph({ onSelectStock, onSelectInvestor, initialFocus }
             </div>
             {debounced.length >= 2 && term && (
               <div className="absolute left-0 top-full z-20 mt-0.5 max-h-72 w-80 overflow-y-auto border border-border bg-popover shadow-lg">
-                {searchQuery.isLoading && <div className="p-2 text-muted-foreground">Searching…</div>}
-                {searchQuery.data?.results.length === 0 && <div className="p-2 text-muted-foreground">No match in the graph.</div>}
+                {searchQuery.isLoading && <div className="p-2 text-muted-foreground">{t("ownership.gr.searching")}</div>}
+                {searchQuery.data?.results.length === 0 && <div className="p-2 text-muted-foreground">{t("ownership.gr.noMatch")}</div>}
                 {searchQuery.data?.results.map((n) => (
                   <button
                     key={n.id}
@@ -201,9 +202,7 @@ export function OwnershipGraph({ onSelectStock, onSelectInvestor, initialFocus }
               </div>
             )}
           </div>
-          <label className="flex items-center gap-1 text-muted-foreground">
-            Depth
-            {[1, 2, 3].map((d) => (
+          <label className="flex items-center gap-1 text-muted-foreground">{t("ownership.gr.depth")}{[1, 2, 3].map((d) => (
               <button
                 key={d}
                 type="button"
@@ -217,9 +216,7 @@ export function OwnershipGraph({ onSelectStock, onSelectInvestor, initialFocus }
               </button>
             ))}
           </label>
-          <label className="flex items-center gap-1 text-muted-foreground">
-            Max nodes
-            <select
+          <label className="flex items-center gap-1 text-muted-foreground">{t("ownership.gr.maxNodes")}<select
               value={maxNodes}
               onChange={(e) => setMaxNodes(Number(e.target.value))}
               className="h-6 border border-border bg-background px-1 text-foreground"
@@ -231,28 +228,22 @@ export function OwnershipGraph({ onSelectStock, onSelectInvestor, initialFocus }
               ))}
             </select>
           </label>
-          <label className="flex items-center gap-1 text-muted-foreground">
-            Min stake
-            <select
+          <label className="flex items-center gap-1 text-muted-foreground">{t("ownership.gr.minStake")}<select
               value={minPct}
               onChange={(e) => setMinPct(Number(e.target.value))}
               className="h-6 border border-border bg-background px-1 text-foreground"
             >
               {[0, 1, 2, 5, 10, 20].map((n) => (
                 <option key={n} value={n}>
-                  {n === 0 ? "any" : `${n}%`}
+                  {n === 0 ? t("alerts.ab.any") : `${n}%`}
                 </option>
               ))}
             </select>
           </label>
           <label className="flex cursor-pointer items-center gap-1 text-muted-foreground">
-            <input type="checkbox" checked={holdersOn} onChange={(e) => setHoldersOn(e.target.checked)} />
-            Holders
-          </label>
+            <input type="checkbox" checked={holdersOn} onChange={(e) => setHoldersOn(e.target.checked)} />{t("ownership.gr.holders")}</label>
           <label className="flex cursor-pointer items-center gap-1 text-muted-foreground">
-            <input type="checkbox" checked={directors} onChange={(e) => setDirectors(e.target.checked)} />
-            Directors
-          </label>
+            <input type="checkbox" checked={directors} onChange={(e) => setDirectors(e.target.checked)} />{t("ownership.gr.directors")}</label>
           {focus && (
             <button
               type="button"
@@ -262,20 +253,19 @@ export function OwnershipGraph({ onSelectStock, onSelectInvestor, initialFocus }
               }}
               className="inline-flex cursor-pointer items-center gap-1 border border-border px-1.5 py-0.5 text-muted-foreground hover:text-foreground"
             >
-              <Network className="h-3 w-3" /> Market overview
-            </button>
+              <Network className="h-3 w-3" />{" "}{t("ownership.gr.overview")}</button>
           )}
           <button
             type="button"
             onClick={() => setView({ k: 1, x: 0, y: 0 })}
             className="inline-flex cursor-pointer items-center gap-1 border border-border px-1.5 py-0.5 text-muted-foreground hover:text-foreground"
-            title="Reset zoom"
+            title={t("ownership.gr.resetZoom")}
           >
             <Maximize2 className="h-3 w-3" />
           </button>
         </div>
         <div className="flex flex-wrap items-center gap-1 border-b border-border px-2.5 py-1 font-mono text-[9.5px]">
-          <span className="text-muted-foreground">Holder types:</span>
+          <span className="text-muted-foreground">{t("ownership.gr.holderTypes")}</span>
           {CATEGORY_ORDER.map((c) => {
             const on = cats.includes(c);
             return (
@@ -306,8 +296,7 @@ export function OwnershipGraph({ onSelectStock, onSelectInvestor, initialFocus }
               <span className="h-2 w-2 rotate-45" style={{ backgroundColor: DIRECTOR_COLOR }} /> director
             </span>
             <span className="inline-flex items-center gap-1">
-              <span className="h-2 w-2 rounded-full border-2" style={{ borderColor: DIRECTOR_COLOR }} /> holder who is a director
-            </span>
+              <span className="h-2 w-2 rounded-full border-2" style={{ borderColor: DIRECTOR_COLOR }} />{" "}{t("ownership.gr.holderDirector")}</span>
           </span>
         </div>
 
@@ -316,11 +305,9 @@ export function OwnershipGraph({ onSelectStock, onSelectInvestor, initialFocus }
           {graphQuery.isLoading && !data ? (
             <Skeleton className="absolute inset-2" />
           ) : graphQuery.isError && !data ? (
-            <div className="p-4 font-mono text-[11px] text-rose-500">Could not load the graph: {(graphQuery.error as Error).message}</div>
+            <div className="p-4 font-mono text-[11px] text-rose-500">{t("ownership.gr.loadError", { message: (graphQuery.error as Error).message })}</div>
           ) : nodes.length === 0 ? (
-            <div className="p-4 font-mono text-[11px] text-muted-foreground">
-              No holders or board members match these filters. Widen the holder types or lower the minimum stake.
-            </div>
+            <div className="p-4 font-mono text-[11px] text-muted-foreground">{t("ownership.gr.noneFilters")}</div>
           ) : (
             <svg
               ref={svgRef}
@@ -412,23 +399,21 @@ export function OwnershipGraph({ onSelectStock, onSelectInvestor, initialFocus }
               <div className="font-semibold text-foreground">{byId.get(hover)!.kind === "company" ? `${byId.get(hover)!.label} · ${byId.get(hover)!.name ?? ""}` : byId.get(hover)!.label}</div>
               <div className="text-muted-foreground">
                 {byId.get(hover)!.kind === "company"
-                  ? `${byId.get(hover)!.holders ?? 0} top-20 holders · ${byId.get(hover)!.directors ?? 0} directors`
-                  : `${byId.get(hover)!.companies ?? 0} companies${byId.get(hover)!.valueLkr ? ` · est. ${formatLKR(byId.get(hover)!.valueLkr)}` : ""}`}
+                  ? t("ownership.gr.hoverCompany", { holders: byId.get(hover)!.holders ?? 0, directors: byId.get(hover)!.directors ?? 0 })
+                  : `${t("ownership.dd.companies", { count: byId.get(hover)!.companies ?? 0 })}${byId.get(hover)!.valueLkr ? ` · ${t("ownership.gr.est", { value: formatLKR(byId.get(hover)!.valueLkr) })}` : ""}`}
               </div>
-              <div className="text-muted-foreground">Click for details · double-click to focus</div>
+              <div className="text-muted-foreground">{t("ownership.gr.clickHint")}</div>
             </div>
           )}
         </div>
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border px-2.5 py-1 font-mono text-[9.5px] text-muted-foreground">
           <span>
-            {nodes.length} nodes · {edges.length} links shown
-            {data?.view.pruned ? ` · ${data.view.pruned} links pruned (strongest kept)` : ""}
-            {data?.view.truncated ? " · node cap reached" : ""}
+            {t("ownership.gr.shown", { nodes: nodes.length, edges: edges.length })}
+            {data?.view.pruned ? ` · ${t("ownership.gr.pruned", { count: data.view.pruned })}` : ""}
+            {data?.view.truncated ? ` · ${t("ownership.gr.capReached")}` : ""}
           </span>
           {stats && (
-            <span>
-              Market: {stats.companies} companies · {stats.holders} holders · {stats.directors} directors · {stats.edges} links
-            </span>
+            <span>{t("ownership.gr.market", { companies: stats.companies, holders: stats.holders, directors: stats.directors, edges: stats.edges })}</span>
           )}
         </div>
       </div>
@@ -436,7 +421,7 @@ export function OwnershipGraph({ onSelectStock, onSelectInvestor, initialFocus }
       {/* Side panel */}
       <aside className="flex min-h-0 flex-col border border-border bg-card xl:max-h-[760px]">
         <div className="border-b border-border bg-muted/30 px-2.5 py-1.5 font-mono text-[10.5px] font-bold uppercase tracking-wider text-foreground">
-          {selNode ? "Selected" : focus ? "Focus" : "Market overview"}
+          {selNode ? t("ownership.gr.selected") : focus ? t("ownership.gr.focus") : t("ownership.gr.overview")}
         </div>
         <div className="flex-1 space-y-3 overflow-y-auto p-2.5 font-mono text-[10.5px]">
           {selNode ? (
@@ -452,7 +437,7 @@ export function OwnershipGraph({ onSelectStock, onSelectInvestor, initialFocus }
                         {CATEGORY_LABEL[selNode.category as HolderCategory] ?? selNode.category}
                       </span>
                     )}
-                    {selNode.isDirector && <span className="border border-violet-400/50 px-1 text-violet-400">also a director</span>}
+                    {selNode.isDirector && <span className="border border-violet-400/50 px-1 text-violet-400">{t("ownership.gr.alsoDirector")}</span>}
                     {selNode.foreign && selNode.category !== "foreign" && <span className="border border-rose-500/40 px-1 text-rose-500">foreign</span>}
                   </div>
                 </div>
@@ -462,11 +447,11 @@ export function OwnershipGraph({ onSelectStock, onSelectInvestor, initialFocus }
               </div>
               <div className="grid grid-cols-2 gap-1">
                 <div className="border border-border p-1.5">
-                  <div className="text-[9px] uppercase text-muted-foreground">{selNode.kind === "company" ? "Market cap" : "Top-20 est. value"}</div>
+                  <div className="text-[9px] uppercase text-muted-foreground">{selNode.kind === "company" ? t("common.marketCap") : t("ownership.gr.top20Value")}</div>
                   <div className="font-semibold text-amber-500">{selNode.valueLkr ? formatLKR(selNode.valueLkr) : "n/a"}</div>
                 </div>
                 <div className="border border-border p-1.5">
-                  <div className="text-[9px] uppercase text-muted-foreground">Links</div>
+                  <div className="text-[9px] uppercase text-muted-foreground">{t("ownership.gr.links")}</div>
                   <div className="font-semibold text-foreground">
                     {selNode.degree}
                     {selNode.hidden > 0 && <span className="font-normal text-muted-foreground"> ({selNode.hidden} hidden)</span>}
@@ -479,23 +464,18 @@ export function OwnershipGraph({ onSelectStock, onSelectInvestor, initialFocus }
                   onClick={() => focusOn(selNode.id)}
                   className="inline-flex cursor-pointer items-center gap-1 border border-amber-500/50 bg-amber-500/10 px-1.5 py-0.5 text-amber-500"
                 >
-                  <Crosshair className="h-3 w-3" /> Focus here
-                </button>
+                  <Crosshair className="h-3 w-3" />{" "}{t("ownership.gr.focusHere")}</button>
                 {selNode.kind === "company" && selNode.symbol && (
-                  <button type="button" onClick={() => onSelectStock(selNode.symbol!)} className="cursor-pointer border border-border px-1.5 py-0.5 text-muted-foreground hover:text-foreground">
-                    Stock profile →
-                  </button>
+                  <button type="button" onClick={() => onSelectStock(selNode.symbol!)} className="cursor-pointer border border-border px-1.5 py-0.5 text-muted-foreground hover:text-foreground">{t("ownership.gr.stockProfile")}</button>
                 )}
                 {selNode.kind === "holder" && (
-                  <button type="button" onClick={() => onSelectInvestor(selNode.label)} className="cursor-pointer border border-border px-1.5 py-0.5 text-muted-foreground hover:text-foreground">
-                    Holder profile →
-                  </button>
+                  <button type="button" onClick={() => onSelectInvestor(selNode.label)} className="cursor-pointer border border-border px-1.5 py-0.5 text-muted-foreground hover:text-foreground">{t("ownership.gr.holderProfile")}</button>
                 )}
               </div>
               <div>
-                <div className="mb-0.5 text-[9px] uppercase text-muted-foreground">Visible links</div>
+                <div className="mb-0.5 text-[9px] uppercase text-muted-foreground">{t("ownership.gr.visibleLinks")}</div>
                 <div className="divide-y divide-border/40 border border-border">
-                  {selEdges.length === 0 && <div className="p-1.5 text-muted-foreground">None in this view.</div>}
+                  {selEdges.length === 0 && <div className="p-1.5 text-muted-foreground">{t("ownership.gr.noneView")}</div>}
                   {selEdges.slice(0, 40).map((e) => {
                     const o = byId.get(e.source === selNode.id ? e.target : e.source);
                     if (!o) return null;
@@ -508,7 +488,7 @@ export function OwnershipGraph({ onSelectStock, onSelectInvestor, initialFocus }
                       >
                         <span className="truncate text-foreground">{o.label}</span>
                         <span className="shrink-0 text-muted-foreground">
-                          {e.kind === "director" ? (e.role || (e.via === "dealing" ? "dealing notice" : "director")) : `${(e.pct ?? 0).toFixed(2)}%`}
+                          {e.kind === "director" ? (e.role || (e.via === "dealing" ? t("ownership.gr.dealingNotice") : t("ownership.gr.director"))) : `${(e.pct ?? 0).toFixed(2)}%`}
                         </span>
                       </button>
                     );
@@ -519,15 +499,15 @@ export function OwnershipGraph({ onSelectStock, onSelectInvestor, initialFocus }
           ) : (
             <p className="text-muted-foreground">
               {focus
-                ? "Click a node for details; double-click to re-centre the graph on it."
-                : "The overview shows the holders and directors linked to the most companies. Search or double-click a node to focus on it, then raise the depth to follow shared holders."}
+                ? t("ownership.gr.focusHint")
+                : t("ownership.gr.overviewHint")}
             </p>
           )}
 
           {data?.related && data.related.length > 0 && (
             <div>
               <div className="mb-0.5 text-[9px] uppercase text-muted-foreground">
-                {byId.get(data.view.focus ?? "")?.kind === "company" ? "Companies with shared holders or directors" : "Linked through shared companies"}
+                {byId.get(data.view.focus ?? "")?.kind === "company" ? t("ownership.gr.sharedHolders") : t("ownership.gr.linkedShared")}
               </div>
               <div className="divide-y divide-border/40 border border-border">
                 {data.related.map((r) => (
@@ -547,13 +527,11 @@ export function OwnershipGraph({ onSelectStock, onSelectInvestor, initialFocus }
           )}
 
           <div>
-            <div className="mb-0.5 text-[9px] uppercase text-muted-foreground">Board interlocks (2+ boards)</div>
+            <div className="mb-0.5 text-[9px] uppercase text-muted-foreground">{t("ownership.gr.interlocks")}</div>
             {interlocksQuery.isLoading ? (
               <Skeleton className="h-16 w-full" />
             ) : (interlocksQuery.data?.interlocks.length ?? 0) === 0 ? (
-              <div className="border border-border p-1.5 text-muted-foreground">
-                None found yet. Board lists come from the weekly company-boards job and director dealing notices.
-              </div>
+              <div className="border border-border p-1.5 text-muted-foreground">{t("ownership.gr.interlocksNone")}</div>
             ) : (
               <div className="max-h-56 divide-y divide-border/40 overflow-y-auto border border-border">
                 {interlocksQuery.data!.interlocks.slice(0, 60).map((il) => (

@@ -59,5 +59,83 @@
   "active": "Active ({count}/{max}) · computed by the server on daily bars",
   "noIndicators": "No indicators. Add one below.",
   "remove": "Remove",
-  "filterIndicators": "Filter indicators…"
+  "filterIndicators": "Filter indicators…",
+  "ai": {
+    "title": "AI technical read of this chart's indicators, signals, levels and events (cited; not advice)",
+    "button": "AI read",
+    "head": "CHART READ · {symbol}",
+    "again": "Read again",
+    "computing": "Computing indicators, signals and levels…",
+    "noBars": "No stored daily bars for {symbol}, so there is nothing to read yet.",
+    "unknownCites": "The model cited ids that are not in the data ({ids}).",
+    "meta": "{bars} daily bars to {asOf}",
+    "liveBar": "(last bar is today's live session)",
+    "counts": "{indicators} indicators · {levels} levels · {events} events.",
+    "showFacts": "Show the {n} facts sent ({cited} cited)",
+    "hideFacts": "Hide the {n} facts sent ({cited} cited)"
+  },
+  "ev": {
+    "clickPin": "click to pin",
+    "hideAnn": "Hide announcement",
+    "viewAnn": "View announcement",
+    "loadingAnn": "Loading announcement…",
+    "annError": "Announcement could not be loaded.",
+    "noRemarks": "No remarks published.",
+    "inRange": "Corporate actions & filings in range ({count})",
+    "fromCse": "from CSE disclosures",
+    "loading": "Loading events…",
+    "error": "Events could not be loaded.",
+    "none": "No recorded corporate actions or filings in this range."
+  },
+  "cmp": {
+    "head": "Compare ({count}/{max}) · rebased to 100 on a common start date",
+    "searchPh": "Search symbol, company or index…",
+    "indices": "Indices (stored daily history)",
+    "loadingIdx": "Loading indices…",
+    "idxError": "Could not load indices.",
+    "noIdx": "No stored index history matches.",
+    "baskets": "My baskets (base 1000)",
+    "basketMeta": "{count} stocks · {weighting}",
+    "loadingStocks": "Loading stocks…",
+    "noStock": "No stock matches."
+  },
+  "draw": {
+    "delete": "Delete drawing (Del)",
+    "notePh": "Note text, Enter to save"
+  },
+  "sig": {
+    "up": "LEANS UP",
+    "down": "LEANS DOWN",
+    "neutral": "NEUTRAL",
+    "title": "Technical readings · heuristic",
+    "notEnough": "Not enough stored history to compute readings.",
+    "sr": "Support & resistance (swing points)",
+    "noLevels": "No repeated swing levels found in the stored history.",
+    "resistance": "Resistance (above close)",
+    "support": "Support (below close)",
+    "noneFound": "none found",
+    "level": "Level",
+    "zone": "Zone",
+    "touches": "Touches",
+    "dist": "Dist",
+    "loadError": "Technical readings could not be loaded.",
+    "loadErrorMsg": "Technical readings could not be loaded: {message}",
+    "bars": "{count} daily bars",
+    "asOf": "as of {date}",
+    "close": "close {value}"
+  },
+  "cw": {
+    "compareDaily": "Comparison uses daily bars; pick a longer range",
+    "toggleCompare": "Toggle comparison",
+    "pickFirst": "Pick symbols to compare first",
+    "provisional": " (today, provisional)",
+    "noOpen": "CSE published no opening price for this bar",
+    "loadError": "Chart could not be loaded: {message}",
+    "noBars": "No stored daily bars for {symbol} yet. They are added by the nightly price job (or 'backfill candles').",
+    "compare": "Compare"
+  },
+  "ind": {
+    "overlay": "overlay",
+    "pane": "pane"
+  }
 }

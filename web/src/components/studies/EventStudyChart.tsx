@@ -1,6 +1,7 @@
 import { CartesianGrid, Legend, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { axisTick, tooltipStyle } from "@/components/internals/shared";
 import type { AveragePath, PathPoint } from "@/lib/api/studies";
+import { t } from "@/lib/i18n";
 
 export interface StudySeries {
   key: string;
@@ -38,7 +39,7 @@ export function EventStudyChart({ series, height = 200 }: { series: StudySeries[
           <ReferenceLine y={0} stroke="var(--muted-foreground)" opacity={0.5} />
           <Tooltip
             contentStyle={tooltipStyle}
-            labelFormatter={(v) => `Day ${Number(v) > 0 ? "+" : ""}${v}`}
+            labelFormatter={(v) => t("research.fr.dayN", { v: `${Number(v) > 0 ? "+" : ""}${v}` })}
             formatter={(value, name, item) => {
               const s = series.find((x) => x.key === name);
               const n = (item?.payload as Record<string, number> | undefined)?.[`${String(name)}_n`];

@@ -4,6 +4,7 @@ import { useWatchlist } from "@/hooks/useWatchlist";
 import { cn } from "@/lib/utils";
 import { WatchlistAnalytics } from "./WatchlistAnalytics";
 import { WatchlistBar } from "./WatchlistBar";
+import { t } from "@/lib/i18n";
 
 const MODE_KEY = "cse-monitor-watchlist-mode";
 
@@ -42,8 +43,8 @@ export function WatchlistWorkspace({ enabled, onOpen, children }: { enabled: boo
         <div className="flex items-center gap-1 border border-border bg-card px-1.5 font-mono text-[10px]">
           {(
             [
-              ["table", "Live table", Table2],
-              ["analytics", "Analytics", BarChart3],
+              ["table", t("markets.wl.liveTable"), Table2],
+              ["analytics", t("markets.wl.analytics"), BarChart3],
             ] as const
           ).map(([id, label, Icon]) => (
             <button

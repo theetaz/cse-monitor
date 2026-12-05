@@ -3,6 +3,7 @@ import { BellRing, X } from "lucide-react";
 import { onAlert, type AlertNotice } from "@/lib/alertBus";
 import { eventLabel } from "@/lib/api/alerts";
 import { openAppLink } from "@/lib/pwa";
+import { t } from "@/lib/i18n";
 
 const MAX_VISIBLE = 4;
 const AUTO_DISMISS_MS = 15_000;
@@ -13,8 +14,8 @@ export function AlertToaster() {
   const timers = useRef(new Map<string, number>());
 
   const dismiss = (key: string) => {
-    const t = timers.current.get(key);
-    if (t) window.clearTimeout(t);
+    const tx = timers.current.get(key);
+    if (tx) window.clearTimeout(tx);
     timers.current.delete(key);
     setNotices((prev) => prev.filter((n) => n.key !== key));
   };
@@ -75,7 +76,7 @@ export function AlertToaster() {
               type="button"
               onClick={() => dismiss(n.key)}
               className="shrink-0 cursor-pointer text-muted-foreground hover:text-foreground"
-              aria-label="Dismiss alert"
+              aria-label={t("shell.toast.dismiss")}
             >
               <X className="h-3 w-3" />
             </button>

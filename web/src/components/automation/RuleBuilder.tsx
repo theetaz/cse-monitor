@@ -2,6 +2,7 @@ import { Plus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { Condition, Op, Operand, Rule, ScannerCatalog } from "@/lib/api/quant";
 import { cn } from "@/lib/utils";
+import { t } from "@/lib/i18n";
 
 const sel = "h-6 min-w-0 rounded-[2px] border border-input bg-background px-1 font-mono text-[11px] text-foreground outline-none focus:border-primary";
 const num = "h-6 w-14 rounded-[2px] border border-input bg-background px-1 font-mono text-[11px] tabular outline-none focus:border-primary";
@@ -12,7 +13,7 @@ const m = (x: number) => x;
 export const RULE_TEMPLATES: { id: string; label: string; rule: Rule }[] = [
   {
     id: "rsi-rebound",
-    label: "RSI rebound above SMA50 on volume",
+    get label() { return t("workflows.tpl.rsiRebound"); },
     rule: {
       combine: "all",
       conditions: [
@@ -24,12 +25,12 @@ export const RULE_TEMPLATES: { id: string; label: string; rule: Rule }[] = [
   },
   {
     id: "golden",
-    label: "Close crosses above SMA200",
+    get label() { return t("workflows.tpl.golden"); },
     rule: { combine: "all", conditions: [{ left: { type: "indicator", field: "close" }, op: "crosses_above", right: { type: "indicator", field: "sma", period: 200 } }] },
   },
   {
     id: "breakout",
-    label: "20-day breakout on 1.5× volume",
+    get label() { return t("workflows.tpl.breakout"); },
     rule: {
       combine: "all",
       conditions: [
@@ -40,7 +41,7 @@ export const RULE_TEMPLATES: { id: string; label: string; rule: Rule }[] = [
   },
   {
     id: "macd",
-    label: "MACD crosses above signal, ADX > 20",
+    get label() { return t("workflows.tpl.macd"); },
     rule: {
       combine: "all",
       conditions: [
@@ -71,9 +72,9 @@ export function OperandEditor({ value, onChange, catalog }: { value: Operand; on
           else onChange({ type: "indicator", field: "close" });
         }}
       >
-        <option value="indicator">Indicator</option>
-        <option value="metric">Metric</option>
-        <option value="number">Number</option>
+        <option value="indicator">{t("workflows.operand.indicator")}</option>
+        <option value="metric">{t("workflows.operand.metric")}</option>
+        <option value="number">{t("workflows.operand.number")}</option>
       </select>
       {value.type === "indicator" && (
         <>
@@ -101,7 +102,7 @@ export function OperandEditor({ value, onChange, catalog }: { value: Operand; on
             <input
               type="number"
               className={cn(num, "w-12 shrink-0")}
-              title="Period (sessions)"
+              title={t("workflows.periodTitle")}
               min={field.minPeriod ?? 1}
               max={catalog.limits.period}
               value={value.period ?? field.period}
@@ -112,7 +113,7 @@ export function OperandEditor({ value, onChange, catalog }: { value: Operand; on
           <input
             type="number"
             className={cn(num, "w-10 shrink-0")}
-            title="Multiplier (blank = 1)"
+            title={t("workflows.multTitle")}
             step={0.1}
             placeholder="1"
             value={value.mult ?? ""}
@@ -148,14 +149,10 @@ export function RuleBuilder({ value, onChange, catalog }: { value: Rule; onChang
   const set = (i: number, c: Condition) => onChange({ ...value, conditions: value.conditions.map((x, j) => (j === i ? c : x)) });
   return (
     <div className="space-y-1.5">
-      <div className="flex items-center gap-2 font-mono text-[10.5px] text-muted-foreground">
-        Match
-        <select className={sel} value={value.combine} onChange={(e) => onChange({ ...value, combine: e.target.value as Rule["combine"] })}>
+      <div className="flex items-center gap-2 font-mono text-[10.5px] text-muted-foreground">{t("workflows.match")}<select className={sel} value={value.combine} onChange={(e) => onChange({ ...value, combine: e.target.value as Rule["combine"] })}>
           <option value="all">all</option>
           <option value="any">any</option>
-        </select>
-        of these on the latest stored session
-      </div>
+        </select>{t("workflows.ofThese")}</div>
       {value.conditions.map((c, i) => {
         const crosses = c.op === "crosses_above" || c.op === "crosses_below";
         return (
@@ -170,7 +167,7 @@ export function RuleBuilder({ value, onChange, catalog }: { value: Rule; onChang
                 ))}
               </select>
               {crosses && (
-                <label className="flex items-center gap-1 font-mono text-[10px] text-muted-foreground" title="The cross may have happened in the last N sessions">
+                <label className="flex items-center gap-1 font-mono text-[10px] text-muted-foreground" title={t("workflows.withinTitle")}>
                   within
                   <input
                     type="number"
@@ -187,7 +184,7 @@ export function RuleBuilder({ value, onChange, catalog }: { value: Rule; onChang
             <OperandEditor value={c.right} catalog={catalog} onChange={(o) => set(i, { ...c, right: o })} />
             <button
               type="button"
-              title="Remove condition"
+              title={t("workflows.removeCondition")}
               className="absolute right-1 top-1 text-muted-foreground hover:text-rose-500 disabled:opacity-30"
               disabled={value.conditions.length <= 1}
               onClick={() => onChange({ ...value, conditions: value.conditions.filter((_, j) => j !== i) })}
@@ -202,8 +199,7 @@ export function RuleBuilder({ value, onChange, catalog }: { value: Rule; onChang
         onClick={() => onChange({ ...value, conditions: [...value.conditions, DEFAULT_CONDITION] })}
         disabled={value.conditions.length >= catalog.limits.conditions}
       >
-        <Plus className="mr-1 h-3 w-3" /> Condition
-      </Button>
+        <Plus className="mr-1 h-3 w-3" />{" "}{t("workflows.condition")}</Button>
     </div>
   );
 }

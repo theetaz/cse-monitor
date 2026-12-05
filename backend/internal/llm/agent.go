@@ -168,7 +168,7 @@ func chatWithTools(ctx context.Context, cfg Config, msgs []wireMessage, tools []
 }
 
 func chatPayload(cfg Config, msgs []wireMessage, tools []wireTool, toolChoice string, stream bool) map[string]any {
-	payload := map[string]any{"model": cfg.Model, "messages": msgs, "temperature": 0.2}
+	payload := map[string]any{"model": cfg.Model, "messages": withLanguageWire(msgs, cfg.Lang), "temperature": 0.2}
 	if len(tools) > 0 {
 		payload["tools"] = tools
 		payload["tool_choice"] = toolChoice

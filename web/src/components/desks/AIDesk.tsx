@@ -14,6 +14,7 @@ import { MarketChatPanel } from "@/components/ai/MarketChatPanel";
 import { BriefsPanel } from "@/components/ai/BriefsPanel";
 import { ConnectAgentsPanel } from "@/components/ai/ConnectAgentsPanel";
 import { hasPendingBrief, onBriefLink } from "@/lib/briefLink";
+import { currentLang, t } from "@/lib/i18n";
 
 interface AIDeskProps {
   selectedSymbol: string;
@@ -26,10 +27,10 @@ interface AIDeskProps {
 type AITab = "market" | "briefs" | "connect" | "personas";
 
 const AI_TABS: { id: AITab; label: string; icon: typeof Bot; hint: string }[] = [
-  { id: "market", label: "Market chat", icon: Globe2, hint: "Tool-calling research chat over the whole market and your portfolio" },
-  { id: "briefs", label: "Briefs", icon: Sunrise, hint: "Morning brief and end-of-day news digest" },
-  { id: "connect", label: "Connect agents", icon: Plug, hint: "API tokens and MCP set-up for Claude and other agents" },
-  { id: "personas", label: "Personas", icon: Sparkles, hint: "Persona agents (value, dividend, technical, macro, risk) and your own model key (BYOK)" },
+  { id: "market", get label() { return t("ai.tab.market"); }, icon: Globe2, get hint() { return t("ai.tab.marketHint"); } },
+  { id: "briefs", get label() { return t("ai.tab.briefs"); }, icon: Sunrise, get hint() { return t("ai.tab.briefsHint"); } },
+  { id: "connect", get label() { return t("ai.tab.connect"); }, icon: Plug, get hint() { return t("ai.tab.connectHint"); } },
+  { id: "personas", get label() { return t("ai.tab.personas"); }, icon: Sparkles, get hint() { return t("ai.tab.personasHint"); } },
 ];
 
 /** The AI desk: market chat, briefs, MCP connections and the persona desk. */
@@ -39,28 +40,26 @@ export function AIDesk(props: AIDeskProps) {
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center gap-1 border-b border-border pb-1.5">
-        {AI_TABS.map((t) => {
-          const Icon = t.icon;
+        {AI_TABS.map((tx) => {
+          const Icon = tx.icon;
           return (
             <button
-              key={t.id}
+              key={tx.id}
               type="button"
-              title={t.hint}
-              onClick={() => setTab(t.id)}
+              title={tx.hint}
+              onClick={() => setTab(tx.id)}
               className={cn(
                 "inline-flex items-center gap-1.5 border px-2.5 py-1 font-mono text-[10.5px] font-semibold uppercase tracking-wide",
-                tab === t.id
+                tab === tx.id
                   ? "border-sky-500/60 bg-sky-500/10 text-sky-600 dark:text-sky-400"
                   : "border-transparent text-muted-foreground hover:border-border hover:text-foreground"
               )}
             >
-              <Icon className="h-3.5 w-3.5" /> {t.label}
+              <Icon className="h-3.5 w-3.5" /> {tx.label}
             </button>
           );
         })}
-        <span className="ml-auto hidden font-mono text-[9.5px] text-muted-foreground md:inline">
-          AI output is labelled, cites its data and is not financial advice.
-        </span>
+        <span className="ml-auto hidden font-mono text-[9.5px] text-muted-foreground md:inline">{t("ai.disclaimer")}</span>
       </div>
       {tab === "market" && <MarketChatPanel className="h-[calc(100vh-190px)] min-h-[520px]" />}
       {tab === "briefs" && <BriefsPanel className="h-[calc(100vh-190px)] min-h-[560px]" />}
@@ -88,7 +87,11 @@ function PersonaDesk({ selectedSymbol }: { selectedSymbol: string }) {
 
   const handleCopyPromptPack = async () => {
     const md = await api.contextText("md", selectedSymbol);
-    const prompt = `You are a Sri Lanka Colombo Stock Exchange (CSE) research analyst. Explain clearly for a non-finance investor without jargon, citing exact figures below:\n\n${md}`;
+    const lang = currentLang();
+    // The prompt itself stays in English; only the requested answer language follows the UI.
+    const answerIn =
+      lang === "en" ? "" : ` Write the answer in ${lang === "si" ? "Sinhala" : "Tamil"}; keep tickers, company names, numbers and abbreviations such as P/E, EPS and RSI in Latin script.`;
+    const prompt = `You are a Sri Lanka Colombo Stock Exchange (CSE) research analyst. Explain clearly for a non-finance investor without jargon, citing exact figures below.${answerIn}\n\n${md}`;
     await navigator.clipboard?.writeText(prompt);
     setCopiedPrompt(true);
     setTimeout(() => setCopiedPrompt(false), 1800);
@@ -100,7 +103,7 @@ function PersonaDesk({ selectedSymbol }: { selectedSymbol: string }) {
     saveLLMConfig(next);
   };
   const byokReady = hasBYOK(llmCfg);
-  const general = personasQ.data?.general ?? { id: "", name: "Research assistant", tag: "GENERAL", description: "Every tool, no specialist focus." };
+  const general = personasQ.data?.general ?? { id: "", name: t("ai.general.name"), tag: "GENERAL", description: t("ai.general.desc") };
   const cards = [{ ...general, tools: [] as string[], template: [] as string[] }, ...(personasQ.data?.personas ?? [])];
 
   return (
@@ -108,8 +111,8 @@ function PersonaDesk({ selectedSymbol }: { selectedSymbol: string }) {
       <Card className="flex min-h-0 flex-col xl:h-[calc(100vh-190px)] xl:min-h-[520px]">
         <CardHeader>
           <div className="flex items-center gap-2">
-            <Badge variant="sky">AGENTS</Badge>
-            <CardTitle>Persona agents</CardTitle>
+            <Badge variant="sky">{t("ai.agents")}</Badge>
+            <CardTitle>{t("ai.personaAgents")}</CardTitle>
           </div>
         </CardHeader>
         <div className="flex-1 space-y-1.5 overflow-y-auto p-2.5">
@@ -121,9 +124,7 @@ function PersonaDesk({ selectedSymbol }: { selectedSymbol: string }) {
             </>
           )}
           {personasQ.isError && (
-            <div className="font-mono text-[10.5px] text-rose-500">
-              Personas could not be loaded ({(personasQ.error as Error).message}); the general assistant still works.
-            </div>
+            <div className="font-mono text-[10.5px] text-rose-500">{t("ai.personasError", { message: (personasQ.error as Error).message })}</div>
           )}
           {!personasQ.isLoading &&
             cards.map((p) => (
@@ -144,9 +145,9 @@ function PersonaDesk({ selectedSymbol }: { selectedSymbol: string }) {
                 {p.tools.length > 0 && (
                   <div className="mt-1 flex flex-wrap items-center gap-1 font-mono text-[9px] text-muted-foreground">
                     <Wrench className="h-2.5 w-2.5" />
-                    {p.tools.slice(0, 4).map((t) => (
-                      <span key={t} className="border border-border/70 px-1">
-                        {t}
+                    {p.tools.slice(0, 4).map((tx) => (
+                      <span key={tx} className="border border-border/70 px-1">
+                        {tx}
                       </span>
                     ))}
                   </div>
@@ -157,13 +158,11 @@ function PersonaDesk({ selectedSymbol }: { selectedSymbol: string }) {
         <div className="space-y-1.5 border-t border-border p-2.5">
           <Button variant={byokReady ? "default" : "outline"} className="w-full" onClick={() => setShowKeyConfig((v) => !v)}>
             <KeyRound className="h-3.5 w-3.5" />
-            {byokReady ? `BYOK active (${llmCfg.model})` : "Configure BYOK LLM"}
+            {byokReady ? t("ai.byokActive", { model: llmCfg.model }) : t("ai.byokConfigure")}
           </Button>
           {showKeyConfig && (
             <div className="space-y-1.5 border border-border bg-secondary/40 p-2">
-              <div className="font-mono text-[9.5px] uppercase text-muted-foreground">
-                Your own model (stored in this browser only). Without a key the server&apos;s model is used when configured.
-              </div>
+              <div className="font-mono text-[9.5px] uppercase text-muted-foreground">{t("ai.byokNote")}</div>
               <div className="flex flex-wrap gap-1">
                 {Object.entries(LLM_PRESETS).map(([key, p]) => (
                   <button
@@ -179,27 +178,27 @@ function PersonaDesk({ selectedSymbol }: { selectedSymbol: string }) {
               <Input
                 value={llmCfg.baseUrl}
                 onChange={(e) => updateCfg({ baseUrl: e.target.value })}
-                placeholder="OpenAI-compatible base URL"
+                placeholder={t("ai.baseUrl")}
                 className="font-mono text-[11px]"
               />
               <Input
                 value={llmCfg.model}
                 onChange={(e) => updateCfg({ model: e.target.value })}
-                placeholder="Model (e.g. gemini-2.5-flash)"
+                placeholder={t("ai.modelPh")}
                 className="font-mono text-[11px]"
               />
               <Input
                 type="password"
                 value={llmCfg.apiKey}
                 onChange={(e) => updateCfg({ apiKey: e.target.value })}
-                placeholder="API key (blank for local Ollama)"
+                placeholder={t("ai.keyPh")}
                 className="font-mono text-[11px]"
               />
             </div>
           )}
           <Button variant="agent" className="w-full" onClick={handleCopyPromptPack}>
             {copiedPrompt ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-            {copiedPrompt ? "Copied prompt + live data" : "Copy LLM prompt pack"}
+            {copiedPrompt ? t("ai.copiedPack") : t("ai.copyPack")}
           </Button>
         </div>
       </Card>

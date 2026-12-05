@@ -199,12 +199,12 @@ export function PriceChart({
     const evMap = eventsByBar(bars, events);
     if (evMap.size > 0) {
       const markers: SeriesMarker<Time>[] = [];
-      for (const [t, list] of evMap) {
+      for (const [tx, list] of evMap) {
         const kinds = new Map<string, ChartEvent>();
         for (const ev of list) if (!kinds.has(ev.kind)) kinds.set(ev.kind, ev);
         for (const [kind, ev] of kinds) {
           const st = EVENT_STYLE[kind] ?? { color: "#94a3b8", position: "aboveBar" as const };
-          markers.push({ time: t as Time, position: st.position, color: st.color, shape: st.position === "aboveBar" ? "arrowDown" : "circle", text: ev.marker, size: 0.8 });
+          markers.push({ time: tx as Time, position: st.position, color: st.color, shape: st.position === "aboveBar" ? "arrowDown" : "circle", text: ev.marker, size: 0.8 });
         }
       }
       markers.sort((a, b) => String(a.time).localeCompare(String(b.time)));
@@ -214,9 +214,9 @@ export function PriceChart({
     chart.timeScale().fitContent();
 
     chart.subscribeCrosshairMove((param) => {
-      const t = param.time ? String(param.time) : null;
-      const idx = t ? byTime.get(t) : undefined;
-      if (!t || param.point === undefined) {
+      const tx = param.time ? String(param.time) : null;
+      const idx = tx ? byTime.get(tx) : undefined;
+      if (!tx || param.point === undefined) {
         cb.current.onHover?.(null);
         cb.current.onEvents?.(null, 0, false);
         return;
@@ -240,12 +240,12 @@ export function PriceChart({
         compare: cmp.length ? cmp : undefined,
         values,
       });
-      const evs = evMap.get(t);
+      const evs = evMap.get(tx);
       cb.current.onEvents?.(evs ?? null, param.point.x, false);
     });
     chart.subscribeClick((param) => {
-      const t = param.time ? String(param.time) : null;
-      const evs = t ? evMap.get(t) : undefined;
+      const tx = param.time ? String(param.time) : null;
+      const evs = tx ? evMap.get(tx) : undefined;
       if (evs && param.point) cb.current.onEvents?.(evs, param.point.x, true);
     });
 

@@ -24,10 +24,10 @@ export function fullParams(def: IndicatorDef | undefined, params: number[]): num
 }
 
 const GROUPS: { id: IndicatorDef["group"]; label: string }[] = [
-  { id: "trend", label: "Trend" },
-  { id: "momentum", label: "Momentum" },
-  { id: "volatility", label: "Volatility" },
-  { id: "volume", label: "Volume" },
+  { id: "trend", get label() { return t("chart.group.trend"); } },
+  { id: "momentum", get label() { return t("chart.group.momentum"); } },
+  { id: "volatility", get label() { return t("chart.group.volatility"); } },
+  { id: "volume", get label() { return t("chart.volume"); } },
 ];
 
 /** Lists the indicator catalog and the active indicators with editable parameters. */
@@ -146,7 +146,7 @@ export function IndicatorPicker({
                 <Plus className="h-3 w-3 shrink-0 text-muted-foreground" />
                 <span className="w-12 shrink-0 font-semibold text-foreground">{d.short}</span>
                 <span className="truncate font-sans text-[11px] text-muted-foreground">{d.name}</span>
-                <span className="ml-auto shrink-0 text-[9.5px] text-muted-foreground">{d.pane === "price" ? "overlay" : "pane"}</span>
+                <span className="ml-auto shrink-0 text-[9.5px] text-muted-foreground">{d.pane === "price" ? t("chart.ind.overlay") : t("chart.ind.pane")}</span>
               </button>
             ))}
           </div>

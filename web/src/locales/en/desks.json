@@ -1,19 +1,118 @@
 {
-  "markets": { "label": "Markets", "guide": "Live tape of every CSE share with filters, sector heat map, the screener (filters, presets, saved sections, CSV) and market insights. Click a row to load the stock in the side panel." },
-  "dashboard": { "label": "Dashboard", "guide": "Your own grid of widgets (indices, movers, watchlist, portfolio, chart, heatmap, macro, sentiment, notifications, news, events), saved with the active layout. Press E to edit." },
-  "explorer": { "label": "Equity", "guide": "Full stock profile: chart, parsed financial statements, ratios, Graham and DCF valuation, dividends, announcements, shareholders and peers." },
-  "compare": { "label": "Compare", "guide": "Two stocks side by side: rebased prices, returns, valuation, fundamentals and correlation." },
-  "investors": { "label": "Investors", "guide": "Who owns what: top-20 shareholder records across listed companies, by investor." },
-  "multiview": { "label": "Multi-View", "guide": "Four linked panes on one screen, for multi-monitor setups and side-by-side comparison." },
-  "geopolitics": { "label": "Geopolitics", "guide": "News and geopolitical risk context mapped to sectors and listed companies." },
-  "news": { "label": "News", "guide": "Clustered stories across outlets with heuristic sentiment, velocity spikes, triangulation, the sentiment trend by topic or sector, and your own RSS/Atom feeds." },
-  "economics": { "label": "Economics", "guide": "CBSL rates, Treasury yields, inflation, FX and other macro series that drive CSE valuations." },
-  "research": { "label": "Research", "guide": "Studies on stored data: price reaction to quarterly results, sector P/E vs earnings growth regimes, seasonality, and the scenario engine with measured sensitivities and portfolio impact." },
-  "calendar": { "label": "Calendar", "guide": "Upcoming dividends (XD dates), AGMs, rights issues and other corporate events." },
-  "portfolio": { "label": "Portfolio", "guide": "Holdings, cost basis, P&L, allocation and risk, plus paper trading and the watchlist." },
-  "reports": { "label": "Reports", "guide": "Company tear-sheets and the weekly market wrap as PDF, built on the server from stored data with sources and as-of dates." },
-  "alerts": { "label": "Alerts", "guide": "Price, technical, valuation and filing alerts for one stock, your watchlist or portfolio, public topic feeds, notification history and push to your devices." },
-  "ai": { "label": "AI Chat", "guide": "Ask questions about the market in plain language; answers cite the terminal's own data." },
-  "backtest": { "label": "Backtest", "guide": "Test simple rule-based strategies on stored daily candles." },
-  "workflows": { "label": "Nodes", "guide": "Node-based workflows that chain screens, alerts and reports." }
+  "markets": {
+    "label": "Markets",
+    "guide": "Live tape of every CSE share with filters, sector heat map, the screener (filters, presets, saved sections, CSV) and market insights. Click a row to load the stock in the side panel."
+  },
+  "dashboard": {
+    "label": "Dashboard",
+    "guide": "Your own grid of widgets (indices, movers, watchlist, portfolio, chart, heatmap, macro, sentiment, notifications, news, events), saved with the active layout. Press E to edit."
+  },
+  "explorer": {
+    "label": "Equity",
+    "guide": "Full stock profile: chart, parsed financial statements, ratios, Graham and DCF valuation, dividends, announcements, shareholders and peers."
+  },
+  "compare": {
+    "label": "Compare",
+    "guide": "Two stocks side by side: rebased prices, returns, valuation, fundamentals and correlation."
+  },
+  "investors": {
+    "label": "Investors",
+    "guide": "Who owns what: top-20 shareholder records across listed companies, by investor."
+  },
+  "multiview": {
+    "label": "Multi-View",
+    "guide": "Four linked panes on one screen, for multi-monitor setups and side-by-side comparison."
+  },
+  "geopolitics": {
+    "label": "Geopolitics",
+    "guide": "News and geopolitical risk context mapped to sectors and listed companies."
+  },
+  "news": {
+    "label": "News",
+    "guide": "Clustered stories across outlets with heuristic sentiment, velocity spikes, triangulation, the sentiment trend by topic or sector, and your own RSS/Atom feeds."
+  },
+  "economics": {
+    "label": "Economics",
+    "guide": "CBSL rates, Treasury yields, inflation, FX and other macro series that drive CSE valuations."
+  },
+  "research": {
+    "label": "Research",
+    "guide": "Studies on stored data: price reaction to quarterly results, sector P/E vs earnings growth regimes, seasonality, and the scenario engine with measured sensitivities and portfolio impact."
+  },
+  "calendar": {
+    "label": "Calendar",
+    "guide": "Upcoming dividends (XD dates), AGMs, rights issues and other corporate events."
+  },
+  "portfolio": {
+    "label": "Portfolio",
+    "guide": "Holdings, cost basis, P&L, allocation and risk, plus paper trading and the watchlist."
+  },
+  "reports": {
+    "label": "Reports",
+    "guide": "Company tear-sheets and the weekly market wrap as PDF, built on the server from stored data with sources and as-of dates."
+  },
+  "alerts": {
+    "label": "Alerts",
+    "guide": "Price, technical, valuation and filing alerts for one stock, your watchlist or portfolio, public topic feeds, notification history and push to your devices."
+  },
+  "ai": {
+    "label": "AI Chat",
+    "guide": "Ask questions about the market in plain language; answers cite the terminal's own data."
+  },
+  "backtest": {
+    "label": "Backtest",
+    "guide": "Test simple rule-based strategies on stored daily candles."
+  },
+  "workflows": {
+    "label": "Nodes",
+    "guide": "Node-based workflows that chain screens, alerts and reports."
+  },
+  "cmp": {
+    "symbolAria": "Stock symbol",
+    "pricePerf": "Price performance",
+    "priceStored": "Price (LKR, latest stored close)",
+    "lastPrice": "Last price (LKR)",
+    "m1": "1 month",
+    "m3": "3 months",
+    "hi52": "52-week high",
+    "lo52": "52-week low",
+    "vol": "Volatility (1Y, annualised)",
+    "dy": "Dividend yield (TTM)",
+    "dps": "Dividend per share (TTM)",
+    "fund": "Fundamentals (parsed filings)",
+    "profit": "Profit (TTM)",
+    "nav": "NAV per share (LKR)",
+    "tech": "Technicals",
+    "vs50": "vs 50-day average",
+    "sectorNa": "Sector n/a",
+    "title": "Compare two stocks",
+    "swap": "Swap",
+    "chooseTwo": "Choose two different stocks.",
+    "rebased": "Price, rebased to 100",
+    "common": "{days} common sessions · correlation {corr}",
+    "noOverlap": "No overlapping daily closes stored for these two stocks yet.",
+    "foot": "Green marks the stronger figure where higher or lower is plainly better; it is a comparison, not advice.",
+    "flagged": "Some filing inputs are flagged for review.",
+    "unofficial": "unofficial"
+  },
+  "mv": {
+    "mod": {
+      "chart": "TradingView Chart",
+      "heatmap": "GICS Sector Heatmap",
+      "geomap": "Sri Lanka Live Map",
+      "profile": "3-Pane Stock Profile",
+      "investors": "Investor Wealth Profile",
+      "wire": "Disclosures & News Wire"
+    },
+    "title": "Multi-View & Multi-Monitor Desk",
+    "quad": "2×2 Quad",
+    "split2": "2-Col Split",
+    "focus12": "1+2 Focus",
+    "cols3": "3-Col Desk",
+    "linkHint": "Link Group A/B syncs tickers live across pop-out monitor windows",
+    "popProfile": "Pop Out Profile (Monitor 2)",
+    "popMap": "Pop Out SL Map",
+    "cycleTitle": "Click to cycle cross-window Link Group (A / B / OFF)",
+    "popTitle": "Pop this pane out into an independent window for another monitor"
+  }
 }

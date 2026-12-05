@@ -15,6 +15,7 @@ import (
 	"github.com/theetaz/cse-monitor/backend/internal/db"
 	"github.com/theetaz/cse-monitor/backend/internal/llm"
 	"github.com/theetaz/cse-monitor/backend/internal/marketcal"
+	"github.com/theetaz/cse-monitor/backend/internal/prefs"
 )
 
 // Scheduled morning brief and end-of-day news digest (roadmap 3.5, matrix I9 and I12). Each brief
@@ -360,6 +361,19 @@ func firstLines(md string, n int) string {
 	return s
 }
 
+// userLanguage is the interface language the user last chose, for work that runs without a
+// request (scheduled briefs). It falls back to English when none is stored.
+func (s *MarketStore) userLanguage(ctx context.Context, userID string) string {
+	if s.repo == nil {
+		return prefs.DefaultLanguage
+	}
+	p, err := s.repo.GetUserPreferences(ctx, userID, prefs.DefaultLanguage)
+	if err != nil || p.Language == "" {
+		return prefs.DefaultLanguage
+	}
+	return p.Language
+}
+
 // BriefsJob generates and delivers the scheduled briefs that are due. Register it every few
 // minutes on trading days; each user gets each brief at most once per day.
 func (s *MarketStore) BriefsJob(ctx context.Context) error {
@@ -388,7 +402,7 @@ func (s *MarketStore) BriefsJob(ctx context.Context) error {
 				return ctx.Err()
 			}
 			gctx, cancel := context.WithTimeout(ctx, 2*time.Minute)
-			b, sum, err := s.GenerateBrief(gctx, sub.UserID, kind, cfg, "schedule")
+			b, sum, err := s.GenerateBrief(gctx, sub.UserID, kind, cfg.WithLang(s.userLanguage(gctx, sub.UserID)), "schedule")
 			if err == nil {
 				err = s.DeliverBrief(gctx, sub.UserID, b, sum, sub.Push)
 			}

@@ -9,6 +9,7 @@ import (
 
 	"github.com/theetaz/cse-monitor/backend/internal/agent"
 	"github.com/theetaz/cse-monitor/backend/internal/llm"
+	"github.com/theetaz/cse-monitor/backend/internal/prefs"
 )
 
 // Persona agents and AI portfolio diversification (roadmap 4.5, matrix I8 and I11).
@@ -79,7 +80,7 @@ func (s *Server) handleDiversificationAI(w http.ResponseWriter, r *http.Request)
 		writeError(w, http.StatusBadRequest, "portfolio must be a portfolio id or 'all'")
 		return
 	}
-	cfg := llm.ResolveConfig(body.LLM)
+	cfg := llm.ResolveConfig(body.LLM.WithLang(prefs.RequestLanguage(r)))
 	if err := cfg.Validate(); err != nil {
 		writeError(w, http.StatusBadRequest, err.Error())
 		return

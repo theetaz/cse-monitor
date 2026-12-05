@@ -3,6 +3,7 @@ import type { MetricsCatalog, RangeFilter, ScreenerSpec } from "@/lib/api/screen
 import { cn } from "@/lib/utils";
 import { currentLang, tDynamic, useT } from "@/lib/i18n";
 import { groupLabel, metricLabel } from "./columns";
+import { signalCatalogLabel, signalCatalogRule } from "@/lib/i18n/serverLabels";
 
 interface FilterPanelProps {
   spec: ScreenerSpec;
@@ -125,7 +126,7 @@ export function FilterPanel({ spec, catalog, sectors, onChange }: FilterPanelPro
             <button
               key={s.code}
               type="button"
-              title={s.rule}
+              title={signalCatalogRule(s)}
               onClick={() => onChange({ signals: toggle(spec.signals, s.code) })}
               className={cn(
                 "border px-1 py-0.5",
@@ -134,7 +135,7 @@ export function FilterPanel({ spec, catalog, sectors, onChange }: FilterPanelPro
                   : "border-border text-muted-foreground hover:text-foreground"
               )}
             >
-              {s.label}
+              {signalCatalogLabel(s)}
             </button>
           ))}
         </div>

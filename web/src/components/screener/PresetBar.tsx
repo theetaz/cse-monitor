@@ -2,6 +2,7 @@ import type { PresetInfo } from "@/lib/api/screener";
 import { cn } from "@/lib/utils";
 import { useT } from "@/lib/i18n";
 import { groupLabel } from "./columns";
+import { presetLabel, presetDescription } from "@/lib/i18n/serverLabels";
 
 const ORDER: PresetInfo["group"][] = ["market", "activity", "value", "events"];
 
@@ -40,7 +41,7 @@ export function PresetBar({ presets, active, loading, error, onSelect }: PresetB
                   type="button"
                   disabled={!p.available}
                   onClick={() => onSelect(p)}
-                  title={p.available ? `${p.description}${p.source ? `\n${t("screener.presets.source", { source: p.source })}` : ""}` : t("screener.presets.unavailableItem", { reason: p.unavailable })}
+                  title={p.available ? `${presetDescription(p)}${p.source ? `\n${t("screener.presets.source", { source: p.source })}` : ""}` : t("screener.presets.unavailableItem", { reason: p.unavailable })}
                   className={cn(
                     "border px-1.5 py-0.5 font-mono text-[10px]",
                     isActive
@@ -49,7 +50,7 @@ export function PresetBar({ presets, active, loading, error, onSelect }: PresetB
                     !p.available && "cursor-not-allowed line-through opacity-50"
                   )}
                 >
-                  {p.label}
+                  {presetLabel(p)}
                   {p.count !== undefined && p.available && <span className="ml-1 opacity-60">{p.count}</span>}
                 </button>
               );

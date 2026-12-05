@@ -11,6 +11,8 @@ import { hasBYOK, requestLLMConfig } from "@/lib/llmConfig";
 import { fmtNum } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { Basis, EmptyState, lkr, short } from "./common";
+import { t } from "@/lib/i18n";
+import { sectorLabel } from "@/lib/i18n/serverLabels";
 
 // AI portfolio diversification (roadmap 4.5, matrix I11): the structured report is computed
 // without a model; the narrative is an optional, labelled AI summary of the same facts.
@@ -52,15 +54,15 @@ export function DiversificationPanel({ className }: { className?: string }) {
   return (
     <Card className={cn("flex min-w-0 flex-col", className)}>
       <CardHeader className="flex flex-wrap items-center justify-between gap-2">
-        <CardTitle>Diversification report</CardTitle>
+        <CardTitle>{t("portfolio.div.title")}</CardTitle>
         <div className="flex items-center gap-1.5">
           <select
             value={String(scope)}
             onChange={(e) => changeScope(e.target.value)}
-            aria-label="Portfolio"
+            aria-label={t("common.portfolio")}
             className="h-[22px] border border-border bg-card px-1 font-mono text-[10px] outline-none focus:border-sky-500"
           >
-            <option value="all">All portfolios</option>
+            <option value="all">{t("portfolio.div.all")}</option>
             {(r?.portfolios ?? []).map((p) => (
               <option key={p.id} value={p.id}>
                 {p.name}
@@ -71,7 +73,7 @@ export function DiversificationPanel({ className }: { className?: string }) {
             type="button"
             onClick={() => q.refetch()}
             disabled={q.isFetching}
-            title="Recompute"
+            title={t("portfolio.div.recompute")}
             className="inline-flex h-[22px] items-center border border-border px-1.5 text-muted-foreground hover:text-foreground disabled:opacity-50"
           >
             <RefreshCw className={cn("h-3 w-3", q.isFetching && "animate-spin")} />
@@ -87,14 +89,11 @@ export function DiversificationPanel({ className }: { className?: string }) {
         </div>
       )}
       {q.isError && (
-        <div className="p-2.5 font-mono text-xs text-rose-500">Could not build the report: {(q.error as Error).message}</div>
+        <div className="p-2.5 font-mono text-xs text-rose-500">{t("portfolio.div.error", { message: (q.error as Error).message })}</div>
       )}
       {r && r.holdings.length === 0 && (
         <div className="p-2.5">
-          <EmptyState>
-            No priced holdings in {scope === "all" ? "your portfolios" : "this portfolio"}. Record trades in the Ledger tab to
-            see sector, business-line and rupee exposure.
-          </EmptyState>
+          <EmptyState>{t("portfolio.div.empty", { scope: scope === "all" ? t("portfolio.div.yourPortfolios") : t("portfolio.div.thisPortfolio") })}</EmptyState>
           <Warnings r={r} />
         </div>
       )}
@@ -117,9 +116,7 @@ export function DiversificationPanel({ className }: { className?: string }) {
         </div>
       )}
       {r && (
-        <Basis>
-          {r.label} · as of {r.asOf.slice(0, 16).replace("T", " ")} · {r.basis.join(" ")} {r.disclaimer}
-        </Basis>
+        <Basis>{t("portfolio.div.meta", { label: r.label, asOf: r.asOf.slice(0, 16).replace("T", " "), basis: r.basis.join(" "), disclaimer: r.disclaimer })}</Basis>
       )}
     </Card>
   );
@@ -139,12 +136,12 @@ function ConcentrationStrip({ r }: { r: DiversificationReport }) {
   const c = r.concentration;
   return (
     <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3 lg:grid-cols-6">
-      <Stat label="Market value" value={lkr(r.marketValue)} sub={`${c.holdings} holdings`} />
-      <Stat label="Largest holding" value={pct(c.top1)} sub={short(c.largest)} />
-      <Stat label="Top 3 / top 5" value={`${pct(c.top3, 0)} / ${pct(c.top5, 0)}`} sub="share of value" />
-      <Stat label="Effective holdings" value={fmtNum(c.effectiveN, 1)} sub={`HHI ${fmtNum(c.hhi, 0)}`} />
-      <Stat label="Sectors" value={String(c.sectors)} sub={`effective ${fmtNum(c.effectiveSectors, 1)}`} />
-      <Stat label="Largest sector" value={pct(c.topSector)} sub={c.largestSector || "n/a"} />
+      <Stat label={t("portfolio.kpi.marketValue")} value={lkr(r.marketValue)} sub={t("portfolio.div.holdings", { count: c.holdings })} />
+      <Stat label={t("portfolio.div.largest")} value={pct(c.top1)} sub={short(c.largest)} />
+      <Stat label={t("portfolio.div.top35")} value={`${pct(c.top3, 0)} / ${pct(c.top5, 0)}`} sub={t("portfolio.div.shareOfValue")} />
+      <Stat label={t("portfolio.div.effective")} value={fmtNum(c.effectiveN, 1)} sub={`HHI ${fmtNum(c.hhi, 0)}`} />
+      <Stat label={t("screener.filter.sectors")} value={String(c.sectors)} sub={t("portfolio.div.effSectors", { effectiveSectors: fmtNum(c.effectiveSectors, 1) })} />
+      <Stat label={t("portfolio.div.largestSector")} value={pct(c.topSector)} sub={c.largestSector || "n/a"} />
     </div>
   );
 }
@@ -153,7 +150,7 @@ function Flags({ r }: { r: DiversificationReport }) {
   if (r.flags.length === 0) return null;
   return (
     <div className="space-y-1">
-      <div className="font-mono text-[9px] uppercase tracking-wider text-muted-foreground">Flags (heuristic thresholds)</div>
+      <div className="font-mono text-[9px] uppercase tracking-wider text-muted-foreground">{t("portfolio.div.flags")}</div>
       {r.flags.map((f) => (
         <div key={f.code + f.message} className={cn("flex items-start gap-1.5 border px-2 py-1 font-mono text-[10.5px]", FLAG_STYLE[f.level])}>
           {f.level !== "info" && <AlertTriangle className="mt-[1px] h-3 w-3 shrink-0" />}
@@ -187,7 +184,7 @@ function BucketBars({ buckets, tone }: { buckets: DivBucket[]; tone: (b: DivBuck
 function SectorBars({ r }: { r: DiversificationReport }) {
   return (
     <div className="min-w-0 border border-border p-2">
-      <div className="mb-1.5 font-mono text-[9px] uppercase tracking-wider text-muted-foreground">Value by official CSE sector</div>
+      <div className="mb-1.5 font-mono text-[9px] uppercase tracking-wider text-muted-foreground">{t("portfolio.div.bySector")}</div>
       <BucketBars buckets={r.sectors} tone={(b) => (b.key === "Not classified" ? "bg-muted-foreground/40" : "bg-amber-500")} />
     </div>
   );
@@ -199,29 +196,29 @@ function FXBlock({ r }: { r: DiversificationReport }) {
   return (
     <div className="min-w-0 border border-border p-2">
       <div className="mb-1.5 flex items-baseline justify-between gap-2 font-mono text-[9px] uppercase tracking-wider text-muted-foreground">
-        <span>Rupee sensitivity · USD/LKR +{fmtNum(fx.shockPct, 0)}%</span>
+        <span>{t("portfolio.div.fx", { shockPct: fmtNum(fx.shockPct, 0) })}</span>
         <Badge variant="outline">heuristic</Badge>
       </div>
       {!fx.measured ? (
-        <EmptyState className="min-h-[80px]">{fx.reason || "Sensitivity could not be measured from stored history."}</EmptyState>
+        <EmptyState className="min-h-[80px]">{fx.reason || t("portfolio.div.fxNone")}</EmptyState>
       ) : (
         <>
           <div className="mb-2 grid grid-cols-3 gap-1.5">
             <Stat
-              label="Est. portfolio move"
+              label={t("portfolio.div.estMove")}
               value={signedPct(fx.impactPct)}
               tone={fx.impactPct === null ? undefined : fx.impactPct < 0 ? "text-rose-500" : "text-emerald-500"}
             />
-            <Stat label="Est. LKR change" value={fx.impactLkr === null ? "n/a" : lkr(fx.impactLkr)} />
-            <Stat label="Measured" value={pct(fx.coveredPct, 0)} sub={`${pct(fx.sectorLevelPct, 0)} sector-level`} />
+            <Stat label={t("portfolio.div.estLkr")} value={fx.impactLkr === null ? "n/a" : lkr(fx.impactLkr)} />
+            <Stat label={t("portfolio.div.measured")} value={pct(fx.coveredPct, 0)} sub={`${pct(fx.sectorLevelPct, 0)} sector-level`} />
           </div>
           <BucketBars buckets={visible} tone={(b) => FX_TONE[b.key] ?? "bg-sky-500"} />
           <table className="mt-2 w-full font-mono text-[10px]">
             <thead className="text-muted-foreground">
               <tr className="border-b border-border">
-                <th className="py-0.5 text-left font-normal">Holding</th>
-                <th className="py-0.5 text-right font-normal">Weight</th>
-                <th className="py-0.5 text-right font-normal">Est. move</th>
+                <th className="py-0.5 text-left font-normal">{t("quant.st.holding")}</th>
+                <th className="py-0.5 text-right font-normal">{t("investors.col.weight")}</th>
+                <th className="py-0.5 text-right font-normal">{t("portfolio.div.estMoveCol")}</th>
               </tr>
             </thead>
             <tbody>
@@ -230,7 +227,7 @@ function FXBlock({ r }: { r: DiversificationReport }) {
                   <td className="py-0.5">
                     {short(p.symbol)}
                     {p.fxSectorLevel && <span className="ml-1 text-muted-foreground">(sector)</span>}
-                    {p.fxLowConfidence && <span className="ml-1 text-amber-600 dark:text-amber-400">low conf.</span>}
+                    {p.fxLowConfidence && <span className="ml-1 text-amber-600 dark:text-amber-400">{t("portfolio.div.lowConf")}</span>}
                   </td>
                   <td className="py-0.5 text-right tabular-nums">{pct(p.weight)}</td>
                   <td
@@ -257,11 +254,8 @@ function Segments({ r }: { r: DiversificationReport }) {
   return (
     <div className="min-w-0 border border-border p-2">
       <div className="mb-1 flex flex-wrap items-baseline justify-between gap-2 font-mono text-[9px] uppercase tracking-wider text-muted-foreground">
-        <span>Business lines</span>
-        <span className="normal-case tracking-normal">
-          {s.basis === "segments" ? "revenue by segment" : "fallback: sector + stated principal activities"} · {pct(s.coveredPct, 0)}{" "}
-          of value described
-        </span>
+        <span>{t("portfolio.div.lines")}</span>
+        <span className="normal-case tracking-normal">{t("portfolio.div.linesMeta", { basis: s.basis === "segments" ? t("portfolio.div.bySegment") : t("portfolio.div.fallback"), pct: pct(s.coveredPct, 0) })}</span>
       </div>
       <div className="mb-1.5 font-mono text-[9.5px] text-muted-foreground">{s.note}</div>
       <div className="grid gap-x-3 gap-y-1.5 md:grid-cols-2">
@@ -269,7 +263,7 @@ function Segments({ r }: { r: DiversificationReport }) {
           <div key={l.symbol} className="min-w-0 border-l-2 border-border pl-2 font-mono text-[10.5px]">
             <div className="flex items-baseline justify-between gap-2">
               <span className="truncate font-semibold">
-                {short(l.symbol)} <span className="font-normal text-muted-foreground">{l.sector}</span>
+                {short(l.symbol)} <span className="font-normal text-muted-foreground">{sectorLabel(l.sector)}</span>
               </span>
               <span className="shrink-0 tabular-nums text-muted-foreground">{pct(l.weight)}</span>
             </div>
@@ -279,7 +273,7 @@ function Segments({ r }: { r: DiversificationReport }) {
                 {l.source && <span className="ml-1 text-muted-foreground">({l.source})</span>}
               </div>
             ) : (
-              <div className="text-[10px] italic text-muted-foreground">{l.missing || "Principal activities not available."}</div>
+              <div className="text-[10px] italic text-muted-foreground">{l.missing || t("portfolio.div.noActivities")}</div>
             )}
           </div>
         ))}
@@ -304,22 +298,18 @@ function AINarrative({
     <div className="min-w-0 border border-sky-500/30 bg-sky-500/5 p-2">
       <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
         <span className="inline-flex items-center gap-1 font-mono text-[10px] font-semibold uppercase tracking-wider text-sky-600 dark:text-sky-400">
-          <Sparkles className="h-3 w-3" /> AI narrative
-        </span>
+          <Sparkles className="h-3 w-3" />{" "}{t("portfolio.div.ai")}</span>
         <button
           type="button"
           onClick={onRun}
           disabled={pending}
           className="border border-sky-500/50 px-2 py-0.5 font-mono text-[10px] text-sky-600 hover:bg-sky-500/10 disabled:opacity-50 dark:text-sky-400"
         >
-          {pending ? "Writing…" : summary ? "Rewrite" : "Write narrative"}
+          {pending ? t("portfolio.div.writing") : summary ? t("portfolio.div.rewrite") : t("portfolio.div.write")}
         </button>
       </div>
       {!summary && !pending && !error && (
-        <div className="font-mono text-[10px] text-muted-foreground">
-          Summarises the report above with citations to its facts. Uses {byok ? "your own model settings" : "the server model"}; without
-          a model a labelled fact summary is returned instead.
-        </div>
+        <div className="font-mono text-[10px] text-muted-foreground">{t("portfolio.div.aiNote", { byok: byok ? t("portfolio.div.byok") : t("portfolio.div.server") })}</div>
       )}
       {pending && <Skeleton className="h-20 w-full" />}
       {error && <div className="font-mono text-[10.5px] text-rose-500">{error.message}</div>}
@@ -334,7 +324,7 @@ function AINarrative({
 }
 
 function Warnings({ r }: { r: DiversificationReport }) {
-  const notes = [...(r.excluded ?? []).map((e) => `Excluded: ${e}`), ...(r.warnings ?? [])];
+  const notes = [...(r.excluded ?? []).map((e) => t("portfolio.div.excluded", { e: e })), ...(r.warnings ?? [])];
   if (notes.length === 0) return null;
   return (
     <ul className="space-y-0.5 font-mono text-[9.5px] text-muted-foreground">

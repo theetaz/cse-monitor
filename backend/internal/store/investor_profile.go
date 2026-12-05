@@ -70,6 +70,7 @@ type InvestorQuarterPoint struct {
 type CoInvestorLink struct {
 	Name           string   `json:"name"`
 	InvestorType   string   `json:"investorType"`
+	Category       string   `json:"category"` // stable holder category id; investorType is its English label
 	SharedSymbols  []string `json:"sharedSymbols"`
 	SharedCount    int      `json:"sharedCount"`
 	TotalWealthLKR float64  `json:"totalWealthLkr"`
@@ -504,7 +505,7 @@ func coInvestors(index []holderIndexEntry, key string, held []InvestorHolding, s
 			syms = append(syms, sym)
 		}
 		sort.Strings(syms)
-		out = append(out, CoInvestorLink{Name: e.Display, InvestorType: holders.CategoryLabel(e.Category), SharedSymbols: syms,
+		out = append(out, CoInvestorLink{Name: e.Display, InvestorType: holders.CategoryLabel(e.Category), Category: e.Category, SharedSymbols: syms,
 			SharedCount: len(syms), TotalWealthLKR: math.Round(wealth)})
 	}
 	sort.Slice(out, func(i, j int) bool {

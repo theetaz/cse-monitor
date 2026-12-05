@@ -1,3 +1,5 @@
+import { t } from "@/lib/i18n";
+import { notificationTitle } from "@/lib/i18n/serverLabels";
 // Tiny in-memory event bus for fired price alerts, so the SSE hook can hand
 // alerts to the toast layer without either knowing about the other.
 
@@ -54,6 +56,7 @@ interface AlertFramePayload {
     link?: string;
     note?: string;
     createdAt?: string;
+    data?: Record<string, unknown>;
   };
   title?: string;
   message?: string;
@@ -76,11 +79,11 @@ export function parseAlertFrame(data: string): AlertNotice | null {
       eventId: event?.id,
       kind: event?.kind ?? alert?.kind,
       source: event?.source ?? "alert",
-      title: title || event?.title,
+      title: event?.data ? notificationTitle({ title: title || event.title || "", data: event.data }) : title || event?.title,
       link: event?.link,
       symbol,
       name,
-      message: message || event?.message || alert?.triggerMsg || `${symbol} alert triggered`,
+      message: message || event?.message || alert?.triggerMsg || t("alerts.kindLbl.triggered", { symbol }),
       price: price || undefined,
       note: event?.note ?? alert?.note,
       triggeredAt,

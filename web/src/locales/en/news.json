@@ -31,7 +31,12 @@
     "week": "Week",
     "empty": "No stored stories in this window yet. The trend fills in as the news sync stores items.",
     "stories": "Stories",
-    "mean": "Mean"
+    "mean": "Mean",
+    "unavailable": "Trend unavailable: {message}",
+    "groupTitle": "{group}: {stories} stories, mean {mean}",
+    "thin": "thin",
+    "storiesN": "{count, plural, one {# story} other {# stories}}",
+    "foot": "Mean lexicon sentiment per story (−1 to +1), each outlet counted once. Points from fewer than 2 stories are thin. Heuristic, not a forecast."
   },
   "feeds": {
     "fetch": "Fetch now",
@@ -42,6 +47,85 @@
     "note": "Feeds are fetched by the server every 30 minutes (public addresses only, 2 MB cap) and clustered, tagged and scored like the main wire. Only you see them.",
     "loading": "Loading feeds…",
     "empty": "No feeds yet. Paste an RSS or Atom URL above.",
-    "wire": "My wire · last 7 days"
+    "wire": "My wire · last 7 days",
+    "dAgo": "{d}d ago",
+    "st": {
+      "paused": "PAUSED",
+      "error": "ERROR",
+      "ok": "OK",
+      "pending": "PENDING"
+    },
+    "resume": "Resume fetching",
+    "pause": "Pause fetching",
+    "feed": "feed",
+    "items": "{count, plural, one {# item} other {# items}}",
+    "fetched": "fetched {when}",
+    "check": "Check",
+    "confirmRemove": "Remove \"{name}\" and its stored items?",
+    "unavailable": "Feeds unavailable: {message}",
+    "emptyWeek": "Your feeds have no items in the last 7 days."
+  },
+  "risk": {
+    "unavailable": "Unavailable: {reason}",
+    "notCounted": "not counted",
+    "pts": "{pts} pts",
+    "themeTitle": "{stories} stories, {negative} negative, mean sentiment {mean} (heuristic)",
+    "how": "How the index is built",
+    "heuristic": "heuristic",
+    "window": "{stories} stories · last {days} days",
+    "noIndex": "No index: {reason}",
+    "foot": "Weights are rescaled over the components that have data. Scores come from a headline lexicon, not a forecast; the scenarios below are illustrative transmission maps, separate from this index."
+  },
+  "stock": {
+    "matchedOn": "Matched on {names}",
+    "matchedTicker": "Matched on the ticker only",
+    "none": "No stored or searched story names {name}.",
+    "search": "search",
+    "unavailable": "News unavailable: {message}"
+  },
+  "tag": {
+    "matched": "{company}: matched \"{match}\" ({kind}) in the {where}",
+    "in": {
+      "headline": "headline",
+      "summary": "summary"
+    },
+    "only": "Only stories naming {company}",
+    "count": "{company}: {count, plural, one {# story} other {# stories}}",
+    "noneNamed": "no listed companies named in recent stories",
+    "tagging": "Tagging headlines…",
+    "noneFor": "No stories name {symbol} in the stored wire.",
+    "noItems": "No news items available. {note}",
+    "unavailable": "Ticker tags unavailable ({message}); showing the untagged wire."
+  },
+  "ws": {
+    "meta": "{count} stories from {items} reports · last {hours}h · sentiment heuristic unless marked AI",
+    "notStored": "not stored (no database)",
+    "cluster": "Stories cluster the same event across outlets",
+    "noneFor": "No stories name {symbol} in the last 72 hours.",
+    "none72": "No stories in the last 72 hours."
+  },
+  "sl": {
+    "aiLabel": "AI label ({model}): {label} {score}. {rationale}",
+    "lexicon": "Heuristic lexicon: {label} {score}",
+    "lexiconScore": "Heuristic lexicon score {score} ({method})",
+    "terms": "Terms: {hits}",
+    "pos": "POS",
+    "neg": "NEG",
+    "neu": "NEU",
+    "heur": "heur",
+    "triTitle": "Triangulated: reported by 3+ independent outlets within 72 hours",
+    "spikeTitle": "Velocity spike: {key} has far more stories in 24h than its baseline",
+    "seen": "first seen {first}, last {last}",
+    "reports": "{items} reports · {count, plural, one {# outlet} other {# outlets}}",
+    "unavailable": "Stories unavailable: {error}"
+  },
+  "sig": {
+    "unavailable": "Signals unavailable",
+    "unavailableMsg": "Signals unavailable: {message}",
+    "none": "No ticker or topic is running far above its usual story rate.",
+    "ticker": "TICKER",
+    "topic": "TOPIC",
+    "z": "z {z} against a Poisson baseline",
+    "outlets": "{count} outlets: {publishers} · spread {spread}"
   }
 }

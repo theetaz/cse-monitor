@@ -3,6 +3,7 @@ import { macroApi } from "@/lib/api/macro";
 import { cn } from "@/lib/utils";
 import { macroChange, macroTitle, macroValue } from "./macroFormat";
 import { t } from "@/lib/i18n";
+import { macroItemLabel } from "@/lib/i18n/serverLabels";
 
 /**
  * One-line macro ticker under the market bar: USD/LKR, policy rate, AWPR,
@@ -31,7 +32,7 @@ export function MacroTickerStrip() {
         const chg = macroChange(it);
         const body = (
           <>
-            <span className="text-[9.5px] text-muted-foreground">{it.label}</span>
+            <span className="text-[9.5px] text-muted-foreground">{macroItemLabel(it)}</span>
             <span className={cn("tabular font-semibold", it.value === null ? "text-muted-foreground" : "text-foreground")}>
               {macroValue(it)}
             </span>

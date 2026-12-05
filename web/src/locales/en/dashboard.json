@@ -35,5 +35,32 @@
   "wider": "Wider",
   "shorter": "Shorter",
   "taller": "Taller",
-  "addWidgets": "Add widgets"
+  "addWidgets": "Add widgets",
+  "w": {
+    "reqFailed": "request failed",
+    "udf": "up / down / flat",
+    "open": "OPEN",
+    "wlEmpty": "Your watchlist is empty. Press W on a stock to add it.",
+    "pfErr": "Could not load portfolios: {msg}",
+    "noPf": "No portfolios yet. Add trades in the Portfolio desk.",
+    "notifErr": "Could not load notifications: {msg}",
+    "noNotif": "No notifications yet. Create alerts in the Alerts desk.",
+    "wireErr": "Could not load the wire: {msg}",
+    "eventsErr": "Could not load upcoming events: {msg}",
+    "noEvents": "No dividend dates or market holidays in the next two weeks.",
+    "trades": "{n} trades",
+    "noneLower": "No stocks have traded lower this session yet.",
+    "noneTraded": "No stocks have traded this session yet.",
+    "noneHigher": "No stocks have traded higher this session yet."
+  },
+  "d": {
+    "removed": "Removed {label}",
+    "added": "Added {label}",
+    "aria": "{label}, {w} of {cols} columns, {h} rows",
+    "chartSymbol": "Chart symbol (empty follows the selected stock)",
+    "moveLater": "Move later",
+    "wxh": "width × height",
+    "remove": "Remove {label}",
+    "resize": "Resize (drag)"
+  }
 }

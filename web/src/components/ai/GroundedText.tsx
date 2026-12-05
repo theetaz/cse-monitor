@@ -1,6 +1,7 @@
 import { Fragment, type ReactNode } from "react";
 import type { AIFact } from "@/lib/api/ai";
 import { cn } from "@/lib/utils";
+import { t } from "@/lib/i18n";
 
 // Renders the small Markdown subset the AI and structured summaries use (headings, bullets,
 // tables, bold, italics) as React elements, with [F#] citations as clickable chips. Text is never
@@ -17,7 +18,7 @@ interface GroundedTextProps {
 const CITE_RE = /\[([FT]\d+(?:\s*[,;]\s*[FT]\d+)*)\]/g;
 
 function factTitle(f?: AIFact): string {
-  if (!f) return "Not in the fact list: the model cited an id that does not exist.";
+  if (!f) return t("ai.notInFacts");
   const src = [f.source, f.asOf, f.page ? `p.${f.page}` : ""].filter(Boolean).join(", ");
   return `${f.subject} · ${f.section} · ${f.label}: ${f.value}${src ? ` (${src})` : ""}`;
 }
@@ -78,12 +79,12 @@ export function GroundedText({ text, facts, activeFact, onCite, className }: Gro
   let i = 0;
   while (i < lines.length) {
     const line = lines[i];
-    const t = line.trim();
-    if (!t) {
+    const tx = line.trim();
+    if (!tx) {
       i++;
       continue;
     }
-    if (t.startsWith("|")) {
+    if (tx.startsWith("|")) {
       const rows: string[][] = [];
       while (i < lines.length && lines[i].trim().startsWith("|")) {
         const cells = lines[i]
@@ -123,7 +124,7 @@ export function GroundedText({ text, facts, activeFact, onCite, className }: Gro
       );
       continue;
     }
-    const h = /^(#{1,4})\s+(.*)$/.exec(t);
+    const h = /^(#{1,4})\s+(.*)$/.exec(tx);
     if (h) {
       blocks.push(
         <div
@@ -136,7 +137,7 @@ export function GroundedText({ text, facts, activeFact, onCite, className }: Gro
       i++;
       continue;
     }
-    if (/^[-*]\s+/.test(t)) {
+    if (/^[-*]\s+/.test(tx)) {
       const items: string[] = [];
       while (i < lines.length && /^[-*]\s+/.test(lines[i].trim())) {
         items.push(lines[i].trim().replace(/^[-*]\s+/, ""));
@@ -156,7 +157,7 @@ export function GroundedText({ text, facts, activeFact, onCite, className }: Gro
     }
     blocks.push(
       <p key={`p${i}`} className="leading-relaxed">
-        {inline(t, ctx, `p${i}`)}
+        {inline(tx, ctx, `p${i}`)}
       </p>
     );
     i++;
@@ -179,7 +180,7 @@ export function FactList({
   className?: string;
 }) {
   if (facts.length === 0) {
-    return <div className="font-mono text-[10.5px] text-muted-foreground">No stored facts.</div>;
+    return <div className="font-mono text-[10.5px] text-muted-foreground">{t("ai.noFacts")}</div>;
   }
   return (
     <div className={cn("divide-y divide-border/50 border border-border", className)}>

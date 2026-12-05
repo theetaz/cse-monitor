@@ -85,12 +85,12 @@ export function DashboardDesk({ stocks, stocksLoading, overview, selectedSymbol,
     });
   const remove = (id: string) => {
     setWidgets((list) => list.filter((w) => w.id !== id));
-    setAnnounce(`Removed ${labelOf(widgets.find((w) => w.id === id)?.type ?? "indices")}`);
+    setAnnounce(t("dashboard.d.removed", { label: labelOf(widgets.find((w) => w.id === id)?.type ?? "indices") }));
   };
   const add = () => {
     const c = WIDGET_CATALOGUE.find((x) => x.type === adding)!;
     setWidgets((list) => [...list, { id: newId(list), type: c.type, w: c.w, h: c.h, config: c.modes ? { mode: c.modes[0].id } : {} }]);
-    setAnnounce(`Added ${c.label}`);
+    setAnnounce(t("dashboard.d.added", { label: labelOf(c.type) }));
   };
   const resetToTemplate = () => {
     const role = ws.active?.role;
@@ -218,7 +218,7 @@ export function DashboardDesk({ stocks, stocksLoading, overview, selectedSymbol,
                   key={w.id}
                   role="listitem"
                   tabIndex={editing ? 0 : -1}
-                  aria-label={`${labelOf(w.type)}, ${p.w} of ${cols} columns, ${p.h} rows`}
+                  aria-label={t("dashboard.d.aria", { label: labelOf(w.type), w: p.w, cols: cols, h: p.h })}
                   onKeyDown={onKeyDown(w)}
                   onDragOver={(e) => editing && dragId && e.preventDefault()}
                   onDrop={(e) => {
@@ -274,7 +274,7 @@ export function DashboardDesk({ stocks, stocksLoading, overview, selectedSymbol,
                             >
                               {cat.modes.map((m) => (
                                 <option key={m.id} value={m.id}>
-                                  {m.label}
+                                  {tDynamic(`dashboard.mode.${m.id}`, m.label)}
                                 </option>
                               ))}
                             </select>
@@ -283,7 +283,7 @@ export function DashboardDesk({ stocks, stocksLoading, overview, selectedSymbol,
                             <input
                               defaultValue={w.config.symbol ?? ""}
                               placeholder="linked"
-                              aria-label="Chart symbol (empty follows the selected stock)"
+                              aria-label={t("dashboard.d.chartSymbol")}
                               onBlur={(e) => patch(w.id, { config: { ...w.config, symbol: e.target.value.trim().toUpperCase() || undefined } })}
                               className="h-5 w-20 border border-input bg-background px-1 text-[10px] uppercase"
                             />
@@ -291,13 +291,13 @@ export function DashboardDesk({ stocks, stocksLoading, overview, selectedSymbol,
                           <button type="button" disabled={idx === 0} onClick={() => moveBy(w.id, -1)} className="p-0.5 enabled:hover:text-foreground disabled:opacity-30" aria-label={t("dashboard.moveEarlier")}>
                             <ArrowLeft className="h-3 w-3" />
                           </button>
-                          <button type="button" disabled={idx === widgets.length - 1} onClick={() => moveBy(w.id, 1)} className="p-0.5 enabled:hover:text-foreground disabled:opacity-30" aria-label="Move later">
+                          <button type="button" disabled={idx === widgets.length - 1} onClick={() => moveBy(w.id, 1)} className="p-0.5 enabled:hover:text-foreground disabled:opacity-30" aria-label={t("dashboard.d.moveLater")}>
                             <ArrowRight className="h-3 w-3" />
                           </button>
                           <button type="button" onClick={() => patch(w.id, { w: stepWidth(w.w, -1) })} className="p-0.5 hover:text-foreground" aria-label={t("dashboard.narrower")}>
                             <Minus className="h-3 w-3" />
                           </button>
-                          <span className="w-8 text-center tabular text-muted-foreground" title="width × height">
+                          <span className="w-8 text-center tabular text-muted-foreground" title={t("dashboard.d.wxh")}>
                             {w.w}×{w.h}
                           </span>
                           <button type="button" onClick={() => patch(w.id, { w: stepWidth(w.w, 1) })} className="p-0.5 hover:text-foreground" aria-label={t("dashboard.wider")}>
@@ -309,7 +309,7 @@ export function DashboardDesk({ stocks, stocksLoading, overview, selectedSymbol,
                           <button type="button" onClick={() => patch(w.id, { h: Math.min(MAX_WIDGET_HEIGHT, w.h + 1) })} className="px-0.5 hover:text-foreground" aria-label={t("dashboard.taller")}>
                             ▾
                           </button>
-                          <button type="button" onClick={() => remove(w.id)} className="p-0.5 hover:text-rose-500" aria-label={`Remove ${labelOf(w.type)}`}>
+                          <button type="button" onClick={() => remove(w.id)} className="p-0.5 hover:text-rose-500" aria-label={t("dashboard.d.remove", { label: labelOf(w.type) })}>
                             <X className="h-3 w-3" />
                           </button>
                         </span>
@@ -323,7 +323,7 @@ export function DashboardDesk({ stocks, stocksLoading, overview, selectedSymbol,
                     <button
                       type="button"
                       onPointerDown={startResize(w)}
-                      aria-label="Resize (drag)"
+                      aria-label={t("dashboard.d.resize")}
                       tabIndex={-1}
                       className="absolute bottom-0 right-0 h-3 w-3 cursor-se-resize border-b-2 border-r-2 border-primary/70"
                     />

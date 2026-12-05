@@ -48,16 +48,16 @@ const INTERVALS: { id: ChartInterval; label: string }[] = [
   { id: "M", label: "M" },
 ];
 const STYLES: { id: ChartStyle; label: string; icon: typeof ChartLine }[] = [
-  { id: "candles", label: "Candles", icon: ChartCandlestick },
-  { id: "bars", label: "Bars", icon: ChartNoAxesColumn },
-  { id: "line", label: "Line", icon: ChartLine },
-  { id: "area", label: "Area", icon: ChartArea },
+  { id: "candles", get label() { return t("chart.style.candles"); }, icon: ChartCandlestick },
+  { id: "bars", get label() { return t("chart.style.bars"); }, icon: ChartNoAxesColumn },
+  { id: "line", get label() { return t("chart.style.line"); }, icon: ChartLine },
+  { id: "area", get label() { return t("chart.style.area"); }, icon: ChartArea },
 ];
 const TOOLS: { id: DrawingKind; label: string; icon: typeof Minus }[] = [
-  { id: "hline", label: "Horizontal line", icon: Minus },
-  { id: "trend", label: "Trend line (two clicks)", icon: TrendingUp },
-  { id: "rect", label: "Rectangle (two clicks)", icon: Square },
-  { id: "text", label: "Text note", icon: Type },
+  { id: "hline", get label() { return t("chart.tool.hline"); }, icon: Minus },
+  { id: "trend", get label() { return t("chart.tool.trend"); }, icon: TrendingUp },
+  { id: "rect", get label() { return t("chart.tool.rect"); }, icon: Square },
+  { id: "text", get label() { return t("chart.tool.text"); }, icon: Type },
 ];
 const DRAW_COLORS = ["#f59e0b", "#38bdf8", "#10b981", "#f43f5e", "#a78bfa"];
 const MAX_COMPARE = 5;
@@ -309,12 +309,12 @@ export function ChartWorkspace({ symbol, height = 380, compact = false, classNam
         <div className="flex items-center">
           <ToolButton
             active={comparing}
-            title={intraday ? "Comparison uses daily bars; pick a longer range" : compareKeys.length ? "Toggle comparison" : "Pick symbols to compare first"}
+            title={intraday ? t("chart.cw.compareDaily") : compareKeys.length ? t("chart.cw.toggleCompare") : t("chart.cw.pickFirst")}
             disabled={compareKeys.length === 0 || intraday}
             onClick={() => setCompareOn((c) => !c)}
           >
             <GitCompare className="h-3.5 w-3.5" />
-            Compare{compareKeys.length ? ` ${compareKeys.length}` : ""}
+            {t("chart.cw.compare")}{compareKeys.length ? ` ${compareKeys.length}` : ""}
           </ToolButton>
           <Dropdown title={t("chart.pickCompare")} label="+" width={340}>
             {() => (
@@ -451,10 +451,10 @@ export function ChartWorkspace({ symbol, height = 380, compact = false, classNam
           )
         ) : shown ? (
           <>
-            <span className="text-muted-foreground">{shown.t.replace("T", " ")}{shown.provisional ? " (today, provisional)" : ""}</span>
+            <span className="text-muted-foreground">{shown.t.replace("T", " ")}{shown.provisional ? t("chart.cw.provisional") : ""}</span>
             <span>
               <span className="text-muted-foreground">O </span>
-              <span title={shown.o === null ? "CSE published no opening price for this bar" : undefined}>{formatNum(shown.o)}</span>
+              <span title={shown.o === null ? t("chart.cw.noOpen") : undefined}>{formatNum(shown.o)}</span>
             </span>
             <span><span className="text-muted-foreground">H </span>{formatNum(shown.h)}</span>
             <span><span className="text-muted-foreground">L </span>{formatNum(shown.l)}</span>
@@ -497,13 +497,9 @@ export function ChartWorkspace({ symbol, height = 380, compact = false, classNam
             <Skeleton className="h-full w-full" />
           </div>
         ) : chartQ.isError ? (
-          <div className="flex items-center justify-center p-6 font-mono text-xs text-rose-500" style={{ height: paneHeight || 480 }}>
-            Chart could not be loaded: {(chartQ.error as Error).message}
-          </div>
+          <div className="flex items-center justify-center p-6 font-mono text-xs text-rose-500" style={{ height: paneHeight || 480 }}>{t("chart.cw.loadError", { message: (chartQ.error as Error).message })}</div>
         ) : bars.length === 0 ? (
-          <div className="flex items-center justify-center p-6 text-center font-mono text-xs text-muted-foreground" style={{ height: paneHeight || 480 }}>
-            No stored daily bars for {symbol} yet. They are added by the nightly price job (or 'backfill candles').
-          </div>
+          <div className="flex items-center justify-center p-6 text-center font-mono text-xs text-muted-foreground" style={{ height: paneHeight || 480 }}>{t("chart.cw.noBars", { symbol: symbol })}</div>
         ) : (
           <div className={fullscreen ? "absolute inset-0" : "relative"}>
             <PriceChart

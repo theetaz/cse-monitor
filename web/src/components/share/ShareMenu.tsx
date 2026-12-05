@@ -3,6 +3,7 @@ import { Check, Copy, Share2 } from "lucide-react";
 import { Popover } from "@/components/watchlist/Popover";
 import { SHARE_TARGETS, copyText, shareHref } from "@/lib/share";
 import { cn } from "@/lib/utils";
+import { t } from "@/lib/i18n";
 
 export interface ShareLink {
   url: string;
@@ -16,8 +17,8 @@ export interface ShareLink {
  */
 export function ShareMenu({
   resolve,
-  label = "Share",
-  title = "Share",
+  label = t("share.share"),
+  title = t("share.share"),
   className,
   align = "right",
 }: {
@@ -62,22 +63,22 @@ export function ShareMenu({
       <Popover open={open} onClose={close} align={align} className="w-56 p-1.5">
         <div className="px-1.5 pb-1 font-mono text-[9.5px] uppercase tracking-wider text-muted-foreground">{title}</div>
         {!link ? (
-          <div className="px-1.5 py-1 text-[11px] text-muted-foreground">Preparing link…</div>
+          <div className="px-1.5 py-1 text-[11px] text-muted-foreground">{t("share.preparing")}</div>
         ) : (
           <>
             <div className="mb-1 truncate px-1.5 font-mono text-[10px] text-muted-foreground" title={link.url}>
               {link.url.replace(/^https?:\/\//, "")}
             </div>
-            {SHARE_TARGETS.map((t) => (
+            {SHARE_TARGETS.map((tx) => (
               <a
-                key={t.id}
-                href={shareHref(t.id, link.url, link.text)}
+                key={tx.id}
+                href={shareHref(tx.id, link.url, link.text)}
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={close}
                 className="block px-1.5 py-1 text-[12px] hover:bg-accent"
               >
-                {t.label}
+                {tx.label}
               </a>
             ))}
             <button
@@ -86,7 +87,7 @@ export function ShareMenu({
               className="flex w-full items-center gap-1.5 px-1.5 py-1 text-left text-[12px] hover:bg-accent"
             >
               {copied === "ok" ? <Check className="h-3 w-3 text-emerald-500" /> : <Copy className="h-3 w-3" />}
-              {copied === "ok" ? "Link copied" : copied === "fail" ? "Copy failed: select the link above" : "Copy link"}
+              {copied === "ok" ? t("share.copied") : copied === "fail" ? t("share.copyFailed") : t("share.copy")}
             </button>
           </>
         )}

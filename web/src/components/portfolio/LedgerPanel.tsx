@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import {
-  ACTION_LABELS,
+  actionLabel,
   portfolioApi,
   type ActionInput,
   type ActionKind,
@@ -16,6 +16,7 @@ import {
 import { deltaTone, fmtNum, fmtSign } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { Basis, EmptyState, ErrorLine, fieldLabel, invalidateBooks, selectClass, short } from "./common";
+import { t } from "@/lib/i18n";
 
 const today = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Colombo" });
 
@@ -50,16 +51,16 @@ export function LedgerTable({ s, className }: { s: PortfolioSummary; className?:
 
   const statusBadge = (e: LedgerEntry) => {
     if (e.actionId === undefined) return null;
-    if (e.status === "reversed") return <Badge variant="outline">reversed</Badge>;
-    if (!e.entitled) return <Badge variant="outline">not entitled</Badge>;
-    if (e.pending) return <Badge variant="sky">due {e.payDate}</Badge>;
-    return <Badge variant="positive">{e.auto ? "auto" : "recorded"}</Badge>;
+    if (e.status === "reversed") return <Badge variant="outline">{t("portfolio.lg.reversed")}</Badge>;
+    if (!e.entitled) return <Badge variant="outline">{t("portfolio.lg.notEntitled")}</Badge>;
+    if (e.pending) return <Badge variant="sky">{t("portfolio.lg.due", { date: e.payDate })}</Badge>;
+    return <Badge variant="positive">{e.auto ? t("portfolio.lg.auto") : t("portfolio.lg.recorded")}</Badge>;
   };
 
   return (
     <Card className={className}>
       <CardHeader>
-        <CardTitle>Ledger ({s.ledger.length})</CardTitle>
+        <CardTitle>{t("portfolio.lg.title", { ledgerCount: s.ledger.length })}</CardTitle>
         <div className="flex items-center gap-1 font-mono text-[10px]">
           {(["all", "trades", "actions"] as const).map((f) => (
             <button
@@ -71,13 +72,13 @@ export function LedgerTable({ s, className }: { s: PortfolioSummary; className?:
                 filter === f ? "border-amber-500/60 bg-amber-500/15 text-amber-600 dark:text-amber-400" : "border-transparent text-muted-foreground"
               )}
             >
-              {f === "actions" ? "corporate actions" : f}
+              {f === "actions" ? t("portfolio.lg.corpActions") : f === "trades" ? t("portfolio.lg.trades") : t("alerts.all")}
             </button>
           ))}
           <input
             value={sym}
             onChange={(e) => setSym(e.target.value)}
-            placeholder="Symbol"
+            placeholder={t("common.symbol")}
             className="ml-1 h-6 w-20 border border-input bg-background px-1.5 uppercase outline-none focus:border-primary"
           />
         </div>
@@ -85,22 +86,22 @@ export function LedgerTable({ s, className }: { s: PortfolioSummary; className?:
       <div className="flex-1 overflow-x-auto">
         {rows.length === 0 ? (
           <div className="p-3">
-            <EmptyState>{s.ledger.length === 0 ? "No trades yet. Record one on the right or import a broker file." : "Nothing matches the filter."}</EmptyState>
+            <EmptyState>{s.ledger.length === 0 ? t("portfolio.lg.noTrades") : t("portfolio.lg.noMatch")}</EmptyState>
           </div>
         ) : (
           <table className="w-full border-collapse text-xs">
             <thead>
               <tr className="border-b border-border bg-secondary/50 font-mono text-[10px] uppercase text-muted-foreground">
-                <th className="px-2.5 py-1.5 text-left">Date</th>
-                <th className="px-2 py-1.5 text-left">Type</th>
-                <th className="px-2 py-1.5 text-left">Symbol</th>
-                <th className="px-2 py-1.5 text-right">Shares</th>
-                <th className="px-2 py-1.5 text-right">Price</th>
-                <th className="px-2 py-1.5 text-right">Gross</th>
-                <th className="px-2 py-1.5 text-right">Fees / WHT</th>
-                <th className="px-2 py-1.5 text-right">Cash</th>
-                <th className="px-2 py-1.5 text-right">Realised</th>
-                <th className="px-2 py-1.5 text-left">Status</th>
+                <th className="px-2.5 py-1.5 text-left">{t("calendar.date")}</th>
+                <th className="px-2 py-1.5 text-left">{t("common.type")}</th>
+                <th className="px-2 py-1.5 text-left">{t("common.symbol")}</th>
+                <th className="px-2 py-1.5 text-right">{t("investors.col.shares")}</th>
+                <th className="px-2 py-1.5 text-right">{t("common.price")}</th>
+                <th className="px-2 py-1.5 text-right">{t("portfolio.st.gross")}</th>
+                <th className="px-2 py-1.5 text-right">{t("portfolio.lg.feesWht")}</th>
+                <th className="px-2 py-1.5 text-right">{t("portfolio.lg.cash")}</th>
+                <th className="px-2 py-1.5 text-right">{t("portfolio.st.realised")}</th>
+                <th className="px-2 py-1.5 text-left">{t("common.status")}</th>
                 <th className="px-2 py-1.5" />
               </tr>
             </thead>
@@ -117,7 +118,7 @@ export function LedgerTable({ s, className }: { s: PortfolioSummary; className?:
                     <td className="whitespace-nowrap px-2.5 py-1 font-mono">{e.date}</td>
                     <td className="whitespace-nowrap px-2 py-1">
                       <span className={cn("font-semibold", e.type === "BUY" ? "text-emerald-600 dark:text-emerald-400" : e.type === "SELL" ? "text-rose-600 dark:text-rose-400" : "text-sky-600 dark:text-sky-400")}>
-                        {ACTION_LABELS[e.type] ?? e.type}
+                        {actionLabel(e.type)}
                       </span>
                       {e.source && e.source !== "manual" && <span className="ml-1 font-mono text-[10px] text-muted-foreground">{e.source}</span>}
                     </td>
@@ -128,7 +129,7 @@ export function LedgerTable({ s, className }: { s: PortfolioSummary; className?:
                         : e.sharesDelta !== 0
                           ? fmtSign(e.sharesDelta, 0)
                           : isDiv && e.entitled
-                            ? `on ${fmtNum(e.sharesBefore, 0)}`
+                            ? t("portfolio.lg.on", { shares: fmtNum(e.sharesBefore, 0) })
                             : "—"}
                     </td>
                     <td className="px-2 py-1 text-right tabular">{e.price ? fmtNum(e.price, isDiv ? 4 : 2) : "—"}</td>
@@ -149,14 +150,14 @@ export function LedgerTable({ s, className }: { s: PortfolioSummary; className?:
                               value={whtEdit.text}
                               onChange={(ev) => setWhtEdit({ aid: e.actionId!, text: ev.target.value })}
                               onBlur={() => setWhtEdit(null)}
-                              placeholder="portfolio %"
+                              placeholder={t("portfolio.lg.portfolioPct")}
                               className="h-5 w-16 border border-input bg-background px-1 text-right text-[10.5px]"
                             />
                           </form>
                         ) : (
                           <button
                             type="button"
-                            title="Override the withholding rate of this dividend (blank = portfolio rate)"
+                            title={t("portfolio.lg.whtOverride")}
                             onClick={() => setWhtEdit({ aid: e.actionId!, text: "" })}
                             className="underline decoration-dotted cursor-pointer"
                           >
@@ -179,7 +180,7 @@ export function LedgerTable({ s, className }: { s: PortfolioSummary; className?:
                       {e.tradeId !== undefined && (
                         <button
                           type="button"
-                          aria-label="Delete trade"
+                          aria-label={t("portfolio.lg.deleteTrade")}
                           onClick={() => delTrade.mutate(e.tradeId!)}
                           className="p-1 text-muted-foreground hover:text-rose-500 cursor-pointer"
                         >
@@ -190,7 +191,7 @@ export function LedgerTable({ s, className }: { s: PortfolioSummary; className?:
                         <>
                           <button
                             type="button"
-                            title={reversed ? "Apply again" : "Reverse this action (it will not be re-applied automatically)"}
+                            title={reversed ? t("portfolio.lg.applyAgain") : t("portfolio.lg.reverse")}
                             onClick={() => setStatus.mutate({ aid: e.actionId!, status: reversed ? "applied" : "reversed" })}
                             className="p-1 text-muted-foreground hover:text-foreground cursor-pointer"
                           >
@@ -199,7 +200,7 @@ export function LedgerTable({ s, className }: { s: PortfolioSummary; className?:
                           {!e.auto && (
                             <button
                               type="button"
-                              aria-label="Delete recorded action"
+                              aria-label={t("portfolio.lg.deleteAction")}
                               onClick={() => delAction.mutate(e.actionId!)}
                               className="p-1 text-muted-foreground hover:text-rose-500 cursor-pointer"
                             >
@@ -220,10 +221,7 @@ export function LedgerTable({ s, className }: { s: PortfolioSummary; className?:
       {s.warnings.length > 0 && (
         <div className="border-t border-border px-2.5 py-1 font-mono text-[10px] text-amber-600">{s.warnings.join(" · ")}</div>
       )}
-      <Basis>
-        Dividends are entitled on the shares held before the XD date and counted when paid. Reversing an automatic action keeps it
-        reversed; it is never re-applied. WHT default {s.defaultWhtPct}% ({s.whtSource}).
-      </Basis>
+      <Basis>{t("portfolio.lg.note", { defaultWhtPct: s.defaultWhtPct, whtSource: s.whtSource })}</Basis>
     </Card>
   );
 }
@@ -251,7 +249,7 @@ export function TradeForm({ portfolioId, className }: { portfolioId: number; cla
   return (
     <Card className={className}>
       <CardHeader>
-        <CardTitle>Record a trade</CardTitle>
+        <CardTitle>{t("portfolio.lg.recordTrade")}</CardTitle>
       </CardHeader>
       <form
         onSubmit={(e) => {
@@ -261,38 +259,37 @@ export function TradeForm({ portfolioId, className }: { portfolioId: number; cla
         className="grid grid-cols-2 gap-2 p-2.5"
       >
         <div>
-          <label className={fieldLabel}>Date</label>
+          <label className={fieldLabel}>{t("calendar.date")}</label>
           <Input type="date" value={f.date} max={today()} onChange={(e) => setF({ ...f, date: e.target.value })} className="font-mono" />
         </div>
         <div>
-          <label className={fieldLabel}>Side</label>
+          <label className={fieldLabel}>{t("backtest.col.side")}</label>
           <select value={f.side} onChange={(e) => setF({ ...f, side: e.target.value as "BUY" | "SELL" })} className={selectClass}>
-            <option value="BUY">Buy</option>
-            <option value="SELL">Sell</option>
+            <option value="BUY">{t("common.buy")}</option>
+            <option value="SELL">{t("common.sell")}</option>
           </select>
         </div>
         <div className="col-span-2">
-          <label className={fieldLabel}>Symbol</label>
+          <label className={fieldLabel}>{t("common.symbol")}</label>
           <Input list="pf-stocks" value={f.symbol} onChange={(e) => setF({ ...f, symbol: e.target.value })} placeholder="JKH, COMB.N0000" className="font-mono uppercase" required />
         </div>
         <div>
-          <label className={fieldLabel}>Shares</label>
+          <label className={fieldLabel}>{t("investors.col.shares")}</label>
           <Input type="number" min="1" step="1" value={f.shares} onChange={(e) => setF({ ...f, shares: e.target.value })} className="font-mono" required />
         </div>
         <div>
-          <label className={fieldLabel}>Price (LKR)</label>
+          <label className={fieldLabel}>{t("quant.dca.priceLkr")}</label>
           <Input type="number" min="0.01" step="0.01" value={f.price} onChange={(e) => setF({ ...f, price: e.target.value })} className="font-mono" required />
         </div>
         <div className="col-span-2">
-          <label className={fieldLabel}>Fees (LKR, blank = 1.12% estimate{est > 0 ? ` ≈ ${fmtNum(est, 2)}` : ""})</label>
+          <label className={fieldLabel}>{t("portfolio.lg.feesLabel", { est: est > 0 ? ` ≈ ${fmtNum(est, 2)}` : "" })}</label>
           <Input type="number" min="0" step="0.01" value={f.fees} onChange={(e) => setF({ ...f, fees: e.target.value })} className="font-mono" />
         </div>
-        <Input className="col-span-2" value={f.note} maxLength={200} onChange={(e) => setF({ ...f, note: e.target.value })} placeholder="Note (optional)" />
+        <Input className="col-span-2" value={f.note} maxLength={200} onChange={(e) => setF({ ...f, note: e.target.value })} placeholder={t("portfolio.lg.notePh")} />
         <div className="col-span-2">
           <ErrorLine error={add.error} />
           <Button type="submit" variant="default" className="w-full" disabled={add.isPending}>
-            <Plus className="h-3.5 w-3.5" /> Add {f.side === "BUY" ? "purchase" : "sale"}
-          </Button>
+            <Plus className="h-3.5 w-3.5" />{" "}{t("portfolio.lg.add", { f: f.side === "BUY" ? t("portfolio.lg.purchase") : t("portfolio.lg.sale") })}</Button>
         </div>
       </form>
     </Card>
@@ -300,11 +297,11 @@ export function TradeForm({ portfolioId, className }: { portfolioId: number; cla
 }
 
 const KIND_HELP: Record<ActionKind, string> = {
-  cash_dividend: "Dividend per share; entitlement is the shares held before the XD date.",
-  scrip_dividend: "New shares for every N held, at the issue price.",
-  split: "Resulting shares per share held (e.g. 3 for 1).",
-  bonus: "Bonus (capitalisation) shares for every N held, at zero cost.",
-  rights: "Rights subscribed: the shares taken up and the subscription price.",
+  get cash_dividend() { return t("portfolio.lg.hint.cash_dividend"); },
+  get scrip_dividend() { return t("portfolio.lg.hint.scrip_dividend"); },
+  get split() { return t("portfolio.lg.hint.split"); },
+  get bonus() { return t("portfolio.lg.hint.bonus"); },
+  get rights() { return t("portfolio.lg.hint.rights"); },
 };
 
 export function ActionForm({ portfolioId, className }: { portfolioId: number; className?: string }) {
@@ -334,7 +331,7 @@ export function ActionForm({ portfolioId, className }: { portfolioId: number; cl
   return (
     <Card className={className}>
       <CardHeader>
-        <CardTitle>Record a corporate action</CardTitle>
+        <CardTitle>{t("portfolio.lg.recordAction")}</CardTitle>
       </CardHeader>
       <form
         onSubmit={(e) => {
@@ -344,71 +341,67 @@ export function ActionForm({ portfolioId, className }: { portfolioId: number; cl
         className="grid grid-cols-2 gap-2 p-2.5"
       >
         <div className="col-span-2">
-          <label className={fieldLabel}>Type</label>
+          <label className={fieldLabel}>{t("common.type")}</label>
           <select value={kind} onChange={(e) => setKind(e.target.value as ActionKind)} className={selectClass}>
-            <option value="bonus">Bonus issue</option>
-            <option value="rights">Rights subscription</option>
-            <option value="cash_dividend">Cash dividend</option>
-            <option value="scrip_dividend">Scrip dividend</option>
-            <option value="split">Split</option>
+            <option value="bonus">{t("portfolio.act.bonus")}</option>
+            <option value="rights">{t("portfolio.act.rightsSub")}</option>
+            <option value="cash_dividend">{t("portfolio.act.cash_dividend")}</option>
+            <option value="scrip_dividend">{t("portfolio.act.scrip_dividend")}</option>
+            <option value="split">{t("portfolio.act.split")}</option>
           </select>
           <p className="mt-1 font-mono text-[10px] text-muted-foreground">{KIND_HELP[kind]}</p>
         </div>
         <div className="col-span-2">
-          <label className={fieldLabel}>Symbol</label>
+          <label className={fieldLabel}>{t("common.symbol")}</label>
           <Input list="pf-stocks" value={f.symbol} onChange={set("symbol")} className="font-mono uppercase" required />
         </div>
         <div>
-          <label className={fieldLabel}>{kind === "split" ? "Effective date" : "XD / ex date"}</label>
+          <label className={fieldLabel}>{kind === "split" ? t("portfolio.lg.effective") : t("portfolio.lg.xd")}</label>
           <Input type="date" value={f.exDate} onChange={set("exDate")} className="font-mono" required />
         </div>
         <div>
-          <label className={fieldLabel}>Payment date</label>
+          <label className={fieldLabel}>{t("portfolio.lg.payDate")}</label>
           <Input type="date" value={f.payDate} onChange={set("payDate")} className="font-mono" disabled={kind === "split" || kind === "bonus"} />
         </div>
         {kind === "cash_dividend" && (
           <div className="col-span-2">
-            <label className={fieldLabel}>Dividend per share (LKR)</label>
+            <label className={fieldLabel}>{t("portfolio.lg.dps")}</label>
             <Input type="number" min="0" step="0.0001" value={f.dps} onChange={set("dps")} className="font-mono" required />
           </div>
         )}
         {(kind === "scrip_dividend" || kind === "split" || kind === "bonus") && (
           <>
             <div>
-              <label className={fieldLabel}>{kind === "split" ? "Resulting shares" : "New shares"}</label>
+              <label className={fieldLabel}>{kind === "split" ? t("portfolio.lg.resulting") : t("portfolio.lg.newShares")}</label>
               <Input type="number" min="0" step="any" value={f.newShares} onChange={set("newShares")} className="font-mono" required />
             </div>
             <div>
-              <label className={fieldLabel}>{kind === "split" ? "Per held" : "For every held"}</label>
+              <label className={fieldLabel}>{kind === "split" ? t("portfolio.lg.perHeld") : t("portfolio.lg.forEvery")}</label>
               <Input type="number" min="0" step="any" value={f.heldShares} onChange={set("heldShares")} className="font-mono" required />
             </div>
           </>
         )}
         {(kind === "scrip_dividend" || kind === "rights") && (
           <div className={kind === "rights" ? "" : "col-span-2"}>
-            <label className={fieldLabel}>{kind === "rights" ? "Subscription price" : "Issue price"} (LKR)</label>
+            <label className={fieldLabel}>{t("portfolio.lg.priceLkr", { kind: kind === "rights" ? t("portfolio.lg.subPrice") : t("portfolio.lg.issuePrice") })}</label>
             <Input type="number" min="0" step="0.01" value={f.price} onChange={set("price")} className="font-mono" required />
           </div>
         )}
         {kind === "rights" && (
           <div>
-            <label className={fieldLabel}>Shares taken up</label>
+            <label className={fieldLabel}>{t("portfolio.lg.takenUp")}</label>
             <Input type="number" min="1" step="1" value={f.shares} onChange={set("shares")} className="font-mono" required />
           </div>
         )}
-        <Input className="col-span-2" value={f.note} maxLength={200} onChange={set("note")} placeholder="Note (optional)" />
+        <Input className="col-span-2" value={f.note} maxLength={200} onChange={set("note")} placeholder={t("portfolio.lg.notePh")} />
         <div className="col-span-2">
           <ErrorLine error={add.error} />
           <Button type="submit" variant="agent" className="w-full" disabled={add.isPending}>
-            <Plus className="h-3.5 w-3.5" /> Record {ACTION_LABELS[kind].toLowerCase()}
-          </Button>
+            <Plus className="h-3.5 w-3.5" />{" "}{t("portfolio.lg.record", { kind: actionLabel(kind) })}</Button>
         </div>
       </form>
       <div className="flex-1" />
-      <Basis>
-        Cash and scrip dividends and splits are applied automatically from CSE announcements. Bonus issues and rights are not in the stored
-        data yet, so record them here.
-      </Basis>
+      <Basis>{t("portfolio.lg.autoNote")}</Basis>
     </Card>
   );
 }

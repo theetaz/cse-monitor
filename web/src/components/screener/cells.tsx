@@ -3,6 +3,7 @@ import { NA } from "@/lib/coverage";
 import { fmtNum } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { t, tDynamic } from "@/lib/i18n";
+import { signalLabel, signalDetail } from "@/lib/i18n/serverLabels";
 
 export const VERDICT_NOTE =
   "Relative valuation only: the multiple against the median of the stock's official CSE sector " +
@@ -46,13 +47,13 @@ export function SignalChips({ signals, max = 3 }: { signals?: ScreenerSignal[]; 
   const shown = signals.slice(0, max);
   const rest = signals.length - shown.length;
   return (
-    <span className="inline-flex flex-wrap gap-0.5" title={signals.map((s) => `${s.label}: ${s.detail}`).join("\n")}>
+    <span className="inline-flex flex-wrap gap-0.5" title={signals.map((s) => `${signalLabel(s)}: ${signalDetail(s)}`).join("\n")}>
       {shown.map((s) => (
         <span
           key={s.code}
           className={cn("rounded-[2px] border px-1 py-px font-mono text-[9px] leading-none", signalTone[s.tone])}
         >
-          {s.label}
+          {signalLabel(s)}
         </span>
       ))}
       {rest > 0 && <span className="font-mono text-[9px] text-muted-foreground">+{rest}</span>}

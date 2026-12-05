@@ -4,6 +4,7 @@ import { X } from "lucide-react";
 import type { ChartDrawing, DrawingKind, DrawingPoint } from "@/lib/api/charts";
 import type { ChartHandle } from "./PriceChart";
 import { dateToLogical, logicalToDate } from "./chartUtils";
+import { t } from "@/lib/i18n";
 
 export type NewDrawing = { kind: DrawingKind; points: DrawingPoint[]; text?: string; color: string };
 
@@ -38,7 +39,7 @@ export function DrawingLayer({ handle, drawings, tool, color, onCreate, onDelete
     let raf = 0;
     const bump = () => {
       cancelAnimationFrame(raf);
-      raf = requestAnimationFrame(() => setTick((t) => t + 1));
+      raf = requestAnimationFrame(() => setTick((tx) => tx + 1));
     };
     const clearSel = () => setSelected(null);
     ts.subscribeVisibleLogicalRangeChange(bump);
@@ -107,9 +108,9 @@ export function DrawingLayer({ handle, drawings, tool, color, onCreate, onDelete
     const l = ts.coordinateToLogical(x);
     const p = series.coordinateToPrice(y);
     if (l === null || p === null || !(p > 0)) return null;
-    const t = logicalToDate(bars, l);
-    if (!t) return null;
-    return { pt: { t, p: roundPrice(p) }, xy: { x, y } };
+    const tx = logicalToDate(bars, l);
+    if (!tx) return null;
+    return { pt: { t: tx, p: roundPrice(p) }, xy: { x, y } };
   };
 
   const handleClick = (e: ReactMouseEvent) => {
@@ -232,7 +233,7 @@ export function DrawingLayer({ handle, drawings, tool, color, onCreate, onDelete
       {selectedDrawing && selXY && !tool && (
         <button
           type="button"
-          title="Delete drawing (Del)"
+          title={t("chart.draw.delete")}
           className="absolute z-20 flex h-5 w-5 items-center justify-center border border-rose-500/60 bg-card text-rose-500 hover:bg-rose-500/15"
           style={{ left: Math.min(size.width - 22, selXY.x + 4), top: Math.max(0, selXY.y - 24), pointerEvents: "auto" }}
           onClick={(e) => {
@@ -277,7 +278,7 @@ function TextNoteInput({
       autoFocus
       maxLength={280}
       value={val}
-      placeholder="Note text, Enter to save"
+      placeholder={t("chart.draw.notePh")}
       onClick={(e) => e.stopPropagation()}
       onChange={(e) => setVal(e.currentTarget.value)}
       onKeyDown={(e) => {

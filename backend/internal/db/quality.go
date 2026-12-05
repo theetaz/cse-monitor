@@ -41,3 +41,28 @@ func (r *Repo) LatestCloses(ctx context.Context) (map[string]float64, map[string
 	}
 	return closes, dates, rows.Err()
 }
+
+// FilingDocumentSymbols lists the symbols with stored filing documents, optionally only those
+// with a document of the given status or among the given PDF URLs.
+func (r *Repo) FilingDocumentSymbols(ctx context.Context, status string, urls []string) ([]string, error) {
+	if urls == nil {
+		urls = []string{}
+	}
+	rows, err := r.pool.Query(ctx, `
+		SELECT DISTINCT symbol FROM filing_documents
+		WHERE ($1 = '' OR status = $1) AND (cardinality($2::text[]) = 0 OR pdf_url = ANY($2::text[]))
+		ORDER BY symbol`, status, urls)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []string
+	for rows.Next() {
+		var s string
+		if err := rows.Scan(&s); err != nil {
+			return nil, err
+		}
+		out = append(out, s)
+	}
+	return out, rows.Err()
+}

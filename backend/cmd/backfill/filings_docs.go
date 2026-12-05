@@ -99,18 +99,10 @@ func runFilingsDocs(ctx context.Context, args []string) error {
 // selectStoredDocs lists stored filing documents for re-parsing, oldest period first per symbol.
 func selectStoredDocs(ctx context.Context, repo *db.Repo, symbols []string, status string, urls []string, latest int) ([]db.FilingDocument, error) {
 	if len(symbols) == 0 {
-		all, err := repo.ListFilingDocumentsByStatus(ctx, status, 1000)
-		if err != nil {
+		var err error
+		if symbols, err = repo.FilingDocumentSymbols(ctx, status, urls); err != nil {
 			return nil, err
 		}
-		seen := map[string]bool{}
-		for _, d := range all {
-			if !seen[d.Symbol] {
-				seen[d.Symbol] = true
-				symbols = append(symbols, d.Symbol)
-			}
-		}
-		sort.Strings(symbols)
 	}
 	want := map[string]bool{}
 	for _, u := range urls {

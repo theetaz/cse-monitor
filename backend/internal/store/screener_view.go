@@ -169,11 +169,11 @@ func (s *MarketStore) loadSL20(ctx context.Context) (map[string]bool, screener.C
 			st.sl20Err = err.Error()
 			log.Printf("screener: S&P SL20 constituents: %v", err)
 		} else {
-			set := make(map[string]bool, len(list))
+			syms := make([]string, 0, len(list))
 			for _, c := range list {
-				set[strings.ToUpper(c.Symbol)] = true
+				syms = append(syms, c.Symbol)
 			}
-			st.sl20, st.sl20AsOf, st.sl20Err = set, time.Now(), ""
+			st.sl20, st.sl20AsOf, st.sl20Err = screener.SL20Lines(syms), time.Now(), ""
 		}
 	}
 	if st.sl20 != nil {
@@ -212,6 +212,7 @@ func (s *MarketStore) ScreenerRows(ctx context.Context) ([]screener.Row, screene
 		own = s.capitalOwnership
 	}
 	rows := s.buildScreenerRows(ext, growth, sl20, own)
+	sc.FinancialsSince = screener.RecentFinancialsSince(rows, sc.Now)
 	st.rows, st.rowsCtx, st.rowsBuilt = rows, sc, time.Now()
 	return rows, sc
 }

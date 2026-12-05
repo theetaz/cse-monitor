@@ -1,11 +1,21 @@
 package screener
 
-import "time"
+import (
+	"fmt"
+	"time"
+)
 
 // Recent-activity windows for the announcement and financials presets.
 const (
 	RecentAnnouncementDays = 7
 	RecentFinancialDays    = 14
+	// Outside the reporting season few companies file in 14 days; the recent-financials window
+	// then widens to the 45 days listed companies have to publish interim statements.
+	RecentFinancialsMin       = 20
+	RecentFinancialSeasonDays = 45
+	// MostActiveTop caps the most-active preset: CSE's trade summary lists only the lines that
+	// traded in the latest session, so "turnover above zero" alone is nearly the whole market.
+	MostActiveTop = 30
 )
 
 // Preset is a built-in screener section.
@@ -16,6 +26,7 @@ type Preset struct {
 	Description string
 	metric      string // rows without this metric are counted as excluded n/a
 	sort, dir   string
+	top         int // keep only the first top rows in the preset's own order (0 = all)
 	match       func(*Row, Context) bool
 	available   func(Context) (bool, string)
 }
@@ -40,6 +51,10 @@ func (p Preset) Info(ctx Context) PresetInfo {
 	if p.available != nil {
 		info.Available, info.Unavailable = p.available(ctx)
 	}
+	if p.ID == "financials" && ctx.FinancialsSince != "" && !within(ctx.FinancialsSince, ctx.Now, RecentFinancialDays) {
+		info.Description = fmt.Sprintf("Companies that filed financial statements since %s: fewer than %d filed in the last %d days, so the window covers the latest reporting season (up to %d days, the interim filing deadline).",
+			ctx.FinancialsSince, RecentFinancialsMin, RecentFinancialDays, RecentFinancialSeasonDays)
+	}
 	if p.ID == "sl20" {
 		info.Source = "CSE S&P SL20 constituent list (cse.lk Indices page)"
 		if ctx.SL20AsOf != "" {
@@ -63,7 +78,7 @@ var activitySignals = []string{"turnover_surge", "volume_spike", "new_52w_high",
 var Presets = []Preset{
 	{ID: "all", Label: "All stocks", Group: "market", Description: "Every listed security.", sort: "turnover", dir: "desc",
 		match: func(*Row, Context) bool { return true }},
-	{ID: "sl20", Label: "S&P SL20", Group: "market", Description: "Current constituents of the S&P Sri Lanka 20 index, as published by CSE.",
+	{ID: "sl20", Label: "S&P SL20", Group: "market", Description: "Current constituents of the S&P Sri Lanka 20 index, as published by CSE: one row per company (the voting line where both share classes are in the index).",
 		sort: "marketCap", dir: "desc",
 		match: func(r *Row, _ Context) bool { return r.SL20 },
 		available: func(c Context) (bool, string) {
@@ -76,7 +91,9 @@ var Presets = []Preset{
 		match: func(r *Row, _ Context) bool { return r.Pct > 0 }},
 	{ID: "losers", Label: "Top losers", Group: "market", Description: "Down today.", sort: "pct", dir: "asc",
 		match: func(r *Row, _ Context) bool { return r.Pct < 0 }},
-	{ID: "active", Label: "Most active", Group: "market", Description: "Traded today, by turnover.", sort: "turnover", dir: "desc",
+	{ID: "active", Label: "Most active", Group: "market",
+		Description: fmt.Sprintf("The %d most traded securities by turnover in the latest session (today while the market is open, otherwise the last trading day).", MostActiveTop),
+		sort:        "turnover", dir: "desc", top: MostActiveTop,
 		match: func(r *Row, _ Context) bool { return r.Turnover > 0 }},
 	{ID: "turnover_surge", Label: "Turnover surge", Group: "activity",
 		Description: "Turnover today at least 3× the median of the previous 20 stored sessions (and at least LKR 1M).",
@@ -98,7 +115,12 @@ var Presets = []Preset{
 		match: func(r *Row, c Context) bool { return within(r.LastAnnouncement, c.Now, RecentAnnouncementDays) }},
 	{ID: "financials", Label: "Recent financials", Group: "events",
 		Description: "Companies that filed financial statements in the last 14 days.", sort: "lastFinancial", dir: "desc",
-		match: func(r *Row, c Context) bool { return within(r.LastFinancial, c.Now, RecentFinancialDays) }},
+		match: func(r *Row, c Context) bool {
+			if c.FinancialsSince != "" {
+				return len(r.LastFinancial) >= 10 && r.LastFinancial[:10] >= c.FinancialsSince
+			}
+			return within(r.LastFinancial, c.Now, RecentFinancialDays)
+		}},
 	{ID: "top_dy", Label: "Top dividend yield", Group: "value", Description: "Highest trailing dividend yield.",
 		metric: "dividendYield", sort: "dividendYield", dir: "desc",
 		match: func(r *Row, _ Context) bool { return r.DividendYield != nil && *r.DividendYield > 0 }},
@@ -114,6 +136,35 @@ var Presets = []Preset{
 		match: func(r *Row, _ Context) bool {
 			return (r.PEVerdict != nil && r.PEVerdict.Label == "cheap") || (r.PBVerdict != nil && r.PBVerdict.Label == "cheap")
 		}},
+}
+
+// RecentFinancialsSince is the first day of the recent-financials window: the last
+// RecentFinancialDays days, or the reporting season (RecentFinancialSeasonDays) when fewer than
+// RecentFinancialsMin companies filed in that time.
+func RecentFinancialsSince(rows []Row, now time.Time) string {
+	if now.IsZero() {
+		return ""
+	}
+	short := now.AddDate(0, 0, -RecentFinancialDays).Format("2006-01-02")
+	n := 0
+	for i := range rows {
+		if d := rows[i].LastFinancial; len(d) >= 10 && d[:10] >= short {
+			n++
+		}
+	}
+	if n >= RecentFinancialsMin {
+		return short
+	}
+	return now.AddDate(0, 0, -RecentFinancialSeasonDays).Format("2006-01-02")
+}
+
+// keepTop orders a preset's rows by its own sort and keeps the first p.top of them.
+func (p Preset) keepTop(rows []Row) []Row {
+	if p.top <= 0 || len(rows) <= p.top {
+		return rows
+	}
+	SortRows(rows, p.sort, p.dir)
+	return rows[:p.top]
 }
 
 // PresetByID finds a preset.
@@ -137,6 +188,9 @@ func PresetCatalog(rows []Row, ctx Context) []PresetInfo {
 				if p.match(&rows[i], ctx) {
 					n++
 				}
+			}
+			if p.top > 0 && n > p.top {
+				n = p.top
 			}
 			info.Count = &n
 		}

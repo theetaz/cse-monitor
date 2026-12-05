@@ -1,4 +1,5 @@
 import { BreadthPanel } from "./BreadthPanel";
+import { ForeignFlowsPanel } from "./ForeignFlowsPanel";
 import { LiquidityPanel, RotationPanel, VolatilityPanel } from "./InternalsPanels";
 import { MarketStatsPanel } from "./MarketStatsPanel";
 import { SentimentGaugePanel } from "./SentimentGaugePanel";
@@ -24,14 +25,18 @@ export function MarketInternalsView() {
   );
 }
 
-/** Turnover (MA6) beside CSE daily market statistics and foreign flow (MA9). */
+/**
+ * Turnover (MA6) beside CSE daily market statistics and foreign flow (MA9),
+ * then per-stock net foreign buyers and sellers (O3) across the full width.
+ */
 export function TurnoverFlowsView() {
   return (
-    <div className="@container">
+    <div className="@container flex flex-col gap-2">
       <div className="grid grid-cols-1 gap-2 @5xl:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
         <TurnoverPanel />
         <MarketStatsPanel />
       </div>
+      <ForeignFlowsPanel />
     </div>
   );
 }

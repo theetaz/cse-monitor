@@ -2,7 +2,7 @@
 
 Investigation date: 5 December 2026. This note records what was checked,
 what the terms say, and what was built or deliberately left out for matrix
-rows C11, MA11, MA12, MA18 and X8 of `FEATURE_GAP_ANALYSIS.md`.
+rows C11, MA11, MA12, MA18, X8 and O3 of `FEATURE_GAP_ANALYSIS.md`.
 
 ## C11 Order-book depth and buy/sell volume: not built
 
@@ -114,3 +114,50 @@ rating, target, price at call, date, horizon, source link, note). The calls
 are private to the user (table `broker_calls`, scoped by user id), shown on
 the stock profile with upside to target and the move since the call, and
 labelled "not verified and not advice".
+
+## O3 Per-stock foreign holding: built (daily, from collection start)
+
+| Item | Detail |
+|---|---|
+| Source | CSE "Daily Market Movements" report, listed by `POST https://www.cse.lk/api/cseDailyNew` and downloaded from `cdn.cse.lk/upload_report_file/…pdf` |
+| What is read | Section 02 (per-security trading summary: board, close, turnover, last traded date, CDS quantity and **Foreign Holding** in shares) and section 05 (listed shares per company) |
+| Published | Each trading day after the close; the six reports checked were uploaded between 16:27 and 17:12 Asia/Colombo |
+| Retention | `cseDailyNew` lists only the latest six reports and CSE keeps no public archive, so history exists only from the day collection started (first stored report: 27 November 2026) |
+| Size | About 25 MB and 290 security rows per report; downloads are capped at 80 MB |
+| Requests | `foreign-holdings` runs every 30 minutes from 17:00 to 20:59 on trading days and `foreign-holdings-catchup` at 08:45 and on start; each run makes at most one list request plus one PDF per report not yet stored, through `cse.SharedLimiter()`, and none once the day's report is stored |
+
+How the figure is built:
+
+- The PDF is converted with `pdftotext -layout` and sections 02 and 05 are
+  parsed. Rows wrapped over several lines and rows with missing columns are
+  handled; a report with fewer than 100 rows is rejected as truncated.
+- Rows carry only a short name, so each is mapped to a symbol: a manual
+  override, then same-day turnover and close against the trade summary,
+  then the symbol used for that name in earlier reports, then name plus
+  listed shares against the security master, then a unique listed-share
+  count, then name alone. Unmatched rows are stored with the reason. On
+  the six reports collected, 1,745 of 1,746 rows were mapped.
+- Foreign % = foreign shares ÷ listed shares (section 05), not ÷ CDS
+  quantity. Quality flags: `negative` (CSE prints a negative holding; the %
+  is withheld), `exceeds_listed`, `no_listed`, and `above_cds` (foreign
+  shares above the CDS quantity, which happens for stocks with large
+  holdings outside the CDS; the % is still shown).
+- Net foreign flow = day-over-day change in foreign shares × that day's
+  close, summed over 1, 5 or 20 stored reports. A change in listed shares
+  (split, bonus, rights) is treated as a corporate action and left out.
+  Holdings move when trades settle and with off-market transfers, so the
+  sum does not equal the foreign purchases minus sales in CSE's market
+  summary (on 4 December 2026: −LKR 56.8 million against +LKR 11.1 million).
+- The stock profile, screener and capital line use this figure when the
+  latest row is at most 10 days old and fall back to the quarterly top-20
+  lower bound otherwise; every value carries its source (`cse_daily` or
+  `top20_estimate`) and as-of date.
+
+Terms: the same Terms and Conditions of Use apply (see C11 above). They
+allow personal, non-commercial viewing and forbid storing CSE content "in
+an electronic retrieval system", caching it, and republishing or
+redistributing it. Collecting and storing these figures is therefore
+suitable only for a private, self-hosted deployment. Republishing them
+publicly, through a deployment open to others or the API, needs written
+permission from CSE. The public company pages (`/c/{symbol}`) do not show
+them.

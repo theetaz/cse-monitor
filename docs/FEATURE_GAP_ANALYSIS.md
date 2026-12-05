@@ -531,15 +531,15 @@ Goal: things Pal does not have and a single-market terminal can do well.
 
 ## 8. Status after Phases 1–4 (2026-12-05)
 
-Re-scored on 2026-12-05 against branch `feature/p4-integration`, which has every Phase 1 to 4 workstream merged except the Sinhala and Tamil UI. Row U13 was updated after the Sinhala and Tamil work merged. The method follows section 7: source reading of `backend/` and `web/src`, the route table, and read-only SQL on a database restored from the 2026-12-05 seed dump. The status rules are unchanged: a stub is MISSING, and a feature that works but is limited by data its sources do not publish stays PARTIAL. Evidence paths are relative to `backend/internal/` or `web/src/components/` unless they name another top-level folder.
+Re-scored on 2026-12-05 against branch `feature/p4-integration`, which has every Phase 1 to 4 workstream merged except the Sinhala and Tamil UI. Rows U13 and O3 were updated after later work merged. The method follows section 7: source reading of `backend/` and `web/src`, the route table, and read-only SQL on a database restored from the 2026-12-05 seed dump. The status rules are unchanged: a stub is MISSING, and a feature that works but is limited by data its sources do not publish stays PARTIAL. Evidence paths are relative to `backend/internal/` or `web/src/components/` unless they name another top-level folder.
 
 ### 8.1 Summary
 
-- **Counts.** Of 176 rows, 163 are FULL (93%), 12 PARTIAL (7%) and 1 MISSING (1%), against 24 / 84 / 68 on 2026-12-04. 145 rows changed status; none moved down.
-- **Against Pal.** Of the 138 rows Pal offers: FULL 126, PARTIAL 11, MISSING 1 (was 17 / 68 / 53).
-- **Against Fincept.** Of the 129 rows that apply to the CSE: FULL 122, PARTIAL 6, MISSING 1 (was 20 / 66 / 43).
+- **Counts.** Of 176 rows, 164 are FULL (93%), 11 PARTIAL (6%) and 1 MISSING (1%), against 24 / 84 / 68 on 2026-12-04. 145 rows changed status; none moved down. O3 moved from PARTIAL to FULL after the re-score, when daily per-stock foreign holding collection was added.
+- **Against Pal.** Of the 138 rows Pal offers: FULL 127, PARTIAL 10, MISSING 1 (was 17 / 68 / 53).
+- **Against Fincept.** Of the 129 rows that apply to the CSE: FULL 123, PARTIAL 5, MISSING 1 (was 20 / 66 / 43).
 - **Data coverage is no longer the blocker.** In the seed database all 288 traded symbols have a year of daily bars, stored technicals and parsed filing facts; 258 have top-20 shareholder tables (4.6 quarters each on average); 302 share lines have dividend metrics; 22 indices have a year of closes. The coverage figures in section 1 (45, 22, 11 and 1 stocks) no longer apply.
-- **What remains** is limited by what CSE and other Sri Lankan sources publish (history depth, order-book depth, per-stock foreign holding, broker ratings), by parser scope (ratio breadth, segment revenue), by a few UI gaps (in-app PDF viewer, a phone layout, chart PNG and chat PDF export) and by the Sinhala and Tamil UI, which is on a separate branch. See 8.4.
+- **What remains** is limited by what CSE and other Sri Lankan sources publish (history depth, order-book depth, broker ratings), by parser scope (ratio breadth, segment revenue), by a few UI gaps (in-app PDF viewer, a phone layout, chart PNG and chat PDF export) and by the Sinhala and Tamil UI, which is on a separate branch. See 8.4.
 
 ### 8.2 Scorecard by category
 
@@ -551,7 +551,7 @@ Re-scored on 2026-12-05 against branch `feature/p4-integration`, which has every
 | 4. Stock profile | 12 | 10 | 2 | 0 | 2 / 7 / 3 |
 | 5. Fundamentals and valuation | 12 | 10 | 2 | 0 | 0 / 3 / 9 |
 | 6. Charting and technicals | 11 | 10 | 0 | 1 | 2 / 5 / 4 |
-| 7. Ownership, crossings, director dealings | 10 | 9 | 1 | 0 | 0 / 8 / 2 |
+| 7. Ownership, crossings, director dealings | 10 | 10 | 0 | 0 | 0 / 8 / 2 |
 | 8. Announcements, filings, calendar | 8 | 7 | 1 | 0 | 3 / 4 / 1 |
 | 9. AI | 13 | 12 | 1 | 0 | 1 / 8 / 4 |
 | 10. Portfolio, watchlists, simulation | 14 | 14 | 0 | 0 | 1 / 6 / 7 |
@@ -560,7 +560,7 @@ Re-scored on 2026-12-05 against branch `feature/p4-integration`, which has every
 | 13. News and sentiment | 9 | 9 | 0 | 0 | 0 / 5 / 4 |
 | 14. Workspace and UX | 16 | 14 | 2 | 0 | 6 / 4 / 6 |
 | 15. Platform, accounts, access | 8 | 6 | 2 | 0 | 2 / 3 / 3 |
-| **Total** | **176** | **163** | **12** | **1** | 24 / 84 / 68 |
+| **Total** | **176** | **164** | **11** | **1** | 24 / 84 / 68 |
 
 ### 8.3 Row-by-row status
 
@@ -605,14 +605,14 @@ Re-scored on 2026-12-05 against branch `feature/p4-integration`, which has every
 |---|---|---|---|---|
 | S1 | Full-universe quote table | FULL | FULL |  |
 | S2 | Technical columns (sparkline, RSI, returns, SMA gap, ATR, beta, MACD, Bollinger, 52-week position, golden/death cross, VWAP) | PARTIAL | FULL | 1W to 1Y returns, SMA gaps, ATR, beta, MACD, Bollinger %B, 52-week position, crosses and VWAP gap (`screener/metrics.go`). |
-| S3 | Fundamental columns (EPS and NAV with YoY, P/E, P/B, ROE, DY, foreign %, float proxy) | PARTIAL | FULL | EPS/NAV with YoY, P/E, P/B, ROE, DY, float proxy and foreign % (a top-20 lower bound, labelled) (`screener/metrics.go`). |
+| S3 | Fundamental columns (EPS and NAV with YoY, P/E, P/B, ROE, DY, foreign %, float proxy) | PARTIAL | FULL | EPS/NAV with YoY, P/E, P/B, ROE, DY, float proxy and foreign % (from the CSE daily report when recent, else a top-20 lower bound, with its source shown) (`screener/metrics.go`). |
 | S4 | Plain-language verdict chips (Cheap / Fair / High vs sector) | PARTIAL | FULL | Verdict chips against official sector medians (`GET /screener/sector-medians`, `screener/medians.go`). |
 | S5 | View modes and column packs / configurable columns | MISSING | FULL | Column picker, packs and saved preferences (`screener/ColumnPicker.tsx`, `GET /screener/prefs`). |
 | S6 | Preset sections (SL20, turnover surge, crossings, foreign, announcements, financials, top DY, best P/E, best P/B) | PARTIAL | FULL | Server presets incl. SL20, turnover surge, unusual activity, crossings, SMA crosses, announcements, financials, top DY, best P/E and P/B, cheap vs sector (`screener/presets.go`). |
 | S7 | Sector filter | PARTIAL | FULL | Official sectors (D1). |
 | S8 | Custom saved sections with range filters | PARTIAL | FULL | Server-side query with excluded-for-missing-data counts (`GET /screener/query`). |
 | S9 | Weighted Smart Sort across many metrics | PARTIAL | FULL | User-weighted Smart Sort (`screener/SmartSortPanel.tsx`). |
-| S10 | Turnover surge and unusual-activity signals | PARTIAL | FULL | Turnover surge, volume spike and unusual-activity signals (`screener/signals.go`). No per-stock foreign-flow signal: CSE does not publish one. |
+| S10 | Turnover surge and unusual-activity signals | PARTIAL | FULL | Turnover surge, volume spike and unusual-activity signals (`screener/signals.go`), plus per-stock net foreign flow over 1D, 5D and 20D (LKR and % of listed shares) from the CSE daily report (`screener/metrics.go`). |
 | S11 | Multi-symbol paste and fuzzy name search | PARTIAL | FULL | Fuzzy search and pasted symbol lists (`screener/search.go`). |
 | S12 | Result actions: export CSV, add to watchlist, open in profile | PARTIAL | FULL | CSV export (`screener/csv.ts`), watchlist add and profile link. |
 | S13 | Rule-based end-of-day technical scanner | MISSING | FULL | Rule-based end-of-day scanner with saved rules and runs (`scanner/`, `GET /scanner/*`, `eod-scans` job). |
@@ -625,7 +625,7 @@ Re-scored on 2026-12-05 against branch `feature/p4-integration`, which has every
 | P2 | Header KPIs: EPS, P/E, NAV, P/B, ROE, DY on TTM basis | PARTIAL | FULL | TTM basis from D6 and D7. |
 | P3 | Company detail: 52-week range, beta, market cap, ISIN | FULL | FULL |  |
 | P4 | Board of directors | FULL | FULL |  |
-| P5 | Capital line: float proxy and foreign holding value and % | MISSING | FULL | Float proxy and foreign holding from top-20 tables, labelled as estimates (`holders/matrix.go`, `holders/public_holding.go`). |
+| P5 | Capital line: float proxy and foreign holding value and % | MISSING | FULL | Float proxy from top-20 tables, labelled as an estimate (`holders/matrix.go`, `holders/public_holding.go`). Foreign holding % and value from the CSE daily report, with the top-20 lower bound as a labelled fallback (`store/foreign_holdings.go`). |
 | P6 | Filings sidebar with YoY chips and an in-app PDF viewer | PARTIAL | PARTIAL | YoY chips for every parsed filing; no in-app PDF viewer (filings open on cdn.cse.lk). |
 | P7 | Per-stock news and updates sidebar | PARTIAL | FULL | Company news tagged through the name resolver (`news/StockNewsPanel.tsx`, `GET /stocks/{symbol}/news`). |
 | P8 | Per-stock notes | MISSING | FULL | `research/StockNotes.tsx`, `GET /notes`. |
@@ -673,7 +673,7 @@ Re-scored on 2026-12-05 against branch `feature/p4-integration`, which has every
 |---|---|---|---|---|
 | O1 | Shareholder matrix per stock, quarter by quarter | PARTIAL | FULL | Quarter-by-quarter matrix (`holders/matrix.go`, `GET /stocks/{symbol}/ownership`). |
 | O2 | Concentration and holder-type split | PARTIAL | FULL | Holder categories from a resolved-entity classifier (`holders/category.go`). |
-| O3 | Foreign holding tracker per stock (weekly, valued in LKR) | MISSING | PARTIAL | Foreign holding is a lower bound from foreign-classified top-20 rows each quarter; CSE publishes no per-stock weekly foreign holding. |
+| O3 | Foreign holding tracker per stock (weekly, valued in LKR) | MISSING | FULL | True per-stock foreign holding collected each trading day from the Foreign Holding column of CSE's Daily Market Movements report: % of listed shares, LKR value, net foreign flow over 1D/5D/20D and top net buyers and sellers (`foreign/`, `foreign-holdings` job, `GET /stocks/{symbol}/foreign-holding`, `GET /market/foreign-flows`, `internals/ForeignFlowsPanel.tsx`). History starts when collection started; CSE keeps no archive. |
 | O4 | Market-wide shareholder search | PARTIAL | FULL | Search across every parsed company (`holders/search.go`, `GET /ownership/holders`). |
 | O5 | Holder profile: estimated portfolio value, trend, export | PARTIAL | FULL | Profile with value trend from each quarter's holdings and CSV export (`holders/trajectory.go`, `GET /investors/export`). |
 | O6 | Market-level concentration history | MISSING | FULL | `GET /ownership/concentration-history`, `ownership/MarketConcentration.tsx`. |
@@ -823,7 +823,6 @@ Re-scored on 2026-12-05 against branch `feature/p4-integration`, which has every
 
 - **C11 Order-book depth (MISSING).** CSE shows the depth ladder only to signed-in users of its own site, and collecting it centrally for every user of a deployment would bypass that gate. Without a licensed feed or written permission from CSE there is no lawful source (`docs/PHASE4_DATA_SOURCES.md`), so the item is left out rather than scraped.
 - **D2 Price history depth (PARTIAL).** CSE's chart API returns about one year of daily bars and no open price. Older history can be loaded from CSV files with `backfill candles-csv`; nothing longer is fetched.
-- **O3 Foreign holding tracker (PARTIAL).** CSE publishes market-wide foreign flow (used in MA6 and MA9) but no per-stock foreign holding. The per-stock figure is a lower bound from foreign-classified rows in each quarter's top-20 table, so it is quarterly, not weekly.
 - **X8 Broker ratings (PARTIAL).** CSE brokers do not publish ratings in a public feed. Users can keep their own log of broker calls; nothing is aggregated or invented.
 
 **Limited by parser scope**

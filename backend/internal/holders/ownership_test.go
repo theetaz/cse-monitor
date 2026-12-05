@@ -3,6 +3,7 @@ package holders
 import (
 	"math"
 	"os"
+	"strings"
 	"testing"
 )
 
@@ -57,6 +58,20 @@ func TestForeignSignalKeepsLocalNamesLocal(t *testing.T) {
 		if ok && n != "Japan Lanka Trading Co (Pvt) Ltd " {
 			t.Errorf("ForeignSignal(%q) = true (%s), want false", n, why)
 		}
+	}
+}
+
+func TestForeignSignalSARL(t *testing.T) {
+	// "SARL" without dots was missed: Philip Morris Brand SARL holds 8.32% of CTC.
+	for _, n := range []string{"PHILIP MORRIS BRAND SARL", "Philip Morris Brand S.A.R.L.", "Example Holdings S.a.r.l"} {
+		if ok, why := ForeignSignal(Resolve(n)); !ok {
+			t.Errorf("ForeignSignal(%q) = false, want true", n)
+		} else if !strings.Contains(why, "legal form") {
+			t.Errorf("ForeignSignal(%q) rule %q", n, why)
+		}
+	}
+	if ok, why := ForeignSignal(Resolve("Mr S A R Lokuge")); ok {
+		t.Errorf("initials matched as SARL: %s", why)
 	}
 }
 

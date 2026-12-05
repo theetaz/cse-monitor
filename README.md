@@ -39,7 +39,7 @@ The web terminal has 17 desks, reachable from the left rail, the command palette
 - **Screener** with server-side filters over technical, fundamental, ownership and activity metrics (returns 1W to 1Y, RSI, SMA gaps, ATR, MACD, Bollinger %B, beta, 52-week position, SMA 50/200 crosses, VWAP gap, EPS and NAV with YoY, P/E, P/B, ROE, DY, float proxy, foreign holding). Each column shows its coverage (for example `P/E 270/288`), and the result bar says how many stocks a filter excluded only because the value is missing.
 - Presets (S&P SL20 constituents, gainers, losers, most active, turnover surge, unusual activity, crossings, SMA crosses, recent announcements and financials, top dividend yield, best P/E and P/B, cheap against the sector), column packs and saved column choices, verdict chips against official sector medians, a user-weighted Smart Sort, saved custom sections, fuzzy search and pasted symbol lists, and CSV export.
 - Sector treemap heat map (by market cap or turnover, fullscreen) on the official CSE sectors, and Market Insights (turnover surge, crossings history, shareholder search).
-- Market internals: breadth with % above moving averages, liquidity, volatility and rotation, daily turnover with crossing and foreign-flow layers and intraday turnover, CSE daily market statistics (net foreign flow, market P/E, P/B, DY), a sector fundamentals table and a heuristic sentiment gauge.
+- Market internals: breadth with % above moving averages, liquidity, volatility and rotation, daily turnover with crossing and foreign-flow layers and intraday turnover, CSE daily market statistics (net foreign flow, market P/E, P/B, DY), per-stock top net foreign buyers and sellers over 1D/5D/20D, a sector fundamentals table and a heuristic sentiment gauge.
 
 ### Dashboard (`DASH`)
 
@@ -57,7 +57,7 @@ Open with `/?stock=JKH.N0000`. A three-pane workstation:
   - **Signals:** server-computed technical signals (RSI, MACD, Bollinger, SMA, support and resistance). Descriptive, not trading signals.
   - **Financials:** quarterly, TTM and annual series from parsed statements, a ratio library with corporate, bank and insurer sets, DuPont analysis, dividend history and cash flow.
   - **Valuation:** Graham number and revised Graham value with margin of safety, a bear/base/bull DCF calculator using the CBSL risk-free rate, safety and consistency metrics, and valuation against the official sector median.
-  - **Shareholders:** the top-20 matrix quarter by quarter, concentration and holder categories, float proxy and foreign holding (a lower bound), and director dealings.
+  - **Shareholders:** the top-20 matrix quarter by quarter, concentration and holder categories, float proxy, daily foreign holding from the CSE Daily Market Movements report (% of listed shares, LKR value, net 1D/5D/20D flow and a daily series; the quarterly top-20 lower bound is the fallback), and director dealings.
   - **Peers:** peers in the same official sector with a valuation matrix against sector medians.
   - **Studies:** seasonality and the price reaction around each filing and result.
 - **Right rail:** announcements with symbol tags and heuristic labels, company news matched through the name resolver, and private notes.
@@ -285,6 +285,7 @@ go run ./cmd/backfill ownership                            # older top-20 tables
 go run ./cmd/backfill research-factors                     # USD/LKR, policy rate and Brent for the scenario engine
 go run ./cmd/backfill econ-calendar                        # CBSL, DCS and PDMO release schedules
 go run ./cmd/backfill world                                # FX board, commodities, food, tourism, trade
+go run ./cmd/backfill foreign                              # foreign holding from the CSE daily reports CSE still lists
 ```
 
 | Subcommand | What it does | Upstream requests (default flags) |
@@ -308,6 +309,7 @@ go run ./cmd/backfill world                                # FX board, commoditi
 | `econ-calendar` | CBSL, DCS and PDMO release schedules | About 9 (no CSE) |
 | `world` | CBSL TT rates, FRED indices, World Bank commodities, WFP food prices, CBSL WEI tourism, UN Comtrade (`-only`) | About 25 (no cse.lk) |
 | `storage` | Database and table sizes, hypertable chunks, compression ratio and policies (`--json`, `--top`) | 0 |
+| `foreign` | Foreign holding per stock from the CSE Daily Market Movements reports still listed (CSE keeps about the last six; there is no archive). `-pdf` or `-text` with `-date` ingests a local file instead | One list plus one PDF (about 25 MB) per report not yet stored: up to 7 |
 
 Price history is stored in TimescaleDB hypertables with yearly chunks and compression; per-minute intraday samples are kept for 14 days by a retention policy. The layout, policies, growth estimate and how to check them are in [docs/STORAGE.md](docs/STORAGE.md).
 
@@ -329,6 +331,8 @@ Jobs run in Asia/Colombo time on the CSE trading calendar (weekdays minus CSE ho
 | `market-internals` | 15:50 weekdays, and on start | Recompute breadth, liquidity, volatility and rotation | 0 |
 | `eod-scans` | 16:00, trading days | After-close scanner rules and workflows | 0 |
 | `market-stats-retry` | 17:30, trading days | Retry of the market statistics fetch | 1 |
+| `foreign-holdings` | Every 30 minutes 17:00–20:59, trading days, until the day's report is stored | Foreign holding per stock from the CSE Daily Market Movements report; retries until about 21:00 | 1 list plus 1 PDF per missing report; 0 once stored |
+| `foreign-holdings-catchup` | 08:45 daily, and on start | Store any listed daily report that is still missing | As above |
 | `refdata-secmaster` | 18:00 weekdays | Refresh the security master (details older than 7 days) | About 1 per stale company |
 | `dividends-recent` | 18:15 weekdays | Dividends for companies with new dividend announcements | Per new notice |
 | `filings` | 19:00 weekdays | Parse new interim filings for every listed symbol | One list per company plus new PDFs |
@@ -480,7 +484,7 @@ Seven tabs over the same API: `1` Market, `2` Sectors, `3` Screener (server pres
 
 ## MCP server for AI agents
 
-The backend serves the [Model Context Protocol](https://modelcontextprotocol.io) at `/api/v1/mcp` (streamable HTTP, JSON-RPC). Twenty read-only tools cover quotes, search, profiles, the screener and presets, financials, ownership and holder search, director dealings, dividends, the events calendar, macro, market internals, economics, news, announcements and charts; with the `portfolio:read` scope, `my_portfolios` and `my_watchlists`. Agents authenticate with personal API tokens (`csm_…`) created under **AI desk → Connect agents**.
+The backend serves the [Model Context Protocol](https://modelcontextprotocol.io) at `/api/v1/mcp` (streamable HTTP, JSON-RPC). Twenty-one read-only tools cover quotes, search, profiles, the screener and presets, financials, ownership, daily foreign holding and flows, holder search, director dealings, dividends, the events calendar, macro, market internals, economics, news, announcements and charts; with the `portfolio:read` scope, `my_portfolios` and `my_watchlists`. Agents authenticate with personal API tokens (`csm_…`) created under **AI desk → Connect agents**.
 
 `backend/cmd/mcp` is a stdio binary for clients that only start local servers: with `CSE_MONITOR_URL` it forwards to a running server, without it it runs the tools in-process against `DATABASE_URL` (`make mcp`).
 
@@ -492,7 +496,7 @@ Set-up for Claude Desktop, Claude Code, Cursor and others, scopes, limits and th
 
 | Source | Used for |
 |---|---|
-| CSE (`cse.lk/api/*`, company pages, `cdn.cse.lk` PDFs) | Quotes, indices, trade summary and crossings, charts, announcements and notices, company details and boards, the security master, daily market statistics, interim and annual filings |
+| CSE (`cse.lk/api/*`, company pages, `cdn.cse.lk` PDFs) | Quotes, indices, trade summary and crossings, charts, announcements and notices, company details and boards, the security master, daily market statistics, the Daily Market Movements report (per-stock foreign holding, collected each trading day from the start of collection), interim and annual filings |
 | Central Bank of Sri Lanka | Policy rates and their history, USD/LKR indicative spot, TT rates for nine currencies, Weekly Economic Indicators (Treasury quotes, AWPR, reserves, tourism, food inflation), release calendar |
 | Department of Census and Statistics, PDMO | NCPI, release and auction calendars |
 | FRED (St. Louis Fed) | Brent crude, world equity indices, INR |
@@ -515,7 +519,7 @@ These outputs are rules of thumb or estimates and are labelled as such in the ap
 
 - **Scores and labels:** the Smart Score, the Signals tab, announcement bullish/bearish labels, screener verdict chips, activity signals, the sentiment gauge, news sentiment, the policy risk index and diversification flags.
 - **Projected dates:** probable future events are fixed offsets (+3, +6, +12 months) from the latest disclosure; some economic-calendar dates are estimated from past schedules.
-- **Ownership estimates:** foreign holding is a lower bound from foreign-classified top-20 rows; the float proxy comes from top-20 tables and stated public holding; investor wealth is a lower bound over parsed companies.
+- **Ownership estimates:** where no recent CSE daily report row exists, foreign holding falls back to a lower bound from foreign-classified top-20 rows, labelled as such; net foreign flow per stock is the day-over-day change in CSE's foreign holding figure valued at the close, which moves on settlement and off-market transfers, so it does not match the market summary's foreign buying and selling; the float proxy comes from top-20 tables and stated public holding; investor wealth is a lower bound over parsed companies.
 - **Crossings value:** exact when summed from the CSE trade tape, otherwise volume × last price, marked `EST.`.
 - **Models:** the scenario engine (linear sensitivities from weekly co-movement in a short sample, with low-confidence and extrapolation notes), stress tests (betas, hypothetical shocks), Monte Carlo, the optimiser, Graham values, the DCF calculator (its equity risk premium is a stated assumption) and the safety metrics.
 - **Simulation:** paper trading assumes a 10% price band (CSE does not publish the figure); backtests ignore market impact beyond the liquidity limit.
@@ -529,9 +533,9 @@ All routes are under `/api/v1`; `GET /api/v1/stream` is the SSE stream. Main gro
 
 | Area | Routes |
 |---|---|
-| Market | `market/{overview,stocks,sectors,movers,coverage,breadth,internals,stats,turnover,sentiment,sector-fundamentals}`, `indices`, `indices/{code}/history` |
+| Market | `market/{overview,stocks,sectors,movers,coverage,breadth,internals,stats,turnover,sentiment,sector-fundamentals,foreign-flows}`, `indices`, `indices/{code}/history` |
 | Screener | `screener/{query,metrics,presets,sector-medians,prefs,sections}`, `scanner/*` |
-| Stocks | `stocks/{symbol}/{profile,candles,financials,valuation,fundamentals,dividends,filing-facts,ownership,peers,news,ai/summary,ai/facts}`, `charts/{symbol}{,/events,/signals,/drawings,/ai-read}`, `charts/compare`, `compare` |
+| Stocks | `stocks/{symbol}/{profile,candles,financials,valuation,fundamentals,dividends,filing-facts,ownership,foreign-holding,peers,news,ai/summary,ai/facts}`, `charts/{symbol}{,/events,/signals,/drawings,/ai-read}`, `charts/compare`, `compare` |
 | Filings and refdata | `filings/review`, `refdata/{securities,resolve}`, `announcements/{labelled,label-rules}` |
 | Ownership | `ownership/{holders,graph,interlocks,concentration-history}`, `investors/{leaderboard,profile,export}`, `insiders/dealings` |
 | Calendar and macro | `calendar/{events,events.ics,feed,types}`, `macro/{cbsl,ticker,calendar,calendar.ics}`, `intel/{economics,yields,geopolitics}`, `world/{board,food-tourism,trade}` |
@@ -603,7 +607,7 @@ Database-backed tests run when `CSE_TEST_DATABASE_URL` points at a throwaway Pos
 
 ## Known gaps
 
-The feature status against Pal and FinceptTerminal, row by row, is in [docs/FEATURE_GAP_ANALYSIS.md](docs/FEATURE_GAP_ANALYSIS.md) (section 8). In short: price history goes back about one year (CSE's chart window) unless older bars are imported from CSV; per-stock foreign holding is a top-20 lower bound; there is no order-book depth or broker-ratings feed; the ratio library is narrower than Pal's; there is no in-app PDF viewer or phone-specific layout; and the Sinhala and Tamil translations are machine-assisted and awaiting native review, with server error and delivery text still in English.
+The feature status against Pal and FinceptTerminal, row by row, is in [docs/FEATURE_GAP_ANALYSIS.md](docs/FEATURE_GAP_ANALYSIS.md) (section 8). In short: price history goes back about one year (CSE's chart window) unless older bars are imported from CSV; per-stock foreign holding is collected daily but its history starts when collection started; there is no order-book depth or broker-ratings feed; the ratio library is narrower than Pal's; there is no in-app PDF viewer or phone-specific layout; and the Sinhala and Tamil translations are machine-assisted and awaiting native review, with server error and delivery text still in English.
 
 ---
 

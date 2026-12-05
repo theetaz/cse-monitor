@@ -64,6 +64,7 @@ func newScheduler(st *store.MarketStore) *jobs.Scheduler {
 	registerMacroJobs(sched, st)
 	registerResearchJobs(sched, st)
 	registerExtrasJobs(sched, st)
+	registerForeignJobs(sched, st)
 	// Paper orders: fill resting orders on the latest quotes every minute of
 	// the session; company boards (director interlocks) are read weekly.
 	sched.MustAdd("paper-orders", jobs.MustCron("* 9-14 * * 1-5"), st.PaperOrdersJob, jobs.TradingDaysOnly(), jobs.Timeout(time.Minute))

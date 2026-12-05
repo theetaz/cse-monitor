@@ -42,7 +42,11 @@
     "return1Y": "1Y",
     "sma50GapPct": "vs SMA50",
     "sma200GapPct": "vs SMA200",
-    "vwap20GapPct": "vs VWAP20"
+    "vwap20GapPct": "vs VWAP20",
+    "netForeign1dLkr": "Net for. 1D",
+    "netForeign5dLkr": "Net for. 5D",
+    "netForeign20dLkr": "Net for. 20D",
+    "netForeign20dPct": "Net for. 20D %"
   },
   "colTitle": {
     "sector": "Official CSE industry group (from the company profile). Unofficial or ambiguous labels show the raw label in grey.",
@@ -74,7 +78,7 @@
     "roe": "Return on equity (TTM profit ÷ equity)",
     "dividendYield": "Dividend yield on TTM dividends per share, with a verdict against the sector median (higher yield = cheaper)",
     "dpsTtm": "Dividends per share declared over the last twelve months (LKR)",
-    "foreignPct": "Foreign shareholding percent (n/a until an ownership source is connected)",
+    "foreignPct": "Foreign holding: CSE daily report (foreign shares ÷ listed shares) when recent, else a lower-bound estimate from the top-20 table",
     "floatPct": "Free-float proxy (n/a until an ownership source is connected)",
     "signals": "Rule-based activity and technical flags (not recommendations)",
     "lastAnnouncement": "Date of the latest CSE announcement for the issuer",
@@ -87,7 +91,11 @@
     "return1Y": "Return over 1 year",
     "sma50GapPct": "Price above (+) or below (−) the 50-session simple moving average",
     "sma200GapPct": "Price above (+) or below (−) the 200-session simple moving average",
-    "vwap20GapPct": "Price against the 20-session volume-weighted average price"
+    "vwap20GapPct": "Price against the 20-session volume-weighted average price",
+    "netForeign1dLkr": "Net foreign flow on the latest CSE daily report: change in foreign shares × close (LKR)",
+    "netForeign5dLkr": "Net foreign flow over the latest 5 CSE daily reports: change in foreign shares × close (LKR)",
+    "netForeign20dLkr": "Net foreign flow over the latest 20 CSE daily reports: change in foreign shares × close (LKR)",
+    "netForeign20dPct": "Net foreign shares over the latest 20 CSE daily reports as a percentage of listed shares"
   },
   "cross": {
     "golden_cross": "Golden ✕",

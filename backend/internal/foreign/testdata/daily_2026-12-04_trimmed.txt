@@ -1,0 +1,901 @@
+                                                                                                                                         Page 2.13
+                         Daily Market Movements
+                         ༔໵ဓ໠༒༂༇໸໹༁႐໦༁໷໿/ ொ஀୹஄ஐ୹୿ஜ஘୾୲அஜ அ୭அ୷ஜ୷ஂஜ
+                                                                                          12/4/2026
+
+
+01. Daily Crossings Summary
+   No    Company ID   Company Name                 Main Type   Price (Rs.)   Quantity   Turnover (Rs.)
+                      DIGITAL MOBILITY SOLUTIONS
+   1     PKME                                         N          182.00      179,396     32,650,072.00
+                      LANKA PLC
+   2     SAMP         SAMPATH BANK PLC                N          148.00      136,000     20,128,000.00
+
+
+
+
+                                                                                            Page 3.1
+                               Daily Market Movements
+                               ༔໵ဓ໠༒༂༇໸໹༁႐໦༁໷໿/ ொ஀୹஄ஐ୹୿ஜ஘୾୲அஜ அ୭அ୷ஜ୷ஂஜ
+                                                                                                                                         12/4/2026
+
+
+02. Daily Movements on Equity
+                                                             Price
+                                                 Close                 Date Last                          Foreign
+Industry Group   Board   Company Name     Type               Last                   High      Low                      Turnover (Rs.) Quantity in CDS
+                                                 Price                  Traded                            Holding
+                                                            Traded
+AUTOMOBILES &
+                 Main    KELANI TYRES     N       82.50      82.00     12/4/2026    83.50    82.00          846,811         215,886.9      78,872,471
+COMPONENTS
+BANKS            Main    AMANA BANK       N       23.60      23.60     12/4/2026    23.80    23.40      212,015,995         918,490.4     516,278,254
+
+BANKS            Main    CARGILLS BANK    N        7.10       7.10     12/4/2026    7.20      7.00       54,376,968         876,876.6    1,213,017,658
+                         COMMERCIAL
+BANKS            Main                     N      211.00     211.00     12/4/2026   212.00    210.00     264,579,792       5,087,005.3    1,550,044,378
+                         BANK
+                         COMMERCIAL
+BANKS            Main                     X      189.00     189.50     12/4/2026   190.00    189.00       3,612,253       2,430,193.0      96,454,187
+                         BANK
+BANKS            Main    DFCC BANK PLC    N      128.50     128.50     12/4/2026   129.00    127.75      65,070,967       1,014,462.5     448,116,372
+
+BANKS            Main    HDFC             N       73.90      73.80     12/4/2026    76.00    73.70          811,509       2,753,242.0      64,006,520
+
+BANKS            Main    HNB              N      400.25     400.00     12/4/2026   404.50    400.00      21,077,743       5,079,844.8     456,083,617
+
+BANKS            Main    HNB              X      344.50     344.75     12/4/2026   344.75    342.50         803,390       7,341,737.5     110,303,546
+
+BANKS            Main    NAT. DEV. BANK   N      110.75     111.00     12/4/2026   112.00    110.75      74,391,256       2,626,270.5     430,388,014
+
+BANKS            Main    NATIONS TRUST    N      305.00     305.00     12/4/2026   307.00    303.50      46,938,268       6,192,771.8     287,758,044
+
+BANKS            Main    NATIONS TRUST    X      329.50     328.00     12/4/2026   329.00    323.00       6,960,860           7,455.0      44,932,906
+
+BANKS            Main    PAN ASIA         N       51.00      51.00     12/4/2026    52.20    51.00       67,220,998       2,573,537.5     431,475,821
+
+BANKS            Main    SAMPATH          N      148.00     148.75     12/4/2026   149.75    147.75      26,175,148      59,242,618.8    1,152,701,134
+                         SANASA DEV.
+BANKS            Main                     N       42.20      43.00     12/4/2026    43.00    42.00       11,941,224       1,056,189.1     155,682,107
+                         BANK
+BANKS            Main    SEYLAN BANK      N       96.90      96.60     12/4/2026    97.00    96.50        9,138,764         519,117.2     300,532,812
+
+BANKS            Main    SEYLAN BANK      X       69.60      69.50     12/4/2026    69.90    68.80       12,247,472         212,381.2     328,016,467
+
+BANKS            Main    UNION BANK       N       12.10      12.10     12/4/2026    12.40    12.00      840,256,381          99,818.5    1,081,845,154
+
+CAPITAL GOODS    Main    ACCESS ENG SL    N       82.70      83.00     12/4/2026    83.50    82.40        4,688,323       7,155,987.8     999,910,560
+
+CAPITAL GOODS    Main    ACL              N       97.50      97.50     12/4/2026    97.90    97.00        6,974,717       1,669,791.8     705,648,612
+
+CAPITAL GOODS    Main    AITKEN SPENCE    N      150.00     150.25     12/4/2026   150.50    150.00     101,613,533         424,357.3     404,580,720
+
+CAPITAL GOODS    Main    CENTRAL IND.     N      222.75     225.00     12/4/2026   225.00    220.00         131,007         225,796.5      23,986,216
+
+CAPITAL GOODS    Main    DOCKYARD         N      100.25     100.75     12/4/2026   102.00    99.90      202,659,471       6,777,839.5     394,830,111
+
+CAPITAL GOODS    Main    E B CREASY       N       33.60      33.50     12/4/2026    34.00    33.50        1,393,810       1,051,340.9     275,966,480
+
+CAPITAL GOODS    Main    FORT LAND        N       56.70      56.70     12/4/2026    56.70    56.70          879,768              56.7     238,800,230
+
+CAPITAL GOODS    Main    HAYLEYS          N      229.50     229.50     12/4/2026   230.00    228.50      21,694,111       2,115,017.5     701,620,639
+
+CAPITAL GOODS    Main    HEMAS HOLDINGS N         31.70      31.70     12/4/2026    31.80    31.50      145,652,143       1,286,925.0    2,992,804,410
+
+CAPITAL GOODS    Main    JKH              N       18.60      18.70     12/4/2026    18.80    18.40     7,330,425,135     30,321,628.7   17,692,341,209
+
+CAPITAL GOODS    Main    KELANI CABLES    N      103.25     103.00     12/4/2026   106.00    103.00         857,204       2,118,182.0     211,763,220
+
+CAPITAL GOODS    Main    LANKA ASHOK      N      3,099.75   3,100.00   12/4/2026   3,191.75 3,020.00      1,019,959       3,759,398.8        1,063,346
+
+CAPITAL GOODS    Main    LANKA TILES      N       41.30      40.30     12/4/2026    41.50    40.30          913,578          57,601.0     263,756,910
+
+CAPITAL GOODS    Main    LANKA WALLTILE   N       39.80      40.50     12/4/2026    40.80    39.80          643,624          45,391.7     266,637,714
+
+
+
+
+                                                                                                                                          Page 3.2
+                              Daily Market Movements
+                              ༔໵ဓ໠༒༂༇໸໹༁႐໦༁໷໿/ ொ஀୹஄ஐ୹୿ஜ஘୾୲அஜ அ୭அ୷ஜ୷ஂஜ
+                                                                                                                                    12/4/2026
+
+
+02. Daily Movements on Equity
+                                                            Price
+                                                  Close             Date Last                        Foreign
+Industry Group    Board    Company Name    Type             Last                High      Low                     Turnover (Rs.) Quantity in CDS
+                                                  Price              Traded                          Holding
+                                                           Traded
+
+CAPITAL GOODS      Main   LAXAPANA         N      39.80    39.80    12/4/2026   41.70    39.60          47,225         472,302.2      66,136,692
+
+CAPITAL GOODS      Main   OFFICE EQUIPMENT N      460.75   450.00   12/4/2026   450.00   450.00        127,981            900.0          773,570
+                          RENUKA
+CAPITAL GOODS      Main                    N      34.10    34.10    12/4/2026   34.10    33.00       3,431,130         163,792.0     166,246,274
+                          HOLDINGS
+                          RENUKA
+CAPITAL GOODS      Main                    X      23.00    23.00    12/4/2026   23.40    23.00       2,993,983         140,940.0      24,359,711
+                          HOLDINGS
+CAPITAL GOODS      Main   RICHARD PIERIS   N      25.80    25.90    12/4/2026   26.70    25.50    1,612,051,758        245,102.4    1,979,374,745
+
+CAPITAL GOODS      Main   ROYAL CERAMIC    N      44.20    43.80    12/4/2026   44.50    43.60       8,031,332       1,255,048.7    1,095,193,620
+
+CAPITAL GOODS      Main   SIERRA CABL      N      35.50    35.30    12/4/2026   35.70    35.20         699,939       5,026,009.8     532,233,975
+
+CAPITAL GOODS      Emp    ALPHA FIRE       N      24.30    24.00    12/4/2026   24.40    23.00       3,149,950          30,385.6      37,950,000
+
+CAPITAL GOODS      Diri   BROWNS           N      110.00   110.00   12/4/2026   117.00   107.00      5,855,202       6,136,325.3     206,122,826
+
+CAPITAL GOODS      Diri   CABLE SOLUTIONS N       13.80    13.80    12/4/2026   14.10    13.70         521,247       1,076,566.8     470,666,600
+                          GREENTECH
+CAPITAL GOODS      Diri                    N       5.20     5.20    12/4/2026    5.40     5.20       2,988,272          26,690.1     100,000,000
+                          ENERGY
+CAPITAL GOODS      Diri   LANKA CERAMIC    N      166.50   173.75   12/4/2026   174.00   166.50            938         157,889.5       5,823,081
+
+CAPITAL GOODS      Diri   LANKEM CEYLON    N      31.00    31.00    12/4/2026   31.00    31.00       1,005,966         135,563.0     136,501,800
+
+CAPITAL GOODS      Diri   LUMINEX          N       7.50     7.70    12/4/2026    7.90     7.50          53,221         109,902.9     271,250,000
+
+CAPITAL GOODS      Diri   VALLIBEL ONE     N      87.50    87.50    12/4/2026   88.50    87.00       1,541,076       3,137,058.2    1,138,915,644
+
+CAPITAL GOODS    Watch list SOFTLOGIC      N       8.30     8.30    12/4/2026    8.80     8.30     420,686,256         111,876.8    1,395,257,979
+COMMERCIAL &
+PROFESSIONAL       Main   GESTETNER        N      302.25   302.25   12/4/2026   302.25   301.25      1,730,463          45,304.0       2,618,515
+SERVICES
+COMMERCIAL &
+PROFESSIONAL       Main   KERNER HAUS      N      32.00    32.40    12/4/2026   36.00    31.00      36,069,627       1,249,958.4      47,741,961
+SERVICES
+COMMERCIAL &
+PROFESSIONAL       Main   LAKE HOUSE PRIN. N      672.50   615.00   12/4/2026   650.00   610.00             77          18,615.3       2,745,655
+SERVICES
+COMMERCIAL &
+PROFESSIONAL       Main   PARAGON          N      625.00   630.00   12/4/2026   670.00   615.00         35,361         284,682.5         916,960
+SERVICES
+COMMERCIAL &
+PROFESSIONAL       Main   PRINTCARE PLC    N      34.00    34.90    12/4/2026   34.90    32.20         574,833         136,239.3      82,190,335
+SERVICES
+COMMERCIAL &
+                          EML
+PROFESSIONAL       Emp                     N       6.90     7.00    12/4/2026    7.20     6.90         569,925         527,017.0      90,900,000
+                          CONSULTANTS
+SERVICES
+COMMERCIAL &
+PROFESSIONAL       Diri   EXTERMINATORS    N      11.00    11.30    12/4/2026   11.50    11.00          44,157       1,640,039.4      52,852,459
+SERVICES
+CONSUMER
+DURABLES &         Main   ABANS            N      981.25   985.50   12/4/2026   985.50   980.00         70,086         356,273.5       4,965,647
+APPAREL
+
+
+
+
+                                                                                                                                     Page 3.3
+                            Daily Market Movements
+                            ༔໵ဓ໠༒༂༇໸໹༁႐໦༁໷໿/ ொ஀୹஄ஐ୹୿ஜ஘୾୲அஜ அ୭அ୷ஜ୷ஂஜ
+                                                                                                                                   12/4/2026
+
+
+02. Daily Movements on Equity
+                                                             Price
+                                                   Close             Date Last                       Foreign
+Industry Group   Board   Company Name       Type             Last                High      Low                   Turnover (Rs.) Quantity in CDS
+                                                   Price              Traded                         Holding
+                                                            Traded
+CONSUMER
+DURABLES &       Main    HAYLEYS FABRIC     N      32.20    32.90    12/4/2026   33.90    32.00      -168,383         424,699.3     415,075,366
+APPAREL
+CONSUMER
+DURABLES &       Main    HAYLEYS FIBRE      N      139.75   140.00   12/4/2026   140.00   137.25       58,635       4,558,155.5      22,793,148
+APPAREL
+CONSUMER
+DURABLES &       Main    RADIANT GEMS       N      164.75   165.00   12/4/2026   167.00   154.00      879,563         498,890.5       1,471,808
+APPAREL
+CONSUMER
+DURABLES &       Main    TEEJAY LANKA       N      34.00    34.10    12/4/2026   34.20    34.00    203,440,704      1,046,771.6     721,457,738
+APPAREL
+CONSUMER
+DURABLES &        Diri   AMBEON CAPITAL N          28.30    28.50    12/4/2026   28.50    27.80     51,788,151      2,246,770.1    1,022,345,006
+APPAREL
+CONSUMER
+                         AMBEON
+DURABLES &        Diri                      N      32.50    32.50    12/4/2026   32.90    32.40     14,005,703         17,644.2    1,424,261,904
+                         HOLDINGS
+APPAREL
+CONSUMER
+                         DANKOTUWA
+DURABLES &        Diri                      N      13.50    13.50    12/4/2026   13.60    13.10      2,243,555         26,796.6     162,433,767
+                         PORCEL
+APPAREL
+CONSUMER
+                 Main    A.SPEN.HOT.HOLD. N        84.90    84.90    12/4/2026   85.40    84.90      3,058,844     10,202,649.7     335,186,124
+SERVICES
+CONSUMER
+                 Main    AHOT PROPERTIES N         49.50    49.50    12/4/2026   49.50    49.50      7,292,342        102,316.5     442,328,019
+SERVICES
+CONSUMER
+                 Main    CITRUS LEISURE     N       3.50     3.50    12/4/2026    3.70     3.50      1,054,968      2,047,255.9     645,504,605
+SERVICES
+CONSUMER
+                 Main    DOLPHIN HOTELS     N      41.10    41.10    12/4/2026   41.10    41.10        31,249              41.1      62,899,441
+SERVICES
+CONSUMER
+                 Main    HAYLEYS LEISURE    N      26.50    26.90    12/4/2026   26.90    26.00        68,110          27,500.0     107,639,202
+SERVICES
+CONSUMER
+                 Main    HOTEL SIGIRIYA     N      70.60    70.50    12/3/2026   70.70    67.70       145,994           1,833.7      15,514,910
+SERVICES
+CONSUMER
+                 Main    HOTELS CORP.       N      28.10    28.00    12/4/2026   28.50    28.00      7,077,834         47,750.0     178,860,981
+SERVICES
+CONSUMER
+                 Main    KANDY HOTELS       N      10.70    10.90    12/4/2026   11.20    10.50     91,374,708      1,177,284.6     722,351,908
+SERVICES
+CONSUMER
+                 Main    KINGSBURY          N      14.00    14.00    12/4/2026   14.00    13.70      2,470,780         37,229.0     481,854,400
+SERVICES
+CONSUMER
+                 Main    RENUKA CITY HOT. N        744.50   740.25   12/4/2026   780.00   740.25       52,187         112,421.3       6,936,664
+SERVICES
+CONSUMER
+                 Main    SIGIRIYA VILLAGE   N      11.80    11.80    12/4/2026   11.90    11.80       138,720          59,561.8      89,679,780
+SERVICES
+CONSUMER
+                 Main    TANGERINE          N      98.00    93.20    12/4/2026   93.20    93.20        38,609            932.0       19,353,854
+SERVICES
+CONSUMER
+                  Diri   BANSEI RESORTS     N      21.60    21.90    12/4/2026   21.90    21.50     27,418,782          5,614.0      53,728,000
+SERVICES
+CONSUMER                 BERUWALA
+                  Diri                      N       2.40     2.40    12/4/2026    2.40     2.30       238,119          79,454.4     699,327,145
+SERVICES                 RESORTS
+CONSUMER                 CITRUS
+                  Diri                      N       5.80     5.80    12/4/2026    6.00     5.60      2,076,809      1,370,932.8     542,578,523
+SERVICES                 HIKKADUWA
+
+
+
+
+                                                                                                                                         Page 3.5
+                               Daily Market Movements
+                               ༔໵ဓ໠༒༂༇໸໹༁႐໦༁໷໿/ ொ஀୹஄ஐ୹୿ஜ஘୾୲அஜ அ୭அ୷ஜ୷ஂஜ
+                                                                                                                                  12/4/2026
+
+
+02. Daily Movements on Equity
+                                                            Price
+                                                  Close             Date Last                       Foreign
+Industry Group   Board   Company Name      Type             Last                High      Low                   Turnover (Rs.) Quantity in CDS
+                                                  Price              Traded                         Holding
+                                                           Traded
+DIVERSIFIED
+                 Main    CENTRAL FINANCE N        211.50   211.50   12/4/2026   217.50   210.00    33,752,324      2,872,926.0     220,811,509
+FINANCIALS
+DIVERSIFIED              CEYLON
+                 Main                      N      210.25   211.50   12/4/2026   211.50   210.25     5,476,215        125,730.8      76,788,446
+FINANCIALS               GUARDIAN
+DIVERSIFIED
+                 Main    CEYLON INV.       N      99.90    103.00   12/4/2026   103.00   99.50      2,151,656         79,932.0      93,016,923
+FINANCIALS
+DIVERSIFIED
+                 Main    CEYLON LAND       N       7.50     7.60    12/4/2026    7.70     7.40     11,682,806        647,891.2     925,522,713
+FINANCIALS
+DIVERSIFIED
+                 Main    GALLE FACE CAP    N      17.20    17.20    12/4/2026   17.20    16.50      2,064,597        339,983.7     122,197,910
+FINANCIALS
+DIVERSIFIED
+                 Main    JANASHAKTHI-JXG N         9.90     9.90    12/4/2026   10.00     9.60     30,552,522      5,221,711.3    2,250,000,000
+FINANCIALS
+DIVERSIFIED
+                 Main    L O L C HOLDINGS N       404.25   409.75   12/4/2026   415.00   400.00     2,341,616      2,497,308.5     473,534,500
+FINANCIALS
+DIVERSIFIED
+                 Main    LANKA VENTURES    N      39.90    39.90    12/4/2026   40.00    39.90        21,214           9,660.8      58,199,730
+FINANCIALS
+DIVERSIFIED
+                 Main    LB FINANCE        N      154.00   154.00   12/4/2026   154.25   153.25     3,825,915        290,063.5     552,810,768
+FINANCIALS
+DIVERSIFIED
+                 Main    PEOPLES LEASING   N      17.90    17.90    12/4/2026   18.00    17.70      3,914,908        284,993.2    2,269,004,413
+FINANCIALS
+DIVERSIFIED
+                 Main    S M B FINANCE     N       1.00     1.00    12/4/2026    1.00     0.90    636,257,359         11,633.8    6,460,716,726
+FINANCIALS
+DIVERSIFIED
+                 Main    S M B FINANCE     X       0.30     0.30    12/4/2026    0.30     0.20    161,878,485        124,442.6    3,076,858,072
+FINANCIALS
+DIVERSIFIED              SARVODAYA
+                 Main                      N      37.20    38.00    12/4/2026   38.00    36.90     13,780,355         27,081.9     127,319,452
+FINANCIALS               DEVFIN
+DIVERSIFIED
+                 Main    SINGER FINANCE    N      39.30    39.40    12/4/2026   40.90    39.30       778,702       1,090,143.7     354,285,697
+FINANCIALS
+DIVERSIFIED
+                 Main    VALLIBEL FINANCE N       82.80    82.70    12/4/2026   84.00    82.10      1,305,359        591,888.2     264,729,084
+FINANCIALS
+DIVERSIFIED
+                  Diri   ASIA SIYAKA       N      11.90    11.90    12/4/2026   12.40    11.80       409,522       3,707,884.4     260,000,000
+FINANCIALS
+DIVERSIFIED
+                  Diri   CALT              N      42.00    42.00    12/4/2026   42.50    41.30       181,088         687,668.1     329,417,884
+FINANCIALS
+DIVERSIFIED
+                  Diri   CFI               N      280.50   280.00   12/4/2026   298.00   280.00      124,305          57,188.0       8,911,344
+FINANCIALS
+DIVERSIFIED
+                  Diri   CIT               N      355.00   355.00   12/3/2026   360.00   338.00       75,584         118,561.0       7,185,060
+FINANCIALS
+DIVERSIFIED
+                  Diri   COM.CREDIT        N      96.50    96.50    12/4/2026   97.30    96.50      3,028,043      7,990,456.7     317,738,101
+FINANCIALS
+DIVERSIFIED
+                  Diri   FC TREASURIES     N      27.60    27.60    12/4/2026   28.50    27.60       494,974         316,698.4     615,600,000
+FINANCIALS
+DIVERSIFIED
+                  Diri   FIRST CAPITAL     N      41.10    41.60    12/4/2026   43.00    41.00       810,517         455,384.6     401,140,720
+FINANCIALS
+DIVERSIFIED
+                  Diri   HNB FINANCE       X       6.50     6.50    12/4/2026    6.50     6.40       258,362          52,845.5     440,397,222
+FINANCIALS
+DIVERSIFIED
+                  Diri   HNB FINANCE       N       6.90     6.90    12/4/2026    6.90     6.80     51,257,076      1,358,406.4    2,079,845,397
+FINANCIALS
+DIVERSIFIED
+                  Diri   LCB FINANCE PLC   N       5.30     5.30    12/4/2026    5.40     5.30      3,926,374        680,069.8     771,743,705
+FINANCIALS
+
+
+
+
+                                                                                                                                   Page 3.6
+                              Daily Market Movements
+                              ༔໵ဓ໠༒༂༇໸໹༁႐໦༁໷໿/ ொ஀୹஄ஐ୹୿ஜ஘୾୲அஜ அ୭அ୷ஜ୷ஂஜ
+                                                                                                                                            12/4/2026
+
+
+02. Daily Movements on Equity
+                                                                Price
+                                                    Close                 Date Last                          Foreign
+Industry Group    Board    Company Name      Type               Last                   High      Low                      Turnover (Rs.) Quantity in CDS
+                                                    Price                  Traded                            Holding
+                                                               Traded
+DIVERSIFIED
+                   Diri    MERCANTILE INV    N       21.30      20.90     12/4/2026    21.90    20.90           16,924         156,063.4     634,600,000
+FINANCIALS
+DIVERSIFIED
+                   Diri    MERCHANT BANK     N        9.60       9.60     12/4/2026    9.70      9.30          576,124         555,941.1     523,828,226
+FINANCIALS
+DIVERSIFIED
+                   Diri    SENKADAGALA       N      287.00     286.00     12/4/2026   299.00    286.00       7,088,902          62,829.5      87,165,208
+FINANCIALS
+DIVERSIFIED
+                   Diri    SOFTLOGIC FIN     N        3.20       3.20     12/4/2026    3.40      3.10        1,554,212       4,746,538.5     956,938,997
+FINANCIALS
+DIVERSIFIED
+                   Diri    UB FINANCE        N        2.30       2.30     12/4/2026    2.40      2.30       17,886,568       2,306,409.9    3,117,617,664
+FINANCIALS
+DIVERSIFIED
+                   Diri    WEALTHTRUST       N        9.50       9.50     12/4/2026    10.50     9.40          355,650     615,807,119.6    1,074,007,639
+FINANCIALS
+DIVERSIFIED
+                  Second   ABANS FINANCIAL N         75.00      75.00     12/4/2026    79.80    75.00            4,680         253,798.5      73,383,721
+FINANCIALS
+DIVERSIFIED
+                  Second   CAPITAL LEASING   N                  22.35                                        1,999,999                        20,000,000
+FINANCIALS
+DIVERSIFIED
+                  Second   DIALOG FINANCE    N      120.00     120.00     12/4/2026   122.25    120.00         124,234           5,442.5     117,398,121
+FINANCIALS
+DIVERSIFIED
+                  Second   LOLC FINANCE      N        4.60       4.60     12/4/2026    4.70      4.50     1,313,237,414      1,177,810.3   27,251,853,318
+FINANCIALS
+DIVERSIFIED
+                 Watch list JANASHAKTHI FIN N        24.00      24.50     12/4/2026    24.50    24.50          591,081           1,960.0     211,074,925
+FINANCIALS
+DIVERSIFIED
+                 Watch list PEOPLE'S MERCH   N        8.70       8.80     12/4/2026    8.80      8.50          230,160          86,970.0     404,564,741
+FINANCIALS
+ENERGY             Main    LANKA IOC         N      126.00     126.00     12/4/2026   128.00    125.50     398,561,725       1,020,369.3     530,442,793
+
+ENERGY             Main    LAUGFS GAS        N       39.80      39.60     12/4/2026    39.80    39.60          421,212       1,916,854.5     334,475,375
+
+ENERGY             Main    LAUGFS GAS        X       31.00      32.40     12/4/2026    33.00    30.80          -13,559          49,061.0      51,572,225
+FOOD & STAPLES
+                   Main    C T HOLDINGS      N      550.00     546.00     12/4/2026   547.00    546.00       8,376,003           5,468.0     195,526,463
+RETAILING
+FOOD & STAPLES
+                   Main    CARGILLS          N      650.75     650.00     12/4/2026   670.00    649.50      12,569,041         284,278.3     254,380,736
+RETAILING
+FOOD & STAPLES
+                   Diri    TESS AGRO         X        1.40       1.40     12/4/2026    1.50      1.40          942,795          15,353.8      66,623,575
+RETAILING
+FOOD & STAPLES
+                   Diri    TESS AGRO         N        1.70       1.80     12/4/2026    1.80      1.70      509,111,324         194,358.6     798,935,808
+RETAILING
+FOOD BEVERAGE
+                   Main    AGALAWATTE        N       51.90      51.80     12/4/2026    51.90    51.70        1,614,377          31,129.0     154,494,400
+& TOBACCO
+FOOD BEVERAGE
+                   Main    BAIRAHA FARMS     N       83.00      83.00     12/4/2026    84.50    82.80          981,585       5,290,606.5      86,998,430
+& TOBACCO
+FOOD BEVERAGE
+                   Main    BALANGODA         N       55.20      57.80     12/4/2026    58.80    55.00          428,729          26,060.5      45,650,498
+& TOBACCO
+FOOD BEVERAGE
+                   Main    BUKIT DARAH       N      831.00     831.00     12/4/2026   849.75    831.00      30,534,290         229,497.3      95,459,674
+& TOBACCO
+FOOD BEVERAGE
+                   Main    CARSONS           N      685.00     675.00     12/4/2026   685.00    675.00      45,474,548       9,657,516.0     194,511,878
+& TOBACCO
+FOOD BEVERAGE
+                   Main    CEYLON TOBACCO N         1,830.25   1,834.00   12/4/2026   1,834.00 1,829.75    175,377,412         997,441.3      12,726,417
+& TOBACCO
+FOOD BEVERAGE
+                   Main    COLD STORES       N      123.25     124.00     12/4/2026   124.00    123.25      72,736,185       1,001,898.0     244,082,230
+& TOBACCO
+
+
+
+
+                                                                                                                                              Page 3.12
+                                Daily Market Movements
+                                ༔໵ဓ໠༒༂༇໸໹༁႐໦༁໷໿/ ொ஀୹஄ஐ୹୿ஜ஘୾୲அஜ அ୭அ୷ஜ୷ஂஜ
+                                                                                                                                    12/4/2026
+
+
+02. Daily Movements on Equity
+                                                            Price
+                                                  Close             Date Last                        Foreign
+Industry Group   Board    Company Name     Type             Last                High      Low                     Turnover (Rs.) Quantity in CDS
+                                                  Price              Traded                          Holding
+                                                           Traded
+TELECOMMUNICA
+                 Main     DIALOG           N      47.20    47.10    12/4/2026   47.50    47.10    8,241,495,596      8,652,063.9    9,192,598,785
+TION SERVICES
+TELECOMMUNICA
+                 Second   SLT              N      88.40    88.40    12/4/2026   89.90    88.40     811,747,388         618,571.4    1,801,563,344
+TION SERVICES
+TRANSPORTATION   Main     MERC. SHIPPING   N      200.25   205.75   12/4/2026   207.75   200.00      1,051,261          76,075.8       2,840,508
+
+TRANSPORTATION   Main     PICKME           N      184.00   184.00   12/4/2026   185.50   183.00     39,889,525      40,473,865.5     333,545,879
+
+TRANSPORTATION    Emp     CHRISSWORLD      N      16.70    16.70    12/4/2026   17.50    16.60         226,703         460,133.4      30,000,000
+
+UTILITIES        Main     LVL ENERGY       N       5.90     5.80    12/4/2026    6.00     5.70       2,719,696         943,765.9     765,993,136
+
+UTILITIES        Main     PANASIAN POWER N        12.00    12.10    12/4/2026   12.40    11.90     148,001,012       1,633,399.2     624,057,704
+
+UTILITIES        Main     RESUS ENERGY     N       9.20     9.30    12/4/2026    9.30     9.20       2,583,203         113,047.6     429,257,515
+
+UTILITIES        Main     VALLIBEL         N      14.90    14.90    12/4/2026   15.00    14.70       1,546,813       1,774,155.0     698,658,712
+
+UTILITIES        Main     WINDFORCE        N      37.00    37.00    12/4/2026   37.40    36.80     109,525,001         513,673.4    1,344,916,861
+
+UTILITIES         Emp     FALCON VALLEY    N                0.00                                             0                        16,000,000
+
+UTILITIES         Diri    LAUGFS POWER     X       8.20     8.50    12/4/2026    8.50     8.20         773,441         183,941.5      51,336,017
+
+UTILITIES         Diri    LAUGFS POWER     N      10.80    11.20    12/4/2026   11.20    10.60         774,767          12,896.8     334,239,407
+
+UTILITIES         Diri    LOTUS HYDRO      N      11.70    11.80    12/4/2026   11.80    11.50          78,978           3,490.0     109,011,612
+
+UTILITIES         Diri    VIDULLANKA       X      18.90    18.90    12/4/2026   18.90    18.80       4,143,359          91,482.7      82,113,575
+
+UTILITIES         Diri    VIDULLANKA       N      21.60    21.60    12/4/2026   22.00    21.60     176,648,749         289,676.6     955,986,411
+
+
+
+
+                                                                                                                                    Page 3.13
+                          Daily Market Movements
+                          ༔໵ဓ໠༒༂༇໸໹༁႐໦༁໷໿/ ொ஀୹஄ஐ୹୿ஜ஘୾୲அஜ அ୭அ୷ஜ୷ஂஜ
+                                                                                                                                        12/4/2026
+
+
+03 .Daily Movements on Corporate Debt
+Industry   Company    Code Id                          Coupon                                   Maturity    Coupon   Next Int.
+                                          Date                  TOM      SPOT     Issued Date                                      Quantity     Par
+Group      name                                        Rate                                      Date         Freq   Due Date
+BANKS      COMMERCIAL COMB-BD-22/07/28-   6/10/2020
+                                                         12.5   100.00   100.00   7/23/2018     7/22/2028     2      1/21/2027    16,061,600    100
+           BANK       C2405-12.5
+                                                                                                                                    Page 3.21
+                            Daily Market Movements
+                            ༔໵ဓ໠༒༂༇໸໹༁႐໦༁໷໿/ ொ஀୹஄ஐ୹୿ஜ஘୾୲அஜ அ୭அ୷ஜ୷ஂஜ
+                                                                                                                12/4/2026
+
+
+05.Market Capitalization for the the day (Rs.)
+                                                               Main
+Board Name     Industry Group               Comapny Name              Indexed Price   Indexed Quantity          Market Cap
+                                                               Type
+
+
+Main           AUTOMOBILES & COMPONENTS     KELANI TYRES       N          82.80             80,400,000      6,657,120,000.00
+
+Main           BANKS                        AMANA BANK         N          23.50            551,222,806     12,953,735,941.00
+
+Main           BANKS                        CARGILLS BANK      N          7.10            1,239,842,858     8,802,884,291.80
+
+Main           BANKS                        COMMERCIAL BANK    N         210.00           1,557,825,864   327,143,431,440.00
+
+Main           BANKS                        COMMERCIAL BANK    X         189.75             97,325,945     18,467,598,063.75
+
+Main           BANKS                        DFCC BANK PLC      N         128.25            450,715,084     57,804,209,523.00
+
+Main           BANKS                        HDFC               N          75.00             64,710,520      4,853,289,000.00
+
+Main           BANKS                        HNB                N         402.00            460,218,180    185,007,708,360.00
+
+Main           BANKS                        HNB                X         342.75            117,103,990     40,137,392,572.50
+
+Main           BANKS                        NAT. DEV. BANK     N         111.00            432,197,834     47,973,959,574.00
+
+Main           BANKS                        NATIONS TRUST      N         304.00            288,491,548     87,701,430,592.00
+
+Main           BANKS                        NATIONS TRUST      X         329.50             90,402,504     29,787,625,068.00
+
+Main           BANKS                        PAN ASIA           N          51.80            442,561,629     22,924,692,382.20
+
+Main           BANKS                        SAMPATH            N         149.50           1,172,700,760   175,318,763,620.00
+
+Main           BANKS                        SANASA DEV. BANK   N          42.50            164,166,494      6,977,075,995.00
+
+Main           BANKS                        SEYLAN BANK        N          96.60            305,236,937     29,485,888,114.20
+
+Main           BANKS                        SEYLAN BANK        X          68.90            330,410,398     22,765,276,422.20
+
+Main           BANKS                        UNION BANK         N          12.20           1,083,558,338    13,219,411,723.60
+
+Dirisavi       CAPITAL GOODS                BROWNS             N         111.50            212,625,000     23,707,687,500.00
+
+Dirisavi       CAPITAL GOODS                LANKA CERAMIC      N         167.00               6,000,000     1,002,000,000.00
+
+Dirisavi       CAPITAL GOODS                CABLE SOLUTIONS    N          13.80            470,666,600      6,495,199,080.00
+
+Dirisavi       CAPITAL GOODS                LANKEM CEYLON      N          31.00            137,255,352      4,254,915,912.00
+
+Dirisavi       CAPITAL GOODS                LUMINEX            N          7.80             271,250,000      2,115,750,000.00
+
+Dirisavi       CAPITAL GOODS                GREENTECH ENERGY   N          5.10             100,000,000       510,000,000.00
+
+Dirisavi       CAPITAL GOODS                VALLIBEL ONE       N          88.20           1,138,915,644   100,452,359,800.80
+
+Empower        CAPITAL GOODS                ALPHA FIRE         N          23.60             37,950,000       895,620,000.00
+
+Main           CAPITAL GOODS                ACL                N          97.70            718,724,160     70,219,350,432.00
+
+Main           CAPITAL GOODS                ACCESS ENG SL      N          82.70           1,000,000,000    82,700,000,000.00
+
+Main           CAPITAL GOODS                LANKA ASHOK        N        3,008.00              3,620,843    10,891,495,744.00
+
+Main           CAPITAL GOODS                FORT LAND          N          56.70            240,000,000     13,608,000,000.00
+
+Main           CAPITAL GOODS                CENTRAL IND.       N         224.75             24,195,193      5,437,869,626.75
+
+Main           CAPITAL GOODS                DOCKYARD           N         100.25            395,224,082     39,621,214,220.50
+
+Main           CAPITAL GOODS                E B CREASY         N          33.90            278,900,380      9,454,722,882.00
+
+Main           CAPITAL GOODS                HAYLEYS            N         229.00            795,000,000    182,055,000,000.00
+
+
+                                                                                                               Page 3.22
+                            Daily Market Movements
+                            ༔໵ဓ໠༒༂༇໸໹༁႐໦༁໷໿/ ொ஀୹஄ஐ୹୿ஜ஘୾୲அஜ அ୭அ୷ஜ୷ஂஜ
+                                                                                                                12/4/2026
+
+
+05.Market Capitalization for the the day (Rs.)
+                                                               Main
+Board Name     Industry Group               Comapny Name              Indexed Price   Indexed Quantity          Market Cap
+                                                               Type
+
+
+Main           CAPITAL GOODS                HEMAS HOLDINGS     N          31.50           2,995,985,015    94,373,527,972.50
+
+Main           CAPITAL GOODS                JKH                N          18.40          17,742,162,059   326,455,781,885.60
+
+Main           CAPITAL GOODS                KELANI CABLES      N         103.75            218,000,000     22,617,500,000.00
+
+Main           CAPITAL GOODS                LAXAPANA           N          40.00             66,224,939      2,648,997,560.00
+
+Main           CAPITAL GOODS                LANKA WALLTILE     N          39.80            401,470,588     15,978,529,402.40
+
+Main           CAPITAL GOODS                OFFICE EQUIPMENT   N         460.75                833,560       384,062,770.00
+
+Main           CAPITAL GOODS                ROYAL CERAMIC      N          44.10           1,107,893,840    48,858,118,344.00
+
+Main           CAPITAL GOODS                RENUKA HOLDINGS    N          33.00            166,276,664      5,487,129,912.00
+
+Main           CAPITAL GOODS                RENUKA HOLDINGS    X          24.30             24,362,055       591,997,936.50
+
+Main           CAPITAL GOODS                RICHARD PIERIS     N          26.00           2,035,038,275    52,910,995,150.00
+
+Main           CAPITAL GOODS                SIERRA CABL        N          35.50            537,512,430     19,081,691,265.00
+
+Main           CAPITAL GOODS                AITKEN SPENCE      N         150.00            405,996,045     60,899,406,750.00
+
+Main           CAPITAL GOODS                LANKA TILES        N          40.90            265,252,050     10,848,808,845.00
+
+Watch List     CAPITAL GOODS                SOFTLOGIC          N          8.60            1,395,257,979    11,999,218,619.40
+
+Dirisavi                                    EXTERMINATORS      N          11.50             52,852,459       607,803,278.50
+
+Empower                                     EML CONSULTANTS    N          6.90              90,900,000       627,210,000.00
+
+Main                                        PRINTCARE PLC      N          32.60            109,300,480      3,563,195,648.00
+
+Main                                        KERNER HAUS        N          35.40             49,697,761      1,759,300,739.40
+
+Main                                        GESTETNER          N         303.00               2,657,812      805,317,036.00
+
+Main                                        LAKE HOUSE PRIN.   N         672.50               2,937,245     1,975,297,262.50
+
+Main                                        PARAGON            N         653.75               1,000,280      653,933,050.00
+
+Dirisavi       CONSUMER DURABLES & APPAREL DANKOTUWA PORCEL    N          13.10            162,552,920      2,129,443,252.00
+
+Dirisavi       CONSUMER DURABLES & APPAREL AMBEON HOLDINGS     N          32.90           1,427,478,664    46,964,048,045.60
+
+Dirisavi       CONSUMER DURABLES & APPAREL AMBEON CAPITAL      N          27.70           1,022,352,863    28,319,174,305.10
+
+Main           CONSUMER DURABLES & APPAREL ABANS               N         985.50               5,110,560     5,036,456,880.00
+
+Main           CONSUMER DURABLES & APPAREL HAYLEYS FIBRE       N         140.00             24,000,000      3,360,000,000.00
+
+Main           CONSUMER DURABLES & APPAREL HAYLEYS FABRIC      N          33.00            415,481,776     13,710,898,608.00
+
+Main           CONSUMER DURABLES & APPAREL RADIANT GEMS        N         157.25               2,400,000      377,400,000.00
+
+Main           CONSUMER DURABLES & APPAREL TEEJAY LANKA        N          34.00            721,457,738     24,529,563,092.00
+
+
+                                                                                                               Page 3.23
+                            Daily Market Movements
+                            ༔໵ဓ໠༒༂༇໸໹༁႐໦༁໷໿/ ொ஀୹஄ஐ୹୿ஜ஘୾୲அஜ அ୭அ୷ஜ୷ஂஜ
+                                                                                                               12/4/2026
+
+
+05.Market Capitalization for the the day (Rs.)
+                                                               Main
+Board Name     Industry Group               Comapny Name              Indexed Price   Indexed Quantity         Market Cap
+                                                               Type
+
+
+Dirisavi       CONSUMER SERVICES            BERUWALA RESORTS   N          2.40            1,018,973,520    2,445,536,448.00
+
+Dirisavi       CONSUMER SERVICES            BANSEI RESORTS     N          19.20             53,728,000     1,031,577,600.00
+
+Dirisavi       CONSUMER SERVICES            CITRUS HIKKADUWA   N          5.60             542,663,531     3,038,915,773.60
+
+Main           CONSUMER SERVICES            AHOT PROPERTIES    N          47.00            442,775,300    20,810,439,100.00
+
+Main           CONSUMER SERVICES            A.SPEN.HOT.HOLD.   N          85.10            336,290,010    28,618,279,851.00
+
+Main           CONSUMER SERVICES            HOTELS CORP.       N          28.60            180,030,942     5,148,884,941.20
+
+Main           CONSUMER SERVICES            HAYLEYS LEISURE    N          26.50            107,989,958     2,861,733,887.00
+
+Main           CONSUMER SERVICES            HOTEL SIGIRIYA     N          70.60             17,577,000     1,240,936,200.00
+
+Main           CONSUMER SERVICES            KANDY HOTELS       N          11.20            754,309,253     8,448,263,633.60
+
+Main           CONSUMER SERVICES            CITRUS LEISURE     N          3.40             645,584,677     2,194,987,901.80
+
+Main           CONSUMER SERVICES            RENUKA CITY HOT.   N         751.75               7,000,000    5,262,250,000.00
+
+Main           CONSUMER SERVICES            KINGSBURY          N          14.00            484,000,000     6,776,000,000.00
+
+Main           CONSUMER SERVICES            SIGIRIYA VILLAGE   N          11.60             90,000,000     1,044,000,000.00
+
+Main           CONSUMER SERVICES            DOLPHIN HOTELS     N          41.10             63,242,954     2,599,285,409.40
+
+Main           CONSUMER SERVICES            TANGERINE          N          98.00             20,000,000     1,960,000,000.00
+
+
+                                                                                                              Page 3.24
+                            Daily Market Movements
+                            ༔໵ဓ໠༒༂༇໸໹༁႐໦༁໷໿/ ொ஀୹஄ஐ୹୿ஜ஘୾୲அஜ அ୭அ୷ஜ୷ஂஜ
+                                                                                                                12/4/2026
+
+
+05.Market Capitalization for the the day (Rs.)
+                                                               Main
+Board Name     Industry Group               Comapny Name              Indexed Price   Indexed Quantity          Market Cap
+                                                               Type
+
+
+Dirisavi       DIVERSIFIED FINANCIALS       ASIA SIYAKA        N          12.00            260,000,000      3,120,000,000.00
+
+Dirisavi       DIVERSIFIED FINANCIALS       CALT               N          42.00            329,417,884     13,835,551,128.00
+
+Dirisavi       DIVERSIFIED FINANCIALS       CFI                N         282.25               8,939,651     2,523,216,494.75
+
+Dirisavi       DIVERSIFIED FINANCIALS       FIRST CAPITAL      N          40.80            405,000,000     16,524,000,000.00
+
+Dirisavi       DIVERSIFIED FINANCIALS       CIT                N         355.00               7,210,808     2,559,836,840.00
+
+Dirisavi       DIVERSIFIED FINANCIALS       COM.CREDIT         N          96.30            318,074,365     30,630,561,349.50
+
+Dirisavi       DIVERSIFIED FINANCIALS       SOFTLOGIC FIN      N          3.30            1,363,645,353     4,500,029,664.90
+
+Dirisavi       DIVERSIFIED FINANCIALS       FC TREASURIES      N          28.40            615,600,000     17,483,040,000.00
+
+Dirisavi       DIVERSIFIED FINANCIALS       HNB FINANCE        N          6.90            2,099,168,606    14,484,263,381.40
+
+Dirisavi       DIVERSIFIED FINANCIALS       HNB FINANCE        X          6.40             440,397,222      2,818,542,220.80
+
+Dirisavi       DIVERSIFIED FINANCIALS       LCB FINANCE PLC    N          5.20             790,168,780      4,108,877,656.00
+
+Dirisavi       DIVERSIFIED FINANCIALS       MERCHANT BANK      N          9.50             524,539,637      4,983,126,551.50
+
+Dirisavi       DIVERSIFIED FINANCIALS       MERCANTILE INV     N          21.00            634,600,000     13,326,600,000.00
+
+Dirisavi       DIVERSIFIED FINANCIALS       SENKADAGALA        N         289.25             90,593,826     26,204,264,170.50
+
+Dirisavi       DIVERSIFIED FINANCIALS       UB FINANCE         N          2.30            3,178,485,367     7,310,516,344.10
+
+Dirisavi       DIVERSIFIED FINANCIALS       WEALTHTRUST        N          10.20           1,225,052,939    12,495,539,977.80
+
+Main           DIVERSIFIED FINANCIALS       CENTRAL FINANCE    N         211.50            227,354,462     48,085,468,713.00
+
+Main           DIVERSIFIED FINANCIALS       CEYLON INV.        N         101.50             95,400,729      9,683,173,993.50
+
+Main           DIVERSIFIED FINANCIALS       CEYLON GUARDIAN    N         212.00             78,547,462     16,652,061,944.00
+
+Main           DIVERSIFIED FINANCIALS       JANASHAKTHI-JXG    N          9.60            2,300,000,000    22,080,000,000.00
+
+Main           DIVERSIFIED FINANCIALS       CEYLON LAND        N          7.50             925,788,331      6,943,412,482.50
+
+Main           DIVERSIFIED FINANCIALS       LB FINANCE         N         152.50            554,057,136     84,493,713,240.00
+
+Main           DIVERSIFIED FINANCIALS       L O L C HOLDINGS   N         409.25            475,200,000    194,475,600,000.00
+
+Main           DIVERSIFIED FINANCIALS       LANKA VENTURES     N          40.00             58,324,932      2,332,997,280.00
+
+
+                                                                                                               Page 3.25
+                            Daily Market Movements
+                            ༔໵ဓ໠༒༂༇໸໹༁႐໦༁໷໿/ ொ஀୹஄ஐ୹୿ஜ஘୾୲அஜ அ୭அ୷ஜ୷ஂஜ
+                                                                                                                12/4/2026
+
+
+05.Market Capitalization for the the day (Rs.)
+                                                               Main
+Board Name     Industry Group               Comapny Name              Indexed Price   Indexed Quantity          Market Cap
+                                                               Type
+
+
+Main           DIVERSIFIED FINANCIALS       PEOPLES LEASING    N          17.80           2,269,634,110    40,399,487,158.00
+
+Main           DIVERSIFIED FINANCIALS       SARVODAYA DEVFIN   N          37.00            149,596,052      5,535,053,924.00
+
+Main           DIVERSIFIED FINANCIALS       S M B FINANCE      N          1.00            6,470,375,048     6,470,375,048.00
+
+Main           DIVERSIFIED FINANCIALS       S M B FINANCE      X          0.30            3,081,603,712      924,481,113.60
+
+Main           DIVERSIFIED FINANCIALS       SINGER FINANCE     N          39.70            354,500,640     14,073,675,408.00
+
+Main           DIVERSIFIED FINANCIALS       VALLIBEL FINANCE   N          82.00            264,885,075     21,720,576,150.00
+
+Main           DIVERSIFIED FINANCIALS       GALLE FACE CAP     N          16.80            244,776,788      4,112,250,038.40
+
+Second         DIVERSIFIED FINANCIALS       ABANS FINANCIAL    N          76.50             73,693,171      5,637,527,581.50
+
+Second         DIVERSIFIED FINANCIALS       DIALOG FINANCE     N         120.00            117,399,866     14,087,983,920.00
+
+Second         DIVERSIFIED FINANCIALS       LOLC FINANCE       N          4.60           27,261,024,605   125,400,713,183.00
+
+Watch List     DIVERSIFIED FINANCIALS       JANASHAKTHI FIN    N          24.00            211,101,155      5,066,427,720.00
+
+Watch List     DIVERSIFIED FINANCIALS       PEOPLE'S MERCH     N          8.70             405,301,750      3,526,125,225.00
+
+Main           ENERGY                       LAUGFS GAS         N          39.80            335,000,086     13,333,003,422.80
+
+Main           ENERGY                       LAUGFS GAS         X          32.30             52,000,000      1,679,600,000.00
+
+Main           ENERGY                       LANKA IOC          N         125.50            532,465,705     66,824,445,977.50
+
+Dirisavi       FOOD & STAPLES RETAILING     TESS AGRO          N          1.70             802,063,049      1,363,507,183.30
+
+Dirisavi       FOOD & STAPLES RETAILING     TESS AGRO          X          1.40              66,666,667         93,333,333.80
+
+Main           FOOD & STAPLES RETAILING     CARGILLS           N         651.50            257,677,731    167,877,041,746.50
+
+Main           FOOD & STAPLES RETAILING     C T HOLDINGS       N         550.00            201,406,978    110,773,837,900.00
+
+
+                                                                                                               Page 3.26
+                            Daily Market Movements
+                            ༔໵ဓ໠༒༂༇໸໹༁႐໦༁໷໿/ ொ஀୹஄ஐ୹୿ஜ஘୾୲அஜ அ୭அ୷ஜ୷ஂஜ
+                                                                                                                12/4/2026
+
+
+05.Market Capitalization for the the day (Rs.)
+                                                               Main
+Board Name     Industry Group               Comapny Name              Indexed Price   Indexed Quantity          Market Cap
+                                                               Type
+
+
+Main           FOOD BEVERAGE & TOBACCO      AGALAWATTE         N          50.70            156,250,000      7,921,875,000.00
+
+Main           FOOD BEVERAGE & TOBACCO      BALANGODA          N          55.40             47,272,726      2,618,909,020.40
+
+Main           FOOD BEVERAGE & TOBACCO      BAIRAHA FARMS      N          84.00             88,000,000      7,392,000,000.00
+
+Main           FOOD BEVERAGE & TOBACCO      BUKIT DARAH        N         839.75            102,000,000     85,654,500,000.00
+
+Main           FOOD BEVERAGE & TOBACCO      CARSONS            N         693.00            196,386,914    136,096,131,402.00
+
+Main           FOOD BEVERAGE & TOBACCO      COLD STORES        N         123.50            950,400,000    117,374,400,000.00
+
+Main           FOOD BEVERAGE & TOBACCO      CEYLON TOBACCO     N        1,830.00           187,323,751    342,802,464,330.00
+
+
+                                                                                                              Page 3.29
+                            Daily Market Movements
+                            ༔໵ဓ໠༒༂༇໸໹༁႐໦༁໷໿/ ொ஀୹஄ஐ୹୿ஜ஘୾୲அஜ அ୭அ୷ஜ୷ஂஜ
+                                                                                                                12/4/2026
+
+
+05.Market Capitalization for the the day (Rs.)
+                                                               Main
+Board Name     Industry Group               Comapny Name              Indexed Price   Indexed Quantity          Market Cap
+                                                               Type
+               REAL ESTATE MANAGEMENT &
+
+Main           TELECOMMUNICATION SERVICES   DIALOG             N          47.20           9,200,334,994   434,255,811,716.80
+
+Second         TELECOMMUNICATION SERVICES   SLT                N          88.60           1,804,860,000   159,910,596,000.00
+
+Empower        TRANSPORTATION               CHRISSWORLD        N          17.30             30,000,000       519,000,000.00
+
+Main           TRANSPORTATION               MERC. SHIPPING     N         200.00               2,844,990      568,998,000.00
+
+Main           TRANSPORTATION               PICKME             N         183.50            333,822,939     61,256,509,306.50
+
+Dirisavi       UTILITIES                    LOTUS HYDRO        N          11.50            109,088,112      1,254,513,288.00
+
+
+                                                                                                               Page 3.30
+                            Daily Market Movements
+                            ༔໵ဓ໠༒༂༇໸໹༁႐໦༁໷໿/ ொ஀୹஄ஐ୹୿ஜ஘୾୲அஜ அ୭அ୷ஜ୷ஂஜ
+                                                                                                             12/4/2026
+
+
+05.Market Capitalization for the the day (Rs.)
+                                                             Main
+Board Name     Industry Group               Comapny Name            Indexed Price   Indexed Quantity         Market Cap
+                                                             Type
+
+
+Dirisavi       UTILITIES                    LAUGFS POWER     N          11.20            335,000,086     3,752,000,963.20
+
+Dirisavi       UTILITIES                    LAUGFS POWER     X          8.20              52,000,000      426,400,000.00
+
+Dirisavi       UTILITIES                    VIDULLANKA       N          21.70            956,835,970    20,763,340,549.00
+
+Dirisavi       UTILITIES                    VIDULLANKA       X          18.90             82,113,575     1,551,946,567.50
+
+Main           UTILITIES                    RESUS ENERGY     N          9.10             430,924,135     3,921,409,628.50
+
+Main           UTILITIES                    LVL ENERGY       N          5.70             766,353,136     4,368,212,875.20
+
+Main           UTILITIES                    PANASIAN POWER   N          12.10            625,000,000     7,562,500,000.00
+
+Main           UTILITIES                    VALLIBEL         N          14.80            747,109,731    11,057,224,018.80
+
+Main           UTILITIES                    WINDFORCE        N          36.90           1,355,591,889   50,021,340,704.10
+
+
+                                                                                                            Page 3.31
+                              Daily Market Movements
+                              ༔໵ဓ໠༒༂༇໸໹༁႐໦༁໷໿/ ொ஀୹஄ஐ୹୿ஜ஘୾୲அஜ அ୭அ୷ஜ୷ஂஜ
+                                                                                                               12/4/2026
+
+
+06.Share Prices & Trends
+Board Name    Short Name           Main Type   Price           Quantity        P Plus         P Minus     Trades
+
+              CAL 5YR CE FUND             U            12.00         242                0.0         0.1            10

@@ -88,6 +88,13 @@ export interface ScreenerRow {
   floatPct?: number;
   ownershipAsOf?: string;
   ownershipBasis?: string;
+  /** cse_daily (CSE daily report) or top20_estimate (lower bound). */
+  foreignSource?: "cse_daily" | "top20_estimate";
+  foreignAsOf?: string;
+  netForeign1dLkr?: number;
+  netForeign5dLkr?: number;
+  netForeign20dLkr?: number;
+  netForeign20dPct?: number;
   peVerdict?: Verdict;
   pbVerdict?: Verdict;
   dyVerdict?: Verdict;

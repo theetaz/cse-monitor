@@ -90,6 +90,15 @@ type Row struct {
 	FloatPct       *float64 `json:"floatPct,omitempty"`
 	OwnershipAsOf  string   `json:"ownershipAsOf,omitempty"`
 	OwnershipBasis string   `json:"ownershipBasis,omitempty"`
+	// ForeignSource is cse_daily (CSE daily report) or top20_estimate. Net
+	// foreign flow is the change in foreign shares valued at each day's close,
+	// over the latest 1, 5 and 20 report days (daily figures only).
+	ForeignSource    string   `json:"foreignSource,omitempty"`
+	ForeignAsOf      string   `json:"foreignAsOf,omitempty"`
+	NetForeign1DLKR  *float64 `json:"netForeign1dLkr,omitempty"`
+	NetForeign5DLKR  *float64 `json:"netForeign5dLkr,omitempty"`
+	NetForeign20DLKR *float64 `json:"netForeign20dLkr,omitempty"`
+	NetForeign20DPct *float64 `json:"netForeign20dPct,omitempty"`
 
 	// Relative valuation against the official-sector median.
 	PEVerdict *Verdict `json:"peVerdict,omitempty"`

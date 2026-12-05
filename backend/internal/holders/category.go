@@ -59,7 +59,7 @@ var globalCustodianRe = regexp.MustCompile(`(?i)\b(?:hsbc\s+(?:intl|internationa
 	`credit\s+suisse|\bubs\s+ag\b|raiffeisen|clearstream|euroclear|nomura|daiwa\s+securities|mizuho)`)
 
 // Legal forms and places that are not used by Sri Lankan registered entities.
-var foreignFormRe = regexp.MustCompile(`(?i)(?:\bpte\.?\s*(?:ltd|limited)\b|\bl\.?l\.?c\b|\bl\.?p\.?$|\bgmbh\b|\bs\.a\.?r\.?l\b|\bs\.a\.?$|\bb\.v\.?$|\bn\.v\.?$|` +
+var foreignFormRe = regexp.MustCompile(`(?i)(?:\bpte\.?\s*(?:ltd|limited)\b|\bl\.?l\.?c\b|\bl\.?p\.?$|\bgmbh\b|\bs\.?a\.?r\.?l\b|\bs\.a\.?$|\bb\.v\.?$|\bn\.v\.?$|` +
 	`\bsdn\.?\s*bhd\b|\bberhad\b|\bsicav\b|\boeic\b|\bk\.?k\.?$|\bkabushiki\b|\bpty\.?\s*(?:ltd|limited)\b|\bplc\s+\(uk\)|` +
 	`\bmauritius\b|\bcayman\b|\bsingapore\b|\bhong\s+kong\b|\bluxembourg\b|\bireland\b|\bjapan\b|\bmalaysia\b|\bdubai\b|` +
 	`\bnetherlands\b|\bthailand\b|\bbermuda\b|\bbritish\s+virgin\b|\bdelaware\b|\bnorway\b|\bswitzerland\b)`)

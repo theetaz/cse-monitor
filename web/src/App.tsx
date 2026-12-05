@@ -9,6 +9,7 @@ import { CustomScreenerView } from "@/components/CustomScreenerView";
 import { countBySector } from "@/lib/sectors";
 import { MarketHeatmap } from "@/components/MarketHeatmap";
 import { MarketInsightsView } from "@/components/MarketInsightsView";
+import { MacroTickerStrip } from "@/components/macro/MacroTickerStrip";
 import { MarketPulsePanel } from "@/components/MarketPulsePanel";
 import { MarketTable } from "@/components/MarketTable";
 import { StatusBar } from "@/components/StatusBar";
@@ -378,6 +379,7 @@ export function App() {
           setDesk("markets");
         }}
       />
+      <MacroTickerStrip />
 
       {/* Desktop viewport-locked multi-pane grid (zero empty voids); mobile scrolls naturally */}
       <main className="flex-1 min-h-0 overflow-y-auto lg:overflow-hidden p-1.5">

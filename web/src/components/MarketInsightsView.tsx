@@ -1,9 +1,12 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
+  Activity,
   ArrowLeftRight,
+  BarChart3,
   ExternalLink,
   Flame,
+  Layers,
   Newspaper,
   Search,
   Sparkles,
@@ -14,13 +17,26 @@ import { formatCompact, formatLKR, formatPct, formatPrice } from "@/lib/format";
 import { InvestorLink } from "@/components/InvestorLink";
 import { TickerLink } from "@/components/TickerLink";
 import { Skeleton } from "@/components/ui/skeleton";
+import { MarketInternalsView, TurnoverFlowsView } from "@/components/internals/MarketInternalsView";
+import { SectorFundamentalsTable } from "@/components/internals/SectorFundamentalsTable";
 
 interface MarketInsightsViewProps {
   onSelectStock: (symbol: string) => void;
   onSelectInvestor?: (investorName: string) => void;
 }
 
-type InsightTab = "smart" | "surge" | "crossings" | "shareholders" | "sentiment";
+type InsightTab =
+  | "smart"
+  | "surge"
+  | "crossings"
+  | "shareholders"
+  | "sentiment"
+  | "internals"
+  | "flows"
+  | "sectors";
+
+// Tabs that load their own data instead of the insights payload.
+const SELF_LOADING: InsightTab[] = ["shareholders", "internals", "flows", "sectors"];
 
 export function MarketInsightsView({
   onSelectStock,
@@ -57,6 +73,9 @@ export function MarketInsightsView({
               { id: "crossings", label: "Crossings History", icon: ArrowLeftRight },
               { id: "shareholders", label: "Shareholder Search", icon: Users },
               { id: "sentiment", label: "Media Sentiment", icon: Newspaper },
+              { id: "internals", label: "Internals", icon: Activity },
+              { id: "flows", label: "Turnover & Flows", icon: BarChart3 },
+              { id: "sectors", label: "Sector Fundamentals", icon: Layers },
             ] as const
           ).map(({ id, label, icon: Icon }) => (
             <button
@@ -82,7 +101,7 @@ export function MarketInsightsView({
 
       {/* Main Content */}
       <div className="min-h-0 flex-1 overflow-auto p-2.5">
-        {insightsQuery.isLoading && tab !== "shareholders" ? (
+        {insightsQuery.isLoading && !SELF_LOADING.includes(tab) ? (
           <div className="space-y-2">
             {Array.from({ length: 8 }).map((_, i) => (
               <Skeleton key={i} className="h-9 w-full" />
@@ -431,6 +450,9 @@ export function MarketInsightsView({
             </div>
           </div>
         )}
+        {tab === "internals" && <MarketInternalsView />}
+        {tab === "flows" && <TurnoverFlowsView />}
+        {tab === "sectors" && <SectorFundamentalsTable className="h-full" />}
       </div>
     </div>
   );

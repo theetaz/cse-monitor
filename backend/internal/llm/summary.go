@@ -15,6 +15,8 @@ const (
 	KindChart   = "chart"   // technical read of one daily chart (C8)
 	KindMorning = "morning" // pre-open morning brief (I9)
 	KindDigest  = "digest"  // end-of-day news digest (I12)
+	// KindDiversification is the narrative of a portfolio diversification report (I11).
+	KindDiversification = "diversification"
 )
 
 // Labels shown with every answer, so a reader always knows whether a model wrote it.
@@ -72,6 +74,12 @@ func summaryInstruction(kind string) string {
 		return "Write an end-of-day news digest for a Colombo Stock Exchange investor, with sections: Market close, " +
 			"Top stories, Company announcements, and Your holdings and watchlist. Group related headlines, one bullet each, " +
 			"and say which companies they name. Keep it under 300 words."
+	case KindDiversification:
+		return "Explain how this portfolio's value is spread for a retail investor, with sections: Overview, Sectors, " +
+			"Business lines, Rupee sensitivity, Concentration, and Data gaps. Say which holdings and sectors carry most of the " +
+			"value, what the stated principal activities show about overlapping business lines (they are company descriptions, " +
+			"not revenue splits), how the USD/LKR estimates are measured (past co-movement, not a forecast), and which heuristic " +
+			"flags were raised. Describe; do not recommend trades, target weights or any purchase or sale. Keep it under 300 words."
 	case KindCompare:
 		return "Compare the two companies for an equity analyst: size, growth, profitability, valuation, dividends, ownership " +
 			"and upcoming events. Put the key numbers side by side in a Markdown table, then a few bullet points on the main differences."

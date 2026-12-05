@@ -81,8 +81,8 @@ func TestBuildMatrixMarkers(t *testing.T) {
 	)
 	q2 := snap("2026-06-30",
 		SnapshotRow{Name: "Melstacorp Limited", Shares: 1200, Pct: 12}, // same holder, more shares
-		SnapshotRow{Name: "E.P.F.", Shares: 300, Pct: 3},                // unchanged
-		SnapshotRow{Name: "HWIC Asia Fund", Shares: 250, Pct: 2.5},      // entered
+		SnapshotRow{Name: "E.P.F.", Shares: 300, Pct: 3},               // unchanged
+		SnapshotRow{Name: "HWIC Asia Fund", Shares: 250, Pct: 2.5},     // entered
 	) // Silva exited
 	q3 := snap("2026-09-30",
 		SnapshotRow{Name: "Melstacorp PLC", Shares: 1100, Pct: 11},
@@ -171,11 +171,11 @@ func TestConcentrateFillsMissingPctFromSharesInIssue(t *testing.T) {
 
 func TestFloatAndForeignFromTop20(t *testing.T) {
 	s := snap("2026-09-30",
-		SnapshotRow{Name: "Melstacorp PLC", Pct: 30},                    // >= 10%: locked
-		SnapshotRow{Name: "Secretary to the Treasury", Pct: 6},          // state entity >= 5%: locked
-		SnapshotRow{Name: "HWIC Asia Fund", Pct: 9},                     // foreign fund < 10%: public
-		SnapshotRow{Name: "Mr A Perera", Pct: 8},                        // individual < 10%: public
-		SnapshotRow{Name: "Hayleys PLC", Pct: 4},                        // company < 5%: public
+		SnapshotRow{Name: "Melstacorp PLC", Pct: 30},                      // >= 10%: locked
+		SnapshotRow{Name: "Secretary to the Treasury", Pct: 6},            // state entity >= 5%: locked
+		SnapshotRow{Name: "HWIC Asia Fund", Pct: 9},                       // foreign fund < 10%: public
+		SnapshotRow{Name: "Mr A Perera", Pct: 8},                          // individual < 10%: public
+		SnapshotRow{Name: "Hayleys PLC", Pct: 4},                          // company < 5%: public
 		SnapshotRow{Name: "HSBC Intl Nom Ltd-SSBT-Frontier Fund", Pct: 2}, // foreign custodian
 	)
 	f, excl := FloatFromTop20(s, 0)

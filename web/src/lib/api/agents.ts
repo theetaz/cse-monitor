@@ -23,6 +23,8 @@ export interface ToolCallRecord {
 
 export interface AgentChatMessage extends ChatMessage {
   toolCalls?: ToolCallRecord[] | null;
+  /** Persona agent that wrote the answer ("" or absent = general assistant). */
+  persona?: string;
 }
 
 export interface AgentTurn {
@@ -36,6 +38,8 @@ export interface AgentTurn {
   tokensUsed: number;
   tokenBudget: number;
   stoppedBy?: string;
+  persona?: string;
+  streamed?: boolean;
 }
 
 export type AgentStreamEvent =
@@ -194,10 +198,11 @@ async function streamChat(
   content: string,
   llm: LLMConfig,
   onEvent: (e: AgentStreamEvent) => void,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  persona = ""
 ): Promise<AgentTurn> {
   const res = await apiFetch(`/api/v1/ai/threads/${threadId}/messages/stream`, {
-    ...json({ content, llm }),
+    ...json({ content, llm, persona }),
     headers: { "Content-Type": "application/json", Accept: "text/event-stream" },
     signal,
   });

@@ -6,6 +6,8 @@ import type { StockQuote } from "@/lib/api";
 import { aiApi } from "@/lib/api/ai";
 import type { AgentChatMessage } from "@/lib/api/agents";
 import { AgentAnswer, LiveTurnView, TurnNote, useAgentAsk } from "@/components/ai/AgentChatParts";
+import { PersonaSelect, personaSuggestions, usePersona } from "@/components/ai/PersonaPicker";
+import { loadPersona, savePersona } from "@/lib/api/personas";
 import { cn } from "@/lib/utils";
 
 interface StockChatPanelProps {
@@ -27,6 +29,12 @@ export function StockChatPanel({ symbol, stocks = [], onClose }: StockChatPanelP
   const [input, setInput] = useState("");
   const [compareWith, setCompareWith] = useState("");
   const [showCompare, setShowCompare] = useState(false);
+  const [persona, setPersonaState] = useState(loadPersona);
+  const personaInfo = usePersona(persona);
+  const setPersona = (id: string) => {
+    savePersona(id);
+    setPersonaState(id);
+  };
   const bottomRef = useRef<HTMLDivElement>(null);
 
   const threadsQ = useQuery({ queryKey: ["ai-threads", symbol], queryFn: () => aiApi.threads(symbol), staleTime: 30_000 });
@@ -60,7 +68,7 @@ export function StockChatPanel({ symbol, stocks = [], onClose }: StockChatPanelP
     setThreadId(th.id);
     return th.id;
   }, [activeId, symbol]);
-  const ask = useAgentAsk(ensureThread);
+  const ask = useAgentAsk(ensureThread, persona);
 
   const remove = useMutation({
     mutationFn: (id: number) => aiApi.deleteThread(id),
@@ -101,6 +109,7 @@ export function StockChatPanel({ symbol, stocks = [], onClose }: StockChatPanelP
           <span className="truncate">RESEARCH CHAT · {thread ? thread.symbols.join(" vs ") : symbol}</span>
         </div>
         <div className="flex items-center gap-1.5">
+          <PersonaSelect value={persona} onChange={setPersona} disabled={ask.pending} />
           <button
             type="button"
             onClick={() => create.mutate([symbol])}
@@ -222,8 +231,13 @@ export function StockChatPanel({ symbol, stocks = [], onClose }: StockChatPanelP
                   read-only tools (peers, market, macro, chart technicals, your portfolio) and cites every fact and tool
                   result used. AI answers are not financial advice.
                 </p>
+                {personaInfo && (
+                  <p className="text-sky-600 dark:text-sky-400">
+                    {personaInfo.name}: {personaInfo.description}
+                  </p>
+                )}
                 <div className="flex flex-wrap gap-1">
-                  {SUGGESTIONS.map((q) => (
+                  {personaSuggestions(personaInfo, SUGGESTIONS, symbol).map((q) => (
                     <button
                       key={q}
                       type="button"

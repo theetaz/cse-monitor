@@ -37,6 +37,11 @@ function compact(v: number | undefined): ReactNode {
   return v == null || v === 0 ? na : fmtCompact(v);
 }
 
+function compactSigned(v: number | undefined): ReactNode {
+  if (v == null) return na;
+  return <span className={deltaTone(v)}>{`${v > 0 ? "+" : ""}${fmtCompact(v)}`}</span>;
+}
+
 const round = (v: number | undefined, dec = 4) => (v == null ? undefined : Number(v.toFixed(dec)));
 
 function pctColumn(id: keyof ScreenerRow & string, label: string, title: string, group: ColumnGroup = "technical"): ScreenerColumn {
@@ -398,11 +403,36 @@ export const COLUMNS: ScreenerColumn[] = [
   {
     id: "foreignPct",
     label: "Foreign %",
-    title: "Foreign shareholding percent (n/a until an ownership source is connected)",
+    title: "Foreign holding: CSE daily report (foreign shares ÷ listed shares) when recent, else a lower-bound estimate from the top-20 table",
     group: "fundamental",
     sortKey: "foreignPct",
-    cell: (r) => <span title={r.ownershipBasis}>{num(r.foreignPct, 1, "%")}</span>,
+    cell: (r) => (
+      <span
+        title={r.foreignSource === "cse_daily" ? `CSE daily report · ${r.foreignAsOf ?? ""}` : r.ownershipBasis}
+        className={r.foreignSource === "top20_estimate" ? "text-muted-foreground" : undefined}
+      >
+        {num(r.foreignPct, 1, "%")}
+      </span>
+    ),
     csv: (r) => round(r.foreignPct),
+  },
+  {
+    id: "netForeign5dLkr",
+    label: "Net for. 5D",
+    title: "Net foreign flow over the latest 5 CSE daily reports: change in foreign shares × close (LKR)",
+    group: "fundamental",
+    sortKey: "netForeign5dLkr",
+    cell: (r) => compactSigned(r.netForeign5dLkr),
+    csv: (r) => round(r.netForeign5dLkr),
+  },
+  {
+    id: "netForeign20dLkr",
+    label: "Net for. 20D",
+    title: "Net foreign flow over the latest 20 CSE daily reports: change in foreign shares × close (LKR)",
+    group: "fundamental",
+    sortKey: "netForeign20dLkr",
+    cell: (r) => compactSigned(r.netForeign20dLkr),
+    csv: (r) => round(r.netForeign20dLkr),
   },
   {
     id: "floatPct",
@@ -488,7 +518,7 @@ export const VIEW_PACKS: Record<Exclude<ViewMode, "custom">, { label: string; co
     label: "Fundamental",
     columns: [
       "sector", "price", "marketCap", "epsTtm", "epsYoyPct", "navps", "navYoyPct", "pe", "pb", "roe",
-      "dividendYield", "foreignPct", "floatPct", "lastFinancial",
+      "dividendYield", "foreignPct", "netForeign5dLkr", "floatPct", "lastFinancial",
     ],
   },
   dividend: {

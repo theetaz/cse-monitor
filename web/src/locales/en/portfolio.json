@@ -162,7 +162,7 @@
     "estMoveCol": "Est. move",
     "lowConf": "low conf.",
     "lines": "Business lines",
-    "linesMeta": "{basis} · {pct}{v}of value described",
+    "linesMeta": "{basis} · {pct} of value described",
     "bySegment": "revenue by segment",
     "fallback": "fallback: sector + stated principal activities",
     "noActivities": "Principal activities not available.",

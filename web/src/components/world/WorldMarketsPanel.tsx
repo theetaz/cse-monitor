@@ -8,15 +8,16 @@ import { extrasApi, type BoardGroup, type BoardItem, type DataGap } from "@/lib/
 import { deltaTone, fmtSign } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { MiniLine, fmtValue, unitLabel } from "./worldFormat";
+import { t } from "@/lib/i18n";
 
 function ItemRow({ it }: { it: BoardItem }) {
   const title = [
     it.label,
     it.note,
-    `Source: ${it.source}`,
-    it.asOf ? `As of ${it.asOf} (${it.asOfBasis})` : "",
-    it.prevAsOf ? `Change against ${it.prevAsOf}` : "",
-    it.extra?.buy != null && it.extra?.sell != null ? `TT buying ${it.extra.buy} · selling ${it.extra.sell}` : "",
+    t("chart.source", { source: it.source }),
+    it.asOf ? t("world.asOfBasis", { asOf: it.asOf, asOfBasis: it.asOfBasis }) : "",
+    it.prevAsOf ? t("world.changeAgainst", { prevAsOf: it.prevAsOf }) : "",
+    it.extra?.buy != null && it.extra?.sell != null ? t("world.tt", { buy: it.extra.buy, sell: it.extra.sell }) : "",
     it.reason ? `n/a: ${it.reason}` : "",
   ]
     .filter(Boolean)
@@ -73,7 +74,7 @@ function GroupTable({ groups }: { groups: BoardGroup[] }) {
   );
 }
 
-export function GapsList({ gaps, title = "Not shown: no lawful machine-readable source" }: { gaps: DataGap[]; title?: string }) {
+export function GapsList({ gaps, title = t("world.notShown") }: { gaps: DataGap[]; title?: string }) {
   const [open, setOpen] = useState(false);
   if (gaps.length === 0) return null;
   return (
@@ -114,10 +115,10 @@ export function WorldMarketsPanel() {
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-3 py-2">
         <div className="flex items-center gap-2">
           <Globe2 className="h-4 w-4 text-sky-500" />
-          <h3 className="text-[13px] font-semibold">World markets and rupee FX</h3>
+          <h3 className="text-[13px] font-semibold">{t("world.board.title")}</h3>
           <Badge variant="sky">CBSL · FRED · World Bank</Badge>
         </div>
-        <span className="text-[10.5px] text-muted-foreground">{q.data?.note ?? "End-of-day reference values, not live quotes."}</span>
+        <span className="text-[10.5px] text-muted-foreground">{q.data?.note ?? t("world.board.eod")}</span>
       </div>
       {q.isLoading ? (
         <div className="grid grid-cols-1 gap-3 p-3 xl:grid-cols-2">
@@ -125,10 +126,9 @@ export function WorldMarketsPanel() {
           <Skeleton className="h-64 w-full" />
         </div>
       ) : q.isError ? (
-        <div className="p-3 text-xs text-rose-500">World board unavailable: {(q.error as Error).message}</div>
+        <div className="p-3 text-xs text-rose-500">{t("world.board.unavailable", { message: (q.error as Error).message })}</div>
       ) : empty ? (
-        <div className="p-3 text-xs text-muted-foreground">
-          No world market series stored yet. The world-fx and world-commodities jobs fill them (or run <code>backfill world</code>).
+        <div className="p-3 text-xs text-muted-foreground">{t("world.board.empty")}{" "}<code>backfill world</code>).
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-x-6 gap-y-2 p-3 xl:grid-cols-2">

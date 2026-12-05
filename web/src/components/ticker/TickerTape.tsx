@@ -3,6 +3,7 @@ import { Pause, Play, X } from "lucide-react";
 import type { MarketOverview, StockQuote } from "@/lib/api";
 import { fmtNum } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { t } from "@/lib/i18n";
 
 interface TapeItem {
   key: string;
@@ -85,14 +86,14 @@ export function TickerTape({
   const duration = Math.max(40, items.length * 4);
 
   return (
-    <div className="flex h-6 shrink-0 items-center border-b border-border bg-card font-mono text-[10.5px]" role="region" aria-label="Ticker tape">
+    <div className="flex h-6 shrink-0 items-center border-b border-border bg-card font-mono text-[10.5px]" role="region" aria-label={t("tape.label")}>
       <style>{`@keyframes cse-tape{from{transform:translateX(0)}to{transform:translateX(-50%)}}
 .cse-tape-track{animation:cse-tape var(--tape-dur) linear infinite}
 .cse-tape:hover .cse-tape-track,.cse-tape:focus-within .cse-tape-track,.cse-tape[data-paused="true"] .cse-tape-track{animation-play-state:paused}
 @media (prefers-reduced-motion: reduce){.cse-tape-track{animation:none}}`}</style>
-      <span className="shrink-0 px-2 text-[9.5px] font-semibold uppercase tracking-wider text-primary">Tape</span>
+      <span className="shrink-0 px-2 text-[9.5px] font-semibold uppercase tracking-wider text-primary">{t("tape.tape")}</span>
       {items.length === 0 ? (
-        <span className="flex-1 text-muted-foreground">waiting for the market snapshot…</span>
+        <span className="flex-1 text-muted-foreground">{t("tape.waiting")}</span>
       ) : animate ? (
         <div className="cse-tape relative min-w-0 flex-1 overflow-hidden" data-paused={paused}>
           <div className="cse-tape-track flex w-max whitespace-nowrap" style={{ ["--tape-dur" as string]: `${duration}s` }}>
@@ -117,14 +118,14 @@ export function TickerTape({
           type="button"
           onClick={() => setPaused((p) => !p)}
           className="shrink-0 px-1.5 text-muted-foreground hover:text-foreground"
-          aria-label={paused ? "Resume ticker tape" : "Pause ticker tape"}
+          aria-label={paused ? t("tape.resume") : t("tape.pause")}
           aria-pressed={paused}
         >
           {paused ? <Play className="h-3 w-3" /> : <Pause className="h-3 w-3" />}
         </button>
       )}
       {onClose && (
-        <button type="button" onClick={onClose} className="shrink-0 px-1.5 text-muted-foreground hover:text-foreground" aria-label="Hide ticker tape">
+        <button type="button" onClick={onClose} className="shrink-0 px-1.5 text-muted-foreground hover:text-foreground" aria-label={t("tape.hide")}>
           <X className="h-3 w-3" />
         </button>
       )}

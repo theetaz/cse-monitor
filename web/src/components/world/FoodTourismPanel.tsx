@@ -10,6 +10,7 @@ import { deltaTone, fmtNum, fmtSign } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { GapsList } from "./WorldMarketsPanel";
 import { MiniLine, SourceLine, fmtMonth, fmtValue, unitLabel } from "./worldFormat";
+import { t } from "@/lib/i18n";
 
 const tooltipStyle = {
   background: "var(--popover)",
@@ -53,16 +54,16 @@ function TourismCard({ d }: { d: FoodTourism }) {
     <Card className="flex h-full flex-col">
       <div className="flex items-center gap-2 border-b border-border px-3 py-2">
         <Plane className="h-4 w-4 text-sky-500" />
-        <h4 className="text-[12.5px] font-semibold">Tourist arrivals</h4>
+        <h4 className="text-[12.5px] font-semibold">{t("world.arrivals.title")}</h4>
         <Badge variant="outline">monthly</Badge>
       </div>
       {tx.latest ? (
         <div className="flex flex-1 flex-col gap-2 p-3">
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             <Kpi label={fmtMonth(tx.latest.date)} value={fmtNum(tx.latest.value, 0)} />
-            <Kpi label="vs prior month" value={tx.momPct != null ? `${fmtSign(tx.momPct)}%` : "n/a"} tone={deltaTone(tx.momPct)} />
-            <Kpi label="vs a year ago" value={tx.yoyPct != null ? `${fmtSign(tx.yoyPct)}%` : "n/a"} tone={deltaTone(tx.yoyPct)} />
-            <Kpi label={tx.ytd != null ? `Jan–${fmtMonth(tx.latest.date).split(" ")[0]}` : "Year to date"} value={tx.ytd != null ? fmtNum(tx.ytd, 0) : "n/a"} />
+            <Kpi label={t("world.vsPriorMonth")} value={tx.momPct != null ? `${fmtSign(tx.momPct)}%` : "n/a"} tone={deltaTone(tx.momPct)} />
+            <Kpi label={t("world.vsYearAgo")} value={tx.yoyPct != null ? `${fmtSign(tx.yoyPct)}%` : "n/a"} tone={deltaTone(tx.yoyPct)} />
+            <Kpi label={tx.ytd != null ? t("world.janTo", { fmtMonth: fmtMonth(tx.latest.date).split(" ")[0] }) : t("world.ytd")} value={tx.ytd != null ? fmtNum(tx.ytd, 0) : "n/a"} />
           </div>
           <div className="min-h-[150px] flex-1">
             <ResponsiveContainer width="100%" height="100%">
@@ -71,17 +72,15 @@ function TourismCard({ d }: { d: FoodTourism }) {
                 <XAxis dataKey="month" tick={{ fontSize: 9.5, fill: "currentColor", opacity: 0.65 }} tickLine={false} axisLine={false} />
                 <YAxis tick={{ fontSize: 9.5, fill: "currentColor", opacity: 0.65 }} tickLine={false} axisLine={false} width={44}
                   tickFormatter={(v: number) => `${Math.round(v / 1000)}k`} />
-                <Tooltip contentStyle={tooltipStyle} formatter={(v) => [fmtNum(Number(v), 0), "Arrivals"]} />
+                <Tooltip contentStyle={tooltipStyle} formatter={(v) => [fmtNum(Number(v), 0), t("world.arrivals.series")]} />
                 <Bar dataKey="arrivals" fill="#0ea5e9" radius={[2, 2, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
-          <p className="text-[10.5px] text-muted-foreground">
-            Months appear as CBSL states them in the weekly highlights; a month never stated there stays missing rather than estimated.
-          </p>
+          <p className="text-[10.5px] text-muted-foreground">{t("world.arrivals.note")}</p>
         </div>
       ) : (
-        <div className="flex-1 p-3 text-xs text-muted-foreground">n/a: {tx.reason ?? "no data"}</div>
+        <div className="flex-1 p-3 text-xs text-muted-foreground">n/a: {tx.reason ?? t("world.noData")}</div>
       )}
       <SourceLine source={tx.source} url={tx.sourceUrl} className="border-t border-border px-3 py-1.5" />
     </Card>
@@ -102,14 +101,14 @@ function FoodInflationCard({ d }: { d: FoodTourism }) {
     <Card className="flex h-full flex-col">
       <div className="flex items-center gap-2 border-b border-border px-3 py-2">
         <ShoppingBasket className="h-4 w-4 text-amber-500" />
-        <h4 className="text-[12.5px] font-semibold">CCPI food inflation</h4>
+        <h4 className="text-[12.5px] font-semibold">{t("world.food.title")}</h4>
         <Badge variant="outline">year-on-year</Badge>
       </div>
       {last ? (
         <div className="flex flex-1 flex-col gap-2 p-3">
           <div className="grid grid-cols-2 gap-2">
-            <Kpi label={`Food, ${fmtMonth(last.date)}`} value={`${fmtNum(last.value, 1)}%`} />
-            <Kpi label={`Non-food, ${fmtMonth(lastNF?.date)}`} value={lastNF ? `${fmtNum(lastNF.value, 1)}%` : "n/a"} />
+            <Kpi label={t("world.food.food", { fmtMonth: fmtMonth(last.date) })} value={`${fmtNum(last.value, 1)}%`} />
+            <Kpi label={t("world.food.nonFood", { fmtMonth: fmtMonth(lastNF?.date) })} value={lastNF ? `${fmtNum(lastNF.value, 1)}%` : "n/a"} />
           </div>
           <div className="min-h-[150px] flex-1">
             {data.length >= 2 ? (
@@ -124,14 +123,12 @@ function FoodInflationCard({ d }: { d: FoodTourism }) {
                 </LineChart>
               </ResponsiveContainer>
             ) : (
-              <div className="grid h-full place-items-center text-[11px] text-muted-foreground">
-                One month stored so far; the chart fills in as weekly reports arrive.
-              </div>
+              <div className="grid h-full place-items-center text-[11px] text-muted-foreground">{t("world.food.oneMonth")}</div>
             )}
           </div>
         </div>
       ) : (
-        <div className="flex-1 p-3 text-xs text-muted-foreground">n/a: {f.reason ?? "no data"}</div>
+        <div className="flex-1 p-3 text-xs text-muted-foreground">n/a: {f.reason ?? t("world.noData")}</div>
       )}
       <SourceLine source={f.source} url={f.sourceUrl} className="border-t border-border px-3 py-1.5" />
     </Card>
@@ -143,27 +140,27 @@ function RetailCard({ d }: { d: FoodTourism }) {
   return (
     <Card className="flex h-full flex-col">
       <div className="flex flex-wrap items-center gap-2 border-b border-border px-3 py-2">
-        <h4 className="text-[12.5px] font-semibold">Retail food prices, {r.market}</h4>
+        <h4 className="text-[12.5px] font-semibold">{t("world.retail.title", { market: r.market })}</h4>
         <Badge variant="outline">monthly</Badge>
-        {r.stale && <Badge variant="negative">stale · {r.asOf}</Badge>}
+        {r.stale && <Badge variant="negative">{t("world.stale", { asOf: r.asOf })}</Badge>}
       </div>
       {r.items.length === 0 ? (
-        <div className="flex-1 p-3 text-xs text-muted-foreground">n/a: {r.reason ?? "no data"}</div>
+        <div className="flex-1 p-3 text-xs text-muted-foreground">n/a: {r.reason ?? t("world.noData")}</div>
       ) : (
         <div className="max-h-[340px] flex-1 overflow-y-auto px-3 py-1">
           <table className="w-full border-collapse text-[11.5px]">
             <thead className="sticky top-0 bg-card">
               <tr className="text-left font-mono text-[9.5px] uppercase text-muted-foreground">
-                <th className="py-1 font-medium">Item</th>
-                <th className="py-1 text-right font-medium">Price</th>
-                <th className="py-1 text-right font-medium">MoM</th>
-                <th className="py-1 text-right font-medium">YoY</th>
+                <th className="py-1 font-medium">{t("world.item")}</th>
+                <th className="py-1 text-right font-medium">{t("common.price")}</th>
+                <th className="py-1 text-right font-medium">{t("world.mom")}</th>
+                <th className="py-1 text-right font-medium">{t("world.yoy")}</th>
                 <th className="py-1 text-center font-medium">2y</th>
               </tr>
             </thead>
             <tbody>
               {r.items.map((it) => (
-                <tr key={it.seriesId} className="border-b border-border/50 last:border-0" title={`${it.commodity} (${it.category}), as of ${it.asOf}`}>
+                <tr key={it.seriesId} className="border-b border-border/50 last:border-0" title={t("world.retail.itemTitle", { commodity: it.commodity, category: it.category, asOf: it.asOf })}>
                   <td className="py-1 pr-2">{it.commodity}</td>
                   <td className="py-1 pr-2 text-right font-mono tabular">
                     {fmtValue(it.price, it.unit)} <span className="text-[9.5px] text-muted-foreground">{unitLabel(it.unit)}</span>
@@ -187,18 +184,18 @@ function GlobalFoodCard({ d }: { d: FoodTourism }) {
   return (
     <Card className="flex h-full flex-col">
       <div className="flex items-center gap-2 border-b border-border px-3 py-2">
-        <h4 className="text-[12.5px] font-semibold">World prices of Sri Lanka&apos;s food and crop trade</h4>
+        <h4 className="text-[12.5px] font-semibold">{t("world.crops.title")}</h4>
         <Badge variant="outline">monthly</Badge>
       </div>
       {d.global.every((g) => g.value == null) ? (
-        <div className="flex-1 p-3 text-xs text-muted-foreground">n/a: not synced yet (world-commodities job).</div>
+        <div className="flex-1 p-3 text-xs text-muted-foreground">{t("world.crops.notSynced")}</div>
       ) : (
         <div className="flex flex-1 flex-col px-3 py-1">
           <div className="flex-1">
           <table className="h-full w-full border-collapse text-[11.5px]">
             <tbody>
               {d.global.map((it) => (
-                <tr key={it.id} className="border-b border-border/50 last:border-0" title={`${it.label}: ${it.asOfBasis}. Source: ${it.source}`}>
+                <tr key={it.id} className="border-b border-border/50 last:border-0" title={t("world.itemSource", { label: it.label, asOfBasis: it.asOfBasis, source: it.source })}>
                   <td className="py-1.5 pr-2">{it.label}</td>
                   <td className="py-1.5 pr-2 text-right font-mono tabular">
                     {fmtValue(it.value, it.unit)} <span className="text-[9.5px] text-muted-foreground">{unitLabel(it.unit)}</span>
@@ -213,9 +210,7 @@ function GlobalFoodCard({ d }: { d: FoodTourism }) {
             </tbody>
           </table>
           </div>
-          <p className="py-1.5 text-[10.5px] text-muted-foreground">
-            Tea is the Colombo auction average; change is against the previous month.
-          </p>
+          <p className="py-1.5 text-[10.5px] text-muted-foreground">{t("world.crops.tea")}</p>
         </div>
       )}
       <SourceLine source="World Bank Pink Sheet (CC BY 4.0)" url="https://www.worldbank.org/en/research/commodity-markets" className="border-t border-border px-3 py-1.5" />
@@ -237,7 +232,7 @@ export function FoodTourismPanel() {
   if (q.isError || !q.data) {
     return (
       <Card>
-        <div className="p-3 text-xs text-rose-500">Food prices and tourism unavailable: {(q.error as Error)?.message}</div>
+        <div className="p-3 text-xs text-rose-500">{t("world.food.unavailable", { message: (q.error as Error)?.message })}</div>
       </Card>
     );
   }
@@ -253,7 +248,7 @@ export function FoodTourismPanel() {
         <GlobalFoodCard d={d} />
       </div>
       <Card>
-        <GapsList gaps={d.gaps} title="Food and tourism data not available in machine-readable form" />
+        <GapsList gaps={d.gaps} title={t("world.food.notMachine")} />
       </Card>
     </div>
   );

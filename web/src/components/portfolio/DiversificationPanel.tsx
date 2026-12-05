@@ -254,7 +254,7 @@ function Segments({ r }: { r: DiversificationReport }) {
     <div className="min-w-0 border border-border p-2">
       <div className="mb-1 flex flex-wrap items-baseline justify-between gap-2 font-mono text-[9px] uppercase tracking-wider text-muted-foreground">
         <span>{t("portfolio.div.lines")}</span>
-        <span className="normal-case tracking-normal">{t("portfolio.div.linesMeta", { basis: s.basis === "segments" ? t("portfolio.div.bySegment") : t("portfolio.div.fallback"), pct: pct(s.coveredPct, 0), v: " " })}</span>
+        <span className="normal-case tracking-normal">{t("portfolio.div.linesMeta", { basis: s.basis === "segments" ? t("portfolio.div.bySegment") : t("portfolio.div.fallback"), pct: pct(s.coveredPct, 0) })}</span>
       </div>
       <div className="mb-1.5 font-mono text-[9.5px] text-muted-foreground">{s.note}</div>
       <div className="grid gap-x-3 gap-y-1.5 md:grid-cols-2">

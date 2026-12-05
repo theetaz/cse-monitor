@@ -1,0 +1,8 @@
+{
+  "label": "Ticker tape",
+  "tape": "Tape",
+  "waiting": "waiting for the market snapshot…",
+  "resume": "Resume ticker tape",
+  "pause": "Pause ticker tape",
+  "hide": "Hide ticker tape"
+}

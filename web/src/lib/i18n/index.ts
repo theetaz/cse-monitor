@@ -208,6 +208,11 @@ export function t(key: TKey, vars?: MessageVars): string {
   return formatMessage(msg, vars, state.locale);
 }
 
+/** The English message for a key, whatever the UI language (e.g. speech read by an English voice). */
+export function tEnglish(key: TKey, vars?: MessageVars): string {
+  return formatMessage(lookup(en, key) ?? key, vars, "en-LK");
+}
+
 /** Like t() but for keys built at runtime; returns `fallback` when unknown. */
 export function tDynamic(key: string, fallback: string, vars?: MessageVars): string {
   const msg = lookup(state.catalogue.messages, key) ?? lookup(en, key);

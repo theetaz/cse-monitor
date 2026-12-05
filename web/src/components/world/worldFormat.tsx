@@ -1,6 +1,7 @@
 import { ExternalLink } from "lucide-react";
 import type { SeriesPoint } from "@/lib/api/extras";
-import { fmtNum } from "@/lib/format";
+import { fmtDate, fmtNum } from "@/lib/format";
+import { t } from "@/lib/i18n";
 
 const UNIT_SUFFIX: Record<string, string> = {
   lkr: "LKR",
@@ -11,8 +12,8 @@ const UNIT_SUFFIX: Record<string, string> = {
   usd_bbl: "$/bbl",
   usd_kg: "$/kg",
   usd_mt: "$/t",
-  lkr_per_kg: "LKR/kg",
-  lkr_each: "LKR each",
+  get lkr_per_kg() { return t("world.unit.lkrPerKg"); },
+  get lkr_each() { return t("world.unit.lkrEach"); },
   lkr_per_l: "LKR/l",
   persons: "",
   pct: "%",
@@ -47,7 +48,7 @@ export function fmtMonth(date?: string): string {
   if (!date) return "n/a";
   const d = new Date(`${date}T00:00:00Z`);
   if (Number.isNaN(d.getTime())) return date;
-  return d.toLocaleDateString("en-GB", { month: "short", year: "numeric", timeZone: "UTC" });
+  return fmtDate(d, { month: "short", year: "numeric", timeZone: "UTC" });
 }
 
 /** Small inline line chart of a series (oldest first). */
@@ -72,13 +73,13 @@ export function MiniLine({ points, width = 72, height = 18 }: { points?: SeriesP
 export function SourceLine({ source, url, asOf, className }: { source: string; url?: string; asOf?: string; className?: string }) {
   return (
     <div className={`flex flex-wrap items-center gap-1 text-[10px] text-muted-foreground ${className ?? ""}`}>
-      <span>Source: {source}</span>
+      <span>{t("chart.source", { source: source })}</span>
       {url && (
-        <a href={url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center hover:text-foreground" aria-label="Open source">
+        <a href={url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center hover:text-foreground" aria-label={t("world.openSource")}>
           <ExternalLink className="h-2.5 w-2.5" />
         </a>
       )}
-      {asOf && <span>· as of {asOf}</span>}
+      {asOf && <span>{t("world.asOfSuffix", { asOf: asOf })}</span>}
     </div>
   );
 }

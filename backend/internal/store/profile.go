@@ -81,25 +81,25 @@ type EnrichedAnnouncement struct {
 
 // PeerComparison compares the active stock against its GICS sector peers and medians.
 type PeerComparison struct {
-	Sector          string           `json:"sector"`
-	PeerCount       int              `json:"peerCount"`
-	SectorMedianPE  *float64         `json:"sectorMedianPe,omitempty"`
-	SectorMedianPB  *float64         `json:"sectorMedianPb,omitempty"`
-	SectorMedianDY  *float64         `json:"sectorMedianDy,omitempty"`
-	SectorMedian1Y  *float64         `json:"sectorMedian1Y,omitempty"`
-	Peers           []cse.StockQuote `json:"peers"`
+	Sector         string           `json:"sector"`
+	PeerCount      int              `json:"peerCount"`
+	SectorMedianPE *float64         `json:"sectorMedianPe,omitempty"`
+	SectorMedianPB *float64         `json:"sectorMedianPb,omitempty"`
+	SectorMedianDY *float64         `json:"sectorMedianDy,omitempty"`
+	SectorMedian1Y *float64         `json:"sectorMedian1Y,omitempty"`
+	Peers          []cse.StockQuote `json:"peers"`
 }
 
 // ExecutiveBrief holds the structured multi-section AI / deterministic research brief.
 type ExecutiveBrief struct {
-	Headline      string   `json:"headline"`
-	Overview      string   `json:"overview"`
-	Financials    string   `json:"financials"`
-	Valuation     string   `json:"valuation"`
-	Catalysts     []string `json:"catalysts"`
-	Risks         []string `json:"risks"`
-	UsedLLM       bool     `json:"usedLlm"`
-	GeneratedAt   string   `json:"generatedAt"`
+	Headline    string   `json:"headline"`
+	Overview    string   `json:"overview"`
+	Financials  string   `json:"financials"`
+	Valuation   string   `json:"valuation"`
+	Catalysts   []string `json:"catalysts"`
+	Risks       []string `json:"risks"`
+	UsedLLM     bool     `json:"usedLlm"`
+	GeneratedAt string   `json:"generatedAt"`
 }
 
 // StockProfilePayload powers the 3-pane deep Stock Profile Workstation.
@@ -117,13 +117,13 @@ type StockProfilePayload struct {
 	Financials    []FinancialRow         `json:"financials"`
 	Shareholders  []db.ShareholderRecord `json:"shareholders"`
 	// Dates of every stored Top-20 snapshot (newest first) and the one shown.
-	ShareholdersAsOf   string   `json:"shareholdersAsOf,omitempty"`
-	ShareholderPeriods []string `json:"shareholderPeriods"`
-	Peers         PeerComparison         `json:"peers"`
-	Announcements []EnrichedAnnouncement `json:"announcements"`
-	News          []ScoredNewsItem       `json:"news"`
-	Events        []cse.CorrelatedEvent  `json:"events"`
-	Chart         []cse.ChartPoint       `json:"chart"`
+	ShareholdersAsOf   string                 `json:"shareholdersAsOf,omitempty"`
+	ShareholderPeriods []string               `json:"shareholderPeriods"`
+	Peers              PeerComparison         `json:"peers"`
+	Announcements      []EnrichedAnnouncement `json:"announcements"`
+	News               []ScoredNewsItem       `json:"news"`
+	Events             []cse.CorrelatedEvent  `json:"events"`
+	Chart              []cse.ChartPoint       `json:"chart"`
 	// ChartMeta and Benchmark are passed through from the explorer payload.
 	ChartMeta      *cse.ChartMeta   `json:"chartMeta,omitempty"`
 	Benchmark      []cse.ChartPoint `json:"benchmark,omitempty"`
@@ -133,8 +133,8 @@ type StockProfilePayload struct {
 // ScoredNewsItem adds deterministic sentiment scoring to a Sri Lanka press item.
 type ScoredNewsItem struct {
 	cse.NewsItem
-	Sentiment      string   `json:"sentiment"`      // "POSITIVE" | "NEUTRAL" | "NEGATIVE"
-	SentimentScore float64  `json:"sentimentScore"` // -1.0 .. +1.0
+	Sentiment      string  `json:"sentiment"`      // "POSITIVE" | "NEUTRAL" | "NEGATIVE"
+	SentimentScore float64 `json:"sentimentScore"` // -1.0 .. +1.0
 	// SentimentMethod names the heuristic that produced the score.
 	SentimentMethod string   `json:"sentimentMethod"`
 	MatchedSymbols  []string `json:"matchedSymbols,omitempty"`
@@ -317,25 +317,25 @@ func (s *MarketStore) StockProfile(ctx context.Context, symbol, period string) (
 	}
 
 	return &StockProfilePayload{
-		Symbol:        sym,
-		Quote:         quote,
-		Company:       exp.Detail,
-		Technicals:    exp.Technicals,
-		KPIs:          kpis,
-		SmartScore:    smartScore,
-		SmartLabel:    smartLabel,
-		TurnoverSurge: surge,
-		Brief:         brief,
-		Documents:     docs,
-		Financials:    parsedFins,
-		Shareholders:  shareholders,
+		Symbol:             sym,
+		Quote:              quote,
+		Company:            exp.Detail,
+		Technicals:         exp.Technicals,
+		KPIs:               kpis,
+		SmartScore:         smartScore,
+		SmartLabel:         smartLabel,
+		TurnoverSurge:      surge,
+		Brief:              brief,
+		Documents:          docs,
+		Financials:         parsedFins,
+		Shareholders:       shareholders,
 		ShareholdersAsOf:   shAsOf,
 		ShareholderPeriods: shPeriods,
-		Peers:         peers,
-		Announcements: enrichedAnnc,
-		News:          scoredNews,
-		Events:        events,
-		Chart:         chart,
+		Peers:              peers,
+		Announcements:      enrichedAnnc,
+		News:               scoredNews,
+		Events:             events,
+		Chart:              chart,
 
 		ChartMeta:      exp.ChartMeta,
 		Benchmark:      exp.Benchmark,

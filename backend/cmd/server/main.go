@@ -52,6 +52,10 @@ func main() {
 	}
 	st.SetRefData(ref)
 
+	// Portfolio stress tests use the research scenario engine's measured
+	// presets, falling back to the built-in templates when it cannot measure.
+	store.SetScenarioSource(store.NewEngineScenarioSource(st))
+
 	if redisURL := os.Getenv("REDIS_URL"); redisURL != "" {
 		rCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
 		rc, err := cache.Connect(rCtx, redisURL)

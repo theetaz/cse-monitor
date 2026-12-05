@@ -649,24 +649,6 @@ export const api = {
       syntheticStatic: boolean;
       series: PortfolioHistoryPoint[];
     }>(`/api/v1/portfolio/history?account=${account}&days=${days}`),
-  portfolioTransactions: (account: "real" | "paper" = "real") =>
-    fetchJSON<{ transactions: PortfolioTransaction[] }>(
-      `/api/v1/portfolio/transactions?account=${account}`
-    ),
-  importATrad: (csvText: string) =>
-    fetchJSON<{
-      importedTransactions: number;
-      duplicateTransactions?: number;
-      syncedHoldings: number;
-      skippedRows?: number;
-    }>(
-      "/api/v1/portfolio/import-atrad",
-      {
-        method: "POST",
-        headers: { "Content-Type": "text/plain" },
-        body: csvText,
-      }
-    ),
   paperSummary: () => fetchJSON<PaperSummaryPayload>("/api/v1/paper/summary"),
   placePaperOrder: (body: {
     symbol: string;
@@ -691,20 +673,6 @@ export const api = {
       "/api/v1/wire/predictions"
     ),
   cbslYields: () => fetchJSON<CBSLYieldsPayload>("/api/v1/intel/yields"),
-  workflows: () => fetchJSON<{ workflows: SavedWorkflow[] }>("/api/v1/workflows"),
-  saveWorkflow: (body: {
-    id?: number;
-    name: string;
-    description?: string;
-    graph: Record<string, unknown>;
-  }) =>
-    fetchJSON<SavedWorkflow>("/api/v1/workflows", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    }),
-  deleteWorkflow: (id: number) =>
-    fetchJSON<{ deleted: number }>(`/api/v1/workflows/${id}`, { method: "DELETE" }),
   authMe: () => fetchJSON<AuthMePayload>("/api/v1/auth/me"),
   logout: async () => {
     const out = await fetchJSON<{ loggedOut: boolean }>("/api/v1/auth/logout", { method: "POST" });
@@ -1205,37 +1173,4 @@ export interface NewsSourceStatus {
   items: number;
   stale: boolean;
   failures: number;
-}
-
-export interface SavedWorkflow {
-  id: number;
-  userId: string;
-  name: string;
-  description?: string;
-  graph: Record<string, unknown>;
-  createdAt: string;
-  updatedAt: string;
-}
-
-export interface AuthUser {
-  id: string;
-  email: string;
-  name: string;
-  avatarUrl?: string;
-}
-
-export interface AuthMePayload {
-  authenticated: boolean;
-  googleEnabled: boolean;
-  user: AuthUser | null;
-}
-
-export interface UniversalSearchPayload {
-  query: string;
-  stocks: StockQuote[];
-  sectors: SectorQuote[];
-  shareholders: ShareholderRecord[];
-  announcements: Announcement[];
-  filings: FinancialReport[];
-  news: NewsItem[];
 }

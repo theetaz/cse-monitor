@@ -28,10 +28,10 @@ type MacroIndicator struct {
 
 // EconomicsPayload powers the Sri Lanka Economics desk.
 type EconomicsPayload struct {
-	Country    string           `json:"country"`
-	CapturedAt time.Time        `json:"capturedAt"`
-	USDToLKR   float64          `json:"usdToLkr"`
-	FXDate     string           `json:"fxDate"`
+	Country    string    `json:"country"`
+	CapturedAt time.Time `json:"capturedAt"`
+	USDToLKR   float64   `json:"usdToLkr"`
+	FXDate     string    `json:"fxDate"`
 	// FXSource names where the USD/LKR rate came from; FXOfficial is true
 	// only for the rate read from cbsl.gov.lk.
 	FXSource   string           `json:"fxSource,omitempty"`

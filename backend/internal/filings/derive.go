@@ -224,9 +224,6 @@ func statusRank(s string) int {
 // the most recently uploaded document (later filings carry restated comparatives), then the
 // document in which the period is the current one.
 func buildSeries(facts []db.FilingFact, field, entity string, lenient bool) series {
-	type cand struct {
-		f db.FilingFact
-	}
 	best := map[string]db.FilingFact{}
 	for _, f := range facts {
 		if f.Field != field || f.Entity != entity {

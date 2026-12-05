@@ -567,14 +567,3 @@ func (s *Server) handleResetPaperAccount(w http.ResponseWriter, r *http.Request)
 	}
 	writeJSON(w, http.StatusOK, acct)
 }
-
-func normalizeCSESymbol(raw string) string {
-	s := strings.ToUpper(strings.TrimSpace(raw))
-	if s == "" {
-		return ""
-	}
-	if !strings.Contains(s, ".") {
-		s += ".N0000"
-	}
-	return s
-}

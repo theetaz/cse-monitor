@@ -248,6 +248,19 @@ type Scenario struct {
 	Source       string `json:"source"`
 	Hypothetical bool   `json:"hypothetical"`
 	Shock        Shock  `json:"shock"`
+	// Estimates are per-stock moves a scenario source has already
+	// estimated (for example the research engine's measured
+	// sensitivities). They apply after an explicit stock shock and before
+	// sector and market shocks. They are not serialised: an engine
+	// scenario covers the whole market, and results report each holding's
+	// move and basis instead.
+	Estimates map[string]StockEstimate `json:"-"`
+}
+
+// StockEstimate is one stock's estimated move under a scenario.
+type StockEstimate struct {
+	MovePct float64
+	Basis   string
 }
 
 // ScenarioSource supplies named scenarios. The research desk's scenario
@@ -277,7 +290,8 @@ func (BuiltinScenarios) Scenarios(context.Context) ([]Scenario, error) {
 }
 
 // ApplyShock values a shock on today's holdings. A stock-level shock is used
-// as given; otherwise a sector shock moves the stock by its beta to the
+// as given; otherwise a scenario estimate for the stock is used as given;
+// otherwise a sector shock moves the stock by its beta to the
 // sector index × the shock (beta 1 when it cannot be estimated); otherwise
 // the market shock moves it by its beta to ASPI × the shock (beta 1 when it
 // cannot be estimated).
@@ -305,6 +319,8 @@ func ApplyShock(holdings []StressHolding, sens map[string]Sensitivity, sc Scenar
 			hi.MovePct, hi.Basis = v, "stock shock"
 		} else if v, ok := stockShock[strings.SplitN(h.Symbol, ".", 2)[0]]; ok {
 			hi.MovePct, hi.Basis = v, "stock shock"
+		} else if est, ok := sc.Estimates[h.Symbol]; ok {
+			hi.MovePct, hi.Basis = est.MovePct, est.Basis
 		} else if v, ok := sectorShock[strings.ToLower(h.Sector)]; ok && h.Sector != "" {
 			if sn.BetaSector != nil {
 				hi.MovePct = *sn.BetaSector * v

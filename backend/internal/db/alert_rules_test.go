@@ -3,8 +3,8 @@ package db
 import (
 	"context"
 	"errors"
-	"sync"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/theetaz/cse-monitor/backend/internal/alerts"

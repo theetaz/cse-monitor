@@ -26,11 +26,11 @@ type Position struct {
 	Activities       string `json:"activities,omitempty"`
 	ActivitiesSource string `json:"activitiesSource,omitempty"`
 	// FX is the estimated % move of the holding for the FX shock (nil when not measured).
-	FX          *float64 `json:"fxImpact"`
-	FXSector    bool     `json:"fxSectorLevel,omitempty"` // measured on the sector index, not the stock
-	FXLowConf   bool     `json:"fxLowConfidence,omitempty"`
-	FXReason    string   `json:"fxReason,omitempty"`
-	Weight      float64  `json:"weight"` // per cent of portfolio value (set by Analyse)
+	FX        *float64 `json:"fxImpact"`
+	FXSector  bool     `json:"fxSectorLevel,omitempty"` // measured on the sector index, not the stock
+	FXLowConf bool     `json:"fxLowConfidence,omitempty"`
+	FXReason  string   `json:"fxReason,omitempty"`
+	Weight    float64  `json:"weight"` // per cent of portfolio value (set by Analyse)
 }
 
 // Input is everything the report is built from.

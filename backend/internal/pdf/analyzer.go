@@ -88,7 +88,7 @@ func AnalyzeCSEPDF(ctx context.Context, symbol, title, pdfURL string, llmCfg llm
 		}
 		reply, err := llm.Complete(ctx, resolvedCfg, []llm.Message{
 			{
-				Role: "system",
+				Role:    "system",
 				Content: "You are a Sri Lanka Colombo Stock Exchange (CSE) financial analyst explaining quarterly/annual filings in clear, plain English for a non-finance investor. Never invent figures; cite only numbers present in the filing excerpt. Highlight: (1) Revenue & profit direction, (2) EPS & Net Asset Value per share, (3) Key risks or catalysts, (4) Clear note that this is informational, not financial advice.",
 			},
 			{

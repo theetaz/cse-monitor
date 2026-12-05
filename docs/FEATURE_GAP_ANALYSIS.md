@@ -526,3 +526,329 @@ Goal: things Pal does not have and a single-market terminal can do well.
 
 - Merging features across two products involves judgement. Value, effort and priority are estimates for planning, not measurements.
 - Effort assumes one developer and that cse.lk and cdn.cse.lk remain reachable with the current polling limits. Sourcing real crossings, foreign holding and daily market statistics is unproven and could move those items later.
+
+---
+
+## 8. Status after Phases 1–4 (2026-12-05)
+
+Re-scored on 2026-12-05 against branch `feature/p4-integration`, which has every Phase 1 to 4 workstream merged except the Sinhala and Tamil UI. The method follows section 7: source reading of `backend/` and `web/src`, the route table, and read-only SQL on a database restored from the 2026-12-05 seed dump. The status rules are unchanged: a stub is MISSING, and a feature that works but is limited by data its sources do not publish stays PARTIAL. Evidence paths are relative to `backend/internal/` or `web/src/components/` unless they name another top-level folder.
+
+### 8.1 Summary
+
+- **Counts.** Of 176 rows, 163 are FULL (93%), 11 PARTIAL (6%) and 2 MISSING (1%), against 24 / 84 / 68 on 2026-12-04. 145 rows changed status; none moved down.
+- **Against Pal.** Of the 138 rows Pal offers: FULL 126, PARTIAL 11, MISSING 1 (was 17 / 68 / 53).
+- **Against Fincept.** Of the 129 rows that apply to the CSE: FULL 122, PARTIAL 5, MISSING 2 (was 20 / 66 / 43).
+- **Data coverage is no longer the blocker.** In the seed database all 288 traded symbols have a year of daily bars, stored technicals and parsed filing facts; 258 have top-20 shareholder tables (4.6 quarters each on average); 302 share lines have dividend metrics; 22 indices have a year of closes. The coverage figures in section 1 (45, 22, 11 and 1 stocks) no longer apply.
+- **What remains** is limited by what CSE and other Sri Lankan sources publish (history depth, order-book depth, per-stock foreign holding, broker ratings), by parser scope (ratio breadth, segment revenue), by a few UI gaps (in-app PDF viewer, a phone layout, chart PNG and chat PDF export) and by the Sinhala and Tamil UI, which is on a separate branch. See 8.4.
+
+### 8.2 Scorecard by category
+
+| Category | Rows | FULL | PARTIAL | MISSING | Before (F / P / M) |
+|---|---|---|---|---|---|
+| 1. Data foundation | 14 | 13 | 1 | 0 | 0 / 11 / 3 |
+| 2. Market overview | 9 | 9 | 0 | 0 | 5 / 3 / 1 |
+| 3. Screener | 13 | 13 | 0 | 0 | 1 / 10 / 2 |
+| 4. Stock profile | 12 | 10 | 2 | 0 | 2 / 7 / 3 |
+| 5. Fundamentals and valuation | 12 | 10 | 2 | 0 | 0 / 3 / 9 |
+| 6. Charting and technicals | 11 | 10 | 0 | 1 | 2 / 5 / 4 |
+| 7. Ownership, crossings, director dealings | 10 | 9 | 1 | 0 | 0 / 8 / 2 |
+| 8. Announcements, filings, calendar | 8 | 7 | 1 | 0 | 3 / 4 / 1 |
+| 9. AI | 13 | 12 | 1 | 0 | 1 / 8 / 4 |
+| 10. Portfolio, watchlists, simulation | 14 | 14 | 0 | 0 | 1 / 6 / 7 |
+| 11. Alerts and notifications | 9 | 9 | 0 | 0 | 0 / 2 / 7 |
+| 12. Macro, market internals, geopolitics | 18 | 18 | 0 | 0 | 1 / 5 / 12 |
+| 13. News and sentiment | 9 | 9 | 0 | 0 | 0 / 5 / 4 |
+| 14. Workspace and UX | 16 | 14 | 1 | 1 | 6 / 4 / 6 |
+| 15. Platform, accounts, access | 8 | 6 | 2 | 0 | 2 / 3 / 3 |
+| **Total** | **176** | **163** | **11** | **2** | 24 / 84 / 68 |
+
+### 8.3 Row-by-row status
+
+"Before" is the status in section 3. Every changed row, and every row still PARTIAL or MISSING, has an evidence pointer; an empty cell means the row was FULL before and is unchanged.
+
+**1. Data foundation**
+
+| ID | Feature | Before | Now | Evidence |
+|---|---|---|---|---|
+| D1 | Security master: official sector (GICS group) per stock, share classes, symbol on every announcement | PARTIAL | FULL | Official CSE GICS group, board, share class and shares in issue per line (`refdata/secmaster.go`); name resolver tags announcements with symbols (`refdata/service.go` TagAnnouncements). Seed: 329 of 334 lines have a sector. |
+| D2 | Daily price history for the full universe | PARTIAL | PARTIAL | All 288 symbols have a year of daily bars (`prices/service.go`, nightly append and weekly reconcile). Depth stops at the one year CSE's chart API returns; older bars only through `backfill candles-csv`. CSE publishes no open price. |
+| D3 | Index history (ASPI, S&P SL20, sector indices) | MISSING | FULL | `index_daily`: ASPI, S&P SL20 and sector indices, a year of closes plus nightly EOD (`prices/jobs.go`, `GET /indices/{code}/history`). |
+| D4 | Technical indicators stored for every stock | PARTIAL | FULL | Persisted in `stock_technicals` for all 288 and recomputed after each close (`prices/jobs.go` technicals job). |
+| D5 | Filing PDF to structured financials for every counter | PARTIAL | FULL | Column-aware statement parser with unit inference, sanity and cross-period checks, OCR and a review queue (`pdf/statements.go`, `filings/checks.go`, `GET /filings/review`). Seed: facts for 288 symbols; 20-company spot check in `docs/DATA_SPOT_CHECK.md`. |
+| D6 | TTM EPS, annualised ROE, NAV per share | PARTIAL | FULL | TTM EPS, annualised ROE and NAVPS derived per field with basis (`filings/derive.go`). |
+| D7 | Dividend per share, yield and history | PARTIAL | FULL | Dividends from announcement detail with split restatement and TTM DPS (`refdata/dividends.go`); 302 metric rows in the seed. |
+| D8 | Top-20 shareholder lists for all companies, by quarter | PARTIAL | FULL | Top-20 tables walked back through quarterly filings with holder resolution (`holders/`, `backfill ownership`). Seed: 258 of 288 symbols, 4.6 quarters each on average; the rest publish no parsable list. |
+| D9 | Crossings (negotiated block trades) | PARTIAL | FULL | Crossing volume is CSE's total minus on-board counters, valued from the trade tape (exact) or volume × price (estimated, labelled) (`cse/crossings`, `market_crossings`). |
+| D10 | CBSL data: policy rates, T-bill and bond yields, reserves, official FX | MISSING | FULL | CBSL policy rates, T-bill and bond quotes, reserves, AWPR and USD/LKR from CBSL pages with source and as-of date (`cbsl/`). |
+| D11 | Scheduled sync and refresh jobs | PARTIAL | FULL | Cron scheduler on Asia/Colombo time with advisory locks and run history (`jobs/`, `cmd/server/jobs*.go`, `GET /jobs`). |
+| D12 | Field-level provenance and an explicit "no data" state | MISSING | FULL | Per-column coverage counts and source dates (`GET /market/coverage`); screener reports stocks excluded for missing data (`screener/query.go`). |
+| D13 | News ingestion from several local sources with fallback | PARTIAL | FULL | Several local RSS sources with per-source health and last-known-good (`macro/news.go`, `GET /wire/news/sources`) plus a stored news wire (`store/news_store.go`). |
+| D14 | Trading calendar: Asia/Colombo hours, weekdays, holidays | PARTIAL | FULL | CSE trading calendar with holidays and `CSE_EXTRA_HOLIDAYS` (`marketcal/`); polling and jobs key off it. |
+
+**2. Market overview**
+
+| ID | Feature | Before | Now | Evidence |
+|---|---|---|---|---|
+| M1 | Index strip: ASPI and S&P SL20 with turnover, volume, trades | FULL | FULL |  |
+| M2 | Intraday ASPI chart | FULL | FULL |  |
+| M3 | Market status, pulse panel, feed health and status bar | FULL | FULL |  |
+| M4 | Top movers: gainers, losers, most active | FULL | FULL |  |
+| M5 | Breadth | PARTIAL | FULL | Breadth with % above SMA and stored history (`GET /market/breadth`, `internals/BreadthPanel.tsx`). |
+| M6 | Sector index quotes (22 CSE industry groups) | FULL | FULL |  |
+| M7 | Sector treemap heatmap | PARTIAL | FULL | Treemap grouped by official sectors with fullscreen (`MarketHeatmap.tsx`). |
+| M8 | Live push updates | PARTIAL | FULL | Alerts arrive as `alert_triggered` SSE events per user (`hooks/useMarketStream.ts`). |
+| M9 | Scrolling ticker tape | MISSING | FULL | `ticker/TickerTape.tsx`. |
+
+**3. Screener**
+
+| ID | Feature | Before | Now | Evidence |
+|---|---|---|---|---|
+| S1 | Full-universe quote table | FULL | FULL |  |
+| S2 | Technical columns (sparkline, RSI, returns, SMA gap, ATR, beta, MACD, Bollinger, 52-week position, golden/death cross, VWAP) | PARTIAL | FULL | 1W to 1Y returns, SMA gaps, ATR, beta, MACD, Bollinger %B, 52-week position, crosses and VWAP gap (`screener/metrics.go`). |
+| S3 | Fundamental columns (EPS and NAV with YoY, P/E, P/B, ROE, DY, foreign %, float proxy) | PARTIAL | FULL | EPS/NAV with YoY, P/E, P/B, ROE, DY, float proxy and foreign % (a top-20 lower bound, labelled) (`screener/metrics.go`). |
+| S4 | Plain-language verdict chips (Cheap / Fair / High vs sector) | PARTIAL | FULL | Verdict chips against official sector medians (`GET /screener/sector-medians`, `screener/medians.go`). |
+| S5 | View modes and column packs / configurable columns | MISSING | FULL | Column picker, packs and saved preferences (`screener/ColumnPicker.tsx`, `GET /screener/prefs`). |
+| S6 | Preset sections (SL20, turnover surge, crossings, foreign, announcements, financials, top DY, best P/E, best P/B) | PARTIAL | FULL | Server presets incl. SL20, turnover surge, unusual activity, crossings, SMA crosses, announcements, financials, top DY, best P/E and P/B, cheap vs sector (`screener/presets.go`). |
+| S7 | Sector filter | PARTIAL | FULL | Official sectors (D1). |
+| S8 | Custom saved sections with range filters | PARTIAL | FULL | Server-side query with excluded-for-missing-data counts (`GET /screener/query`). |
+| S9 | Weighted Smart Sort across many metrics | PARTIAL | FULL | User-weighted Smart Sort (`screener/SmartSortPanel.tsx`). |
+| S10 | Turnover surge and unusual-activity signals | PARTIAL | FULL | Turnover surge, volume spike and unusual-activity signals (`screener/signals.go`). No per-stock foreign-flow signal: CSE does not publish one. |
+| S11 | Multi-symbol paste and fuzzy name search | PARTIAL | FULL | Fuzzy search and pasted symbol lists (`screener/search.go`). |
+| S12 | Result actions: export CSV, add to watchlist, open in profile | PARTIAL | FULL | CSV export (`screener/csv.ts`), watchlist add and profile link. |
+| S13 | Rule-based end-of-day technical scanner | MISSING | FULL | Rule-based end-of-day scanner with saved rules and runs (`scanner/`, `GET /scanner/*`, `eod-scans` job). |
+
+**4. Stock profile**
+
+| ID | Feature | Before | Now | Evidence |
+|---|---|---|---|---|
+| P1 | Stock research workspace (tabs/panes) | PARTIAL | FULL | Profile GET no longer downloads PDFs; parsing is a job (`filings` job, `POST /stocks/{symbol}/parse-filings`). |
+| P2 | Header KPIs: EPS, P/E, NAV, P/B, ROE, DY on TTM basis | PARTIAL | FULL | TTM basis from D6 and D7. |
+| P3 | Company detail: 52-week range, beta, market cap, ISIN | FULL | FULL |  |
+| P4 | Board of directors | FULL | FULL |  |
+| P5 | Capital line: float proxy and foreign holding value and % | MISSING | FULL | Float proxy and foreign holding from top-20 tables, labelled as estimates (`holders/matrix.go`, `holders/public_holding.go`). |
+| P6 | Filings sidebar with YoY chips and an in-app PDF viewer | PARTIAL | PARTIAL | YoY chips for every parsed filing; no in-app PDF viewer (filings open on cdn.cse.lk). |
+| P7 | Per-stock news and updates sidebar | PARTIAL | FULL | Company news tagged through the name resolver (`news/StockNewsPanel.tsx`, `GET /stocks/{symbol}/news`). |
+| P8 | Per-stock notes | MISSING | FULL | `research/StockNotes.tsx`, `GET /notes`. |
+| P9 | Compare two stocks side by side | MISSING | FULL | Compare desk (`desks/CompareDesk.tsx`, `GET /compare`). |
+| P10 | Peers table | PARTIAL | FULL | Peers on official sectors (`filings/peers.go`, `GET /stocks/{symbol}/peers`). |
+| P11 | Composite scores (profit, quality, momentum, risk, trend) | PARTIAL | PARTIAL | Still one additive Smart Score, now labelled HEURISTIC (`store/profile.go` computeSmartScore); safety metrics (F11) are separate. No profit/quality/momentum/risk/trend score set. |
+| P12 | Metric explainers | PARTIAL | FULL | Metric explainers and glossary (`help/MetricInfo.tsx`, `lib/glossary.ts`). |
+
+**5. Fundamentals and valuation**
+
+| ID | Feature | Before | Now | Evidence |
+|---|---|---|---|---|
+| F1 | Quarterly trend: revenue, GP, operating profit, PBT, PAT, EPS, NAVPS, ROE, ROA; TTM and adjusted ratios | PARTIAL | FULL | Quarterly and TTM series from parsed facts (`filings/financials.go`, `financials/FinancialsPanel.tsx`). |
+| F2 | Long-run annual series (10Y income statement and balance sheet) | MISSING | FULL | Annual series as far back as CSE hosts filings (up to 9 years in the seed) (`filings/financials.go`). |
+| F3 | Ratio library (~80, with bank and insurer sets) | MISSING | PARTIAL | About 48 ratios in corporate, bank and insurer sets (`filings/ratios.go`), against Pal's ~80; limited by the statement lines the parser extracts. |
+| F4 | Valuation snapshot vs sector median | PARTIAL | FULL | Valuation against official sector medians (`financials/ValuationPanel.tsx`). |
+| F5 | Annual-report anatomy: revenue mix, earnings-flow Sankey, balance-sheet buckets, working-capital cycle | PARTIAL | PARTIAL | Capital and earnings flow diagram from parsed figures (`ProfileVisuals.tsx`); no revenue mix or working-capital cycle because segment notes are not parsed. |
+| F6 | DuPont analysis | MISSING | FULL | `financials/DuPontSection.tsx`. |
+| F7 | Dividend history view | MISSING | FULL | `financials/DividendsSection.tsx`, `GET /stocks/{symbol}/dividends`. |
+| F8 | Price reaction around each filing | MISSING | FULL | Market-adjusted reaction around each filing and result (`research/eventstudy.go`, `studies/FilingReactionsPanel.tsx`). |
+| F9 | Graham-style intrinsic value with margin of safety | MISSING | FULL | Graham number and revised formula with margin of safety (`filings/valuation_models.go`). |
+| F10 | DCF scenario calculator | MISSING | FULL | Bear/base/bull DCF on TTM free cash flow with the CBSL risk-free rate (`filings/valuation_models.go`, `financials/DCFCalculator.tsx`). |
+| F11 | Safety and consistency metrics (earnings power, EPS and NAV hit rate, ROE stability, dividend consistency) | MISSING | FULL | Earnings power, hit rates, ROE stability and dividend consistency, labelled heuristics (`filings/valuation_models.go` Safety). |
+| F12 | Cash-flow statement and free cash flow | MISSING | FULL | Operating, investing and financing cash flow and capex parsed (`pdf/fields.go`); filings parsed before the cash-flow parser version are re-read by the nightly job. |
+
+**6. Charting and technicals**
+
+| ID | Feature | Before | Now | Evidence |
+|---|---|---|---|---|
+| C1 | Price chart: candle and area, D/W/M bars, 1M to 10Y, fullscreen | PARTIAL | FULL | Daily, weekly and monthly bars, 1D to MAX, fullscreen (`charts/ChartWorkspace.tsx`); depth follows D2. |
+| C2 | Volume histogram | FULL | FULL |  |
+| C3 | Server-side indicator engine (RSI, SMA, MACD, ATR, returns) | FULL | FULL |  |
+| C4 | Chart indicator library | PARTIAL | FULL | Server indicator catalog on full daily bars (`GET /charts/catalog`, `charts/IndicatorPicker.tsx`). |
+| C5 | Drawing tools | MISSING | FULL | Saved drawings per symbol (`charts/DrawingLayer.tsx`, `GET /charts/{symbol}/drawings`). |
+| C6 | Corporate-action event markers on the chart | PARTIAL | FULL | Markers from stored dividends, splits, filings and company announcements (`prices/events.go`, `GET /charts/{symbol}/events`). |
+| C7 | Comparison overlay (stocks, ASPI, sector indices) | PARTIAL | FULL | Stocks, ASPI and sector indices on stored daily closes (`GET /charts/compare`). |
+| C8 | AI chart analysis | MISSING | FULL | `charts/AIChartRead.tsx`, `POST /charts/{symbol}/ai-read` (facts-only without a key). |
+| C9 | Seasonality (monthly, weekday) | MISSING | FULL | Monthly and weekday seasonality (`research/seasonality.go`). |
+| C10 | Signals tab (RSI, MACD, Bollinger, SMA panels, support and resistance) | PARTIAL | FULL | Server-computed signals panel (`charts/TechnicalSignalsPanel.tsx`, `GET /charts/{symbol}/signals`). |
+| C11 | Order-book depth and buy/sell volume evolution | MISSING | MISSING | No lawful source: CSE shows the depth ladder only to signed-in users of cse.lk, and collecting it centrally would bypass that gate; needs a licensed feed or CSE's permission (`docs/PHASE4_DATA_SOURCES.md`). |
+
+**7. Ownership, crossings, director dealings**
+
+| ID | Feature | Before | Now | Evidence |
+|---|---|---|---|---|
+| O1 | Shareholder matrix per stock, quarter by quarter | PARTIAL | FULL | Quarter-by-quarter matrix (`holders/matrix.go`, `GET /stocks/{symbol}/ownership`). |
+| O2 | Concentration and holder-type split | PARTIAL | FULL | Holder categories from a resolved-entity classifier (`holders/category.go`). |
+| O3 | Foreign holding tracker per stock (weekly, valued in LKR) | MISSING | PARTIAL | Foreign holding is a lower bound from foreign-classified top-20 rows each quarter; CSE publishes no per-stock weekly foreign holding. |
+| O4 | Market-wide shareholder search | PARTIAL | FULL | Search across every parsed company (`holders/search.go`, `GET /ownership/holders`). |
+| O5 | Holder profile: estimated portfolio value, trend, export | PARTIAL | FULL | Profile with value trend from each quarter's holdings and CSV export (`holders/trajectory.go`, `GET /investors/export`). |
+| O6 | Market-level concentration history | MISSING | FULL | `GET /ownership/concentration-history`, `ownership/MarketConcentration.tsx`. |
+| O7 | Crossings: live section and history | PARTIAL | FULL | Real crossings (D9) with stored history. |
+| O8 | Director dealings as a first-class feed | PARTIAL | FULL | Parsed director dealing notices with symbol and side (`store/dealings.go`, `GET /insiders/dealings`). |
+| O9 | Relationship graph (holders, co-investors, directors) | PARTIAL | FULL | Holder graph with director interlocks (`ownergraph/`, `GET /ownership/graph`, `GET /ownership/interlocks`). |
+| O10 | Investor leaderboard | PARTIAL | FULL | Leaderboard across all parsed companies (`store/leaderboard.go`). |
+
+**8. Announcements, filings, calendar**
+
+| ID | Feature | Before | Now | Evidence |
+|---|---|---|---|---|
+| A1 | Market-wide announcements feed | FULL | FULL |  |
+| A2 | Updates filtered by stock, portfolio or watchlist | PARTIAL | FULL | Announcements carry symbols (D1); calendar scopes for portfolio and watchlist (`desks/CalendarDesk.tsx`); holding updates (`portfolio/EventsPanel.tsx`). |
+| A3 | Per-company filings list (quarterly, annual, other) | FULL | FULL |  |
+| A4 | Announcement detail: remarks, XD, payment and AGM dates | FULL | FULL |  |
+| A5 | Bullish/bearish label per announcement type | PARTIAL | FULL | Rule table of how each notice type is usually read, labelled heuristic (`announce/labels.go`). |
+| A6 | Forward events calendar (XD, payment, rights, splits, AGM/EGM, IPO; calendar view; add to Google Calendar) | PARTIAL | FULL | Forward calendar from parsed notices with calendar view, portfolio filter and .ics feeds (`GET /calendar/events`, `/calendar/events.ics`). |
+| A7 | Probable future events | PARTIAL | PARTIAL | Projections are still fixed +3/+6/+12-month offsets, now labelled HEURISTIC (`api/predictions_workflows_handlers.go`); announced dates come from A6. |
+| A8 | Public per-company summary pages | MISSING | FULL | Server-rendered `/c/{symbol}` pages with sitemap (`api/public_pages.go`, `PUBLIC_PAGES`). |
+
+**9. AI**
+
+| ID | Feature | Before | Now | Evidence |
+|---|---|---|---|---|
+| I1 | AI summary per stock, built from filings | PARTIAL | FULL | Summary built from a facts pack of parsed filings (`store/ai_facts.go`); facts only without a key. |
+| I2 | Stock AI chat (history, two-stock compare, export) | PARTIAL | FULL | Threads with history, two-stock compare and Markdown export (`GET /ai/threads`, `POST /ai/compare/summary`). |
+| I3 | Screener and whole-market AI chat | PARTIAL | FULL | Market chat over the tool layer (`ai/MarketChatPanel.tsx`). |
+| I4 | Portfolio AI chat | PARTIAL | FULL | Portfolio scope in the tool-calling chat (`agent/`, portfolio tools). |
+| I5 | Hand context to an external assistant | FULL | FULL |  |
+| I6 | Bring-your-own LLM provider | PARTIAL | FULL | Any OpenAI-compatible endpoint with a host allowlist (`llm/client.go`, `LLM_ALLOWED_HOSTS`). |
+| I7 | Tool-calling loop over terminal data | MISSING | FULL | Tool-calling loop with a step and token budget (`llm/agent.go`, `tools/`). |
+| I8 | Persona agents | PARTIAL | FULL | Persona agents with their own tool preferences (`agent/personas.go`, `GET /ai/personas`). |
+| I9 | Scheduled research runs (morning brief) | MISSING | FULL | Scheduled morning brief (`ai-briefs` job, `GET /ai/briefs`). |
+| I10 | AI summary of a single filing PDF | PARTIAL | FULL | `POST /stocks/{symbol}/filings/summary` from the parsed document. |
+| I11 | AI portfolio diversification by revenue source | MISSING | PARTIAL | Diversification report by sector, business line (from stated principal activities), rupee sensitivity and concentration (`diversify/`); revenue by segment is not parsed. |
+| I12 | AI news digest | MISSING | FULL | Afternoon news digest in the briefs job. |
+| I13 | MCP server for outside agents | PARTIAL | FULL | MCP over HTTP on the running server with per-user tokens, plus a stdio bridge (`mcpserver/`, `cmd/mcp`, `docs/MCP.md`). |
+
+**10. Portfolio, watchlists, simulation**
+
+| ID | Feature | Before | Now | Evidence |
+|---|---|---|---|---|
+| PF1 | Portfolio manager: several named portfolios, buy/sell, P&L | PARTIAL | FULL | Named portfolios per user (`GET /portfolios`). |
+| PF2 | Transaction ledger with fees | FULL | FULL |  |
+| PF3 | Corporate actions auto-applied (dividends net of WHT, scrip, splits) | MISSING | FULL | Dividends net of WHT, splits, bonus and rights applied from stored notices with review (`portfolio/corpactions.go`). |
+| PF4 | Broker file imports (ATrad blotter and portfolio, JBS, CSE trade history, template; sync with diff) | PARTIAL | FULL | ATrad blotter and portfolio, JBS, CSE trade history and templates with a diff preview (`portfolio/imports.go`); tested on sample files in `portfolio/testdata`. |
+| PF5 | Allocation, sector and benchmark analytics; risk metrics | MISSING | FULL | Allocation, sector, benchmark and risk metrics (`portfolio/risk.go`, `GET /portfolios/{id}/analytics`). |
+| PF6 | Portfolio value history | PARTIAL | FULL | Ledger-based value history (`portfolio/history.go`). |
+| PF7 | DCA / average-cost calculator | MISSING | FULL | `POST /quant/dca`, `POST /quant/avg-cost`, `quant/DcaPanel.tsx`. |
+| PF8 | Activity statement for the April to March year | MISSING | FULL | April-March activity statement with CSV (`portfolio/statement.go`). |
+| PF9 | Updates and upcoming events for holdings, with estimated dividends | MISSING | FULL | Upcoming events with estimated dividends (`GET /portfolios/{id}/events`). |
+| PF10 | Monte Carlo, optimisation, stress test, custom index | MISSING | FULL | Monte Carlo, optimiser with liquidity cap, stress tests driven by the scenario engine, custom baskets (`quant/`, `store/scenario_source.go`). |
+| PF11 | Multiple named watchlists | PARTIAL | FULL | Several named watchlists per user (`GET /watchlists`). |
+| PF12 | Watchlist columns, heat map, correlation, import/export | MISSING | FULL | Columns, heat map, correlation, import and export (`watchlist/WatchlistAnalytics.tsx`). |
+| PF13 | Paper trading | PARTIAL | FULL | Resting orders, market hours, lot, price-band and liquidity rules (`papertrade/`, `GET /paper/rules`). |
+| PF14 | Backtesting | PARTIAL | FULL | Daily bars with fees and liquidity limits, long only (`POST /backtest/honest`). |
+
+**11. Alerts and notifications**
+
+| ID | Feature | Before | Now | Evidence |
+|---|---|---|---|---|
+| AL1 | Price alerts above/below, with history | PARTIAL | FULL | Per-user rules with history (`alerts/`, `GET /notifications`). |
+| AL2 | Technical and level alerts (% move, volume spike, 52-week high/low, MA cross, support/resistance) | MISSING | FULL | % move, volume spike, levels, round levels, MA cross and RSI kinds (`alerts/rules.go`). |
+| AL3 | Valuation alerts (near Graham value, low P/E, low P/B) | MISSING | FULL | Graham, P/E, P/B (absolute and vs sector) and DY kinds. |
+| AL4 | Filing and announcement alerts; public event topics | MISSING | FULL | Filing and announcement kinds plus public topics (`GET /alerts/topics`). |
+| AL5 | Crossing alert | MISSING | FULL | Crossing kind on real crossings. |
+| AL6 | Bulk alerts across holdings | MISSING | FULL | Rules scoped to a portfolio or watchlist. |
+| AL7 | In-app notification centre / web push | PARTIAL | FULL | Notification centre and web push (`alerts/NotificationBell.tsx`, `webpush/`). |
+| AL8 | External channels (Telegram, WhatsApp, email, webhook) | MISSING | FULL | Telegram, e-mail, WhatsApp (Meta or Twilio) and webhook with test send (`notify/`, `GET /channels`). |
+| AL9 | Keyword news monitors | MISSING | FULL | Keyword monitors over news and announcements (`keywords/`, `GET /monitors`). |
+
+**12. Macro, market internals, geopolitics**
+
+| ID | Feature | Before | Now | Evidence |
+|---|---|---|---|---|
+| MA1 | Macro ticker (FX, CCPI/NCPI, rates, reserves, T-bills, oil, net foreign flow) | PARTIAL | FULL | Macro ticker: FX, inflation, rates, reserves, T-bills, Brent and net foreign flow, each with source and date (`store/market_internals.go` BuildMacroTicker). |
+| MA2 | Policy rates (OPR, SDFR, SLFR, AWPR) | MISSING | FULL | From CBSL (D10). |
+| MA3 | Treasury yield curve | MISSING | FULL | From CBSL secondary-market quotes (D10). |
+| MA4 | World Bank annual indicators | FULL | FULL |  |
+| MA5 | Market sentiment gauge (Fear and Greed) | MISSING | FULL | Composite gauge from stored internals, labelled heuristic (`GET /market/sentiment`). |
+| MA6 | Market turnover chart with buy/sell and crossing layers; intraday turnover | MISSING | FULL | Daily turnover with crossing and foreign layers and intraday buckets (`internals/TurnoverPanel.tsx`). |
+| MA7 | Fundamental regimes; industry P/E vs earnings growth | MISSING | FULL | Sector regimes, P/E vs earnings growth (`research/regimes.go`). |
+| MA8 | Liquidity, volatility, rotation and pressure views | MISSING | FULL | Liquidity, volatility and rotation (`GET /market/internals`). |
+| MA9 | Daily market statistics (foreign purchases and sales, market P/E, P/B, DY, CDS holdings) | MISSING | FULL | CSE daily market statistics (`market-stats` job, `GET /market/stats`). |
+| MA10 | Sector fundamentals table | MISSING | FULL | `GET /market/sector-fundamentals`. |
+| MA11 | FX, commodities and world markets board | MISSING | FULL | CBSL TT rates, FRED indices, World Bank commodities (`worldmkt/`, `GET /world/board`). |
+| MA12 | Food prices and tourism arrivals | MISSING | FULL | WFP Colombo food prices and CBSL tourism and food inflation (`GET /world/food-tourism`). |
+| MA13 | Economic calendar (CBSL policy dates, CPI releases, auctions) | MISSING | FULL | CBSL, DCS and PDMO release schedules with .ics (`econcal/`, `GET /macro/calendar`). |
+| MA14 | Dividend yield vs T-bill spread | PARTIAL | FULL | Yields against the stored 12-month T-bill (`GET /intel/yields`). |
+| MA15 | Policy and geopolitics feed with risk index | PARTIAL | FULL | Policy feed and risk index from the stored, clustered news wire, labelled heuristic (`newsintel/risk.go`, `GET /news/policy`). |
+| MA16 | Shock to sector to stock scenarios | PARTIAL | FULL | Measured scenario engine (`research/scenario.go`). |
+| MA17 | Sri Lanka map with trade corridors and linked tickers | PARTIAL | FULL | Registered offices and scenario ids from the engine (`GET /research/company-locations`). |
+| MA18 | Trade partner visualisation | MISSING | FULL | UN Comtrade partners and HS chapters (`GET /world/trade`). |
+
+**13. News and sentiment**
+
+| ID | Feature | Before | Now | Evidence |
+|---|---|---|---|---|
+| N1 | Market news wire, by category | PARTIAL | FULL | Stored wire with categories (`newsintel/stories.go`, `desks/NewsDesk.tsx`). |
+| N2 | Company news | PARTIAL | FULL | Resolver-tagged company news (P7). |
+| N3 | Sentiment per story | PARTIAL | FULL | Lexicon sentiment with optional AI labels (`newsintel/sentiment.go`, `NEWS_AI_LABELS`). |
+| N4 | Sentiment trend by category and industry | PARTIAL | FULL | Trend by category and sector (`newsintel/trend.go`). |
+| N5 | Headline to ticker tagging | PARTIAL | FULL | Company-name aliases through the resolver (`refdata/service.go` FindMentions). |
+| N6 | Story clustering and de-duplication | MISSING | FULL | `newsintel/cluster.go`. |
+| N7 | User-managed RSS feeds | MISSING | FULL | User RSS feeds with validation and a private-network guard (`store/news_userfeeds.go`). |
+| N8 | Audio news player | MISSING | FULL | Browser speech synthesis (`news/AudioNewsPlayer.tsx`). |
+| N9 | Feed signals (velocity spike, triangulation) | MISSING | FULL | Velocity and triangulation signals (`newsintel/signals.go`). |
+
+**14. Workspace and UX**
+
+| ID | Feature | Before | Now | Evidence |
+|---|---|---|---|---|
+| U1 | Desk navigation with lazy loading | FULL | FULL | 17 desks. |
+| U2 | Command palette with verbs | FULL | FULL |  |
+| U3 | Universal search | PARTIAL | FULL | Stocks, sectors, all parsed shareholders, stored filings, announcements and news (`GET /search`). |
+| U4 | Light and dark themes | FULL | FULL |  |
+| U5 | Deep links to a stock or investor | FULL | FULL |  |
+| U6 | Multi-pane layouts with symbol link groups | FULL | FULL |  |
+| U7 | Pop-out windows with cross-window sync | FULL | FULL |  |
+| U8 | Named saved layouts and role templates | PARTIAL | FULL | Named layouts and role templates (`GET /workspace/templates`). |
+| U9 | Widget-grid dashboard | MISSING | FULL | `desks/DashboardDesk.tsx`. |
+| U10 | Keyboard shortcuts beyond the palette | PARTIAL | FULL | Configurable shortcuts and overlay (`workspace/ShortcutsOverlay.tsx`). |
+| U11 | Installable PWA and phone layout | MISSING | PARTIAL | Installable PWA with web push (`public/manifest.webmanifest`, `public/sw.js`); on a phone the desks stack and scroll, with no layout designed for small screens. |
+| U12 | Onboarding, walkthroughs, in-app help | MISSING | FULL | `help/WelcomeTour.tsx`, `help/HelpPanel.tsx`. |
+| U13 | Sinhala and Tamil UI | MISSING | MISSING | Not on this branch. A Sinhala and Tamil i18n layer is being built separately and will need native-speaker review before release. |
+| U14 | Visual workflow editor | PARTIAL | FULL | Graph editor executed server-side (`workflow/engine.go`, `automation/WorkflowEditor.tsx`). |
+| U15 | Report builder: company tear-sheets, market wraps | MISSING | FULL | Tear-sheet and weekly wrap as PDF (`reports/`). |
+| U16 | Share to WhatsApp, X, Telegram, LinkedIn | MISSING | FULL | `share/ShareMenu.tsx`. |
+
+**15. Platform, accounts, access**
+
+| ID | Feature | Before | Now | Evidence |
+|---|---|---|---|---|
+| X1 | Sign-in | PARTIAL | FULL | Guest sessions and Google OAuth with Secure cookies (`api/auth_handlers.go`, `COOKIE_SECURE`). |
+| X2 | Per-user data | PARTIAL | FULL | Holdings, watchlists, alerts and every user store are per user. |
+| X3 | Access control on write routes | MISSING | FULL | Session required on write routes, per-IP rate limits (`api/access.go`, `api/ratelimit.go`). |
+| X4 | Exports: table CSV, chart PNG, portfolio CSV, holder export, chat PDF | MISSING | PARTIAL | Screener CSV, statement CSV, holder export, report PDFs and chat Markdown export; no chart PNG and no chat PDF. |
+| X5 | Documented open REST API | FULL | FULL |  |
+| X6 | Terminal (TUI) client | PARTIAL | FULL | TUI parity with the web market core (`tui/`). |
+| X7 | Open source and self-hosted in Docker | FULL | FULL |  |
+| X8 | Broker ratings | MISSING | PARTIAL | Users can log broker calls they receive (`research/BrokerCallsPanel.tsx`); CSE brokers publish no public ratings feed to aggregate. |
+
+### 8.4 Still partial or missing, and why
+
+**Limited by what sources publish**
+
+- **C11 Order-book depth (MISSING).** CSE shows the depth ladder only to signed-in users of its own site, and collecting it centrally for every user of a deployment would bypass that gate. Without a licensed feed or written permission from CSE there is no lawful source (`docs/PHASE4_DATA_SOURCES.md`), so the item is left out rather than scraped.
+- **D2 Price history depth (PARTIAL).** CSE's chart API returns about one year of daily bars and no open price. Older history can be loaded from CSV files with `backfill candles-csv`; nothing longer is fetched.
+- **O3 Foreign holding tracker (PARTIAL).** CSE publishes market-wide foreign flow (used in MA6 and MA9) but no per-stock foreign holding. The per-stock figure is a lower bound from foreign-classified rows in each quarter's top-20 table, so it is quarterly, not weekly.
+- **X8 Broker ratings (PARTIAL).** CSE brokers do not publish ratings in a public feed. Users can keep their own log of broker calls; nothing is aggregated or invented.
+
+**Limited by parser scope**
+
+- **F3 Ratio library (PARTIAL).** About 48 ratios across corporate, bank and insurer sets, against Pal's ~80. More ratios need more statement lines (segment, notes, per-share details) than the statement parser reads today.
+- **F5 Annual-report anatomy (PARTIAL).** The earnings-flow diagram uses parsed figures, but revenue mix and the working-capital cycle need segment and notes tables, which are not parsed.
+- **I11 Diversification by revenue source (PARTIAL).** The report splits holdings by sector, by business line from each company's stated principal activities, by rupee sensitivity and by concentration. Revenue by segment is not parsed, so it is not a revenue-weighted split.
+
+**Heuristics kept on purpose**
+
+- **A7 Probable future events (PARTIAL).** Projections are fixed offsets from the latest disclosure and are labelled HEURISTIC. Announced dates (XD, payment, AGM, rights) come from parsed notices in the A6 calendar instead.
+- **P11 Composite scores (PARTIAL).** One additive Smart Score, labelled as a heuristic tally. The safety and consistency metrics (F11) cover quality; a separate set of profit, momentum, risk and trend scores was not built.
+
+**UI gaps**
+
+- **P6 In-app PDF viewer (PARTIAL).** Filings open on cdn.cse.lk in a new tab; there is no viewer inside the app.
+- **U11 Phone layout (PARTIAL).** The app installs as a PWA and receives web push, but on a phone the desktop panes stack and scroll; there is no layout designed for small screens.
+- **X4 Exports (PARTIAL).** Screener CSV, statement CSV, holder export, report PDFs and chat Markdown exist; chart PNG and chat PDF do not.
+
+**In progress elsewhere**
+
+- **U13 Sinhala and Tamil UI (MISSING on this branch).** An i18n layer with Sinhala and Tamil strings is being built on a separate branch. Once merged it needs review by native speakers before it can be called complete.
+
+### 8.5 Limits of this re-score
+
+- Statuses come from code reading, the route table, the test suites (backend tests pass with and without a test database) and SQL on the seed database. The seed predates the cash-flow parser version, so F12 data appears only after the nightly filings job re-reads stored filings.
+- Not exercised end to end here: the Google OAuth round trip, real LLM calls, delivery through Telegram, e-mail, WhatsApp and web push, and broker imports against live files from every broker (PF4 is tested on representative sample files in `portfolio/testdata`).
+- Pal and Fincept were not re-checked; their columns are as recorded on 2026-12-04.

@@ -218,14 +218,12 @@ func hasRealValue(rc rowCells) bool {
 }
 
 type segment struct {
-	page       int
-	lines      []string
-	headStart  int // first line of the header region
-	yearLine   int // first column-header line with dates
-	firstData  int
-	end        int // exclusive
-	heading    string
-	headingEnd int // first line after the heading block (phrases/entities are read from here on)
+	page      int
+	lines     []string
+	headStart int // first line of the header region
+	yearLine  int // first column-header line with dates
+	firstData int
+	end       int // exclusive
 }
 
 func findSegments(page int, lines []string) []segment {
@@ -601,17 +599,15 @@ type colMeta struct {
 
 type rawFact struct {
 	Fact
-	col     int
-	segKind string
+	col int
 }
 
 type parsedSegment struct {
-	page   int
-	kind   string // income | balance | cashflow
-	cols   []colMeta
-	facts  []rawFact
-	scale  float64
-	scaleS string // how the scale was determined
+	page  int
+	kind  string // income | balance | cashflow
+	cols  []colMeta
+	facts []rawFact
+	scale float64
 }
 
 // ParseStatements reads income statements, statements of financial position and statements of cash

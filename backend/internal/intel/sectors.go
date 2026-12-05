@@ -31,7 +31,7 @@ type SectorFundamentals struct {
 	TurnoverPct      *float64 `json:"turnoverPct"`
 	TurnoverSource   string   `json:"turnoverSource"`
 	PE               *float64 `json:"pe"`
-	PECoveragePct    *float64 `json:"peCoveragePct"` // % of sector market cap with TTM EPS
+	PECoveragePct    *float64 `json:"peCoveragePct"`    // % of sector market cap with TTM EPS
 	PENote           string   `json:"peNote,omitempty"` // why the aggregate P/E should not be read as a multiple
 	PEMedian         *float64 `json:"peMedian"`
 	PB               *float64 `json:"pb"`

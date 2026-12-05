@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -24,6 +25,7 @@ func (s *Server) registerReportRoutes() {
 	m.HandleFunc("GET /api/v1/reports/market-wrap", s.handleMarketWrap)
 	m.HandleFunc("GET /api/v1/reports/market-wrap/pdf", s.handleMarketWrapPDF)
 	m.HandleFunc("GET /api/v1/reports/market-wrap/weeks", s.handleMarketWrapWeeks)
+	m.HandleFunc("GET /api/v1/reports/upcoming", s.handleUpcomingEvents)
 }
 
 // reportCache keeps recently built reports so repeated downloads (and the
@@ -226,4 +228,20 @@ func (s *Server) handleMarketWrapPDF(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) handleMarketWrapWeeks(w http.ResponseWriter, _ *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{"weeks": reports.RecentWeeks(marketcal.Default(), time.Now(), 12)})
+}
+
+// handleUpcomingEvents lists dividend dates and market holidays in the next
+// ?days= days (default 14, at most 60), for the dashboard events widget.
+func (s *Server) handleUpcomingEvents(w http.ResponseWriter, r *http.Request) {
+	days := 14
+	if n, err := strconv.Atoi(r.URL.Query().Get("days")); err == nil && n > 0 && n <= 60 {
+		days = n
+	}
+	ev, err := reports.GatherUpcoming(r.Context(), s.store, time.Now(), days)
+	if err != nil {
+		writeReportErr(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"events": ev, "days": days,
+		"basis": "Dividend dates parsed from CSE dividend announcements; market holidays from the CSE trading calendar."})
 }

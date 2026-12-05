@@ -162,3 +162,26 @@ func GatherMarketWrap(ctx context.Context, st *store.MarketStore, ref, now time.
 	}
 	return in, nil
 }
+
+// GatherUpcoming lists dividend dates and market holidays in the next days
+// after today (Colombo date).
+func GatherUpcoming(ctx context.Context, st *store.MarketStore, now time.Time, days int) ([]UpcomingEvent, error) {
+	repo := st.Repo()
+	if repo == nil {
+		return nil, ErrNoDatabase
+	}
+	divs, err := repo.ListAllDividendHistory(ctx)
+	if err != nil {
+		return nil, err
+	}
+	cal := marketcal.Default()
+	today := now.In(marketcal.Colombo)
+	var hols []UpcomingEvent
+	for _, y := range []int{today.Year(), today.Year() + 1} {
+		for _, h := range cal.Holidays(y) {
+			hols = append(hols, UpcomingEvent{Date: h.Date, Kind: "holiday", Text: "Market closed: " + h.Name})
+		}
+	}
+	// "after" is yesterday so that today's events are included.
+	return Upcoming(divs, hols, today.AddDate(0, 0, -1).Format("2006-01-02"), days, 60), nil
+}

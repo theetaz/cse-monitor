@@ -434,37 +434,44 @@ func (w *MarketWrap) buildNotable(in WrapInputs) {
 }
 
 func (w *MarketWrap) buildUpcoming(in WrapInputs) {
-	end, err := time.Parse("2006-01-02", in.WeekEnd)
+	w.Upcoming = Upcoming(in.Dividends, in.Holidays, in.WeekEnd, upcomingDays(in), 30)
+}
+
+// Upcoming lists dividend dates (ex-dividend, payment, AGM) and market
+// holidays in the days after the date after (YYYY-MM-DD, exclusive), up to
+// max events, in date order.
+func Upcoming(dividends map[string][]cse.DividendEvent, holidays []UpcomingEvent, after string, days, max int) []UpcomingEvent {
+	out := []UpcomingEvent{}
+	end, err := time.Parse("2006-01-02", after)
 	if err != nil {
-		return
+		return out
 	}
-	days := upcomingDays(in)
 	limit := end.AddDate(0, 0, days).Format("2006-01-02")
-	after := func(d string) bool { return d > in.WeekEnd && d <= limit }
-	for code, evs := range in.Dividends {
+	in := func(d string) bool { return d > after && d <= limit }
+	for code, evs := range dividends {
 		for _, e := range evs {
 			dps := ""
 			if e.VotingDPS != nil {
 				dps = fmt.Sprintf(" LKR %.2f", *e.VotingDPS)
 			}
-			if after(e.XDDate) {
-				w.Upcoming = append(w.Upcoming, UpcomingEvent{Date: e.XDDate, Kind: "xd", Symbol: code, Text: "Ex-dividend" + dps + " (" + e.Kind + ")"})
+			if in(e.XDDate) {
+				out = append(out, UpcomingEvent{Date: e.XDDate, Kind: "xd", Symbol: code, Text: "Ex-dividend" + dps + " (" + e.Kind + ")"})
 			}
-			if after(e.PaymentDate) {
-				w.Upcoming = append(w.Upcoming, UpcomingEvent{Date: e.PaymentDate, Kind: "payment", Symbol: code, Text: "Dividend payment" + dps})
+			if in(e.PaymentDate) {
+				out = append(out, UpcomingEvent{Date: e.PaymentDate, Kind: "payment", Symbol: code, Text: "Dividend payment" + dps})
 			}
-			if after(e.AGMDate) {
-				w.Upcoming = append(w.Upcoming, UpcomingEvent{Date: e.AGMDate, Kind: "agm", Symbol: code, Text: "Annual general meeting"})
+			if in(e.AGMDate) {
+				out = append(out, UpcomingEvent{Date: e.AGMDate, Kind: "agm", Symbol: code, Text: "Annual general meeting"})
 			}
 		}
 	}
-	for _, h := range in.Holidays {
-		if after(h.Date) {
-			w.Upcoming = append(w.Upcoming, h)
+	for _, h := range holidays {
+		if in(h.Date) {
+			out = append(out, h)
 		}
 	}
-	sort.SliceStable(w.Upcoming, func(i, j int) bool {
-		a, b := w.Upcoming[i], w.Upcoming[j]
+	sort.SliceStable(out, func(i, j int) bool {
+		a, b := out[i], out[j]
 		if a.Date != b.Date {
 			return a.Date < b.Date
 		}
@@ -473,9 +480,10 @@ func (w *MarketWrap) buildUpcoming(in WrapInputs) {
 		}
 		return a.Symbol < b.Symbol
 	})
-	if len(w.Upcoming) > 30 {
-		w.Upcoming = w.Upcoming[:30]
+	if max > 0 && len(out) > max {
+		out = out[:max]
 	}
+	return out
 }
 
 func (w *MarketWrap) buildWrapSources(in WrapInputs) {

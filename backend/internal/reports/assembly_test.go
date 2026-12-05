@@ -165,8 +165,8 @@ func TestBuildMarketWrapIndicesAndRotation(t *testing.T) {
 	w := BuildMarketWrap(wrapFixture())
 	aspi := w.Indices[0]
 	near(t, "ASPI close", aspi.Close, 21420)
-	near(t, "ASPI week", aspi.WeekPct, 2)      // 21420 / 21000 - 1
-	near(t, "ASPI YTD", aspi.YTDPct, 7.1)      // 21420 / 20000 - 1
+	near(t, "ASPI week", aspi.WeekPct, 2) // 21420 / 21000 - 1
+	near(t, "ASPI YTD", aspi.YTDPct, 7.1) // 21420 / 20000 - 1
 	near(t, "ASPI week high", aspi.High, 21420)
 	near(t, "ASPI week low", aspi.Low, 20900)
 	if sl := w.Indices[1]; sl.Close != nil || sl.Reason == "" {

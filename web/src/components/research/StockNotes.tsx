@@ -1,0 +1,115 @@
+import { useEffect, useRef, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { NotebookPen } from "lucide-react";
+import { researchApi } from "@/lib/api/research";
+import { cn } from "@/lib/utils";
+import { WatchlistPicker } from "@/components/watchlist/WatchlistPicker";
+import { Popover } from "@/components/watchlist/Popover";
+
+const MAX_CHARS = 20_000;
+
+/** Private note on one stock, saved automatically a moment after typing stops. */
+export function StockNotesEditor({ symbol, rows = 10 }: { symbol: string; rows?: number }) {
+  const qc = useQueryClient();
+  const q = useQuery({ queryKey: ["note", symbol], queryFn: () => researchApi.note(symbol), staleTime: 30_000 });
+  const [text, setText] = useState("");
+  const [dirty, setDirty] = useState(false);
+  const loadedFor = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (q.data && loadedFor.current !== symbol) {
+      setText(q.data.body);
+      setDirty(false);
+      loadedFor.current = symbol;
+    }
+  }, [q.data, symbol]);
+
+  const save = useMutation({
+    mutationFn: (body: string) => researchApi.saveNote(symbol, body),
+    onSuccess: (n) => {
+      qc.setQueryData(["note", symbol], n);
+      void qc.invalidateQueries({ queryKey: ["notes"] });
+      setDirty(false);
+    },
+  });
+
+  useEffect(() => {
+    if (!dirty) return;
+    const t = window.setTimeout(() => save.mutate(text), 1200);
+    return () => window.clearTimeout(t);
+  }, [text, dirty]);
+
+  const personal = q.data?.personal !== false;
+  const status = q.isLoading
+    ? "Loading…"
+    : q.isError
+      ? "Could not load the note"
+      : save.isError
+        ? `Not saved: ${(save.error as Error).message}`
+        : save.isPending
+          ? "Saving…"
+          : dirty
+            ? "Unsaved changes"
+            : q.data?.updatedAt
+              ? `Saved ${new Date(q.data.updatedAt).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })}`
+              : "Private to you";
+
+  return (
+    <div className="flex flex-col gap-1">
+      <textarea
+        value={text}
+        disabled={q.isLoading || !personal}
+        onChange={(e) => {
+          setText(e.target.value.slice(0, MAX_CHARS));
+          setDirty(true);
+        }}
+        onBlur={() => dirty && save.mutate(text)}
+        rows={rows}
+        placeholder={personal ? "Thesis, levels to watch, questions for the AGM…" : "Notes need a session; reload to start one."}
+        className="w-full resize-y border border-input bg-background p-2 font-mono text-[11.5px] leading-relaxed outline-none focus:border-primary"
+      />
+      <div className="flex items-center justify-between font-mono text-[10px] text-muted-foreground">
+        <span className={cn(save.isError || q.isError ? "text-rose-500" : "")}>{status}</span>
+        <span>
+          {text.length.toLocaleString()} / {MAX_CHARS.toLocaleString()}
+        </span>
+      </div>
+    </div>
+  );
+}
+
+/** Watchlist membership and private note for a stock, for any stock header. */
+export function StockResearchActions({ symbol }: { symbol: string }) {
+  const [open, setOpen] = useState(false);
+  const q = useQuery({ queryKey: ["note", symbol], queryFn: () => researchApi.note(symbol), staleTime: 30_000 });
+  const has = Boolean(q.data?.exists);
+  return (
+    <div className="flex items-center gap-1">
+      <WatchlistPicker symbol={symbol} />
+      <div className="relative inline-flex">
+        <button
+          type="button"
+          onClick={() => setOpen((o) => !o)}
+          title={has ? "Edit your note on this stock" : "Add a private note"}
+          className={cn(
+            "inline-flex items-center gap-1 border px-1.5 py-1 font-mono text-[10px] transition-colors cursor-pointer",
+            has
+              ? "border-sky-500/50 bg-sky-500/10 text-sky-600 dark:text-sky-400"
+              : "border-border text-muted-foreground hover:text-foreground"
+          )}
+        >
+          <NotebookPen className="h-3.5 w-3.5" />
+          <span>Note</span>
+        </button>
+        <Popover open={open} onClose={() => setOpen(false)} className="w-[min(360px,90vw)]">
+          <div className="border-b border-border bg-secondary/70 px-2.5 py-1.5 font-mono text-[10px] font-bold uppercase tracking-wider text-primary">
+            Private note · {symbol.replace(/\.N0000$/, "")}
+          </div>
+          <div className="p-2">
+            <StockNotesEditor symbol={symbol} />
+          </div>
+        </Popover>
+      </div>
+    </div>
+  );
+}

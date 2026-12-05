@@ -127,20 +127,6 @@ func (r *Repo) PlacePaperOrder(ctx context.Context, o PaperOrder) (PortfolioTran
 	return created, acct, tx.Commit(ctx)
 }
 
-// ImportedTransaction is a broker row with a stable fingerprint.
-type ImportedTransaction struct {
-	PortfolioTransaction
-	ExternalRef string
-}
-
-// ImportResult summarises an import run.
-type ImportResult struct {
-	Inserted       int      `json:"importedTransactions"`
-	Duplicates     int      `json:"duplicateTransactions"`
-	SyncedHoldings int      `json:"syncedHoldings"`
-	Symbols        []string `json:"symbols"`
-}
-
 // NetPosition replays BUY/SELL rows (in order) into shares held and the
 // average-cost basis of those shares (fees included on buys).
 func NetPosition(txs []PortfolioTransaction) (shares, cost float64) {
@@ -162,84 +148,4 @@ func NetPosition(txs []PortfolioTransaction) (shares, cost float64) {
 		return 0, 0
 	}
 	return shares, cost
-}
-
-// ImportBrokerTransactions inserts real-account broker rows for userID,
-// skipping rows whose fingerprint was imported before, then rebuilds one
-// source='atrad' holding per affected symbol from the user's full imported
-// ledger (replacing the previous imported holding instead of appending).
-// Manually entered holdings are not touched. Everything runs in one
-// transaction.
-func (r *Repo) ImportBrokerTransactions(ctx context.Context, userID, source string, rows []ImportedTransaction) (ImportResult, error) {
-	var res ImportResult
-	tx, err := r.pool.Begin(ctx)
-	if err != nil {
-		return res, err
-	}
-	defer func() { _ = tx.Rollback(ctx) }()
-
-	touched := map[string]bool{}
-	for _, it := range rows {
-		t := it.PortfolioTransaction
-		sym := strings.ToUpper(strings.TrimSpace(t.Symbol))
-		tag, err := tx.Exec(ctx, `
-			INSERT INTO portfolio_transactions
-				(user_id, account_type, trade_date, symbol, side, shares, price, fees_lkr, source, note, external_ref)
-			VALUES ($1, 'real', $2::date, $3, $4, $5, $6, $7, $8, $9, $10)
-			ON CONFLICT (user_id, account_type, external_ref) WHERE external_ref <> '' DO NOTHING
-		`, userID, t.TradeDate, sym, t.Side, t.Shares, t.Price, t.FeesLKR, source, t.Note, it.ExternalRef)
-		if err != nil {
-			return res, err
-		}
-		if tag.RowsAffected() == 1 {
-			res.Inserted++
-			touched[sym] = true
-		} else {
-			res.Duplicates++
-		}
-	}
-
-	for sym := range touched {
-		res.Symbols = append(res.Symbols, sym)
-		ledger, err := tx.Query(ctx, `
-			SELECT side, shares, price, fees_lkr
-			FROM portfolio_transactions
-			WHERE user_id = $1 AND account_type = 'real' AND source = $2 AND symbol = $3
-			ORDER BY trade_date ASC, id ASC
-		`, userID, source, sym)
-		if err != nil {
-			return res, err
-		}
-		var txs []PortfolioTransaction
-		for ledger.Next() {
-			var t PortfolioTransaction
-			if err := ledger.Scan(&t.Side, &t.Shares, &t.Price, &t.FeesLKR); err != nil {
-				ledger.Close()
-				return res, err
-			}
-			txs = append(txs, t)
-		}
-		ledger.Close()
-		if err := ledger.Err(); err != nil {
-			return res, err
-		}
-
-		if _, err := tx.Exec(ctx, `
-			DELETE FROM portfolio_holdings WHERE user_id = $1 AND symbol = $2 AND source = $3
-		`, userID, sym, source); err != nil {
-			return res, err
-		}
-		shares, cost := NetPosition(txs)
-		if shares <= 0 || cost <= 0 {
-			continue
-		}
-		if _, err := tx.Exec(ctx, `
-			INSERT INTO portfolio_holdings (user_id, symbol, shares, avg_cost, note, source)
-			VALUES ($1, $2, $3, $4, 'Imported from ATrad', $5)
-		`, userID, sym, round2(shares), round2(cost/shares), source); err != nil {
-			return res, err
-		}
-		res.SyncedHoldings++
-	}
-	return res, tx.Commit(ctx)
 }

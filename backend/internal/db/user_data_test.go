@@ -111,12 +111,12 @@ func TestLegacyRowsMigrateToDefaultOwner(t *testing.T) {
 	if err != nil || len(wl) != 2 {
 		t.Fatalf("legacy watchlist = %v, %v; want 2 rows", wl, err)
 	}
+	// Holdings are served from the default portfolio's ledger: the manual
+	// holding became an opening trade (migration 013). The ATrad-tagged row
+	// was derived from imported transactions, none of which exist here.
 	hs, err := repo.ListHoldings(ctx, LegacyOwnerID)
-	if err != nil || len(hs) != 2 {
-		t.Fatalf("legacy holdings = %v, %v; want 2 rows", hs, err)
-	}
-	if hs[1].Source != "atrad" {
-		t.Fatalf("imported holding should be tagged atrad, got %q", hs[1].Source)
+	if err != nil || len(hs) != 1 || hs[0].Symbol != "JKH.N0000" || hs[0].Source != "opening" || hs[0].Shares != 100 {
+		t.Fatalf("legacy holdings = %+v, %v; want the JKH opening position", hs, err)
 	}
 
 	// Migration is idempotent: connecting again must not fail or duplicate.
@@ -274,51 +274,5 @@ func TestPlacePaperOrderAtomic(t *testing.T) {
 	sell.Shares = 400
 	if _, a, err := repo.PlacePaperOrder(ctx, sell); err != nil || a.CashLKR <= acct.CashLKR {
 		t.Fatalf("sell failed: %v %+v", err, a)
-	}
-}
-
-func TestImportBrokerTransactionsDeduplicates(t *testing.T) {
-	repo := isolatedRepo(t, nil)
-	ctx := context.Background()
-	const uid = "gst_import"
-
-	manual, err := repo.AddHolding(ctx, uid, Holding{Symbol: "JKH.N0000", Shares: 5, AvgCost: 19})
-	if err != nil {
-		t.Fatalf("AddHolding: %v", err)
-	}
-	rows := []ImportedTransaction{
-		{PortfolioTransaction: PortfolioTransaction{TradeDate: "2026-11-02", Symbol: "JKH.N0000", Side: "BUY", Shares: 100, Price: 20, FeesLKR: 22.4}, ExternalRef: "r1"},
-		{PortfolioTransaction: PortfolioTransaction{TradeDate: "2026-11-03", Symbol: "JKH.N0000", Side: "BUY", Shares: 100, Price: 22, FeesLKR: 24.64}, ExternalRef: "r2"},
-		{PortfolioTransaction: PortfolioTransaction{TradeDate: "2026-11-04", Symbol: "JKH.N0000", Side: "SELL", Shares: 50, Price: 25, FeesLKR: 14}, ExternalRef: "r3"},
-	}
-	first, err := repo.ImportBrokerTransactions(ctx, uid, "atrad", rows)
-	if err != nil {
-		t.Fatalf("first import: %v", err)
-	}
-	if first.Inserted != 3 || first.SyncedHoldings != 1 {
-		t.Fatalf("first import = %+v", first)
-	}
-	second, err := repo.ImportBrokerTransactions(ctx, uid, "atrad", rows)
-	if err != nil {
-		t.Fatalf("second import: %v", err)
-	}
-	if second.Inserted != 0 || second.Duplicates != 3 {
-		t.Fatalf("second import = %+v", second)
-	}
-	txs, _ := repo.ListTransactions(ctx, uid, "real")
-	if len(txs) != 3 {
-		t.Fatalf("transactions after re-import = %d, want 3", len(txs))
-	}
-	hs, _ := repo.ListHoldings(ctx, uid)
-	if len(hs) != 2 {
-		t.Fatalf("holdings = %+v, want manual + one imported", hs)
-	}
-	for _, h := range hs {
-		if h.ID == manual.ID {
-			continue
-		}
-		if h.Source != "atrad" || h.Shares != 150 {
-			t.Fatalf("imported holding = %+v, want 150 shares", h)
-		}
 	}
 }

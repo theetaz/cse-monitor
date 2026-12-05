@@ -3,11 +3,14 @@ package db
 import (
 	"context"
 	"errors"
+	"math"
 	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/theetaz/cse-monitor/backend/internal/cse"
+	"github.com/theetaz/cse-monitor/backend/internal/portfolio"
+	"github.com/theetaz/cse-monitor/backend/internal/tz"
 )
 
 // LegacyOwnerID owns rows created before per-user data existed.
@@ -29,11 +32,17 @@ func normSymbol(s string) string { return strings.ToUpper(strings.TrimSpace(s)) 
 
 // ---- Watchlist ----
 
-// ListWatchlist returns the user's watchlist symbols in insertion order.
+// ListWatchlist returns the symbols of the user's default watchlist in
+// insertion order (the single-list API kept for the TUI and older clients;
+// named lists live in watchlists, see portfolios.go).
 func (r *Repo) ListWatchlist(ctx context.Context, userID string) ([]string, error) {
+	id, err := r.EnsureDefaultWatchlist(ctx, userID)
+	if err != nil {
+		return nil, err
+	}
 	rows, err := r.pool.Query(ctx, `
-		SELECT symbol FROM watchlist_items WHERE user_id = $1 ORDER BY added_at ASC, symbol ASC
-	`, userID)
+		SELECT symbol FROM watchlist_symbols WHERE watchlist_id = $1 ORDER BY added_at ASC, symbol ASC
+	`, id)
 	if err != nil {
 		return nil, err
 	}
@@ -49,18 +58,22 @@ func (r *Repo) ListWatchlist(ctx context.Context, userID string) ([]string, erro
 	return out, rows.Err()
 }
 
-// AddWatchlist adds a symbol to the user's watchlist (idempotent).
+// AddWatchlist adds a symbol to the user's default watchlist (idempotent).
 func (r *Repo) AddWatchlist(ctx context.Context, userID, symbol string) error {
-	_, err := r.pool.Exec(ctx, `
-		INSERT INTO watchlist_items (user_id, symbol) VALUES ($1, $2) ON CONFLICT DO NOTHING
-	`, userID, normSymbol(symbol))
-	return err
+	id, err := r.EnsureDefaultWatchlist(ctx, userID)
+	if err != nil {
+		return err
+	}
+	return r.AddToWatchlist(ctx, userID, id, symbol)
 }
 
-// RemoveWatchlist removes a symbol from the user's watchlist.
+// RemoveWatchlist removes a symbol from the user's default watchlist.
 func (r *Repo) RemoveWatchlist(ctx context.Context, userID, symbol string) error {
-	_, err := r.pool.Exec(ctx, `DELETE FROM watchlist_items WHERE user_id = $1 AND symbol = $2`, userID, normSymbol(symbol))
-	return err
+	id, err := r.EnsureDefaultWatchlist(ctx, userID)
+	if err != nil {
+		return err
+	}
+	return r.RemoveFromWatchlist(ctx, userID, id, symbol)
 }
 
 // SeedDefaultWatchlist gives a new user the default blue-chip watchlist.
@@ -79,51 +92,93 @@ func (r *Repo) SeedDefaultWatchlist(ctx context.Context, userID string) error {
 
 // ---- Holdings ----
 
-// ListHoldings returns the user's manually entered and imported holdings.
+// ListHoldings returns the open positions of the user's default portfolio,
+// replayed from its ledger (the single-list API kept for older clients;
+// named portfolios are served by /api/v1/portfolios). ID is the first trade
+// of the position, which DeleteHolding accepts.
 func (r *Repo) ListHoldings(ctx context.Context, userID string) ([]Holding, error) {
-	rows, err := r.pool.Query(ctx, `
-		SELECT id, symbol, shares, avg_cost, note, source, created_at
-		FROM portfolio_holdings WHERE user_id = $1 ORDER BY created_at ASC, id ASC
-	`, userID)
+	p, err := r.EnsureDefaultPortfolio(ctx, userID)
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
-	out := make([]Holding, 0)
-	for rows.Next() {
-		var h Holding
-		if err := rows.Scan(&h.ID, &h.Symbol, &h.Shares, &h.AvgCost, &h.Note, &h.Source, &h.CreatedAt); err != nil {
-			return nil, err
+	trades, err := r.ListPortfolioTrades(ctx, userID, p.ID)
+	if err != nil {
+		return nil, err
+	}
+	actions, err := r.ListPortfolioActions(ctx, userID, p.ID)
+	if err != nil {
+		return nil, err
+	}
+	res := portfolio.Replay(trades, actions, "", p.EffectiveWHT())
+	first := map[string]portfolio.Trade{}
+	last := map[string]portfolio.Trade{}
+	for _, t := range trades {
+		sym := normSymbol(t.Symbol)
+		if _, ok := first[sym]; !ok {
+			first[sym] = t
 		}
-		out = append(out, h)
+		last[sym] = t
 	}
-	return out, rows.Err()
+	out := make([]Holding, 0)
+	for _, t := range trades {
+		sym := normSymbol(t.Symbol)
+		pos := res.Positions[sym]
+		if pos == nil || pos.Shares <= 0 || first[sym].ID != t.ID {
+			continue
+		}
+		created, _ := time.Parse("2006-01-02", t.Date)
+		out = append(out, Holding{ID: t.ID, Symbol: sym, Shares: pos.Shares, AvgCost: math.Round(pos.AvgCost*10000) / 10000,
+			Note: first[sym].Note, Source: last[sym].Source, CreatedAt: created})
+	}
+	return out, nil
 }
 
-// AddHolding inserts a holding owned by userID.
+// AddHolding records an opening position (BUY at the average cost, dated
+// today, no fees) in the user's default portfolio.
 func (r *Repo) AddHolding(ctx context.Context, userID string, h Holding) (Holding, error) {
-	if h.Source == "" {
-		h.Source = "manual"
+	p, err := r.EnsureDefaultPortfolio(ctx, userID)
+	if err != nil {
+		return h, err
 	}
-	err := r.pool.QueryRow(ctx, `
-		INSERT INTO portfolio_holdings (user_id, symbol, shares, avg_cost, note, source)
-		VALUES ($1, $2, $3, $4, $5, $6)
-		RETURNING id, symbol, shares, avg_cost, note, source, created_at
-	`, userID, normSymbol(h.Symbol), h.Shares, h.AvgCost, strings.TrimSpace(h.Note), h.Source).
-		Scan(&h.ID, &h.Symbol, &h.Shares, &h.AvgCost, &h.Note, &h.Source, &h.CreatedAt)
-	return h, err
+	t, err := r.AddPortfolioTrade(ctx, userID, p.ID, portfolio.Trade{
+		Date: tz.Today(), Symbol: normSymbol(h.Symbol), Side: portfolio.SideBuy, Shares: h.Shares, Price: h.AvgCost,
+		Source: "opening", Note: strings.TrimSpace(h.Note),
+	})
+	if err != nil {
+		return h, err
+	}
+	created, _ := time.Parse("2006-01-02", t.Date)
+	return Holding{ID: t.ID, Symbol: t.Symbol, Shares: t.Shares, AvgCost: t.Price, Note: t.Note, Source: t.Source, CreatedAt: created}, nil
 }
 
-// DeleteHolding deletes one of the user's holdings.
+// DeleteHolding removes a position from the default portfolio: every trade
+// and manually recorded corporate action of the symbol whose trade id is
+// given (as returned by ListHoldings).
 func (r *Repo) DeleteHolding(ctx context.Context, userID string, id int64) error {
-	tag, err := r.pool.Exec(ctx, `DELETE FROM portfolio_holdings WHERE id = $1 AND user_id = $2`, id, userID)
+	var sym string
+	var pid int64
+	err := r.pool.QueryRow(ctx, `
+		SELECT t.symbol, t.portfolio_id FROM portfolio_transactions t
+		JOIN portfolios p ON p.id = t.portfolio_id AND p.user_id = t.user_id AND p.is_default
+		WHERE t.id = $1 AND t.user_id = $2`, id, userID).Scan(&sym, &pid)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return ErrNotFound
+	}
 	if err != nil {
 		return err
 	}
-	if tag.RowsAffected() == 0 {
-		return ErrNotFound
+	tx, err := r.pool.Begin(ctx)
+	if err != nil {
+		return err
 	}
-	return nil
+	defer func() { _ = tx.Rollback(ctx) }()
+	if _, err := tx.Exec(ctx, `DELETE FROM portfolio_transactions WHERE user_id = $1 AND portfolio_id = $2 AND symbol = $3`, userID, pid, sym); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(ctx, `DELETE FROM portfolio_corporate_actions WHERE user_id = $1 AND portfolio_id = $2 AND symbol = $3`, userID, pid, sym); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
 }
 
 // ---- Alerts ----

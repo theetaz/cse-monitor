@@ -5,6 +5,7 @@ import {
   CalendarDays,
   CandlestickChart,
   FlaskConical,
+  GitCompareArrows,
   Globe2,
   Landmark,
   LayoutGrid,
@@ -15,6 +16,7 @@ import {
 export type DeskId =
   | "markets"
   | "explorer"
+  | "compare"
   | "investors"
   | "multiview"
   | "geopolitics"
@@ -36,6 +38,7 @@ export interface DeskDef {
 export const DESKS: DeskDef[] = [
   { id: "markets", label: "Markets", short: "MKT", code: "MKT", icon: Activity },
   { id: "explorer", label: "Equity", short: "EQ", code: "DES", icon: CandlestickChart },
+  { id: "compare", label: "Compare", short: "CMP", code: "COMP", icon: GitCompareArrows },
   { id: "investors", label: "Investors", short: "INV", code: "OWN", icon: Users },
   { id: "multiview", label: "Multi-View", short: "GRID", code: "QUAD", icon: LayoutGrid },
   { id: "geopolitics", label: "Geopolitics", short: "GEO", code: "GEO", icon: Globe2 },

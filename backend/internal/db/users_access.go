@@ -143,6 +143,9 @@ func (r *Repo) ReassignUserData(ctx context.Context, fromID, toID string) (Reass
 	if err := exec(&res.Transactions, `UPDATE portfolio_transactions SET user_id = $2 WHERE user_id = $1 AND `+txFilter); err != nil {
 		return res, err
 	}
+	if err := reassignPortfolioData(ctx, tx, fromID, toID); err != nil {
+		return res, err
+	}
 	return res, tx.Commit(ctx)
 }
 

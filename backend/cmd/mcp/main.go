@@ -104,6 +104,7 @@ func handleRequest(st *store.MarketStore, req rpcRequest) rpcResponse {
 						"description": "Fetch multi-year Sri Lanka macroeconomic indicators (GDP, CPI inflation, reserves, remittances, exports, unemployment) from World Bank + CBSL FX.",
 						"inputSchema": map[string]any{"type": "object", "properties": map[string]any{}},
 					},
+					financialsTool,
 				},
 			},
 		}
@@ -144,6 +145,8 @@ func handleRequest(st *store.MarketStore, req rpcRequest) rpcResponse {
 				_ = st.SyncCBSL(ctx)
 			}
 			out = st.Economics(ctx)
+		case "cse_financials":
+			out, err = callFinancials(ctx, st, p.Arguments)
 		default:
 			err = fmt.Errorf("unknown tool: %s", p.Name)
 		}

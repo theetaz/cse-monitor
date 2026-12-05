@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/theetaz/cse-monitor/backend/internal/announce"
 	"github.com/theetaz/cse-monitor/backend/internal/cse"
 	"github.com/theetaz/cse-monitor/backend/internal/db"
 	"github.com/theetaz/cse-monitor/backend/internal/filings"
@@ -75,12 +76,14 @@ type StockSignal struct {
 	Detail   string `json:"detail"`
 }
 
-// EnrichedAnnouncement wraps a CSE announcement with a semantic pill tag and 1-3 bar impact rating.
+// EnrichedAnnouncement wraps a CSE announcement with its heuristic event label (see
+// announcement_labels.go). Tag, Tone and Importance are derived from the label for older clients.
 type EnrichedAnnouncement struct {
 	cse.Announcement
-	Tag        string `json:"tag"`
-	Tone       string `json:"tone"`       // "emerald" | "amber" | "sky" | "rose" | "slate"
-	Importance int    `json:"importance"` // 1..3
+	Tag        string         `json:"tag"`
+	Tone       string         `json:"tone"`       // "emerald" | "rose" | "slate"
+	Importance int            `json:"importance"` // 3 when the label is positive or negative, else 1
+	Label      announce.Label `json:"label"`
 }
 
 // PeerComparison compares the active stock against its GICS sector peers and medians.
@@ -286,7 +289,7 @@ func (s *MarketStore) StockProfile(ctx context.Context, symbol, period string) (
 
 	kpis := computeProfileKPIs(quote, val)
 	surge := s.computeTurnoverSurgeForSymbol(ctx, sym, quote.Turnover)
-	enrichedAnnc := enrichAnnouncements(exp.Announcements)
+	enrichedAnnc := labelAnnouncements(exp.Announcements, s.dealingSides(ctx, exp.Announcements))
 	scoredNews := scoreNewsItems(exp.News, []cse.StockQuote{quote})
 	peers := s.computePeers(quote)
 	signals, smartScore, smartLabel := buildStockSignals(quote, exp.Detail, exp.Technicals, kpis, surge, enrichedAnnc)
@@ -709,63 +712,6 @@ func medianPtr(vals []float64) *float64 {
 	}
 	m = math.Round(m*100) / 100
 	return &m
-}
-
-func enrichAnnouncements(items []cse.Announcement) []EnrichedAnnouncement {
-	out := make([]EnrichedAnnouncement, 0, len(items))
-	for _, a := range items {
-		up := strings.ToUpper(a.Category)
-		tag := "Corporate Disclosure"
-		tone := "slate"
-		imp := 1
-
-		switch {
-		case strings.Contains(up, "DIVIDEND"):
-			tag = "Cash Dividend"
-			tone = "emerald"
-			imp = 3
-		case strings.Contains(up, "RIGHTS") || strings.Contains(up, "SCRIP") || strings.Contains(up, "SUB-DIVISION") || strings.Contains(up, "SPLIT"):
-			tag = "Capital Action"
-			tone = "amber"
-			imp = 3
-		case strings.Contains(up, "ACQUISITION") || strings.Contains(up, "MERGER") || strings.Contains(up, "TAKEOVER") || strings.Contains(up, "DISPOSAL"):
-			tag = "M&A / Strategic"
-			tone = "amber"
-			imp = 3
-		case strings.Contains(up, "FINANCIAL") || strings.Contains(up, "INTERIM") || strings.Contains(up, "ANNUAL REPORT"):
-			tag = "Financial Results"
-			tone = "sky"
-			imp = 3
-		case strings.Contains(up, "AGM") || strings.Contains(up, "EGM") || strings.Contains(up, "MEETING"):
-			tag = "AGM / Governance"
-			tone = "sky"
-			imp = 2
-		case strings.Contains(up, "DEALINGS BY DIRECTORS") || strings.Contains(up, "DIRECTOR"):
-			tag = "Director Dealing"
-			tone = "amber"
-			imp = 2
-		case strings.Contains(up, "CIRCULAR"):
-			tag = "Circular To Shareholders"
-			tone = "sky"
-			imp = 2
-		case strings.Contains(up, "RELATED PARTY"):
-			tag = "Related Party"
-			tone = "amber"
-			imp = 2
-		case strings.Contains(up, "WATCH LIST") || strings.Contains(up, "ERRATA") || strings.Contains(up, "NON-COMPLIANCE"):
-			tag = "Regulatory Alert"
-			tone = "rose"
-			imp = 3
-		}
-
-		out = append(out, EnrichedAnnouncement{
-			Announcement: a,
-			Tag:          tag,
-			Tone:         tone,
-			Importance:   imp,
-		})
-	}
-	return out
 }
 
 func scoreNewsItems(news []cse.NewsItem, stocks []cse.StockQuote) []ScoredNewsItem {

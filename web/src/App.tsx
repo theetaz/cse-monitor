@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { CommandPalette } from "@/components/CommandPalette";
 import { ContextModal } from "@/components/ContextModal";
@@ -19,11 +19,19 @@ import { WirePanel } from "@/components/WirePanel";
 import { WatchlistWorkspace } from "@/components/watchlist/WatchlistWorkspace";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useMarketStream } from "@/hooks/useMarketStream";
-import { openPopoutWindow, useTerminalSync, type LinkGroup } from "@/hooks/useTerminalSync";
+import { useTerminalSync, type LinkGroup } from "@/hooks/useTerminalSync";
 import { useTheme } from "@/hooks/useTheme";
 import { useWatchlist } from "@/hooks/useWatchlist";
 import { api } from "@/lib/api";
 import { useServiceWorkerMessages, type OpenTarget } from "@/lib/pwa";
+import { GoBar } from "@/components/workspace/GoBar";
+import { ShortcutsOverlay } from "@/components/workspace/ShortcutsOverlay";
+import { useGlobalShortcuts } from "@/components/workspace/useGlobalShortcuts";
+import { useWorkspace } from "@/hooks/useWorkspace";
+import { downloadUrl, reportsApi } from "@/lib/api/reports";
+import { openHelp } from "@/lib/help";
+import type { GoCommand } from "@/lib/workspace/goCommand";
+import { MULTIVIEW_LAYOUTS, type ProfileTab } from "@/lib/workspace/state";
 
 // Code-split secondary desks so initial bundle loads fast.
 const StockProfileDesk = lazy(() =>
@@ -63,6 +71,12 @@ const CalendarDesk = lazy(() =>
 );
 const CompareDesk = lazy(() =>
   import("@/components/desks/CompareDesk").then((m) => ({ default: m.CompareDesk }))
+);
+const DashboardDesk = lazy(() =>
+  import("@/components/desks/DashboardDesk").then((m) => ({ default: m.DashboardDesk }))
+);
+const ReportsDesk = lazy(() =>
+  import("@/components/desks/ReportsDesk").then((m) => ({ default: m.ReportsDesk }))
 );
 const AlertsDesk = lazy(() =>
   import("@/components/desks/AlertsDesk").then((m) => ({ default: m.AlertsDesk }))
@@ -155,6 +169,49 @@ export function App() {
   const [cmdOpen, setCmdOpen] = useState(false);
   const [ctxOpen, setCtxOpen] = useState(false);
 
+  // ---- Workspace layouts (roadmap 3.10) ----
+  const ws = useWorkspace();
+  // Read once: the URL params are removed after the first render.
+  const [deepLinked] = useState(() => Boolean(initialStockParam || initialInvestorParam || initialDeskParam || initialViewParam));
+  const [profileTabReq, setProfileTabReq] = useState<{ tab: ProfileTab; nonce: number } | undefined>(undefined);
+  const requestProfileTab = useCallback((tab: ProfileTab) => setProfileTabReq((r) => ({ tab, nonce: (r?.nonce ?? 0) + 1 })), []);
+  const [goOpen, setGoOpen] = useState(false);
+  const prevDesk = useRef<DeskId>(desk);
+  const syncReady = useRef(false);
+  const firstApply = useRef(true);
+
+  // A layout was loaded or switched: show its desk, view and panes.
+  useEffect(() => {
+    if (ws.applyVersion === 0 || popoutModule) return;
+    const st = ws.state;
+    const skipNav = firstApply.current && deepLinked;
+    if (!skipNav) {
+      setDesk(st.desk);
+      setMarketView(st.marketView);
+      setPreset(st.preset);
+      if (firstApply.current && st.symbol) setSelectedSymbol(st.symbol);
+    }
+    setLinkGroup(st.linkGroup);
+    setProfileTabReq((r) => ({ tab: st.profileTab, nonce: (r?.nonce ?? 0) + 1 }));
+    firstApply.current = false;
+    syncReady.current = true;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ws.applyVersion]);
+
+  // Desk, view, preset, link group and symbol changes are saved into the active layout.
+  useEffect(() => {
+    if (!syncReady.current || popoutModule) return;
+    ws.update({ desk, marketView, preset, linkGroup, symbol: selectedSymbol });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [desk, marketView, preset, linkGroup, selectedSymbol]);
+
+  const changeDesk = useCallback((d: DeskId) => {
+    setDesk((cur) => {
+      if (cur !== d) prevDesk.current = cur;
+      return d;
+    });
+  }, []);
+
   const healthQuery = useQuery({
     queryKey: ["health"],
     queryFn: api.health,
@@ -241,6 +298,92 @@ export function App() {
     broadcastInvestor(investorName);
     setDesk("investors");
   };
+
+  // ---- Keyboard shortcuts and symbol entry (roadmap 3.10) ----
+  const stepStock = (dir: 1 | -1) => {
+    // The watchlist when the Watchlist preset is on, else every stock A to Z.
+    const list =
+      preset === "watchlist" && watchlistSymbols.length > 0
+        ? watchlistSymbols
+        : stocks.map((st) => st.symbol).sort();
+    if (list.length === 0) return;
+    const i = list.indexOf(selectedSymbol);
+    const next = list[(i + dir + list.length) % list.length];
+    handleSelectStock(next, false);
+  };
+  const openProfileTab = (tab: ProfileTab) => {
+    changeDesk("explorer");
+    requestProfileTab(tab);
+  };
+  const runGo = (cmd: GoCommand) => {
+    if (cmd.kind === "desk") {
+      changeDesk(cmd.desk);
+      return;
+    }
+    handleSelectStock(cmd.symbol, false);
+    switch (cmd.fn) {
+      case "tearsheet":
+        downloadUrl(reportsApi.tearSheetPdfUrl(cmd.symbol));
+        break;
+      case "alert":
+        changeDesk("alerts");
+        break;
+      case "compare":
+        changeDesk("compare");
+        break;
+      case "backtest":
+        changeDesk("backtest");
+        break;
+      default:
+        openProfileTab(cmd.fn);
+    }
+  };
+  const shortcutHandlers: Record<string, () => void> = {
+    ...Object.fromEntries(DESKS.slice(0, 10).map((d, i) => [`desk.${i + 1}`, () => changeDesk(d.id)])),
+    ...Object.fromEntries(
+      [1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => [
+        `layout.${n}`,
+        () => {
+          const l = ws.layouts[n - 1];
+          if (l) void ws.switchTo(l.id);
+        },
+      ])
+    ),
+    "go.command": () => setGoOpen(true),
+    "desk.back": () => changeDesk(prevDesk.current),
+    "stock.next": () => stepStock(1),
+    "stock.prev": () => stepStock(-1),
+    "profile.summary": () => openProfileTab("summary"),
+    "profile.charts": () => openProfileTab("charts"),
+    "profile.financials": () => openProfileTab("financials"),
+    "profile.valuation": () => openProfileTab("valuation"),
+    "profile.shareholders": () => openProfileTab("shareholders"),
+    "watchlist.toggle": () => toggleStar(selectedSymbol),
+    "alert.create": () => changeDesk("alerts"),
+    "report.tearsheet": () => downloadUrl(reportsApi.tearSheetPdfUrl(selectedSymbol)),
+    "panes.toggle": () =>
+      ws.update((st) => {
+        const anyShown = st.panels.sidebar || st.panels.aside;
+        return { ...st, panels: { sidebar: !anyShown, aside: !anyShown } };
+      }),
+    "multiview.cycle": () => {
+      changeDesk("multiview");
+      ws.update((st) => {
+        const i = MULTIVIEW_LAYOUTS.indexOf(st.multiview.layout);
+        return { ...st, multiview: { ...st.multiview, layout: MULTIVIEW_LAYOUTS[(i + 1) % MULTIVIEW_LAYOUTS.length] } };
+      });
+    },
+    "layout.menu": () => ws.setUi({ layoutMenuOpen: true }),
+    "layout.saveAs": () => ws.setUi({ layoutMenuOpen: true, saveAsOpen: true }),
+    "dashboard.edit": () => {
+      changeDesk("dashboard");
+      ws.setUi({ dashboardEditing: !(desk === "dashboard" && ws.ui.dashboardEditing) });
+    },
+    "theme.toggle": toggleTheme,
+    "help.shortcuts": () => ws.setUi({ shortcutsOpen: true }),
+    "help.open": () => openHelp(),
+  };
+  useGlobalShortcuts(ws.bindings, shortcutHandlers, !popoutModule && !goOpen && !cmdOpen);
 
   // Multi-Monitor Standalone Pop-Out Window Mode (`/?popout=<module>&symbol=<sym>&group=A`)
   if (popoutModule) {
@@ -370,7 +513,7 @@ export function App() {
     <div className="h-screen w-screen overflow-hidden flex flex-col bg-background text-foreground">
       <TopBar
         activeDesk={desk}
-        onSelectDesk={setDesk}
+        onSelectDesk={changeDesk}
         overview={overviewQuery.data}
         health={healthQuery.data}
         sseConnected={sseConnected}
@@ -391,7 +534,7 @@ export function App() {
                   : marketView === "heatmap"
                     ? "heatmap"
                     : "tape";
-          openPopoutWindow({
+          ws.openPopout({
             module: mod,
             symbol: selectedSymbol,
             investor: selectedInvestor,
@@ -409,7 +552,18 @@ export function App() {
       <main className="flex-1 min-h-0 overflow-y-auto lg:overflow-hidden p-1.5">
         <ErrorBoundary resetKey={`${desk}-${selectedSymbol}-${selectedInvestor}`}>
         {desk === "markets" && (
-          <div className="grid grid-cols-1 gap-1.5 lg:h-full lg:min-h-0 lg:grid-cols-[220px_minmax(0,1fr)] xl:grid-cols-[220px_minmax(0,1fr)_330px]">
+          <div
+            className={`grid grid-cols-1 gap-1.5 lg:h-full lg:min-h-0 ${
+              ws.state.panels.sidebar && ws.state.panels.aside
+                ? "lg:grid-cols-[220px_minmax(0,1fr)] xl:grid-cols-[220px_minmax(0,1fr)_330px]"
+                : ws.state.panels.sidebar
+                  ? "lg:grid-cols-[220px_minmax(0,1fr)]"
+                  : ws.state.panels.aside
+                    ? "xl:grid-cols-[minmax(0,1fr)_330px]"
+                    : ""
+            }`}
+          >
+            {ws.state.panels.sidebar && (
             <FilterSidebar
               preset={preset}
               onSelectPreset={setPreset}
@@ -419,6 +573,7 @@ export function App() {
               activeSector={activeSector}
               onSelectSector={setActiveSector}
             />
+            )}
 
             <section className="flex min-w-0 flex-col gap-1.5 lg:h-full lg:min-h-0 lg:overflow-hidden">
               <div className="flex flex-wrap items-center justify-between gap-2 border border-border bg-card px-2.5 py-1">
@@ -445,8 +600,26 @@ export function App() {
                     </button>
                   ))}
                 </div>
-                <span className="hidden font-mono text-[10px] text-muted-foreground xl:inline">
-                  All Pal Plus Screener &amp; Insights features unlocked · Free
+                <span className="flex items-center gap-1.5 font-mono text-[10px] text-muted-foreground">
+                  <span className="hidden 2xl:inline">All Pal Plus Screener &amp; Insights features unlocked · Free</span>
+                  <button
+                    type="button"
+                    onClick={() => ws.update((st) => ({ ...st, panels: { ...st.panels, sidebar: !st.panels.sidebar } }))}
+                    aria-pressed={ws.state.panels.sidebar}
+                    className="hidden border border-border px-1.5 py-0.5 uppercase hover:text-foreground lg:inline"
+                    title="Show or hide the filter sidebar"
+                  >
+                    Filters
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => ws.update((st) => ({ ...st, panels: { ...st.panels, aside: !st.panels.aside } }))}
+                    aria-pressed={ws.state.panels.aside}
+                    className="hidden border border-border px-1.5 py-0.5 uppercase hover:text-foreground lg:inline"
+                    title="Show or hide the pulse and wire panels"
+                  >
+                    Pulse
+                  </button>
                 </span>
               </div>
 
@@ -501,6 +674,7 @@ export function App() {
               )}
             </section>
 
+            {ws.state.panels.aside && (
             <aside className="flex min-w-0 flex-col gap-1.5 lg:h-full lg:min-h-0 lg:overflow-hidden">
               <MarketPulsePanel
                 overview={overviewQuery.data}
@@ -516,6 +690,7 @@ export function App() {
                 onOpenProfile={(sym) => handleSelectStock(sym, true)}
               />
             </aside>
+            )}
           </div>
         )}
 
@@ -529,6 +704,8 @@ export function App() {
               onToggleStar={toggleStar}
               onSelectSymbol={(sym) => handleSelectStock(sym, true)}
               onSelectInvestor={handleSelectInvestor}
+              requestedTab={profileTabReq}
+              onTabChange={(tab) => ws.update({ profileTab: tab })}
             />
           )}
 
@@ -565,6 +742,24 @@ export function App() {
                 <GeopoliticsDesk
                   stocks={stocks}
                   onInspectStock={(sym) => handleSelectStock(sym, true)}
+                />
+              )}
+
+              {desk === "dashboard" && (
+                <DashboardDesk
+                  stocks={stocks}
+                  stocksLoading={stocksQuery.isLoading}
+                  overview={overviewQuery.data}
+                  selectedSymbol={selectedSymbol}
+                  onSelectStock={(sym) => handleSelectStock(sym, false)}
+                />
+              )}
+
+              {desk === "reports" && (
+                <ReportsDesk
+                  stocks={stocks}
+                  selectedSymbol={selectedSymbol}
+                  onSelectStock={(sym) => handleSelectStock(sym, true)}
                 />
               )}
 
@@ -647,10 +842,13 @@ export function App() {
           setDesk("markets");
         }}
         onSelectPreset={setPreset}
-        onSelectDesk={setDesk}
+        onSelectDesk={changeDesk}
         onToggleTheme={toggleTheme}
         onOpenContext={() => setCtxOpen(true)}
       />
+
+      <GoBar open={goOpen} stocks={stocks} onClose={() => setGoOpen(false)} onRun={runGo} />
+      <ShortcutsOverlay />
 
       <ContextModal
         open={ctxOpen}

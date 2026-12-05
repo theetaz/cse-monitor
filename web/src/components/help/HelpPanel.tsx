@@ -3,12 +3,39 @@ import { BookOpen, Keyboard, Map as MapIcon, Search, Smartphone, X } from "lucid
 import { DESKS, type DeskId } from "@/components/DeskRail";
 import { Input } from "@/components/ui/input";
 import { GLOSSARY, searchGlossary, type GlossaryGroup } from "@/lib/glossary";
-import { onHelpRequest, openHelp, startTour, type HelpTab } from "@/lib/help";
+import { onHelpRequest, startTour, type HelpTab } from "@/lib/help";
 import { useInstallPrompt } from "@/lib/pwa";
 import { cn } from "@/lib/utils";
 import { GlossaryCard } from "./MetricInfo";
+import { ShortcutTable } from "@/components/workspace/ShortcutsOverlay";
+import { useOptionalWorkspace } from "@/hooks/useWorkspace";
+import { effectiveBindings } from "@/lib/workspace/shortcuts";
+
+function HelpShortcuts() {
+  const ws = useOptionalWorkspace();
+  return (
+    <div className="space-y-2">
+      <p className="text-[11px] text-muted-foreground">
+        Press ? anywhere for this list with remapping. Also: Ctrl/⌘ + click a ticker opens it in a new tab.
+      </p>
+      <ShortcutTable bindings={ws?.bindings ?? effectiveBindings({})} />
+      {ws && (
+        <button
+          type="button"
+          onClick={() => ws.setUi({ shortcutsOpen: true })}
+          className="h-7 rounded-[2px] border border-input px-3 text-xs hover:bg-accent"
+        >
+          Change shortcuts
+        </button>
+      )}
+    </div>
+  );
+}
 
 const DESK_GUIDE: Record<DeskId, string> = {
+  dashboard:
+    "Your own grid of widgets (indices, movers, watchlist, portfolio, chart, heatmap, macro, sentiment, notifications, news, events), saved with the active layout. Press E to edit.",
+  reports: "Company tear-sheets and the weekly market wrap as PDF, built on the server from stored data with sources and as-of dates.",
   markets:
     "Live tape of every CSE share with filters, sector heat map, the screener (filters, presets, saved sections, CSV) and market insights. Click a row to load the stock in the side panel.",
   explorer:
@@ -26,15 +53,6 @@ const DESK_GUIDE: Record<DeskId, string> = {
   backtest: "Test simple rule-based strategies on stored daily candles.",
   workflows: "Node-based workflows that chain screens, alerts and reports.",
 };
-
-const SHORTCUTS: [string, string][] = [
-  ["Ctrl / ⌘ + K", "Open the command palette: search a symbol, company, sector or desk verb"],
-  ["/", "Open the command palette (when not typing in a field)"],
-  ["?", "Open this help panel"],
-  ["Esc", "Close a dialog, popover or this panel"],
-  ["Ctrl / ⌘ + click a ticker", "Open the stock in a new tab"],
-  ["Desk verbs", "Type GEO, ECST, CAL, PORT, ALRT, BTST … in the palette to jump to a desk"],
-];
 
 const GROUP_ORDER: GlossaryGroup[] = [
   "Price & trading",
@@ -182,14 +200,10 @@ export function HelpPanel() {
   );
 
   useEffect(() => {
+    // "?" opens the shortcut overlay and "h" this panel; both are bound in
+    // the workspace shortcut map (components/workspace).
     const onKey = (e: KeyboardEvent) => {
-      const el = e.target as HTMLElement | null;
-      const typing = el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.tagName === "SELECT" || el.isContentEditable);
       if (e.key === "Escape" && open) setOpen(false);
-      else if (!typing && e.key === "?" && !e.metaKey && !e.ctrlKey) {
-        e.preventDefault();
-        openHelp();
-      }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -265,18 +279,7 @@ export function HelpPanel() {
             </div>
           )}
           {tab === "glossary" && <Glossary query={query} setQuery={setQuery} />}
-          {tab === "shortcuts" && (
-            <table className="w-full text-[11.5px]">
-              <tbody className="divide-y divide-border/60">
-                {SHORTCUTS.map(([k, v]) => (
-                  <tr key={k}>
-                    <td className="whitespace-nowrap py-1.5 pr-3 align-top font-mono text-[11px] text-foreground">{k}</td>
-                    <td className="py-1.5 text-muted-foreground">{v}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
+          {tab === "shortcuts" && <HelpShortcuts />}
           {tab === "app" && <AppTab close={() => setOpen(false)} />}
         </div>
       </aside>

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Braces, CircleHelp, Database, ExternalLink, LogIn, LogOut, Moon, Radio, Search, Sun } from "lucide-react";
 import { NotificationBell } from "@/components/alerts/NotificationBell";
+import { LayoutMenu } from "@/components/workspace/LayoutMenu";
 import { openHelp } from "@/lib/help";
 import { Button } from "@/components/ui/button";
 import { deltaTone, fmtCompact, fmtNum, fmtSign } from "@/lib/format";
@@ -185,6 +186,7 @@ export function TopBar({
               <span className="hidden xl:inline">POP OUT</span>
             </Button>
           )}
+          <LayoutMenu />
           <NotificationBell onOpenAlerts={() => onSelectDesk("alerts")} />
           <Button
             variant="outline"
@@ -192,7 +194,7 @@ export function TopBar({
             onClick={() => openHelp()}
             className="h-5 w-6 p-0 rounded-[2px]"
             aria-label="Help and glossary"
-            title="Help, glossary and tour (?)"
+            title="Help, glossary and tour (H); keyboard shortcuts (?)"
             data-tour="help"
           >
             <CircleHelp className="h-3 w-3" />

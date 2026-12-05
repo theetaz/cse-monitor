@@ -1,4 +1,3 @@
-import { useEffect, useState } from "react";
 import {
   Columns2,
   Columns3,
@@ -24,32 +23,11 @@ import { TradingChart } from "@/components/TradingChart";
 import { WirePanel } from "@/components/WirePanel";
 import { InvestorProfileDesk } from "@/components/desks/InvestorProfileDesk";
 import { StockProfileDesk } from "@/components/desks/StockProfileDesk";
-import {
-  openPopoutWindow,
-  useTerminalSync,
-  type LinkGroup,
-} from "@/hooks/useTerminalSync";
+import { useTerminalSync, type LinkGroup } from "@/hooks/useTerminalSync";
+import { useWorkspace } from "@/hooks/useWorkspace";
+import type { GridLayoutId, PaneConfig, PaneModuleId } from "@/lib/workspace/state";
 
-export type PaneModuleId =
-  | "chart"
-  | "tape"
-  | "heatmap"
-  | "geomap"
-  | "profile"
-  | "investors"
-  | "pulse"
-  | "wire"
-  | "insights";
-
-type GridLayoutId = "quad" | "split2" | "focus12" | "cols3";
-
-interface PaneConfig {
-  id: string;
-  module: PaneModuleId;
-  symbol: string;
-  investor: string;
-  group: LinkGroup;
-}
+export type { PaneModuleId };
 
 const MODULE_LABELS: Record<PaneModuleId, string> = {
   chart: "TradingView Chart",
@@ -62,13 +40,6 @@ const MODULE_LABELS: Record<PaneModuleId, string> = {
   wire: "Disclosures & News Wire",
   insights: "Market Insights",
 };
-
-const DEFAULT_PANES: PaneConfig[] = [
-  { id: "p1", module: "chart", symbol: "JKH.N0000", investor: "HWIC Asia Fund", group: "A" },
-  { id: "p2", module: "tape", symbol: "JKH.N0000", investor: "HWIC Asia Fund", group: "A" },
-  { id: "p3", module: "geomap", symbol: "JKH.N0000", investor: "HWIC Asia Fund", group: "A" },
-  { id: "p4", module: "heatmap", symbol: "JKH.N0000", investor: "HWIC Asia Fund", group: "A" },
-];
 
 interface MultiViewDeskProps {
   stocks: StockQuote[];
@@ -105,42 +76,13 @@ export function MultiViewDesk({
   onSelectStock,
   onSelectInvestor,
 }: MultiViewDeskProps) {
-  const [layout, setLayout] = useState<GridLayoutId>(() => {
-    try {
-      const saved = localStorage.getItem("cse-multiview-layout") as GridLayoutId | null;
-      if (saved && ["quad", "split2", "focus12", "cols3"].includes(saved)) return saved;
-    } catch {
-      // ignore
-    }
-    return "quad";
-  });
-
-  const [panes, setPanes] = useState<PaneConfig[]>(() => {
-    try {
-      const raw = localStorage.getItem("cse-multiview-panes");
-      if (raw) {
-        const parsed = JSON.parse(raw) as PaneConfig[];
-        if (Array.isArray(parsed) && parsed.length === 4) return parsed;
-      }
-    } catch {
-      // ignore
-    }
-    return DEFAULT_PANES.map((p) => ({
-      ...p,
-      symbol: selectedSymbol || p.symbol,
-      investor: selectedInvestor || p.investor,
-    }));
-  });
-
-  useEffect(() => {
-    try {
-      localStorage.setItem("cse-multiview-layout", layout);
-      localStorage.setItem("cse-multiview-panes", JSON.stringify(panes));
-    } catch {
-      // ignore
-    }
-  }, [layout, panes]);
-
+  // Panes, grid and link groups belong to the active workspace layout.
+  const ws = useWorkspace();
+  const layout = ws.state.multiview.layout;
+  const panes = ws.state.multiview.panes;
+  const setLayout = (l: GridLayoutId) => ws.update((s) => ({ ...s, multiview: { ...s.multiview, layout: l } }));
+  const setPanes = (fn: (prev: PaneConfig[]) => PaneConfig[]) =>
+    ws.update((s) => ({ ...s, multiview: { ...s.multiview, panes: fn(s.multiview.panes) } }));
   // Cross-monitor sync for Link Group A and Link Group B
   const syncA = useTerminalSync("A", {
     onSymbol: (sym) => {
@@ -244,7 +186,7 @@ export function MultiViewDesk({
           <button
             type="button"
             onClick={() =>
-              openPopoutWindow({
+              ws.openPopout({
                 module: "profile",
                 symbol: panes[0]?.symbol || selectedSymbol,
                 group: "A",
@@ -257,7 +199,7 @@ export function MultiViewDesk({
           <button
             type="button"
             onClick={() =>
-              openPopoutWindow({
+              ws.openPopout({
                 module: "geomap",
                 symbol: panes[0]?.symbol || selectedSymbol,
                 group: "A",
@@ -326,7 +268,7 @@ export function MultiViewDesk({
                   <button
                     type="button"
                     onClick={() =>
-                      openPopoutWindow({
+                      ws.openPopout({
                         module: pane.module,
                         symbol: pane.symbol,
                         investor: pane.investor,
@@ -386,7 +328,7 @@ export function MultiViewDesk({
                 )}
                 {pane.module === "investors" && (
                   <InvestorProfileDesk
-                    selectedInvestor={pane.investor}
+                    selectedInvestor={pane.investor || selectedInvestor}
                     onSelectInvestor={(inv) => handlePaneSelectInvestor(pane, inv)}
                     onInspectStock={(sym) => handlePaneSelectSymbol(pane, sym)}
                   />

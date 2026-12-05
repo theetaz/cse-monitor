@@ -93,14 +93,14 @@ export function openPopoutWindow(opts: {
   symbol?: string;
   investor?: string;
   group?: LinkGroup;
-}) {
+}): Window | null {
   const params = new URLSearchParams();
   params.set("popout", opts.module);
   if (opts.symbol) params.set("symbol", opts.symbol);
   if (opts.investor) params.set("investor", opts.investor);
   params.set("group", opts.group || "A");
   const url = `${window.location.origin}/?${params.toString()}`;
-  window.open(
+  return window.open(
     url,
     `cse_monitor_${opts.module}_${Date.now()}`,
     "popup=yes,width=1280,height=840,resizable=yes,scrollbars=yes"

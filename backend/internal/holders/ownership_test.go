@@ -214,6 +214,11 @@ func TestParsePublicHolding(t *testing.T) {
 			t.Errorf("%s: got %+v, want pct %v holders %v mcap %v", c.file, ph, c.pct, c.holders, c.mcap)
 		}
 	}
+	// Two-column layout (current quarter first, then the prior period), as in JKH interims.
+	two := "PUBLIC SHAREHOLDING\n30.09.2026 30.06.2026\nPublic shareholding (%) 72.37 72.40\nNumber of public shareholders 47,250 45,351\n"
+	if ph, ok := ParsePublicHolding(two); !ok || ph.Pct != 72.37 || ph.Holders != 47250 {
+		t.Errorf("two-column layout: got %+v ok=%v, want 72.37 and 47250", ph, ok)
+	}
 	if _, ok := ParsePublicHolding("The Company complies with the minimum public holding requirement."); ok {
 		t.Error("compliance sentence without a figure must not parse")
 	}

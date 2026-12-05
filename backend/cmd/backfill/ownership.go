@@ -100,6 +100,8 @@ func runDealings(ctx context.Context, args []string) error {
 	symbolsFlag := fs.String("symbols", "", "comma-separated symbols: read every structured dealing notice of these companies")
 	all := fs.Bool("all", false, "every listed company (one announcement list per company plus one request per notice)")
 	limit := fs.Int("limit", 0, "with -all, process at most this many companies")
+	since := fs.String("since", time.Now().AddDate(-2, 0, 0).Format("2006-01-02"),
+		"with -symbols or -all, only notices announced on or after this date (YYYY-MM-DD)")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
@@ -158,7 +160,11 @@ func runDealings(ctx context.Context, args []string) error {
 				fmt.Fprintf(os.Stderr, "%s: list announcements: %v\n", sym, err)
 				continue
 			}
-			notices = append(notices, ns...)
+			for _, n := range ns {
+				if n.DateISO == "" || n.DateISO >= *since {
+					notices = append(notices, n)
+				}
+			}
 		}
 	}
 	fmt.Fprintf(os.Stderr, "backfill dealings: %d director dealing notices, one upstream request per %s\n",

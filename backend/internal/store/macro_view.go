@@ -39,8 +39,12 @@ type YieldPointView struct {
 type DividendSpread struct {
 	Symbol        string   `json:"symbol"`
 	Name          string   `json:"name"`
+	Sector        string   `json:"sector,omitempty"`
 	Price         float64  `json:"price"`
 	DividendYield float64  `json:"dividendYield"`
+	DPSTTM        *float64 `json:"dpsTtm,omitempty"`
+	YieldAsOf     string   `json:"yieldAsOf,omitempty"`
+	YieldBasis    string   `json:"yieldBasis,omitempty"`
 	SpreadPct     *float64 `json:"spreadPct"`
 }
 
@@ -196,7 +200,8 @@ func BuildYieldsView(policy, indicators []cbsl.Observation, wei *cbsl.WEIReport,
 			continue
 		}
 		v.SpreadCoverage.WithDividendYield++
-		sp := DividendSpread{Symbol: st.Symbol, Name: st.Name, Price: st.Price, DividendYield: *st.DividendYield}
+		sp := DividendSpread{Symbol: st.Symbol, Name: st.Name, Sector: st.Sector, Price: st.Price, DividendYield: *st.DividendYield,
+			DPSTTM: st.DPSTTM, YieldAsOf: st.DividendYieldAsOf, YieldBasis: st.DividendYieldBasis}
 		if v.RiskFree364DPct != nil {
 			d := math.Round((*st.DividendYield-*v.RiskFree364DPct)*100) / 100
 			sp.SpreadPct = &d
@@ -207,9 +212,7 @@ func BuildYieldsView(policy, indicators []cbsl.Observation, wei *cbsl.WEIReport,
 	sort.Slice(v.EquitySpreads, func(i, j int) bool {
 		return v.EquitySpreads[i].DividendYield > v.EquitySpreads[j].DividendYield
 	})
-	if len(v.EquitySpreads) > 15 {
-		v.EquitySpreads = v.EquitySpreads[:15]
-	}
+	// Every dividend payer is listed (the UI pages and sorts them).
 	return v
 }
 

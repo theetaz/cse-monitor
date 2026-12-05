@@ -252,3 +252,48 @@ func (r *Repo) LatestIndexSnapshotDay(ctx context.Context, code string) (string,
 	}
 	return *day, nil
 }
+
+// CrossingTotalsSince returns the total crossing value (LKR) per session
+// from stored crossings with a known value source.
+func (r *Repo) CrossingTotalsSince(ctx context.Context, from string) (map[string]float64, error) {
+	rows, err := r.pool.Query(ctx, `
+		SELECT trade_date::text, SUM(crossing_value) FROM market_crossings
+		WHERE trade_date >= $1::date AND value_source IS NOT NULL AND crossing_value > 0
+		GROUP BY trade_date`, from)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := map[string]float64{}
+	for rows.Next() {
+		var d string
+		var v float64
+		if err := rows.Scan(&d, &v); err != nil {
+			return nil, err
+		}
+		out[d] = v
+	}
+	return out, rows.Err()
+}
+
+// IndexClosesSince returns stored daily closes of several indices from a
+// date (inclusive), ascending per index.
+func (r *Repo) IndexClosesSince(ctx context.Context, from string) (map[string][]IndexDailyRow, error) {
+	rows, err := r.pool.Query(ctx, `
+		SELECT index_code, trade_date::text, close FROM index_daily
+		WHERE trade_date >= $1::date AND close > 0 ORDER BY index_code, trade_date`, from)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := map[string][]IndexDailyRow{}
+	for rows.Next() {
+		var code string
+		var row IndexDailyRow
+		if err := rows.Scan(&code, &row.Date, &row.Close); err != nil {
+			return nil, err
+		}
+		out[code] = append(out[code], row)
+	}
+	return out, rows.Err()
+}

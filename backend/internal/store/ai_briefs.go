@@ -94,7 +94,7 @@ func RegisterBriefDeliverer(fn BriefDeliverer) {
 	briefHooks.fns = append(briefHooks.fns, fn)
 }
 
-var mdStrip = strings.NewReplacer("**", "", "__", "", "`", "", "### ", "", "## ", "", "# ")
+var mdStrip = strings.NewReplacer("**", "", "__", "", "`", "", "### ", "", "## ", "", "# ", "")
 
 // NewBriefMessage renders a stored brief for delivery.
 func NewBriefMessage(b db.Brief, sum llm.Summary) BriefMessage {

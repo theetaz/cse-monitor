@@ -65,24 +65,32 @@ func ValidateWebhookURL(ctx context.Context, raw string) (string, error) {
 
 // webhookPayload is compatible with Discord ("content"), Slack and Mattermost
 // ("text") incoming webhooks and carries structured fields for other receivers.
-func webhookPayload(al db.PriceAlert, q cse.StockQuote) []byte {
-	text := fmt.Sprintf("[CSE Monitor alert] %s", al.TriggerMsg)
-	if al.Note != "" {
-		text += " — " + al.Note
+func webhookPayload(ev db.AlertEvent, q cse.StockQuote) []byte {
+	text := fmt.Sprintf("[CSE Monitor alert] %s", ev.Message)
+	if ev.Note != "" {
+		text += " — " + ev.Note
+	}
+	var alertID int64
+	if ev.AlertID != nil {
+		alertID = *ev.AlertID
 	}
 	b, _ := json.Marshal(map[string]any{
 		"content":     text,
 		"text":        text,
 		"event":       AlertEventType,
-		"alertId":     al.ID,
-		"symbol":      al.Symbol,
+		"alertId":     alertID,
+		"kind":        ev.Kind,
+		"symbol":      ev.Symbol,
 		"name":        q.Name,
-		"condition":   al.Condition,
-		"targetPrice": al.TargetPrice,
+		"title":       ev.Title,
+		"condition":   ev.Data["condition"],
+		"threshold":   ev.Data["threshold"],
+		"targetPrice": ev.Data["threshold"],
 		"price":       q.Price,
-		"message":     al.TriggerMsg,
-		"note":        al.Note,
-		"triggeredAt": al.TriggeredAt,
+		"value":       ev.Value,
+		"message":     ev.Message,
+		"note":        ev.Note,
+		"triggeredAt": ev.CreatedAt,
 	})
 	return b
 }
@@ -148,8 +156,9 @@ func deliverWebhook(ctx context.Context, client *http.Client, url string, body [
 
 // queueAlertWebhook delivers a fired alert's webhook in the background and
 // records the outcome on the alert row.
-func (s *MarketStore) queueAlertWebhook(al db.PriceAlert, q cse.StockQuote) {
+func (s *MarketStore) queueAlertWebhook(al db.AlertEvent, q cse.StockQuote) {
 	body := webhookPayload(al, q)
+	alertID := *al.AlertID
 	client := netguard.NewClient(webhookTimeout, webhookAllowPrivate())
 	go func() {
 		webhookSlots <- struct{}{}
@@ -158,13 +167,13 @@ func (s *MarketStore) queueAlertWebhook(al db.PriceAlert, q cse.StockQuote) {
 		defer cancel()
 		status, err := deliverWebhook(ctx, client, al.WebhookURL, body, webhookBackoff)
 		if err != nil {
-			log.Printf("alert %d webhook: %s", al.ID, status)
+			log.Printf("alert %d webhook: %s", alertID, status)
 		}
 		if s.repo != nil {
 			rctx, rcancel := context.WithTimeout(context.Background(), 5*time.Second)
 			defer rcancel()
-			if err := s.repo.RecordWebhookResult(rctx, al.ID, status); err != nil {
-				log.Printf("alert %d webhook status: %v", al.ID, err)
+			if err := s.repo.RecordWebhookResult(rctx, alertID, status); err != nil {
+				log.Printf("alert %d webhook status: %v", alertID, err)
 			}
 		}
 	}()

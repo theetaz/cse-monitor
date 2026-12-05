@@ -32,7 +32,9 @@ func TestDeliverWebhookRetriesThenSucceeds(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	body := webhookPayload(db.PriceAlert{ID: 1, Symbol: "JKH.N0000", Condition: "above", TargetPrice: 20, TriggerMsg: "JKH hit"}, cse.StockQuote{Price: 21})
+	id := int64(1)
+	body := webhookPayload(db.AlertEvent{AlertID: &id, Kind: "price", Symbol: "JKH.N0000", Message: "JKH hit",
+		Data: map[string]any{"condition": "above", "threshold": 20.0}}, cse.StockQuote{Price: 21})
 	status, err := deliverWebhook(context.Background(), netguard.NewClient(2*time.Second, true), srv.URL, body, fastBackoff)
 	if err != nil || calls.Load() != 3 || !strings.Contains(status, "attempt 3") {
 		t.Fatalf("status=%q err=%v calls=%d", status, err, calls.Load())

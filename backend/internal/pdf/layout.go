@@ -271,6 +271,9 @@ var datePatterns = []struct {
 		d, _ := strconv.Atoi(s[m[2]:m[3]])
 		mo, _ := strconv.Atoi(s[m[4]:m[5]])
 		y, _ := strconv.Atoi(s[m[6]:m[7]])
+		if mo > 12 && d <= 12 { // US order, 9/30/2026: unambiguous only when the day exceeds 12
+			d, mo = mo, d
+		}
 		t, ok := mkDate(y, time.Month(mo), d)
 		return t, y, ok
 	}},

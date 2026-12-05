@@ -201,6 +201,23 @@ func TestLayoutFinanceCompanyRows(t *testing.T) {
 	})
 }
 
+func TestLayoutMonthFirstDates(t *testing.T) {
+	// MBSL Q3 2026: "9/30/2026" and "12/31/2025" column dates (month first) and a December year
+	// end that is only known from the comparative balance sheet date.
+	res := ParseStatements(q2026Sep, loadFixture(t, "mbsl_q3.txt"))
+	if !res.Supported || res.FYEMonth != time.December {
+		t.Fatalf("supported %v fye %v (%s)", res.Supported, res.FYEMonth, res.Reason)
+	}
+	checkFacts(t, res, []wantFact{
+		{FieldEPSBasic, EntityGroup, 3, d(2026, 9, 30), -0.26},
+		{FieldEPSBasic, EntityGroup, 9, d(2026, 9, 30), -0.39},
+		{FieldEPSBasic, EntityCompany, 9, d(2025, 9, 30), 0.39},
+		{FieldProfit, EntityGroup, 9, d(2026, 9, 30), -281_166_000},
+		{FieldNAVPS, EntityGroup, 0, d(2026, 9, 30), 7.74},
+		{FieldNAVPS, EntityCompany, 0, d(2025, 12, 31), 7.88},
+	})
+}
+
 func TestDateForms(t *testing.T) {
 	cases := map[string]time.Time{
 		"30/09/26":           d(2026, 9, 30),
@@ -209,6 +226,8 @@ func TestDateForms(t *testing.T) {
 		"2026.09.30":         d(2026, 9, 30),
 		"31st March, 2026":   d(2026, 3, 31),
 		"September 30, 2026": d(2026, 9, 30),
+		"9/30/2026":          d(2026, 9, 30),
+		"12/31/2025":         d(2025, 12, 31),
 	}
 	for in, want := range cases {
 		got, ok := parseAnyDate(in)

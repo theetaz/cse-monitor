@@ -1,0 +1,147 @@
+                                                                                                                                                                                                                                      3
+
+
+
+Interim Financial Statements
+Statement of Profit or Loss
+
+                                                                                                       Company                                                                        Group
+                                                                                Quarter ended                         Nine months ended                         Quarter ended                           Nine months ended
+                                                                        9/30/2026      9/30/2025 Change      9/30/2026       9/30/2025    Change    9/30/2026        9/30/2025    Change      9/30/2026        9/30/2025    Change
+                                                                                                     %                                        %                                       %                                         %
+
+                                                                         LKR '000      LKR '000               LKR '000        LKR '000               LKR '000         LKR '000                 LKR '000         LKR '000
+
+Income                                                                  2,073,268     2,140,298      (3.1)   6,255,089       5,747,408       8.8    2,161,139        2,210,769      (2.2)     6,592,244        6,093,681       8.2
+
+Interest and similar income                                             2,022,540     1,905,697      6.1     6,213,212       5,179,326      20.0    2,067,331        1,951,311       5.9      6,334,559        5,332,481      18.8
+Less: Interest and similar expenses                                     1,288,714     1,114,985     15.6     3,886,956       3,030,216      28.3    1,286,186        1,113,499      15.5      3,880,513        3,022,601      28.4
+Net interest income                                                       733,826       790,712     (7.2)    2,326,256       2,149,110       8.2      781,145          837,812      (6.8)     2,454,046        2,309,880       6.2
+
+Fee and commission income                                                 32,872         66,746     (50.8)       116,391      179,146      (35.0)     40,330           73,168      (44.9)      140,307          197,754      (29.0)
+Less: Fee and commission expenses                                          1,865         24,367     (92.3)        22,244       68,362      (67.5)      1,026           23,199      (95.6)       19,247           63,681      (69.8)
+Net fee and commission income                                             31,007         42,379     (26.8)        94,147      110,784      (15.0)     39,304           49,969      (21.3)      121,060          134,073       (9.7)
+
+Insurance premium income                                                      -             -           -            -            -            -       74,324           66,776      11.3        215,426          217,209      (0.8)
+Net claims and benefits                                                       -             -           -            -            -            -      (88,788)        (127,007)     30.1       (279,130)        (331,979)     15.9
+Net trading income                                                         (7,692)       82,924    (109.3)       (35,382)     757,973     (104.7)      (7,692)          82,924    (109.3)       (35,381)         757,973    (104.7)
+Net gain/(loss) on financial instruments at fair value through profit
+or loss                                                                    1,139        (43,219)   102.6      (170,196)       (545,211)     68.8         818          (38,160)     102.1       (170,816)        (539,782)     68.4
+Other operating income                                                    24,409        128,150    (81.0)      131,064         176,174     (25.6)    (13,972)          74,750     (118.7)       108,149          128,046     (15.5)
+Total operating income                                                   782,689      1,000,946    (21.8)    2,345,889       2,648,830     (11.4)    785,139          947,064      (17.1)     2,413,354        2,675,420      (9.8)
+Less: Impairment charge/(reversal) from loans and other losses            52,616        (11,242)   568.0       126,700         (22,374)    666.3      52,616          (11,242)     568.0        126,701          (22,374)    666.3
+Net operating income                                                     730,073      1,012,188    (27.9)    2,219,189       2,671,204     (16.9)    732,523          958,306      (23.6)     2,286,653        2,697,794     (15.2)
+
+Less: Operating expenses
+Personnel expenses                                                       412,224        381,955      7.9     1,183,086       1,125,110       5.2     453,782          417,270        8.8      1,299,794        1,242,173       4.6
+Depreciation and amortisation                                             88,671         76,593     15.8       256,254         216,328      18.5      96,463           85,271       13.1        280,769          243,038      15.5
+Other operating expenses                                                 228,434        251,383     (9.1)      647,948         657,963      (1.5)    287,282          265,405        8.2        788,090          745,115       5.8
+Total operating expense                                                  729,329        709,931      2.7     2,087,288       1,999,401       4.4     837,527          767,946        9.1      2,368,653        2,230,326       6.2
+
+Profit/(loss) from operations                                                744        302,257     (99.8)       131,901      671,803      (80.4)    (105,004)        190,360     (155.2)       (82,000)        467,468     (117.5)
+
+Less: Impairment charge/(reversal) from investment in Subsidiary
+companies                                                                 61,966            -           -         61,966           -           -          -                -           -            -                -           -
+Profit/(loss) from operations after impairment from subsidiary
+investments                                                               (61,222)      302,257    (120.3)        69,935      671,803      (89.6)    (105,004)        190,360     (155.2)      (82,000)         467,468     (117.5)
+Less: Taxes on financial services                                          57,119       105,105     (45.7)       199,528      299,834      (33.5)      57,119         105,105      (45.7)      199,528          299,834      (33.5)
+
+Profit/(loss) from operations after tax on financial services            (118,341)      197,152    (160.0)    (129,593)       371,969     (134.8)    (162,123)         85,255     (290.2)      (281,528)        167,634     (267.9)
+Share of associate companies profit/(loss) before tax                         -             -           -          -              -            -          (76)         45,541     (100.2)        40,734          78,749      (48.3)
+
+Profit/(loss) before income tax                                          (118,341)      197,152    (160.0)    (129,593)       371,969     (134.8)    (162,199)        130,796     (224.0)      (240,794)        246,383     (197.7)
+Less: Income tax expense/(reversal)                                           223        66,568     (99.7)      27,834        169,935      (83.6)         523          80,238      (99.3)        40,372         193,568      (79.1)
+
+Profit/(loss) for the period                                             (118,564)      130,584    (190.8)    (157,427)       202,034     (177.9)    (162,722)         50,558     (421.9)      (281,166)         52,815     (632.4)
+
+Profit/(loss) for the period attributable to:
+Equity holders of the parent                                             (118,564)      130,584    (190.8)    (157,427)       202,034     (177.9)    (133,973)          73,784    (281.6)      (202,461)        118,739     (270.5)
+Non controlling interests                                                     -               -         -          -              -            -      (28,750)         (23,226)    (23.8)       (78,705)        (65,924)     (19.4)
+Profit/(loss) for the period                                             (118,564)      130,584    (190.8)    (157,427)       202,034     (177.9)    (162,723)          50,558    (421.9)      (281,166)         52,815     (632.4)
+
+Earnings per share:
+Basic/Diluted earnings/(loss) per share (LKR)                               (0.23)         0.25    (190.8)         (0.30)         0.39    (177.9)       (0.26)            0.14    (281.6)         (0.39)            0.23    (270.5)
+
+
+
+
+                                                                                                                                                                                   Merchant Bank of Sri Lanka and Finance PLC
+                                                                                                                                                                                    5
+Interim Financial Statements
+Statement of Financial Position
+
+                                                                                  Company                                                           Group
+as at                                                                    9/30/2026      12/31/2025              Change               9/30/2026              12/31/2025    Change
+                                                                                          (Audited)                 %                                        (Audited)        %
+                                                                         LKR '000        LKR '000                                    LKR '000                LKR '000
+Assets
+Cash and cash equivalents                                                 672,981              618,703             8.8              1,072,363                  891,554      20.3
+Placements with banks & financial institutions                                -                    -        -                         440,997                  452,254      (2.5)
+Financial investments at fair value through profit or loss              4,434,364            7,634,038           (41.9)             4,451,102                7,652,964     (41.8)
+Loans & receivables at amortised cost                                  36,942,818           39,585,583            (6.7)            36,944,052               39,586,838      (6.7)
+Financial investments at fair value through other
+comprehensive income                                                           54                   54             -                  111,515                  126,834     (12.1)
+Financial investments at amortised cost                                 6,284,206            4,425,177            42.0              6,691,686                5,051,559      32.5
+Real Estate Stock                                                          10,713               26,029           (58.8)                10,713                   26,029     (58.8)
+Investment in associate company                                            81,084               81,084             -                  162,655                  177,966      (8.6)
+Investment in subsidiary                                                  256,602              318,568           (19.5)                   -                        -           -
+Property, equipment and right-of-use assets                               871,712            1,080,743           (19.3)               910,654                1,139,639     (20.1)
+Intangible assets                                                         342,750               38,374           793.2                342,750                   40,147     753.7
+Deferred tax Assets                                                       130,134              130,134             0.0                130,829                  130,830      (0.0)
+Other assets                                                              422,843              449,308            (5.9)               732,458                  884,192     (17.2)
+Total assets                                                           50,450,261           54,387,795            (7.2)            52,001,774               56,160,806      (7.4)
+
+
+Liabilities
+Due to banks                                                            7,005,087           14,889,904           (53.0)             7,025,074               14,894,488     (52.8)
+Due to customers at amortised cost                                     35,287,053           31,792,758            11.0             35,115,515               31,620,482      11.1
+Debt issued and borrowed funds at amortised cost                        1,835,093            1,821,393             0.8              1,835,093                1,821,393       0.8
+Insurance provision - life                                                    -                    -                 -                562,078                  539,669       4.2
+Insurance provision - non life                                                -                    -                 -                458,973                  572,437     (19.8)
+Current tax liabilities                                                    17,894              166,186           (89.2)                17,894                  166,186     (89.2)
+Other liabilities                                                       1,071,710            1,159,257            (7.6)             1,439,865                1,543,426      (6.7)
+Retirement benefits obligations                                           451,536              424,091             6.5                464,643                  434,666       6.9
+Total liabilities                                                      45,668,373           50,253,589            (9.1)            46,919,135               51,592,747      (9.1)
+
+Equity
+Stated capital                                                           5,081,557            4,276,448           18.8               5,081,557               4,276,448      18.8
+Retained earnings                                                       (1,092,320)          (1,011,105)          (8.0)             (1,012,028)               (885,779)    (14.3)
+OCI reserve                                                                    -                    -                -                     698                   5,736     (87.8)
+RLA Reserve                                                                342,150              418,362          (18.2)                342,150                 418,362     (18.2)
+Statutory reserves                                                         450,501              450,501            0.0                 450,501                 450,501      (0.0)
+Total equity attributable to the parent                                  4,781,888            4,134,206           15.7               4,862,878               4,265,268      14.0
+Non controlling interests                                                      -                    -              -                   219,761                 302,791     (27.4)
+Total equity                                                             4,781,888            4,134,206           15.7               5,082,639               4,568,059      11.3
+
+                                                                       50,450,261           54,387,795            (7.2)            52,001,774               56,160,806      (7.4)
+
+Commitments and contingencies                                             101,924                61,624           65.4                   106,574              105,791        0.7
+
+Net assets value per share (LKR)                                              7.58                 7.88           (3.8)                     7.74                  8.13      (4.9)
+
+These Financial Statements are in compliance with the requirements of the Companies Act No. 7 of 2007
+Information contained in these statements have been extracted from the unaudited Financial Statements of the Company unless indicated as "Audited".
+
+
+
+(sgd.)                                                                                                                    (sgd.)
+U. I. Samarawickrama                                                                                                      W. P. R. P. H. Fonseka
+Actg. Chief Financial Officer                                                                                             Chief Executive Officer
+
+The Board of Directors is responsible for the preparation and presentation of these Financial Statements.
+Approved and signed for and on behalf of the Board by,
+
+
+
+(sgd.)                                                                                                                    (sgd.)
+A. M. A. Perera                                                                                                           A. J. Ismail
+Chairman                                                                                                                  Director
+
+
+Colombo, Sri Lanka
+13/Nov/2026
+
+
+
+
+                                                                                                                           Merchant Bank of Sri Lanka and Finance PLC
